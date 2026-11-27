@@ -1,7 +1,7 @@
 ---
 id: SPK2
 title: "Spike 2 learning note: third-person battle, tactical view and command log"
-status: proposed
+status: decided
 phase: unassigned
 tags: [prototype, learning]
 related: ["[[platform-and-tech]]", "[[player-character]]", "[[multiplayer]]", "[[commands]]", "[[default-ai-behaviour]]", "[[spike-1-learnings]]", "[[decision-log]]"]
@@ -10,8 +10,8 @@ updated: 2026-11-27
 
 # Spike 2 learning note: third-person battle, tactical view and command log
 
-> [!important] Draft for Alex
-> This is a draft (Story SP2-44). The answers to Q-PCH-01 and Q-MUL-05 below are **proposals**. Nothing here is decided until Alex confirms it in conversation. Where feel input is missing there is a `> Alex: ...?` prompt. No question or rule changes status because of this note.
+> [!important] Confirmed by Alex
+> Story SP2-44. Alex confirmed the answers to Q-PCH-01 and Q-MUL-05 on 2026-11-27 and gave his feel input, which replaces the earlier prompts below. The decisions are recorded in the decision log as DEC 113 to DEC 117 (branch `docs/cc1-spike2-answers`, written without hyphens here until that branch is merged) and DEC-118. The rules and questions that follow from them live in the feature notes, not here.
 
 ## Summary
 Spike 2 (Feature #33, milestone M0.2, TEC-005, DEC-094) built a small real-time battle in Unity: the player's officer plus 1 friendly Section against 1 enemy Section, on one hand-made greybox map. The player walks and shoots as the officer in third person, opens a paused tactical view to give the Section commands, and plays to a win, loss or draw. The battle simulation is plain C# with no Unity references, driven by commands, and writes a step-numbered JSON command log. A replay from that log was a stretch goal and was done, with limits (see Q-MUL-05 below). The code under `prototypes/spike-2-battle/` stays throwaway (TEC-013); what carries forward is the lessons below, not the code.
@@ -26,7 +26,7 @@ Spike 2 (Feature #33, milestone M0.2, TEC-005, DEC-094) built a small real-time 
 - **Process.** Each Story had its own PR, a reviewer pass and a manual script written for a beginner.
 
 ## Q-PCH-01 findings: controls, camera and weapon handling
-Q-PCH-01 stays `deferred` until Alex decides. This section uses only Alex's own feedback from playing the spike and facts from the PRs.
+Q-PCH-01 is answered (DEC-118, confirmed by Alex on 2026-11-27). This section uses Alex's own feedback from playing the spike and facts from the PRs.
 
 ### What felt good
 - Alex: "Shooting and movement of the Officer is great." This covers WASD movement at the placeholder officer speed and the hitscan rifle with a click per shot.
@@ -44,22 +44,22 @@ Q-PCH-01 stays `deferred` until Alex decides. This section uses only Alex's own 
 - While the battle is paused, all officer input is ignored. This is a Unity-side choice, not a core rule (PR 52).
 - The mouse is captured when you click the Game view and freed with Esc.
 
-### Still missing: Alex's feel input
-> Alex: How did the third-person camera feel (follow distance, height, how it turns with the mouse, anything that made aiming harder)?
+### Alex's feel input
+- **Camera.** It "felt okay for a first go". The rotation feels robotic, like a tank turret, so try an eased curve instead of linear turning. Distance and height are good; revisit them with 3D. There is no vertical movement yet, which is fine for the prototype.
 
-> Alex: How did the tactical view feel (Tab to open and close, the top-down camera, clicking a Section, placing two waypoints, the command panel)? Was the pause on entering what you expected?
+- **Tactical view.** "Great." Alex likes the commands and how they are shown. They need visual polish later. Add a red line from the selected Section to its target, and name labels.
 
-> Alex: How did the switch between the two feel, in particular the officer walking by itself when you press Run in the tactical view, and taking control back with Tab?
+- **Switching.** All good. Alex wants a sweeping camera transition instead of a cut.
 
-> Alex: Should the rifle have a rate of fire, a spread or a moving penalty in production, or is click-per-shot right?
+- **Rifle.** It needs a rate of fire, a spread and a moving penalty on accuracy and spread.
 
-> Alex: Is the officer's walking speed right, or too slow or fast for a 100 m battlefield?
+- **Walking speed.** "Hard to gauge but feels right." Add sprint for all units, at varying speeds, with no firing while sprinting.
 
-### Proposed answer to Q-PCH-01 (proposal, not decided)
-Proposal for Alex to confirm: **keep the Spike 2 third-person scheme as the starting point for production** (WASD movement, mouse-look aiming, click to fire a hitscan rifle, fixed-order drawing for a flat map), because Alex rated the movement and shooting as great. **Camera and tactical-view handling stay open** until Alex answers the prompts above. Tuning values (officer speed, range, damage, hit radius) stay placeholders until the stats work in Q-ROS-01.
+### Answer to Q-PCH-01 (confirmed by Alex)
+Alex confirmed: **keep the Spike 2 third-person scheme as the starting point for production** (WASD movement, mouse-look aiming, click to fire a hitscan rifle, fixed-order drawing for a flat map), because he rated the movement and shooting as great. Camera and tactical-view handling are answered by his feel input above: eased camera turning, a sweeping view switch, a red target line and name labels, with height and vertical movement coming with 3D. The rifle needs a rate of fire, a spread and a moving penalty, and all units can sprint (DEC-118). Tuning values (officer speed, range, damage, hit radius) stay placeholders until the stats work in Q-ROS-01.
 
 ## Q-MUL-05 evidence: is a deterministic, command-driven battle viable?
-Q-MUL-05 stays `open` until Alex decides. This is evidence from the code, the tests and the PRs. The replay was attempted and done as a stretch goal (PR 58, TEC-005). It ran in-process, on one machine and one build only.
+Q-MUL-05 is answered (DEC-118, confirmed by Alex on 2026-11-27). This is the evidence from the code, the tests and the PRs. The replay was attempted and done as a stretch goal (PR 58, TEC-005). It ran in-process, on one machine and one build only.
 
 ### What the core does
 - **One game clock and fixed steps.** Only `BattleState.Step()` advances time, in fixed steps of 0.1 s of battle time. `Tick(double)` is internal and for tests only. Nothing in the core reads a wall clock. Pause is simply not stepping, and the speed buttons (x1, x5, x20) only change how many steps Unity runs per frame. The frame accumulator can run one step fewer at an exact boundary, but the remainder carries on and cannot affect determinism, because the log holds step numbers, never frame time (PR 52).
@@ -83,14 +83,14 @@ Q-MUL-05 stays `open` until Alex decides. This is evidence from the code, the te
 ### Float concerns
 The battle core uses `double` for positions, speeds, aim, hit chances and the step length, and calls `Math.Cos`, `Math.Sin` and similar functions in 11 places. TEC-019 now bans floating-point numbers in hashed campaign state (DEC-104). It covers campaign state, so it does not bind the battle core as written. The same reasoning applies if a battle state is ever hashed or replayed on different machines: basic IEEE arithmetic is repeatable, but trigonometry may differ between runtimes and platforms. The seeded random source is integer-based, with one conversion to a double for the roll. The step length 0.1 is not exact in binary, and the log stores the time as a rounded decimal.
 
-### Proposed answer to Q-MUL-05 (proposal, not decided)
-Proposal for Alex to confirm: **a deterministic, command-driven battle looks viable, and production battle work should be built that way** (a command-driven core with one game clock, fixed steps, a step-numbered log and seeded random). The spike shows the shape works for a battle with a player-controlled officer, Section orders and an AI hand-over. Which network model sits on top (a server that runs the simulation while clients send commands, or lockstep) is **not** answered by this spike and should be decided separately. Before production battle work starts:
+### Answer to Q-MUL-05 (confirmed by Alex)
+Alex accepted: **a deterministic, command-driven battle is viable, and production battle work is built that way** (a command-driven core with one game clock, fixed steps, a step-numbered log and seeded random). The spike shows the shape works for a battle with a player-controlled officer, Section orders and an AI hand-over. Which network model sits on top (a server that runs the simulation while clients send commands, or lockstep) is **not** answered by this spike and is decided later. These four follow-ups are open questions (DEC 117, branch `docs/cc1-spike2-answers`):
 1. Decide the number type for battle state that is hashed or compared across machines (integers or fixed-point, in the spirit of TEC-019), or decide that only one machine simulates and floats are acceptable.
 2. Put the seed, the map and the data version into the log header, so a log is self-contained.
 3. Add a per-step or periodic state hash to the log, so a silent divergence is found.
 4. Run a cross-platform check (Mac and Linux CI) of a battle hash, as Spike 1 did for the campaign.
 
-> Alex: Do you accept "viable, build it command-driven" as the answer to Q-MUL-05, with the network model decided later? Or do you want the number type and the network model settled first?
+Alex accepted "viable, build it command-driven" as the answer to Q-MUL-05, with the network model decided later.
 
 ## Balance: the AI officer decides battles
 - The officer's rifle range (80 m) is much longer than the riflemen's range (30 m). This was kept on purpose for the feel test (DEC-099). The Edge cases entry in [[default-ai-behaviour]] records it, and DEC-108 asks this note to cover it. No rule changes.
@@ -99,7 +99,7 @@ Proposal for Alex to confirm: **a deterministic, command-driven battle looks via
 - Doing nothing loses. With no input at all, the enemy wins at about 56.8 s of battle time (seed 1, core simulation, not played by hand). The officer AI runs only while the battle runs inside the tactical view, so pressing Tab changes that result.
 - **Reading.** The range gap plus the AI's accuracy make the officer a strong unit that needs no player. For production, the range gap, the officer's role in a fight and how much an uncontrolled officer should do (DAI-005, CMD-010) are balance questions for Alex and the Balance agent.
 
-> Alex: Is the officer outranging the riflemen what you want for the real game, or should the numbers move closer? Should letting the AI play be a good tactic at all?
+- **Alex's answer.** Range belongs to the weapon, not to the Officer, Section or Unit. An AI-controlled Officer must be weaker than one the player controls, so that playing the Officer yourself wins (DEC-118).
 
 ## Stand-ins: keep, change or drop
 These come from the Feature body (#33) and DEC-087, DEC-094, DEC-096, DEC-098, DEC-099, DEC-100, DEC-101, DEC-102 and DEC-108. Each recommendation is for Alex to confirm. "Keep" means carry it into production work until a real design replaces it. "Change" means the idea is right but the stand-in must be redone. "Drop" means do not carry it.
@@ -129,7 +129,7 @@ These come from the Feature body (#33) and DEC-087, DEC-094, DEC-096, DEC-098, D
 ### Officer
 | Stand-in | Recommendation | Reason |
 |---|---|---|
-| Officer rifle: no hit roll for the player, no moving penalty, ignores cover, no rate of fire (DEC-099) | Change | It plays well but is not a weapon model. Decide with Q-PCH-01. |
+| Officer rifle: no hit roll for the player, no moving penalty, ignores cover, no rate of fire (DEC-099) | Change | It plays well but is not a weapon model. Alex decided it needs a rate of fire, spread and moving penalty (DEC-118). |
 | Officer speed, rifle range, damage and hit radius are unnumbered placeholders (DEC-099) | Change | Placeholders until the feel and balance decisions. |
 | The officer's 80 m rifle outranging the riflemen's 30 m (DEC-099) | Change | It makes the AI officer decide battles (see Balance). |
 | Officer move is "set direction" and keeps walking until stopped (PR 52) | Keep | Worked with a held key and with the log. |
@@ -165,7 +165,7 @@ These come from the Feature body (#33) and DEC-087, DEC-094, DEC-096, DEC-098, D
 ### Unity and tooling
 | Stand-in | Recommendation | Reason |
 |---|---|---|
-| Legacy Input Manager (no package added) | Change | Unity warns it is marked for deprecation. See the Input System proposal below. |
+| Legacy Input Manager (no package added) | Change | Unity warns it is marked for deprecation. Production uses the Input System package (approved by Alex, see below). |
 | Flat greybox sprites on the transparent `Sprites/Default` shader | Keep | Fine for the spike. Keep the fixed `sortingOrder` values. |
 | Battle core built into `Assets/Plugins/WeirdWarBattleCore` by a manual `dotnet build` | Change | The step is easy to forget (see below). |
 | The scene is built by an editor script and kept as plain YAML (TEC-014) | Keep | Worked in Spike 1 and Spike 2. |
@@ -177,10 +177,10 @@ These come from the Feature body (#33) and DEC-087, DEC-094, DEC-096, DEC-098, D
 - **Game view setup.** The Scale slider bottomed out at 2x until "Low Resolution Aspect Ratios" was unticked, and on Alex's latest test that box was forced ticked. The manual scripts in the PRs spell out the setup, and they need to keep doing so.
 - **Two Stories touching the same files.** SP2-42 and SP2-43 both changed `BattleState` and `BattleStateView`. The PRs listed the shared seams, and SP2-43 was updated after SP2-42 merged.
 
-## Unity input: a recommendation, not a decision
-Unity warns that the legacy Input Manager is marked for deprecation. **Proposal for Alex to confirm:** keep it for the spike, and use the Input System package from day one in production.
+## Unity input: approved for production
+Unity warns that the legacy Input Manager is marked for deprecation. **Alex approved:** keep it for the spike, and use the Input System package (`com.unity.inputsystem`) from day one in production (DEC 117, branch `docs/cc1-spike2-answers`).
 
-> Alex: Do you agree, so that production starts on the Input System?
+
 
 ## Carry forward (as lessons, not code)
 - **Architecture.** Keep a plain C# battle core with one clock and fixed steps, one `ApplyCommand`, a step-numbered log and seeded random. Keep replay as a test tool that throws on divergence.
@@ -188,7 +188,7 @@ Unity warns that the legacy Input Manager is marked for deprecation. **Proposal 
 - **Number type.** Settle integers or fixed-point for battle state before production battle code (TEC-019 covers campaign state; the same question applies to battles).
 - **Draw order.** Give flat, layered, transparent renderers a fixed `sortingOrder` from the start (PR 54).
 - **DLL build step.** Automate the core build, or add a check that fails with a clear message when the plugin is older than the sources. Revisit a local package for the production project, as noted in [[spike-1-learnings]].
-- **Input System.** Start production on the Input System package, not the legacy Input Manager (proposal above).
+- **Input System.** Start production on the Input System package, not the legacy Input Manager (approved by Alex).
 - **Game view setup.** In test scripts, keep spelling out: Game tab, Free Aspect, untick "Low Resolution Aspect Ratios" if it is shown or forced on, Scale 1x, click once in the Game view to capture the mouse, Esc to free it.
 - **Manual scripts in PRs.** Keep them, written for a non-expert. The flicker was found by playing.
 - **Stand-ins.** Review each stand-in above before the matching production Feature is ticketed.
