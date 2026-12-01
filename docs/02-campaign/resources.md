@@ -5,7 +5,7 @@ status: decided
 phase: unassigned
 tags: [campaign, economy]
 related: ["[[supply]]", "[[cards]]", "[[map-and-locations]]"]
-updated: 2026-11-26
+updated: 2026-12-01
 ---
 
 # Resources: SP and CP
@@ -23,7 +23,7 @@ Two currencies. **Supply Points (SP)** are logistics: movement, upkeep, forming 
 ### Command Points
 - **RES-005** (`decided`): CP income each turn MUST equal a standard minimum (P-RES-02) plus bonuses for control of certain STs.
 - **RES-006** (`decided`): CP MUST be spendable on Cards.
-- **RES-007** (`decided`): A Card MAY convert CP into SP (a "gain SP" Card).
+- **RES-007** (`decided`, revised by DEC-121): A Card MAY convert CP into SP (a "gain SP" Card). It MUST put a fixed amount of SP (P-RES-07) into the reserve.
 - **RES-008** (`decided`): Conversion MUST be one-way only (CP → SP). SP MUST NOT be converted to CP.
 - **RES-009** (`proposed`): CP SHOULD have a cap or decay to prevent hoarding (P-RES-03).
 
@@ -46,6 +46,7 @@ Two currencies. **Supply Points (SP)** are logistics: movement, upkeep, forming 
 | P-RES-04 | SP / CP bonus per ST: one bonus for all ST types for now; MAY be split per type later using the per-type format (TEC-017) | open |
 | P-RES-05 | Starting SP reserve | 5 | decided |
 | P-RES-06 | Starting CP | 0 | decided |
+| P-RES-07 | SP added to the reserve by the Gain SP Card (RES-007) | 10 | placeholder |
 
 ## Interactions
 - [[upkeep-and-desertion]]: upkeep is paid in SP.

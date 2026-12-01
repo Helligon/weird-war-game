@@ -106,9 +106,9 @@ Generated from the **Open questions** sections of every feature note. The note i
 | Q-FAC-02 | [[factions-overview]] | No nation-wide bonuses; Sections may carry nation tags with modifiers. | answered → FAC-008, FAC-009 |
 | Q-WAL-01 | [[western-allies]] | Full faction-specific roster and stats. | open |
 | Q-BIN-01 | [[battle-initiation]] | Auto-resolve formula and its inputs. To be designed in a dedicated session once Brigades and values exist. | deferred → working session |
-| Q-BIN-05 | [[battle-initiation]] | When a Brigade makes contact next to several enemy Brigades, which one defends? Decide properly here; BIN-011 (lowest id) is an interim rule (DEC-115). | open |
-| Q-BIN-06 | [[battle-initiation]] | Can a Brigade that is already in a pending battle be drawn into a second battle (for example as reinforcements under BIN-009 or BIN-010, or by another Brigade's contact)? Linked to Q-BIN-01 and TRN-037 (DEC-115). | open |
-| Q-BIN-07 | [[battle-initiation]] | What happens to a pending battle when one of its Brigades is disbanded, for example by transferring away its last Section (BRG-023)? Should the battle be cancelled, or the other side win? Linked to Q-BIN-01 and Q-BIN-06. Also: may a Brigade in a pending battle give or receive Sections (BRG-016), given that TRN-037 only forbids moving and attacking? | open |
+| Q-BIN-05 | [[battle-initiation]] | When a Brigade makes contact next to several enemy Brigades, which one defends? Decide properly here; BIN-011 (lowest id) is an interim rule (DEC-115). Alex accepted the current behaviour until the battle-initiation Feature decides it (DEC-122). | open |
+| Q-BIN-06 | [[battle-initiation]] | Can a Brigade that is already in a pending battle be drawn into a second battle (for example as reinforcements under BIN-009 or BIN-010, or by another Brigade's contact)? Linked to Q-BIN-01 and TRN-037 (DEC-115). To be decided together with Q-BIN-01 (DEC-122). | open |
+| Q-BIN-07 | [[battle-initiation]] | A disbanded Brigade cancels the pending battle; a Brigade in a pending battle cannot give or receive Sections. | answered → BIN-012, BIN-013 |
 | Q-BIN-02 | [[battle-initiation]] | Defender chooses Fight / Retreat / Offer auto-resolve. | answered → BIN-005, BIN-006 |
 | Q-BIN-03 | [[battle-initiation]] | The defender picks one adjacent friendly Brigade to join. | answered → BIN-009 |
 | Q-BIN-04 | [[battle-initiation]] | Yes, the same as the defender. | answered → BIN-010 |
@@ -173,6 +173,7 @@ Generated from the **Open questions** sections of every feature note. The note i
 | Q-OFF-02 | [[officers]] | Wounded or killed, by mode. | answered → OFF-014 |
 | Q-OFF-03 | [[officers]] | Yes. | answered → OFF-016 |
 | Q-OFF-04 | [[officers]] | No; Sections move instead. | answered → OFF-015 |
+| Q-CRD-13 | [[cards]] | What data shape do the faction-only Card pools (CRD-011) take? To be decided when the first Faction Card is built (DEC-121). | open |
 | Q-CRD-01 | [[cards]] | Deck and hand. | answered → CRD-003 to CRD-006 |
 | Q-CRD-02 | [[cards]] | No limits or cooldowns; rarity comes from copies and CP. | answered → CRD-009 |
 | Q-CRD-03 | [[cards]] | Shared core plus faction Cards. | answered → CRD-011 |

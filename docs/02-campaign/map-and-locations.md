@@ -5,7 +5,7 @@ status: decided
 phase: unassigned
 tags: [campaign, map]
 related: ["[[supply]]", "[[upkeep-and-desertion]]", "[[brigades]]", "[[battle-maps]]", "[[fog-of-war]]", "[[resources]]", "[[map-editor]]"]
-updated: 2026-11-27
+updated: 2026-12-01
 ---
 
 # Map and locations
@@ -64,8 +64,10 @@ The campaign is played on fixed, hand-made hex maps (about 50 wide by 30 tall to
 - **MAP-034** (`proposed`): The FOB bonus SHOULD be paid at the moment the FOB is levelled (health reaches 0).
 - **MAP-010** (`decided`): An FOB reduced to 0 health MUST become a **Levelled FOB**: a neutral Supply ST that can then be captured as normal. FOBs MUST NOT be captured directly.
 - **MAP-011** (`decided`): The New FOB Card MUST place an FOB on any hex within the player's territory; no ST is needed. It costs a standard (non-rising) CP amount and MUST be removed from the deck after use (see [[cards]]).
-- **MAP-012** (`decided`): An owned Supply ST MAY be upgraded into an FOB for a standard SP cost plus an CP cost that rises with each upgrade (P-MAP-03). The FOB is ready immediately, and no Brigade is needed on the hex.
+- **MAP-012** (`decided`, revised by DEC-119): An owned Supply ST MAY be upgraded into an FOB for a standard SP cost plus a CP cost. The CP cost MUST rise in a straight line: a base CP cost plus a fixed step times the number of upgrades the Faction has ever made (P-MAP-03). The FOB is ready immediately, and no Brigade is needed on the hex.
 - **MAP-025** (`decided`): The rising CP cost MUST be what limits the number of FOBs.
+- **MAP-055** (`decided`, DEC-119): Upgrading an ST to an FOB MUST clear any capture in progress on it, because FOBs cannot be captured (MAP-010).
+- **MAP-056** (`decided`, DEC-122): A bridged river hex MUST cost the same to enter as an open hex.
 - **MAP-026** (`decided`): In the campaign, capturing certain FOBs MAY free imprisoned officers, who join the player's collection.
 - **MAP-041** (`decided`): **Any** levelled FOB MUST become a neutral Supply ST, including one placed off an ST by the New FOB Card. A badly placed FOB can end up helping the enemy.
 - **MAP-014** (`decided`): A destroyed FOB MUST be called a **Levelled FOB** (working name).
@@ -113,7 +115,7 @@ The campaign is played on fixed, hand-made hex maps (about 50 wide by 30 tall to
 |---|---|---|---|
 | P-MAP-01 | FOB-capture bonus | ~50% of build cost, in SP + CP | decided |
 | P-MAP-02 | Territory radius: sight minus `minus`, at least `min` (per-type format, TEC-017; keys in the order `minus`, `min`) | minus=1 min=1 | decided |
-| P-MAP-03 | Supply ST→FOB upgrade cost. Keys (TEC-017), in this order: `sp` (standard SP cost), `cp` (CP cost of the first upgrade), `cpStep` (CP added for each upgrade the Faction has made, at least 1) | standard SP + rising CP | decided (values open) |
+| P-MAP-03 | Supply ST→FOB upgrade cost. Keys (TEC-017), in this order: `sp` (standard SP cost), `cp` (CP cost of the first upgrade), `cpStep` (CP added for each upgrade the Faction has ever made, at least 1). CP cost = `cp` + `cpStep` × upgrades ever made (MAP-012) | standard SP + rising CP | decided (values open) |
 | P-MAP-04 | Starting map size | ~50×30 hexes (50 wide, 30 tall) | decided |
 | P-MAP-07 | Major ST bombardment defence | – | open |
 | P-MAP-08 | Defender morale/defence bonus by ST type | – | open |

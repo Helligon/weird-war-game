@@ -5,7 +5,7 @@ status: decided
 phase: unassigned
 tags: [prototype, learning]
 related: ["[[platform-and-tech]]", "[[player-character]]", "[[multiplayer]]", "[[commands]]", "[[default-ai-behaviour]]", "[[spike-1-learnings]]", "[[decision-log]]"]
-updated: 2026-11-27
+updated: 2026-12-01
 ---
 
 # Spike 2 learning note: third-person battle, tactical view and command log
@@ -102,7 +102,7 @@ Alex accepted "viable, build it command-driven" as the answer to Q-MUL-05, with 
 - **Alex's answer.** Range belongs to the weapon, not to the Officer, Section or Unit. An AI-controlled Officer must be weaker than one the player controls, so that playing the Officer yourself wins (DEC-116).
 
 ## Stand-ins: keep, change or drop
-These come from the Feature body (#33) and DEC-087, DEC-094, DEC-096, DEC-098, DEC-099, DEC-100, DEC-101, DEC-102 and DEC-108. Each recommendation is for Alex to confirm. "Keep" means carry it into production work until a real design replaces it. "Change" means the idea is right but the stand-in must be redone. "Drop" means do not carry it.
+These come from the Feature body (#33) and DEC-087, DEC-094, DEC-096, DEC-098, DEC-099, DEC-100, DEC-101, DEC-102 and DEC-108. Alex confirmed these recommendations (2026-12-01). "Keep" means carry it into production work until a real design replaces it. "Change" means the idea is right but the stand-in must be redone. "Drop" means do not carry it.
 
 ### Commands
 | Stand-in | Recommendation | Reason |
