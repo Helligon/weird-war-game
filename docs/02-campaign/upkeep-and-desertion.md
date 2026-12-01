@@ -5,7 +5,7 @@ status: decided
 phase: unassigned
 tags: [campaign, economy]
 related: ["[[supply]]", "[[map-and-locations]]", "[[hierarchy]]"]
-updated: 2026-11-27
+updated: 2026-12-01
 ---
 
 # Upkeep and desertion
@@ -24,7 +24,7 @@ Brigades inside their Faction's territory pay no upkeep. Outside it, they pay a 
 - **UPK-002** (`decided`): A Brigade outside its Faction's territory perimeter (past its furthest forward ST) MUST pay a small SP upkeep at the end of each turn (P-UPK-02).
 - **UPK-003** (`decided`, revised by DEC-104): Upkeep territory (the "perimeter" in UPK-001, UPK-002 and P-UPK-01 and P-UPK-02) MUST mean the Faction's territory as MAP-027 defines it (see [[map-and-locations]]). It MUST NOT be calculated by joining captured points. To be revisited when upkeep uses territory (MAP-016).
 - **UPK-004** (`decided`): If paying upkeep leaves a Brigade with no SP (or it can't pay at all), the Brigade MUST suffer **desertion** (see also UPK-009).
-- **UPK-005** (`decided`): Desertion MUST reduce the health of **each Section** in the Brigade by a random amount within a range centred on ~15% (P-UPK-03).
+- **UPK-005** (`decided`, revised by DEC-119): Desertion MUST reduce the health of **each Section** in the Brigade by a whole-number amount. The amount MUST be a percentage of the Section's **maximum** health, drawn evenly between the bounds of P-UPK-03, and MUST be rounded up, so a Section always loses at least 1.
 - **UPK-006** (`decided`): Because Section size is derived from health, desertion MUST visibly reduce the number of Units in a Section (see [[hierarchy]]).
 
 ## Parameters
@@ -32,7 +32,7 @@ Brigades inside their Faction's territory pay no upkeep. Outside it, they pay a 
 |---|---|---|---|
 | P-UPK-01 | Upkeep inside perimeter | 0 | decided |
 | P-UPK-02 | Upkeep outside perimeter | whole SP per turn by title (e.g. Infantry 1, Artillery 2) | decided (examples), open (full table) |
-| P-UPK-03 | Desertion health loss range | ~15% (bounds TBD) | decided (centre), open (bounds) |
+| P-UPK-03 | Desertion health loss range, as a share of maximum health (UPK-005). Keys (TEC-017), in this order: `min`, `max`; stored as fractions (TEC-018) | min=0.10 max=0.20 (centred on 15%) | placeholder |
 
 ## Interactions
 - [[supply]]: upkeep drains SP.
