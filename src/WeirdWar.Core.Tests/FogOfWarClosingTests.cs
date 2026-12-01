@@ -215,7 +215,7 @@ public class FogOfWarClosingTests
     }
 
     [Fact]
-    public void TEC_008_MUL_014_a_hidden_enemy_brigade_moved_elsewhere_leaves_the_view_equal_but_changes_the_hash()
+    public void TEC_008_MUL_014_a_hidden_enemy_brigade_moved_elsewhere_leaves_the_view_equal_but_changes_the_brigade_lines()
     {
         var a = WithEastAt(Hex(10, 6));
         var b = WithEastAt(Hex(9, 6));

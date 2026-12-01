@@ -82,6 +82,25 @@ public class FactionViewTests
     }
 
     [Fact]
+    public void FOW_012_the_section_count_follows_each_seen_enemy_brigades_own_sections()
+    {
+        var g = NewGame();
+        MoveTo(g, "west", Hex(7, 1));
+        EndTurn(g);
+        MoveTo(g, "east", Hex(8, 1));
+        var source = Of(g, "east");
+        var neighbour = source.Position.Neighbours().First(n => g.FogOfWar!.VisibleHexes(g, "west").Contains(n) && n != Of(g, "west").Position);
+        var target = new Brigade(g.TakeBrigadeId(), "east", 40, neighbour, Enumerable.Repeat("a", 4).Select(t => new Section(t, 9)).ToList());
+        g.AddBrigade(target);
+
+        Do(g, new TransferSectionCommand("east", source.Id, 0, target.Id));
+
+        var counts = View(g, "west").EnemyBrigades.ToDictionary(e => e.Position, e => e.SectionCount);
+        Assert.Equal(2, counts[source.Position]);
+        Assert.Equal(5, counts[target.Position]);
+    }
+
+    [Fact]
     public void FOW_012_a_seen_enemy_brigade_shows_no_sections_no_sp_and_no_title()
     {
         var names = typeof(ViewEnemyBrigade).GetProperties().Select(p => p.Name).OrderBy(n => n, StringComparer.Ordinal).ToArray();
@@ -91,9 +110,7 @@ public class FactionViewTests
         MoveTo(g, "west", Hex(7, 1));
         EndTurn(g);
         MoveTo(g, "east", Hex(8, 1));
-        Of(g, "east").SP = 4;
         Assert.Single(View(g, "west").EnemyBrigades);
-        Assert.IsType<int>(View(g, "west").EnemyBrigades[0].SectionCount);
     }
 
     [Fact]
