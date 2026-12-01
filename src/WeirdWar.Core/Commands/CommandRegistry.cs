@@ -29,6 +29,7 @@ namespace WeirdWar.Core.Commands
             r.Register(TransferSectionCommand.TypeName, TransferSectionCommand.FromJson);
             r.Register(UpgradeFobCommand.TypeName, UpgradeFobCommand.FromJson);
             r.Register(PlayCardCommand.TypeName, PlayCardCommand.FromJson);
+            r.Register(DiscardCommand.TypeName, DiscardCommand.FromJson);
             return r;
         }
 

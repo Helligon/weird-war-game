@@ -19,7 +19,7 @@ public class CardTests
 
     private const string BaseParams = "P-BRG-01 = 5\nP-BRG-06 = 1\nP-BRG-05 = 3\nP-BRG-09 = 90\nP-RES-05 = 5\nP-RES-06 = 0\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 1\nP-FOW-03 = hq=3 fob=2 major=2 command=1 supply=1\nP-MAP-02 = minus=1 min=1\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-03 = sp=5 cp=1 cpStep=1\nP-MAP-14 = 1\n";
 
-    private static ParameterTable Params(int hand = 5, int extra = 1, int draw = 1) => ParameterTable.Parse(BaseParams + "P-CRD-01 = " + hand + "\nP-TRN-01 = " + extra + "\nP-CRD-02 = " + draw);
+    private static ParameterTable Params(int hand = 5, int extra = 1, int draw = 1, int limit = 8) => ParameterTable.Parse(BaseParams + "P-CRD-01 = " + hand + "\nP-TRN-01 = " + extra + "\nP-CRD-02 = " + draw + "\nP-CRD-03 = " + limit);
 
     private static CardTable TestCards() => CardTable.Load(Path.Combine(AppContext.BaseDirectory, "data", "test-cards.json"));
 
@@ -431,7 +431,7 @@ public class CardTests
         "random=9344711191398858092\n" +
         "tally=0\n" +
         "map=9e42203dc85df636af50dbd2072184e378bafb5e4b3c8c8c1f089dcb0262202b\n" +
-        "parameters=b08198d6a0c6251c93b78948c27ce3216fd0fc53a843b81cb5f235656bbf2008\n" +
+        "parameters=fbaa2cab427b35c74d447ae2720fa4d122478a0730bf981d9b8aed20e612df19\n" +
         "sectiontypes=d62a3d929058987d911b05c0502852239ca13f645d632e940f460f219b77ad63\n" +
         "faction=east reserve=5 cp=0\n" +
         "faction=west reserve=10 cp=2\n" +
@@ -446,5 +446,5 @@ public class CardTests
         "turn=1 active=west phase=Actions\n" +
         "log=0\n" +
         "digest=0000000000000000000000000000000000000000000000000000000000000000\n";
-    private const string PinnedHash = "a063645118111754824606b545b303015253fd4bb4c6a6a42c3a6dfc78deb1a0";
+    private const string PinnedHash = "550b1335b49a5e95afd6d30a7de9c7c6feefce572da4e9905a2b692fba60b9bc";
 }

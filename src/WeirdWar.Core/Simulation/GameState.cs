@@ -120,6 +120,7 @@ namespace WeirdWar.Core.Simulation
             var extra = StartingValue(parameters, "P-TRN-01");
             _cards = cards;
             _cardsPerTurn = StartingValue(parameters, "P-CRD-02");
+            _handLimit = StartingValue(parameters, "P-CRD-03");
             var second = NextFaction(ActiveFaction!);
             var deckSize = 0;
             foreach (var card in cards.All) deckSize += card.Copies;
@@ -155,6 +156,10 @@ namespace WeirdWar.Core.Simulation
         /// <summary>Cards each Faction draws in its Draw step (P-CRD-02). Fixed for a game; its parameter is in the digest.</summary>
         internal int CardsPerTurn => _cardsPerTurn;
         private int _cardsPerTurn;
+
+        /// <summary>The hand limit (CRD-006, P-CRD-03). Fixed for a game; its parameter is in the digest.</summary>
+        internal int HandLimit => _handLimit;
+        private int _handLimit;
 
         private static int StartingValue(ParameterTable parameters, string id)
         {
@@ -346,6 +351,13 @@ namespace WeirdWar.Core.Simulation
                 return "It is not " + (command.Issuer.Length == 0 ? "an unnamed Faction" : command.Issuer) + "'s turn; the active Faction is " + ActiveFaction;
             if (command.RequiredPhase != null && command.RequiredPhase != Phase)
                 return "This command is only allowed in the " + command.RequiredPhase + " phase; the phase is " + Phase;
+            // CRD-020, CRD-006, CRD-014: a hand over the limit must be discarded down before anything else is done.
+            if (_cards != null && !(command is DiscardCommand))
+            {
+                var held = Factions.Single(f => f.Id == command.Issuer).Hand.Count;
+                if (held > _handLimit)
+                    return command.Issuer + " holds " + held + " Cards; discard down to " + _handLimit + " first (CRD-020)";
+            }
             return null;
         }
 
