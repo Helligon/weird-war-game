@@ -335,4 +335,75 @@ public class UpkeepTests
 
         Assert.Equal(game.ComputeHash(), replayed.ComputeHash());
     }
+
+    // ---- UPK-012
+
+    [Fact]
+    public void UPK_012_projected_total_equals_the_SP_the_End_phase_takes()
+    {
+        var game = NewGame();
+        var inside = WestInf(game, 0, 2);
+        var outside = Add(game, "west", 4, 10, At(5, 5), "infantry", "gun");
+        var before = inside.SP + outside.SP;
+
+        var projection = game.UpkeepRules!.Project(game, "west");
+        EndTurn(game);
+
+        Assert.Equal(3, projection.TotalSp);
+        Assert.Equal(projection.TotalSp, before - (inside.SP + outside.SP));
+    }
+
+    [Fact]
+    public void UPK_012_a_brigade_that_will_reach_0_SP_is_listed_and_one_with_SP_left_is_not()
+    {
+        var game = NewGame();
+        var last = Add(game, "west", 3, 1, At(5, 5), "infantry");
+        var spare = Add(game, "west", 4, 2, At(6, 5), "infantry");
+
+        var projection = game.UpkeepRules!.Project(game, "west");
+
+        Assert.Contains(last.Id, projection.DesertingBrigades);
+        Assert.DoesNotContain(spare.Id, projection.DesertingBrigades);
+        Assert.Equal(2, projection.TotalSp);
+    }
+
+    [Fact]
+    public void UPK_012_UPK_009_a_brigade_already_at_0_SP_inside_territory_is_listed()
+    {
+        var game = NewGame();
+        var b = WestInf(game, 0, 2, sp: 0);
+
+        var projection = game.UpkeepRules!.Project(game, "west");
+
+        Assert.Equal(new[] { b.Id }, projection.DesertingBrigades);
+        Assert.Equal(0, projection.TotalSp);
+    }
+
+    [Fact]
+    public void UPK_012_reading_the_projection_leaves_the_state_hash_unchanged()
+    {
+        var game = NewGame();
+        WestInf(game, 5, 5, sp: 1);
+        var hash = game.ComputeHash();
+
+        game.UpkeepRules!.Project(game, "west");
+
+        Assert.Equal(hash, game.ComputeHash());
+    }
+
+    [Fact]
+    public void UPK_012_the_projection_counts_only_the_given_factions_brigades()
+    {
+        var game = NewGame();
+        WestInf(game, 5, 5);
+        Add(game, "east", 4, 0, At(6, 5), "infantry");
+
+        var west = game.UpkeepRules!.Project(game, "west");
+        var east = game.UpkeepRules.Project(game, "east");
+
+        Assert.Equal(1, west.TotalSp);
+        Assert.Empty(west.DesertingBrigades);
+        Assert.Equal(0, east.TotalSp);
+        Assert.Equal(new[] { 4 }, east.DesertingBrigades);
+    }
 }

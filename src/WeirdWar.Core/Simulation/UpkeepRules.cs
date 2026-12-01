@@ -70,10 +70,30 @@ namespace WeirdWar.Core.Simulation
         {
             var territory = new HashSet<HexCoord>(state.Territory!.HexesOf(state, faction));
             foreach (var b in state.Brigades.Where(x => x.Faction == faction))
+                b.SP -= Paid(state, b, territory);
+        }
+
+        /// <summary>The SP this Brigade actually pays: its upkeep, capped at the SP it has (UPK-007, SUP-006). The one place both the End phase and the projection take it from.</summary>
+        private int Paid(GameState state, Brigade b, HashSet<HexCoord> territory)
+            => Math.Min(b.SP, UpkeepOf(state.BrigadeTitles!.TitleOf(b), territory.Contains(b.Position)));
+
+        /// <summary>
+        /// UPK-012: what the end of <paramref name="faction"/>'s turn will cost, read from the same functions as the End phase so the two
+        /// cannot differ. Read-only: nothing is changed and no random draw is made. <see cref="UpkeepProjection.TotalSp"/> is the SP the
+        /// Faction's Brigades pay; <see cref="UpkeepProjection.DesertingBrigades"/> lists, in list order, those left at 0 SP after upkeep (UPK-004, UPK-009).
+        /// </summary>
+        public UpkeepProjection Project(GameState state, string faction)
+        {
+            var territory = new HashSet<HexCoord>(state.Territory!.HexesOf(state, faction));
+            var total = 0;
+            var deserting = new List<int>();
+            foreach (var b in state.Brigades.Where(x => x.Faction == faction))
             {
-                var due = UpkeepOf(state.BrigadeTitles!.TitleOf(b), territory.Contains(b.Position));
-                b.SP = Math.Max(0, b.SP - due);
+                var paid = Paid(state, b, territory);
+                total += paid;
+                if (b.SP - paid == 0) deserting.Add(b.Id);
             }
+            return new UpkeepProjection(total, deserting);
         }
 
         /// <summary>
@@ -106,5 +126,21 @@ namespace WeirdWar.Core.Simulation
                 }
             }
         }
+    }
+
+    /// <summary>The upkeep projection for one Faction (UPK-012).</summary>
+    public sealed class UpkeepProjection
+    {
+        public UpkeepProjection(int totalSp, IReadOnlyList<int> desertingBrigades)
+        {
+            TotalSp = totalSp;
+            DesertingBrigades = desertingBrigades;
+        }
+
+        /// <summary>The SP the Faction's Brigades pay at the end of this turn.</summary>
+        public int TotalSp { get; }
+
+        /// <summary>The ids of Brigades that will be at 0 SP after upkeep, so will suffer desertion.</summary>
+        public IReadOnlyList<int> DesertingBrigades { get; }
     }
 }
