@@ -336,6 +336,21 @@ public class FormBrigadeTests
     }
 
     [Fact]
+    public void BRG_026_an_impassable_adjacent_hex_is_skipped_for_the_next_free_passable_one()
+    {
+        var probe = Seven();
+        var neighbours = probe.Map!.Neighbours(At(0, 2));
+        var (c, r) = neighbours[0].ToOffset();
+        var blocked = MapJson.Replace("\"terrain\":{}", "\"terrain\":{\"mountain\":[[" + c + "," + r + "]]}");
+        var game = new GameState(7, MapImporter.Parse(blocked), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(Params));
+        Assert.False(game.Map!.IsPassable(neighbours[0]));
+        Accept(game, new RollBrigadeCommand("west", "hq-west", 3));
+        Accept(game, new ConfirmBrigadeCommand("west"));
+
+        Assert.Equal(neighbours[1], game.Brigades.Last().Position);
+    }
+
+    [Fact]
     public void BRG_026_an_enemy_on_the_hex_also_makes_it_occupied()
     {
         var game = Seven();
