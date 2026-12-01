@@ -25,7 +25,7 @@ public class ExtraSectionTests
     private static string Params(int bonus = 1)
         => "P-BRG-01 = 5\nP-BRG-06 = " + bonus + "\nP-BRG-05 = 3\nP-BRG-09 = 90\nP-RES-05 = 50\nP-RES-06 = 0\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 3\n" +
            "P-FOW-03 = hq=3 fob=2 major=2 command=1 supply=1\nP-MAP-02 = minus=1 min=1\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-03 = sp=5 cp=1 cpStep=1\nP-MAP-14 = 1\n" +
-           "P-CRD-01 = 5\nP-TRN-01 = 1\nP-CRD-02 = 1";
+           "P-CRD-01 = 5\nP-TRN-01 = 1\nP-CRD-02 = 1\nP-CRD-03 = 8";
 
     private static GameState NewGame(ulong seed = 7, int bonus = 1)
         => new GameState(seed, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(Params(bonus)), CardTable.Parse(CardsJson));
