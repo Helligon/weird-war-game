@@ -8,9 +8,9 @@ namespace WeirdWar.Core.Commands
 {
     /// <summary>
     /// Plays a Card from the issuer's hand (TRN-002, CRD-001, CRD-008). It costs the Card's CP (RES-006), needs the Card's play
-    /// condition to hold (CRD-010), and has no limit on how many Cards or copies are played in a turn (CRD-009). A played Card goes to
-    /// the discard pile, except a single-use Card, which goes to no pile (SUP-014, MAP-011). That a played Card is discarded is the
-    /// plain reading: CRD-001 does not say. <see cref="Target"/> is what the Card's effect needs ("" for none).
+    /// condition to hold (CRD-010), and has no limit on how many Cards or copies are played in a turn (CRD-009). A played Card leaves the
+    /// hand before its effect runs and goes to the discard pile after it has run (CRD-025), except a single-use Card, which goes to
+    /// no pile (SUP-014, MAP-011, CRD-017). <see cref="Target"/> is what the Card's effect needs ("" for none).
     /// </summary>
     public sealed class PlayCardCommand : ICommand, IEquatable<PlayCardCommand>
     {
@@ -45,8 +45,8 @@ namespace WeirdWar.Core.Commands
             state.Cards!.TryGet(CardId, out var card);
             faction.Cp -= card.CpCost;
             faction._hand.Remove(CardId);
-            if (!card.SingleUse) faction._discard.Add(CardId);
             card.Effect?.Apply(state, faction, Target);
+            if (!card.SingleUse) faction._discard.Add(CardId);
         }
 
         public Dictionary<string, object?> ToJson()
