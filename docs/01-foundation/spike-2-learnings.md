@@ -11,7 +11,7 @@ updated: 2026-11-27
 # Spike 2 learning note: third-person battle, tactical view and command log
 
 > [!important] Confirmed by Alex
-> Story SP2-44. Alex confirmed the answers to Q-PCH-01 and Q-MUL-05 on 2026-11-27 and gave his feel input, which replaces the earlier prompts below. The decisions are recorded in the decision log as DEC 113 to DEC 117 (branch `docs/cc1-spike2-answers`, written without hyphens here until that branch is merged) and DEC-118. The rules and questions that follow from them live in the feature notes, not here.
+> Story SP2-44. Alex confirmed the answers to Q-PCH-01 and Q-MUL-05 on 2026-11-27 and gave his feel input, which replaces the earlier prompts below. The decisions are recorded in the decision log as DEC-113 to DEC-117 and DEC-118. The rules and questions that follow from them live in the feature notes, not here.
 
 ## Summary
 Spike 2 (Feature #33, milestone M0.2, TEC-005, DEC-094) built a small real-time battle in Unity: the player's officer plus 1 friendly Section against 1 enemy Section, on one hand-made greybox map. The player walks and shoots as the officer in third person, opens a paused tactical view to give the Section commands, and plays to a win, loss or draw. The battle simulation is plain C# with no Unity references, driven by commands, and writes a step-numbered JSON command log. A replay from that log was a stretch goal and was done, with limits (see Q-MUL-05 below). The code under `prototypes/spike-2-battle/` stays throwaway (TEC-013); what carries forward is the lessons below, not the code.
@@ -84,7 +84,7 @@ Q-MUL-05 is answered (DEC-118, confirmed by Alex on 2026-11-27). This is the evi
 The battle core uses `double` for positions, speeds, aim, hit chances and the step length, and calls `Math.Cos`, `Math.Sin` and similar functions in 11 places. TEC-019 now bans floating-point numbers in hashed campaign state (DEC-104). It covers campaign state, so it does not bind the battle core as written. The same reasoning applies if a battle state is ever hashed or replayed on different machines: basic IEEE arithmetic is repeatable, but trigonometry may differ between runtimes and platforms. The seeded random source is integer-based, with one conversion to a double for the roll. The step length 0.1 is not exact in binary, and the log stores the time as a rounded decimal.
 
 ### Answer to Q-MUL-05 (confirmed by Alex)
-Alex accepted: **a deterministic, command-driven battle is viable, and production battle work is built that way** (a command-driven core with one game clock, fixed steps, a step-numbered log and seeded random). The spike shows the shape works for a battle with a player-controlled officer, Section orders and an AI hand-over. Which network model sits on top (a server that runs the simulation while clients send commands, or lockstep) is **not** answered by this spike and is decided later. These four follow-ups are open questions (DEC 117, branch `docs/cc1-spike2-answers`):
+Alex accepted: **a deterministic, command-driven battle is viable, and production battle work is built that way** (a command-driven core with one game clock, fixed steps, a step-numbered log and seeded random). The spike shows the shape works for a battle with a player-controlled officer, Section orders and an AI hand-over. Which network model sits on top (a server that runs the simulation while clients send commands, or lockstep) is **not** answered by this spike and is decided later. These four follow-ups are open questions (DEC-117):
 1. Decide the number type for battle state that is hashed or compared across machines (integers or fixed-point, in the spirit of TEC-019), or decide that only one machine simulates and floats are acceptable.
 2. Put the seed, the map and the data version into the log header, so a log is self-contained.
 3. Add a per-step or periodic state hash to the log, so a silent divergence is found.
@@ -178,7 +178,7 @@ These come from the Feature body (#33) and DEC-087, DEC-094, DEC-096, DEC-098, D
 - **Two Stories touching the same files.** SP2-42 and SP2-43 both changed `BattleState` and `BattleStateView`. The PRs listed the shared seams, and SP2-43 was updated after SP2-42 merged.
 
 ## Unity input: approved for production
-Unity warns that the legacy Input Manager is marked for deprecation. **Alex approved:** keep it for the spike, and use the Input System package (`com.unity.inputsystem`) from day one in production (DEC 117, branch `docs/cc1-spike2-answers`).
+Unity warns that the legacy Input Manager is marked for deprecation. **Alex approved:** keep it for the spike, and use the Input System package (`com.unity.inputsystem`) from day one in production (DEC-117).
 
 
 
