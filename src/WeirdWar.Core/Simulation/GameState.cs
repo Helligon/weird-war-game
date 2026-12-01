@@ -112,7 +112,7 @@ namespace WeirdWar.Core.Simulation
         /// CRD-016: each Faction's deck holds every listed Card, with its listed copies, shuffled from the seeded source in
         /// Faction order (TEC-008). CRD-004, P-CRD-01: the top Cards go to the hand. TRN-033, CRD-018, P-TRN-01: the Faction that
         /// goes second takes extra. CRD-026: a deck that cannot deal every Faction's starting hand is an error at game start, thrown
-        /// before any state exists. Only the starting hands count; the turn-1 draw (TRN-038) on an empty pile draws nothing (CRD-027).
+        /// so no game object reaches the caller. Only the starting hands count; the turn-1 draw (TRN-038) on an empty pile draws nothing (CRD-027).
         /// </summary>
         private void DealStartingHands(CardTable cards, ParameterTable parameters, List<FactionState> factions)
         {
@@ -123,15 +123,18 @@ namespace WeirdWar.Core.Simulation
             var second = NextFaction(ActiveFaction!);
             var deckSize = 0;
             foreach (var card in cards.All) deckSize += card.Copies;
+            var needs = new List<int>();
             foreach (var f in factions)
             {
                 var need = handSize + (f.Id == second && second != ActiveFaction ? extra : 0);
+                needs.Add(need);
                 if (deckSize < need)
                     throw new InvalidOperationException("The deck has " + deckSize + " Cards; Faction \"" + f.Id + "\" needs " + need
                         + " for its starting hand (CRD-026, CRD-004, CRD-018)");
             }
-            foreach (var f in factions)
+            for (var k = 0; k < factions.Count; k++)
             {
+                var f = factions[k];
                 foreach (var card in cards.All)
                     for (var i = 0; i < card.Copies; i++) f._deck.Add(card.Id);
                 for (var i = f._deck.Count - 1; i > 0; i--)
@@ -139,7 +142,7 @@ namespace WeirdWar.Core.Simulation
                     var j = Random.NextInt(i + 1);
                     var t = f._deck[i]; f._deck[i] = f._deck[j]; f._deck[j] = t;
                 }
-                var n = handSize + (f.Id == second && second != ActiveFaction ? extra : 0);
+                var n = needs[k];
                 f._hand.AddRange(f._deck.GetRange(0, n));
                 f._deck.RemoveRange(0, n);
             }
