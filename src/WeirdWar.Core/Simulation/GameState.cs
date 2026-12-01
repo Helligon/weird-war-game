@@ -48,12 +48,18 @@ namespace WeirdWar.Core.Simulation
         /// Factions or the setup names a Section type that is not in <paramref name="sectionTypes"/>.
         /// </summary>
         public GameState(ulong seed, HexMap map, SectionTypeTable sectionTypes, ParameterTable parameters)
-            : this(seed, map, sectionTypes, parameters, null)
+            : this(seed, map, sectionTypes, parameters, null, null)
+        {
+        }
+
+        /// <summary>As the public constructor, with the named officers each Faction has unlocked and who leads its starting Brigade (BRG-001, OFF-022).</summary>
+        public GameState(ulong seed, HexMap map, SectionTypeTable sectionTypes, ParameterTable parameters, OfficerSetup? officers)
+            : this(seed, map, sectionTypes, parameters, null, officers)
         {
         }
 
         /// <summary>As the public constructor, with a phase observer attached before the first turn begins (tests only).</summary>
-        internal GameState(ulong seed, HexMap map, SectionTypeTable sectionTypes, ParameterTable parameters, Action<TurnPhase, string>? phaseObserver) : this(seed)
+        internal GameState(ulong seed, HexMap map, SectionTypeTable sectionTypes, ParameterTable parameters, Action<TurnPhase, string>? phaseObserver, OfficerSetup? officers = null) : this(seed)
         {
             PhaseObserver = phaseObserver;
             if (map == null) throw new ArgumentNullException(nameof(map));
@@ -76,6 +82,8 @@ namespace WeirdWar.Core.Simulation
             UpkeepRules = new UpkeepRules(parameters);
             FobRules = new FobRules(parameters);
             _parametersDigest = parameters.Digest();
+            foreach (var id in officers == null ? new List<string>() : officers.Unlocked.Keys.Concat(officers.Starting.Keys).ToList())
+                if (!map.Factions.Contains(id)) throw new ArgumentException("The officer setup names \"" + id + "\", which is not a Faction on the map");
             var factions = new List<FactionState>();
             var brigades = new List<Brigade>();
             foreach (var setup in map.Setup)
@@ -84,6 +92,18 @@ namespace WeirdWar.Core.Simulation
                 if (setup.SectionTypeIds.Count != startingSize)
                     throw new MapFormatException("Setup for \"" + setup.FactionId + "\" has " + setup.SectionTypeIds.Count
                         + " Sections; the starting Brigade has " + startingSize + " (P-BRG-05)");
+                // BRG-021: the map may have been parsed against other parameters, so the game checks again.
+                if (setup.SectionTypeIds.Count > BrigadeRules.MaxSections)
+                    throw new MapFormatException("Setup for \"" + setup.FactionId + "\" has " + setup.SectionTypeIds.Count
+                        + " Sections; a Brigade holds at most " + BrigadeRules.MaxSections + " (BRG-021, P-BRG-01)");
+                // BRG-001, OFF-022: a Generic Officer by default, or any unlocked officer of the player's choice.
+                IReadOnlyList<string> unlocked = new List<string>();
+                if (officers != null && officers.Unlocked.TryGetValue(setup.FactionId, out var named)) unlocked = named;
+                var leader = Officer.Generic;
+                if (officers != null && officers.Starting.TryGetValue(setup.FactionId, out var chosen)) leader = chosen;
+                if (leader != Officer.Generic && !unlocked.Contains(leader))
+                    throw new ArgumentException("The starting officer \"" + leader + "\" of \"" + setup.FactionId + "\" is not unlocked (BRG-001)");
+                foreach (var other in unlocked) if (other != leader) Officers.Return(setup.FactionId, other);
                 var sections = new List<Section>();
                 foreach (var typeId in setup.SectionTypeIds)
                 {
@@ -92,7 +112,7 @@ namespace WeirdWar.Core.Simulation
                     sections.Add(new Section(typeId, type.Health));
                 }
                 var hq = map.Locations.Single(l => l.Type == LocationType.Hq && l.Faction == setup.FactionId);
-                brigades.Add(new Brigade(brigades.Count + 1, setup.FactionId, startingBrigadeSp, hq.Position, sections));
+                brigades.Add(new Brigade(brigades.Count + 1, setup.FactionId, startingBrigadeSp, hq.Position, sections, leader));
             }
             var locations = new List<LocationState>();
             foreach (var l in map.Locations) locations.Add(new LocationState(l, l.Type == LocationType.Hq ? l.Faction : null));
@@ -117,6 +137,9 @@ namespace WeirdWar.Core.Simulation
         private readonly string _parametersDigest = "none";
 
         public ulong Seed { get; }
+
+        /// <summary>The named officers each Faction has available to lead a Brigade (OFF-001, BRG-007, OFF-022). In the hash.</summary>
+        public OfficerRoster Officers { get; } = new OfficerRoster();
 
         /// <summary>
         /// The Faction whose turn it is (TRN-006, TRN-007), or null for a state without a map (no campaign, no turns).
@@ -197,10 +220,13 @@ namespace WeirdWar.Core.Simulation
         /// <summary>Adds a formed Brigade. Whatever forms Brigades later calls this; until then tests use it to place extra Brigades. Take its id from <see cref="TakeBrigadeId"/>.</summary>
         internal void AddBrigade(Brigade brigade) => _brigades.Add(brigade);
 
+        /// <summary>Takes an available officer to lead a new Brigade (BRG-007); a Generic Officer is not taken from anywhere (OFF-011). Check <see cref="OfficerRoster.IsAvailable"/> first, and call only from inside a command's Apply (DLV-013).</summary>
+        internal void TakeOfficer(string faction, string officerId) => Officers.Take(faction, officerId);
+
         /// <summary>
         /// Removes one Section from a Brigade (the shared step for transfers and desertion). A Brigade left with 0 Sections
         /// is disbanded (BRG-023): it leaves <see cref="Brigades"/>, so its hex is free, and any pending battle that
-        /// names it is cancelled (BIN-012), which frees the other Brigade. The officer's return to the roster is a later Story. After forming there is no minimum size (BRG-020).
+        /// names it is cancelled (BIN-012), which frees the other Brigade. A named officer returns to the roster; a Generic Officer does not (BRG-023, OFF-022). After forming there is no minimum size (BRG-020).
         /// May only be called from inside a command's Apply (DLV-013).
         /// </summary>
         internal void RemoveSectionFromBrigade(Brigade brigade, int sectionIndex)
@@ -209,6 +235,7 @@ namespace WeirdWar.Core.Simulation
             if (brigade.Sections.Count == 0)
             {
                 _brigades.Remove(brigade);
+                Officers.Return(brigade.Faction, brigade.OfficerId);
                 _battles.RemoveAll(b => b.AttackerId == brigade.Id || b.DefenderId == brigade.Id);
             }
         }
@@ -274,9 +301,9 @@ namespace WeirdWar.Core.Simulation
         /// Rebuilds a state from a seed and a log. Throws <see cref="ReplayDivergenceException"/> if an entry
         /// is out of order (step is not its position) or a command is rejected.
         /// </summary>
-        public static GameState Replay(ulong seed, CommandLog log, HexMap? map = null, SectionTypeTable? sectionTypes = null, ParameterTable? parameters = null)
+        public static GameState Replay(ulong seed, CommandLog log, HexMap? map = null, SectionTypeTable? sectionTypes = null, ParameterTable? parameters = null, OfficerSetup? officers = null)
         {
-            var state = map == null ? new GameState(seed) : new GameState(seed, map, sectionTypes ?? throw new ArgumentNullException(nameof(sectionTypes)), parameters ?? throw new ArgumentNullException(nameof(parameters)));
+            var state = map == null ? new GameState(seed) : new GameState(seed, map, sectionTypes ?? throw new ArgumentNullException(nameof(sectionTypes)), parameters ?? throw new ArgumentNullException(nameof(parameters)), officers);
             for (int i = 0; i < log.Entries.Count; i++)
             {
                 var entry = log.Entries[i];
@@ -321,6 +348,7 @@ namespace WeirdWar.Core.Simulation
                 if (l.Capturing != null) sb.Append(" capturing=").Append(l.Capturing).Append(" brigade=").Append(l.CapturingBrigade?.ToString(CultureInfo.InvariantCulture) ?? "-");
                 sb.Append('\n');
             }
+            Officers.AppendCanonical(sb);
             if (Map != null) sb.Append("nextbrigade=").Append(_nextBrigadeId.ToString(CultureInfo.InvariantCulture)).Append('\n');
             foreach (var b in Brigades)
             {
@@ -331,6 +359,8 @@ namespace WeirdWar.Core.Simulation
                     if (i > 0) sb.Append(',');
                     sb.Append(b.Sections[i].TypeId).Append(':').Append(b.Sections[i].Health.ToString(CultureInfo.InvariantCulture));
                 }
+                // Written only for a named officer, so a game with Generic Officers hashes as before.
+                if (b.OfficerId != Officer.Generic) sb.Append(" officer=").Append(b.OfficerId);
                 var (bc, br) = b.Position.ToOffset();
                 sb.Append(" at=").Append(bc.ToString(CultureInfo.InvariantCulture)).Append(',').Append(br.ToString(CultureInfo.InvariantCulture));
                 // Written only once the Brigade has moved, so a game with no moves hashes as before (SUP-024 Slow cap).

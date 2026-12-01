@@ -59,12 +59,13 @@ namespace WeirdWar.Core.Simulation
         public int Health { get; internal set; }
     }
 
-    /// <summary>A Brigade: a list of Sections plus its own SP (BRG-018). Officers and titles come later.</summary>
+    /// <summary>A Brigade: a list of Sections plus its own SP (BRG-018). Its officer is <see cref="OfficerId"/>.</summary>
     public sealed class Brigade
     {
-        internal Brigade(int id, string faction, int sp, HexCoord position, List<Section> sections)
+        internal Brigade(int id, string faction, int sp, HexCoord position, List<Section> sections, string officerId = Officer.Generic)
         {
             Id = id;
+            OfficerId = officerId;
             Faction = faction;
             SP = sp;
             Position = position;
@@ -74,6 +75,9 @@ namespace WeirdWar.Core.Simulation
 
         public int Id { get; }
         public string Faction { get; }
+
+        /// <summary>The one officer who leads the Brigade (OFF-001): <see cref="Officer.Generic"/> or a named officer. Never changes while the Brigade stands (OFF-015). In the hash when named.</summary>
+        public string OfficerId { get; }
 
         /// <summary>The Brigade's SP. Sections never hold SP (BRG-018).</summary>
         public int SP { get; internal set; }
