@@ -85,8 +85,45 @@ public class CardTests
     {
         var cards = CardTable.LoadShipped();
         Assert.Equal(new[] { "draw2", "extraSection" }, cards.All.Select(c => c.Id));
-        var game = NewGame(7, null, cards);
+        // CRD-026: with P-CRD-01 = 2 and P-TRN-01 = 1 the second player's 3 Cards are exactly the shipped deck.
+        var game = NewGame(7, Params(hand: 2, extra: 1), cards);
         Assert.All(game.Factions, f => Assert.Equal(3, f.Deck.Count + f.Hand.Count));
+    }
+
+    private static CardTable Deck(int copies)
+        => CardTable.Parse("{\"version\":1,\"cards\":{\"alpha\":{\"name\":\"Alpha\",\"pool\":\"Core\",\"cpCost\":1,\"copies\":" + copies + "}}}");
+
+    [Fact]
+    public void CRD_026_a_deck_one_Card_short_of_the_second_players_hand_fails_at_game_start_and_no_state_is_created()
+    {
+        // Hand 5 + 1 extra for the second player = 6 Cards needed; the deck has 5.
+        var e = Assert.Throws<InvalidOperationException>(() => NewGame(7, Params(), Deck(5)));
+        Assert.Contains("CRD-026", e.Message);
+    }
+
+    [Fact]
+    public void CRD_026_a_deck_that_deals_every_starting_hand_exactly_starts_the_game()
+    {
+        foreach (var seed in Seeds)
+        {
+            var game = NewGame(seed, Params(), Deck(6));
+            Assert.Equal(6, Of(game, game.ActiveFaction!).Hand.Count); // 5 dealt + the turn-1 draw (TRN-038)
+            Assert.Equal(6, Of(game, Second(game)).Hand.Count);
+        }
+    }
+
+    [Fact]
+    public void CRD_026_the_turn_1_draw_is_not_counted_because_an_empty_pile_draws_nothing_CRD_027()
+    {
+        // Each Faction has its own deck of 6: the second player's deck is empty after the deal.
+        var game = NewGame(7, Params(), Deck(6));
+        Assert.Empty(Of(game, Second(game)).Deck);
+    }
+
+    [Fact]
+    public void CRD_026_the_shipped_card_data_cannot_deal_the_decided_starting_hands_so_a_game_on_it_fails()
+    {
+        Assert.Throws<InvalidOperationException>(() => NewGame(7, null, CardTable.LoadShipped()));
     }
 
     [Fact]
