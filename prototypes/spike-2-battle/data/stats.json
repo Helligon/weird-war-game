@@ -1,0 +1,18 @@
+{
+  "riflemen": {
+    "speed": 1.5,
+    "P-HIE-01": 8,
+    "P-HIE-02": 3,
+    "range": 30,
+    "damage": 1,
+    "accuracy": 0.6,
+    "volleyInterval": 2
+  },
+  "officer": {
+    "health": 10,
+    "speed": 4,
+    "rifleRange": 80,
+    "rifleDamage": 3,
+    "rifleHitRadius": 3
+  }
+}
