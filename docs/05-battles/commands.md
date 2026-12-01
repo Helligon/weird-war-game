@@ -5,7 +5,7 @@ status: decided
 phase: unassigned
 tags: [battle, controls]
 related: ["[[default-ai-behaviour]]", "[[player-character]]", "[[hierarchy]]"]
-updated: 2026-11-27
+updated: 2026-12-01
 ---
 
 # Commands and tactical view
@@ -48,7 +48,7 @@ The player gives orders to Sections from a tactical view. The command set is del
 - **CMD-021** (`decided`, DEC-116): Range MUST belong to weapons (P-CMD-05), not to Officers, Sections or Units.
 - **CMD-022** (`decided`, DEC-116): Every rifle MUST have a rate of fire (P-CMD-06) and a spread (P-CMD-07).
 - **CMD-023** (`decided`, DEC-116): Moving MUST apply a penalty to accuracy (P-CMD-03) and to spread (P-CMD-08).
-- **CMD-024** (`decided`, DEC-116): Every unit, Officers included, MUST be able to sprint. Sprint speed MUST vary by unit type (P-CMD-09).
+- **CMD-024** (`decided`, DEC-116, revised by DEC-123): Every unit, Officers included, MUST be able to sprint. Sprint speed MUST vary by unit type (P-CMD-09). Sprint MUST be a mode on the move order, not a separate command.
 - **CMD-025** (`decided`, DEC-116): A unit MUST NOT fire while sprinting.
 
 ### Tactical view display

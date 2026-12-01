@@ -5,7 +5,7 @@ status: decided
 phase: unassigned
 tags: [forces, campaign]
 related: ["[[hierarchy]]", "[[unit-tags]]", "[[officers]]", "[[cards]]", "[[map-and-locations]]"]
-updated: 2026-11-26
+updated: 2026-12-01
 ---
 
 # Brigades
@@ -17,7 +17,7 @@ A Brigade is the army piece on the campaign map. You start with a random Brigade
 ### Starting Brigade
 - **BRG-001** (`decided`): Each Faction MUST start with one Brigade of **3 random Sections from the standard roster** (P-BRG-05), led by a Generic Officer or an unlocked officer of the player's choice.
 - **BRG-002** (`decided`): The player MAY re-roll individual Sections in the starting Brigade.
-- **BRG-003** (`decided`): Re-rolls MUST cost SP or CP. Which currency is to be decided by playtesting (P-BRG-03). Each re-roll MUST cost more than the last; there is no hard limit.
+- **BRG-003** (`decided`, revised by DEC-119): Re-rolls MUST be paid in CP. The cost MUST be a base plus a fixed step for each re-roll already made while forming this Brigade, like the FOB upgrade cost (P-BRG-03). There is no hard limit.
 - **BRG-024** (`decided`): A Card MUST give a number of free re-rolls when forming a Brigade (P-BRG-08).
 - **BRG-004** (`decided`): Cards MAY improve the quality of the starting Brigade.
 - **BRG-036** (`decided`, DEC-104): The starting Brigade MUST start with P-BRG-09 SP. This is separate from the small supply of a newly formed Brigade (BRG-025, P-BRG-07).
@@ -26,8 +26,9 @@ A Brigade is the army piece on the campaign map. You start with a random Brigade
 - **BRG-005** (`decided`): A new Brigade MAY be formed at an FOB or the HQ by spending SP.
 - ~~BRG-006~~ (revised by DEC-077): Forming a Brigade is **not** shopping.
 - **BRG-031** (`decided`): A Brigade formed normally (at the HQ or an FOB, BRG-005) MUST get a **random** selection of Sections (re-rolls apply, BRG-003).
-- **BRG-034** (`decided`): Each Section MUST have a fixed SP cost, so a re-roll never changes the price (P-BRG-02).
-- **BRG-035** (`proposed`): The player SHOULD choose how many Sections (3–5) the random Brigade has, and pay for that many.
+- **BRG-034** (`decided`, revised by DEC-119): Each Section MUST have a fixed SP cost (`spCost`), so a re-roll never changes the price (P-BRG-02). A Section's `spCost` MUST be at least 1.
+- **BRG-035** (`decided`, DEC-119): The player MUST choose how many Sections (3 to 5, P-BRG-01) the random Brigade has, and MUST pay for that many.
+- **BRG-037** (`decided`, DEC-119): Forming a Brigade MUST take three commands: **roll**, which stores the rolled Sections in the state; **re-roll**, which MAY be repeated, where the player MAY **hold** any rolled Sections and a re-roll replaces only the Sections that are not held; and **confirm**.
 - **BRG-032** (`decided`): The **Call In The Big Guns** Card (working title) MUST let the player form a Brigade by choosing its Sections.
 - **BRG-033** (`decided`): **Named Brigade** Cards MUST "call in" a special pre-built Brigade with its own identity and bonuses. Working titles: Barnum's Brigade, Haig's Heroes, Australian Light Brigade, Helsing's Hunters, 5th Kaiservolk, Grand Duke's Guard, The Red Baron, Billy's Crack Shots, Angels of Mannequin Hill.
 - **BRG-007** (`decided`): Each new Brigade MUST be assigned an Officer from the player's available officers (see [[officers]]).
@@ -35,16 +36,16 @@ A Brigade is the army piece on the campaign map. You start with a random Brigade
 - **BRG-025** (`decided`): A new Brigade MUST start with a small amount of supply (P-BRG-07). Topping it up is a normal resupply.
 - **BRG-026** (`decided`): A new Brigade MUST appear on the FOB/HQ hex, or on a free adjacent hex if that hex is occupied. If there is no free hex, the Brigade cannot be formed there.
 - **BRG-027** (`decided`): All standard-roster Sections MUST be available from the start. Faction-specific Sections MUST be unlocked through the campaign (which ones and when: to be set during unit and campaign design).
-- **BRG-028** (`decided`): There MUST be no hard cap on the number of Brigades per Faction (SP cost and available officers limit it; may be revisited).
+- **BRG-028** (`decided`, revised by DEC-119): There MUST be no hard cap on the number of Brigades per Faction (SP cost limits it; Generic Officers are unlimited, OFF-022; may be revisited).
 - **BRG-029** (`decided`): There MUST be no limits on which Sections can go together in a Brigade.
 - **BRG-009** (`decided`): Sections from any nation within the same Faction MAY be mixed in one Brigade.
 
 - **BRG-016** (`decided`): Sections MAY be moved between Brigades. Officers stay with their Brigade (OFF-015).
-- **BRG-017** (`decided`): Sections MUST only move between Brigades on adjacent hexes, and moving MUST NOT cost SP.
+- **BRG-017** (`decided`, revised by DEC-122): Sections MUST only move between Brigades on adjacent hexes, and moving MUST NOT cost SP. A Brigade in a pending battle MUST NOT give or receive Sections (BIN-013).
 - **BRG-019** (`decided`): If a Brigade's maximum capacity drops, it MUST keep any SP above the new maximum (**overflow**). Once its SP falls below the new maximum, it MUST NOT be resupplied above it again.
 - **BRG-020** (`decided`): The 3-Section minimum MUST apply only when forming a new Brigade. An existing Brigade MAY drop below 3 Sections (through losses or transfers).
 - **BRG-021** (`decided`): 5 Sections MUST be the hard maximum per Brigade, including through transfers (P-BRG-01).
-- **BRG-022** (`decided`): A Card and/or an officer bonus MAY raise a Brigade's maximum by 1 (P-BRG-06).
+- **BRG-022** (`decided`, revised by DEC-121): A Card and/or an officer bonus MAY raise a Brigade's maximum by 1 (P-BRG-06). The maximum MUST be raised by +1 at most in total, even with both a Card and an officer bonus. The bonus MUST be permanent: it stays when Sections leave the Brigade and ends only when the Brigade disbands.
 - **BRG-023** (`decided`): A Brigade left with 0 Sections MUST be disbanded, and its officer MUST return to the roster.
 - **BRG-018** (`decided`): Sections MUST NOT hold SP. They draw on the SP of the Brigade they belong to, which is owned by that Brigade's officer. A moving Section takes no SP with it.
 
@@ -64,8 +65,8 @@ A Brigade is the army piece on the campaign map. You start with a random Brigade
 - **BRG-015** (`decided`): Brigade type MUST affect campaign-map traits (e.g. Artillery Brigades slower and hungrier; Infantry Brigades cheap and flexible). This comes from Section supply profiles (SUP-021).
 
 ### Brigade titles
-- **BRG-030** (`decided`): Brigades MUST get a title from their composition:
-  - **[Type] Brigade** (e.g. Artillery Brigade) when **more than half** its Sections are that type.
+- **BRG-030** (`decided`, revised by DEC-119): Brigades MUST get a title from their composition. "Type" means the class (Infantry, Heavy, Artillery, Support, TAG-001). When several titles fit, the most specific MUST win: Strange first, then Combined, then the majority-class title.
+  - **[Type] Brigade** (e.g. Artillery Brigade) when **more than half** its Sections are that class.
   - **Combined Brigade** when it has 3 or more different types of Section, or an equal split of 2 types.
   - **Support Brigade** when more than half its Sections are Support.
   - **Strange Brigade** only with **4 or more Strange Sections** (deliberately special; not the more-than-half rule, TAG-004).
@@ -77,7 +78,7 @@ A Brigade is the army piece on the campaign map. You start with a random Brigade
 |---|---|---|---|
 | P-BRG-01 | Sections per Brigade | 3–5 when formed; max 5 | decided |
 | P-BRG-02 | SP cost per Section type | – | open |
-| P-BRG-03 | Re-roll cost and currency | SP or CP | open (playtest) |
+| P-BRG-03 | Re-roll cost in CP (BRG-003). Keys (TEC-017), in this order: `base` (cost of the first re-roll), `step` (CP added for each re-roll already made while forming this Brigade) | base=1 step=1 | placeholder |
 | P-BRG-04 | Major bonus threshold | 4 Sections of the same type | decided |
 | P-BRG-05 | Starting Brigade size | 3 Sections | decided |
 | P-BRG-07 | Starting supply of a new Brigade | small | decided (principle), open (value) |

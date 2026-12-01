@@ -5,7 +5,7 @@ status: decided
 phase: unassigned
 tags: [campaign, economy, battle-modifier]
 related: ["[[resources]]", "[[upkeep-and-desertion]]", "[[deployment]]", "[[map-and-locations]]"]
-updated: 2026-11-27
+updated: 2026-12-01
 ---
 
 # Supply
@@ -58,7 +58,7 @@ Each Brigade carries SP up to its **supply capacity**. SP is spent to move. A Br
 - **SUP-014** (`decided`, reinstated by DEC-065): The Field depot Card MUST place a full Supply ST where a Brigade stands (it earns SP and is a resupply point). It is permanent and capturable. The Card is **single use** and MUST be removed from the deck after playing.
 - **SUP-026** (`decided`): A Supply ST from the Field depot Card MUST behave like any other Supply ST: it generates SP and resupplies Brigades.
 - **SUP-028** (`decided`, DEC-110): A resupply command MUST move the smallest of three amounts: the amount requested, the Brigade's room below its capacity, and the Faction's reserve. It MUST be rejected only if that smallest amount is 0, for example when the Brigade is full or the reserve is empty, or if the Brigade is not near a resupply point (SUP-012).
-- **SUP-027** (`decided`, DEC-104): An enemy Brigade standing on an owned ST or the HQ MUST block resupply from that location, the same way TRN-016 blocks income from an ST or FOB. The Faction MAY still resupply from its other locations.
+- **SUP-027** (`decided`, DEC-104, revised by DEC-119): An enemy Brigade standing on an owned ST, FOB or the HQ MUST block resupply from that location, the same way TRN-016 blocks income from an ST or FOB. The Faction MAY still resupply from its other locations.
 
 ## Parameters
 | ID | Name | Value | Status |

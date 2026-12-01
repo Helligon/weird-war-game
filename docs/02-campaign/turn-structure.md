@@ -5,7 +5,7 @@ status: decided
 phase: unassigned
 tags: [campaign]
 related: ["[[resources]]", "[[supply]]", "[[upkeep-and-desertion]]", "[[battle-initiation]]"]
-updated: 2026-11-27
+updated: 2026-12-01
 ---
 
 # Turn structure
@@ -37,7 +37,7 @@ How a campaign turn flows. Players take alternating turns; each turn runs throug
 - **TRN-023** (`decided`, revised by DEC-104): A hex MUST be impassable if it is impassable terrain, the map edge, or occupied by an enemy Brigade. An impassable hex MUST block the whole path through it, not only a move that ends on it.
 - **TRN-024** (`decided`): Impassable terrain for ground Brigades MUST include mountains, sea and rivers, except a river hex with a bridge (MAP-054, DEC-114).
 - **TRN-025** (`proposed` by Alex, tentative): Marsh MAY also be impassable.
-- **TRN-026** (`proposed`): A river hex with a bridge SHOULD be passable (implied by the future idea of blowing bridges). MAP-054 (DEC-114) now decides that a bridge makes a river hex passable.
+- ~~TRN-026~~ (superseded by MAP-054, DEC-122): A river hex with a bridge SHOULD be passable. MAP-054 now decides that a bridge makes a river hex passable.
 - **TRN-027** (`proposed`): A Brigade SHOULD only be able to enter a hex that **every** one of its Sections can enter (in line with SUP-025, slowest Section).
 - **TRN-028** (`decided`): Enemy Brigades MUST block air movement, just as they block ground movement. An air Brigade MAY only enter an enemy-occupied hex to attack it.
 - **TRN-014** (`decided`): A defeated Brigade with no valid retreat hex (TRN-018) MUST be destroyed.
@@ -66,6 +66,7 @@ flowchart LR
 - **TRN-034** (`decided`, DEC-104): The first player MUST receive income on turn 1, like every later turn (TRN-005).
 - **TRN-036** (`decided`, DEC-110): A move order that targets an adjacent enemy hex MUST start a battle at once. The attacker walks 0 hexes and stays where it is. The attack MUST cost at least 1 SP: P-TRN-02 MUST NOT be set below 1. A Brigade with less SP than P-TRN-02 MUST NOT be able to attack this way (DEC-113).
 - **TRN-037** (`decided`, DEC-115): A Brigade in a pending battle MUST NOT move or attack until the battle is resolved.
+- **TRN-038** (`decided`, DEC-121): The first player MUST draw a Card on turn 1, like every later turn (TRN-005, CRD-005), so their turn-1 hand is P-CRD-01 + P-CRD-02 Cards.
 - **TRN-035** (`decided`, DEC-104): The turn number MUST count Faction turns, not rounds: each Faction's turn adds 1, so turn 1 is the first player's and turn 2 is the second player's.
 
 ## Parameters
