@@ -354,6 +354,22 @@ public class UpkeepTests
     }
 
     [Fact]
+    public void UPK_012_projected_total_equals_the_SP_the_End_phase_takes_when_P_UPK_01_is_2()
+    {
+        var game = NewGame(Params(upkeep: "P-UPK-01 = 2\nP-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2\nP-UPK-03 = min=0.10 max=0.20"));
+        var inside = WestInf(game, 0, 2);
+        var outside = Add(game, "west", 4, 10, At(5, 5), "infantry", "gun");
+        var hq = game.Brigades.Single(b => b.Id == 2);
+        var before = hq.SP + inside.SP + outside.SP;
+
+        var projection = game.UpkeepRules!.Project(game, "west");
+        EndTurn(game);
+
+        Assert.Equal(6, projection.TotalSp); // two inside Brigades pay 2 each, the Combined one outside pays 2
+        Assert.Equal(projection.TotalSp, before - (hq.SP + inside.SP + outside.SP));
+    }
+
+    [Fact]
     public void UPK_012_a_brigade_that_will_reach_0_SP_is_listed_and_one_with_SP_left_is_not()
     {
         var game = NewGame();

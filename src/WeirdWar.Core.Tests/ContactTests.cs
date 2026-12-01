@@ -409,4 +409,86 @@ public class ContactTests
         Assert.Contains("brigade=2 faction=west sp=84 sections=infantry:10,infantry:10,infantry:10 at=0,2 moved=1:2\nbattle=2,1\nturn=1", game.CanonicalText());
         Assert.Equal("8e56d10278cb132d9b4811a961d4f43e2b73f2256fa1cf1c7a4058cafa2ded34", game.ComputeHash());
     }
+
+    // ---- BIN-012: a disbanded Brigade cancels its pending battle
+
+    private static void Disband(GameState game, Brigade b)
+    {
+        while (game.Brigades.Contains(b)) game.RemoveSectionFromBrigade(b, 0);
+    }
+
+    [Fact]
+    public void BIN_012_a_pending_battle_is_cancelled_when_its_defender_disbands()
+    {
+        var game = EastAt(1);
+        Assert.True(Move(game, At(0, 1)).Accepted);
+        Assert.Single(game.Battles);
+
+        Disband(game, East(game));
+
+        Assert.Empty(game.Battles);
+    }
+
+    [Fact]
+    public void BIN_012_a_pending_battle_is_cancelled_when_its_attacker_disbands()
+    {
+        var game = EastAt(1);
+        Assert.True(Move(game, At(0, 1)).Accepted);
+
+        Disband(game, West(game));
+
+        Assert.Empty(game.Battles);
+    }
+
+    [Fact]
+    public void BIN_012_the_other_brigade_is_free_to_move_again_once_the_battle_is_cancelled()
+    {
+        var game = EastAt(1);
+        Assert.True(Move(game, At(0, 1)).Accepted);
+        var hash = game.ComputeHash();
+        var blocked = Move(game, At(0, 1));
+        Assert.False(blocked.Accepted); // TRN-037 while the battle stands
+        Assert.Equal(hash, game.ComputeHash());
+
+        Disband(game, East(game));
+        var result = MoveDown(game, 1);
+
+        Assert.True(result.Accepted, result.Reason);
+        Assert.Equal(At(0, 1), West(game).Position);
+    }
+
+    [Fact]
+    public void BIN_012_a_brigade_outside_the_battle_disbanding_leaves_the_battle_standing()
+    {
+        var game = EastAt(1);
+        AddFriend(game, 2);
+        Assert.True(Move(game, At(0, 1)).Accepted);
+        var friend = game.Brigades.Single(b => b.Id == 3);
+
+        Disband(game, friend);
+
+        var battle = Assert.Single(game.Battles);
+        Assert.Equal((West(game).Id, East(game).Id), (battle.AttackerId, battle.DefenderId));
+    }
+
+    [Fact]
+    public void BIN_012_desertion_that_disbands_a_brigade_in_a_pending_battle_cancels_the_battle()
+    {
+        GameState Run()
+        {
+            var g = EastAt(1, parameters: Params.Replace("min=0.10 max=0.20", "min=1 max=1"));
+            Assert.True(Move(g, At(0, 1)).Accepted);
+            Assert.Single(g.Battles);
+            East(g).SP = 0; // set directly, as the position is: nothing here drains the defender's SP
+            Assert.True(g.ApplyCommand(new EndTurnCommand("west")).Accepted);
+            Assert.Single(g.Battles); // west's End phase touches only west
+            Assert.True(g.ApplyCommand(new EndTurnCommand("east")).Accepted); // east's End phase: 0 SP, every Section deserts
+            return g;
+        }
+        var game = Run();
+
+        Assert.DoesNotContain(game.Brigades, b => b.Faction == "east");
+        Assert.Empty(game.Battles);
+        Assert.Equal(game.ComputeHash(), Run().ComputeHash()); // TEC-008
+    }
 }
