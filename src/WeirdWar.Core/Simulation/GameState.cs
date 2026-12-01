@@ -92,6 +92,10 @@ namespace WeirdWar.Core.Simulation
                 if (setup.SectionTypeIds.Count != startingSize)
                     throw new MapFormatException("Setup for \"" + setup.FactionId + "\" has " + setup.SectionTypeIds.Count
                         + " Sections; the starting Brigade has " + startingSize + " (P-BRG-05)");
+                // BRG-021: the map may have been parsed against other parameters, so the game checks again.
+                if (setup.SectionTypeIds.Count > BrigadeRules.MaxSections)
+                    throw new MapFormatException("Setup for \"" + setup.FactionId + "\" has " + setup.SectionTypeIds.Count
+                        + " Sections; a Brigade holds at most " + BrigadeRules.MaxSections + " (BRG-021, P-BRG-01)");
                 // BRG-001, OFF-022: a Generic Officer by default, or any unlocked officer of the player's choice.
                 IReadOnlyList<string> unlocked = new List<string>();
                 if (officers != null && officers.Unlocked.TryGetValue(setup.FactionId, out var named)) unlocked = named;
