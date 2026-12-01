@@ -26,7 +26,7 @@ public class UpkeepTests
 
     private const string Upkeep = "P-UPK-01 = 0\nP-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2\nP-UPK-03 = min=0.10 max=0.20";
     private static string Params(string fob = "fob=2", string upkeep = Upkeep)
-        => "P-BRG-01 = 5\nP-BRG-05 = 3\nP-BRG-09 = 90\nP-RES-05 = 50\nP-RES-06 = 0\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 3\nP-FOW-03 = hq=3 " + fob +
+        => "P-BRG-01 = 5\nP-BRG-07 = 7\nP-BRG-05 = 3\nP-BRG-09 = 90\nP-RES-05 = 50\nP-RES-06 = 0\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 3\nP-FOW-03 = hq=3 " + fob +
            " major=2 command=1 supply=1\nP-MAP-02 = minus=1 min=1\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-03 = sp=5 cp=1 cpStep=1\nP-MAP-14 = 1\nP-TAG-01 = 4\n" + upkeep;
 
     private static GameState NewGame(string? parameters = null, Action<TurnPhase, string>? observer = null)
@@ -318,7 +318,7 @@ public class UpkeepTests
         EndTurn(game);
 
         Assert.Contains("brigade=3 faction=west sp=39 sections=infantry:10,infantry:10,infantry:10 at=5,5\n", game.CanonicalText());
-        Assert.Equal("1c3020c993740e8b1da8bc3b102e5acc04796bcd540438f8475d052171fd2e4c", game.ComputeHash());
+        Assert.Equal("ca2b05cbb9eeb0958e4d708ba7f5448dd889600cc7abcbe340b1ac144da78e3e", game.ComputeHash());
     }
 
     [Fact]
