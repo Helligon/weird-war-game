@@ -11,6 +11,7 @@ public class BrigadeTitleTests
         "\"sniper\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":10,\"health\":10,\"sight\":1,\"capacityContribution\":35,\"consumptionPerHex\":1}," +
         "\"shotgun\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":10,\"health\":10,\"sight\":1,\"capacityContribution\":35,\"consumptionPerHex\":1}," +
         "\"weird-inf\":{\"class\":\"Infantry\",\"strange\":true,\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":10,\"health\":10,\"sight\":1,\"capacityContribution\":35,\"consumptionPerHex\":1}," +
+        "\"weird-heavy\":{\"class\":\"Heavy\",\"strange\":true,\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":10,\"health\":10,\"sight\":1,\"capacityContribution\":50,\"consumptionPerHex\":1}," +
         "\"heavy\":{\"class\":\"Heavy\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":10,\"health\":10,\"sight\":1,\"capacityContribution\":50,\"consumptionPerHex\":1}," +
         "\"gun\":{\"class\":\"Artillery\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":10,\"health\":10,\"sight\":1,\"capacityContribution\":50,\"consumptionPerHex\":1}," +
         "\"sapper\":{\"class\":\"Support\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":10,\"health\":10,\"sight\":1,\"capacityContribution\":30,\"consumptionPerHex\":1}}}";
@@ -103,4 +104,7 @@ public class BrigadeTitleTests
 
     [Fact] public void BRG_030_type_is_the_class_not_the_Section_type()
         => Assert.Equal(BrigadeTitle.Infantry, Titles().TitleOf(B("rifle", "rifle", "rifle", "sniper", "shotgun")));
+
+    [Fact] public void BRG_030_precedence_Strange_beats_Combined()
+        => Assert.Equal(BrigadeTitle.Strange, Titles().TitleOf(B("weird-inf", "weird-inf", "weird-heavy", "weird-heavy", "gun")));
 }

@@ -72,6 +72,8 @@ namespace WeirdWar.Core.Simulation
             MovementRules = new MovementRules(parameters);
             Territory = new TerritoryRules(parameters);
             BrigadeRules = new BrigadeRules(parameters);
+            BrigadeTitles = new BrigadeTitles(sectionTypes, parameters);
+            UpkeepRules = new UpkeepRules(parameters);
             FobRules = new FobRules(parameters);
             _parametersDigest = parameters.Digest();
             var factions = new List<FactionState>();
@@ -162,6 +164,12 @@ namespace WeirdWar.Core.Simulation
 
         /// <summary>Brigade size limit (P-BRG-01, BRG-021), built once at game start, or null when there is no map. Fixed for a game; not hashed (its parameter is in the digest).</summary>
         public BrigadeRules? BrigadeRules { get; }
+
+        /// <summary>Brigade titles (BRG-030, P-TAG-01), built once at game start, or null when there is no map. Fixed for a game; not hashed (its parameter is in the digest).</summary>
+        public BrigadeTitles? BrigadeTitles { get; }
+
+        /// <summary>Upkeep outside territory (P-UPK-01, P-UPK-02), built once at game start, or null when there is no map. Fixed for a game; not hashed (its parameters are in the digest).</summary>
+        public UpkeepRules? UpkeepRules { get; }
 
         /// <summary>The FOB upgrade cost (P-MAP-03), built once at game start, or null when there is no map. Fixed for a game; not hashed (its parameter is in the digest).</summary>
         public FobRules? FobRules { get; }

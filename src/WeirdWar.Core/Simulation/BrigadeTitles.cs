@@ -33,7 +33,7 @@ namespace WeirdWar.Core.Simulation
             if (brigade == null) throw new ArgumentNullException(nameof(brigade));
             var total = brigade.Sections.Count;
             if (total == 0) return BrigadeTitle.None;
-            var counts = new int[4];
+            var counts = new int[Enum.GetValues(typeof(SectionClass)).Length];
             var strange = 0;
             foreach (var s in brigade.Sections)
             {
@@ -43,7 +43,7 @@ namespace WeirdWar.Core.Simulation
             }
             if (strange >= StrangeThreshold) return BrigadeTitle.Strange;
             var kinds = 0;
-            for (var i = 0; i < 4; i++) if (counts[i] > 0) kinds++;
+            for (var i = 0; i < counts.Length; i++) if (counts[i] > 0) kinds++;
             if (kinds >= 3) return BrigadeTitle.Combined;
             if (counts[(int)SectionClass.Infantry] * 2 > total) return BrigadeTitle.Infantry;
             if (counts[(int)SectionClass.Heavy] * 2 > total) return BrigadeTitle.Heavy;
