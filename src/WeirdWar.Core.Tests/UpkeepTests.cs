@@ -349,7 +349,7 @@ public class UpkeepTests
         var projection = game.UpkeepRules!.Project(game, "west");
         EndTurn(game);
 
-        Assert.Equal(3, projection.TotalSp);
+        Assert.Equal(2, projection.TotalSp); // a Combined brigade pays 2
         Assert.Equal(projection.TotalSp, before - (inside.SP + outside.SP));
     }
 
