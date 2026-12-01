@@ -11,7 +11,7 @@ updated: 2026-11-27
 # Spike 2 learning note: third-person battle, tactical view and command log
 
 > [!important] Confirmed by Alex
-> Story SP2-44. Alex confirmed the answers to Q-PCH-01 and Q-MUL-05 on 2026-11-27 and gave his feel input, which replaces the earlier prompts below. The decisions are recorded in the decision log as DEC-113 to DEC-117 and DEC-118. The rules and questions that follow from them live in the feature notes, not here.
+> Story SP2-44. Alex confirmed the answers to Q-PCH-01 and Q-MUL-05 on 2026-11-27 and gave his feel input, which replaces the earlier prompts below. The decisions are recorded in the decision log as DEC-116 (battle rules), DEC-117 (networking and input) and DEC-118 (this note confirmed). The rules and questions that follow from them live in the feature notes, not here.
 
 ## Summary
 Spike 2 (Feature #33, milestone M0.2, TEC-005, DEC-094) built a small real-time battle in Unity: the player's officer plus 1 friendly Section against 1 enemy Section, on one hand-made greybox map. The player walks and shoots as the officer in third person, opens a paused tactical view to give the Section commands, and plays to a win, loss or draw. The battle simulation is plain C# with no Unity references, driven by commands, and writes a step-numbered JSON command log. A replay from that log was a stretch goal and was done, with limits (see Q-MUL-05 below). The code under `prototypes/spike-2-battle/` stays throwaway (TEC-013); what carries forward is the lessons below, not the code.
@@ -56,7 +56,7 @@ Q-PCH-01 is answered (DEC-118, confirmed by Alex on 2026-11-27). This section us
 - **Walking speed.** "Hard to gauge but feels right." Add sprint for all units, at varying speeds, with no firing while sprinting.
 
 ### Answer to Q-PCH-01 (confirmed by Alex)
-Alex confirmed: **keep the Spike 2 third-person scheme as the starting point for production** (WASD movement, mouse-look aiming, click to fire a hitscan rifle, fixed-order drawing for a flat map), because he rated the movement and shooting as great. Camera and tactical-view handling are answered by his feel input above: eased camera turning, a sweeping view switch, a red target line and name labels, with height and vertical movement coming with 3D. The rifle needs a rate of fire, a spread and a moving penalty, and all units can sprint (DEC-118). Tuning values (officer speed, range, damage, hit radius) stay placeholders until the stats work in Q-ROS-01.
+Alex confirmed: **keep the Spike 2 third-person scheme as the starting point for production** (WASD movement, mouse-look aiming, click to fire a hitscan rifle, fixed-order drawing for a flat map), because he rated the movement and shooting as great. Camera and tactical-view handling are answered by his feel input above: eased camera turning, a sweeping view switch, a red target line and name labels, with height and vertical movement coming with 3D. The rifle needs a rate of fire, a spread and a moving penalty, and all units can sprint (DEC-116). Tuning values (officer speed, range, damage, hit radius) stay placeholders until the stats work in Q-ROS-01.
 
 ## Q-MUL-05 evidence: is a deterministic, command-driven battle viable?
 Q-MUL-05 is answered (DEC-118, confirmed by Alex on 2026-11-27). This is the evidence from the code, the tests and the PRs. The replay was attempted and done as a stretch goal (PR 58, TEC-005). It ran in-process, on one machine and one build only.
@@ -84,7 +84,7 @@ Q-MUL-05 is answered (DEC-118, confirmed by Alex on 2026-11-27). This is the evi
 The battle core uses `double` for positions, speeds, aim, hit chances and the step length, and calls `Math.Cos`, `Math.Sin` and similar functions in 11 places. TEC-019 now bans floating-point numbers in hashed campaign state (DEC-104). It covers campaign state, so it does not bind the battle core as written. The same reasoning applies if a battle state is ever hashed or replayed on different machines: basic IEEE arithmetic is repeatable, but trigonometry may differ between runtimes and platforms. The seeded random source is integer-based, with one conversion to a double for the roll. The step length 0.1 is not exact in binary, and the log stores the time as a rounded decimal.
 
 ### Answer to Q-MUL-05 (confirmed by Alex)
-Alex accepted: **a deterministic, command-driven battle is viable, and production battle work is built that way** (a command-driven core with one game clock, fixed steps, a step-numbered log and seeded random). The spike shows the shape works for a battle with a player-controlled officer, Section orders and an AI hand-over. Which network model sits on top (a server that runs the simulation while clients send commands, or lockstep) is **not** answered by this spike and is decided later. These four follow-ups are open questions (DEC-117):
+Alex accepted: **a deterministic, command-driven battle is viable, and production battle work is built that way** (a command-driven core with one game clock, fixed steps, a step-numbered log and seeded random). The spike shows the shape works for a battle with a player-controlled officer, Section orders and an AI hand-over. Which network model sits on top (a server that runs the simulation while clients send commands, or lockstep) is **not** answered by this spike and is decided later. These four follow-ups are open questions Q-MUL-06 to Q-MUL-09, and the network model is Q-MUL-10 (DEC-117):
 1. Decide the number type for battle state that is hashed or compared across machines (integers or fixed-point, in the spirit of TEC-019), or decide that only one machine simulates and floats are acceptable.
 2. Put the seed, the map and the data version into the log header, so a log is self-contained.
 3. Add a per-step or periodic state hash to the log, so a silent divergence is found.
@@ -99,7 +99,7 @@ Alex accepted "viable, build it command-driven" as the answer to Q-MUL-05, with 
 - Doing nothing loses. With no input at all, the enemy wins at about 56.8 s of battle time (seed 1, core simulation, not played by hand). The officer AI runs only while the battle runs inside the tactical view, so pressing Tab changes that result.
 - **Reading.** The range gap plus the AI's accuracy make the officer a strong unit that needs no player. For production, the range gap, the officer's role in a fight and how much an uncontrolled officer should do (DAI-005, CMD-010) are balance questions for Alex and the Balance agent.
 
-- **Alex's answer.** Range belongs to the weapon, not to the Officer, Section or Unit. An AI-controlled Officer must be weaker than one the player controls, so that playing the Officer yourself wins (DEC-118).
+- **Alex's answer.** Range belongs to the weapon, not to the Officer, Section or Unit. An AI-controlled Officer must be weaker than one the player controls, so that playing the Officer yourself wins (DEC-116).
 
 ## Stand-ins: keep, change or drop
 These come from the Feature body (#33) and DEC-087, DEC-094, DEC-096, DEC-098, DEC-099, DEC-100, DEC-101, DEC-102 and DEC-108. Each recommendation is for Alex to confirm. "Keep" means carry it into production work until a real design replaces it. "Change" means the idea is right but the stand-in must be redone. "Drop" means do not carry it.
@@ -129,7 +129,7 @@ These come from the Feature body (#33) and DEC-087, DEC-094, DEC-096, DEC-098, D
 ### Officer
 | Stand-in | Recommendation | Reason |
 |---|---|---|
-| Officer rifle: no hit roll for the player, no moving penalty, ignores cover, no rate of fire (DEC-099) | Change | It plays well but is not a weapon model. Alex decided it needs a rate of fire, spread and moving penalty (DEC-118). |
+| Officer rifle: no hit roll for the player, no moving penalty, ignores cover, no rate of fire (DEC-099) | Change | It plays well but is not a weapon model. Alex decided it needs a rate of fire, spread and moving penalty (DEC-116). |
 | Officer speed, rifle range, damage and hit radius are unnumbered placeholders (DEC-099) | Change | Placeholders until the feel and balance decisions. |
 | The officer's 80 m rifle outranging the riflemen's 30 m (DEC-099) | Change | It makes the AI officer decide battles (see Balance). |
 | Officer move is "set direction" and keeps walking until stopped (PR 52) | Keep | Worked with a held key and with the log. |
@@ -179,8 +179,6 @@ These come from the Feature body (#33) and DEC-087, DEC-094, DEC-096, DEC-098, D
 
 ## Unity input: approved for production
 Unity warns that the legacy Input Manager is marked for deprecation. **Alex approved:** keep it for the spike, and use the Input System package (`com.unity.inputsystem`) from day one in production (DEC-117).
-
-
 
 ## Carry forward (as lessons, not code)
 - **Architecture.** Keep a plain C# battle core with one clock and fixed steps, one `ApplyCommand`, a step-numbered log and seeded random. Keep replay as a test tool that throws on divergence.
