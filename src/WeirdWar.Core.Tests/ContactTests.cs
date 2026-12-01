@@ -491,4 +491,68 @@ public class ContactTests
         Assert.Empty(game.Battles);
         Assert.Equal(game.ComputeHash(), Run().ComputeHash()); // TEC-008
     }
+
+    [Fact]
+    public void BIN_012_a_brigade_that_loses_some_but_not_all_sections_to_desertion_keeps_its_battle()
+    {
+        var game = EastAt(1, parameters: Params.Replace("min=0.10 max=0.20", "min=0.5 max=0.5")); // every Section loses 5 health, whatever the draw
+        Assert.True(Move(game, At(0, 1)).Accepted);
+        var east = East(game);
+        east.SP = 0;
+        east.Sections[0].Health = 5;
+        east.Sections[1].Health = 5;
+        Assert.True(game.ApplyCommand(new EndTurnCommand("west")).Accepted);
+
+        Assert.True(game.ApplyCommand(new EndTurnCommand("east")).Accepted);
+
+        var left = Assert.Single(East(game).Sections); // two Sections deserted, the third lost 5 health
+        Assert.Equal(5, left.Health);
+        var battle = Assert.Single(game.Battles);
+        Assert.Equal((West(game).Id, East(game).Id), (battle.AttackerId, battle.DefenderId));
+    }
+
+    [Fact]
+    public void TEC_008_a_desertion_that_cancels_a_battle_replays_from_the_command_log_to_the_same_hash()
+    {
+        // West walks 4 hexes (12 SP) and ends its turn; east attacks by command and walks m hexes. Both start with SP = 3m + 2.
+        // Outside territory each Brigade pays 2 upkeep (P-UPK-02 infantry=2): west keeps SP, east is left at 0 and, with every Section
+        // losing its full health (P-UPK-03 min=max=1), all three desert and the Brigade is disbanded, so the battle is cancelled.
+        var impassable = new[] { At(1, 0), At(0, 6), At(2, 2) };
+        GameState Run()
+        {
+            var game = NewGame(parameters: Parameters);
+            Assert.True(MoveDown(game, 4).Accepted);
+            Assert.True(game.ApplyCommand(new EndTurnCommand("west")).Accepted);
+            var target = West(game).Position;
+            var at = East(game).Position;
+            var path = new List<HexCoord>();
+            while (at.DistanceTo(target) > 1)
+            {
+                at = at.Neighbours().Where(n => n.ToOffset().Column >= 0 && n.ToOffset().Column < 4 && n.ToOffset().Row >= 0 && n.ToOffset().Row < 10 && !impassable.Contains(n))
+                    .OrderBy(n => n.DistanceTo(target)).First();
+                path.Add(at);
+            }
+            Assert.Equal(HexCount, path.Count);
+            Assert.True(game.ApplyCommand(new MoveBrigadeCommand("east", East(game).Id, path)).Accepted);
+            Assert.Single(game.Battles);
+            Assert.Equal(2, East(game).SP);
+            Assert.True(game.ApplyCommand(new EndTurnCommand("east")).Accepted);
+            return game;
+        }
+
+        var first = Run();
+        var replayed = GameState.Replay(first.Seed, first.Log, MapImporter.Parse(MapJson("\"infantry\",\"infantry\",\"infantry\"")), SectionTypeTable.Parse(TypesJson), Table(Parameters));
+
+        Assert.DoesNotContain(first.Brigades, b => b.Faction == "east");
+        Assert.True(West(first).SP > 0);
+        Assert.Empty(first.Battles);
+        Assert.Empty(replayed.Battles);
+        Assert.Equal(first.ComputeHash(), replayed.ComputeHash());
+        Assert.Equal(first.ComputeHash(), Run().ComputeHash());
+    }
+
+    private const int HexCount = 6;
+    private static readonly string Parameters = Params.Replace("P-BRG-09 = 90", "P-BRG-09 = " + (3 * HexCount + 2))
+        .Replace("infantry=1 artillery", "infantry=2 artillery").Replace("min=0.10 max=0.20", "min=1 max=1");
 }
+
