@@ -70,6 +70,7 @@ namespace WeirdWar.Core.Simulation
         {
             [Draw2Card.CardId] = new Draw2Card(),
             [ExtraSectionCard.CardId] = new ExtraSectionCard(),
+            [GainSpCard.CardId] = new GainSpCard(),
         };
 
         private CardTable(SortedDictionary<string, CardType> cards)

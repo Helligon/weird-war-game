@@ -121,6 +121,7 @@ namespace WeirdWar.Core.Simulation
             _cards = cards;
             _cardsPerTurn = StartingValue(parameters, "P-CRD-02");
             _handLimit = StartingValue(parameters, "P-CRD-03");
+            if (cards.TryGet(GainSpCard.CardId, out _)) _gainSpAmount = StartingValue(parameters, "P-RES-07");
             var second = NextFaction(ActiveFaction!);
             var deckSize = 0;
             foreach (var card in cards.All) deckSize += card.Copies;
@@ -160,6 +161,10 @@ namespace WeirdWar.Core.Simulation
         /// <summary>The hand limit (CRD-006, P-CRD-03). Fixed for a game; its parameter is in the digest.</summary>
         internal int HandLimit => _handLimit;
         private int _handLimit;
+
+        /// <summary>SP the Gain SP Card adds to the reserve (RES-007, P-RES-07). Read at game start when the Card is in the data; its parameter is in the digest.</summary>
+        internal int GainSpAmount => _gainSpAmount;
+        private int _gainSpAmount;
 
         private static int StartingValue(ParameterTable parameters, string id)
         {

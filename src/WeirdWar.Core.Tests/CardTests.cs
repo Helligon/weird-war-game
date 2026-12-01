@@ -21,6 +21,9 @@ public class CardTests
 
     private static ParameterTable Params(int hand = 5, int extra = 1, int draw = 1, int limit = 8) => ParameterTable.Parse(BaseParams + "P-CRD-01 = " + hand + "\nP-TRN-01 = " + extra + "\nP-CRD-02 = " + draw + "\nP-CRD-03 = " + limit);
 
+    /// <summary>The test parameters plus P-RES-07, which the shipped Card data needs for its Gain SP Card.</summary>
+    private static ParameterTable ShippedCardParams(int hand = 5, int extra = 1) => ParameterTable.Parse(BaseParams + "P-CRD-01 = " + hand + "\nP-TRN-01 = " + extra + "\nP-CRD-02 = 1\nP-CRD-03 = 8\nP-RES-07 = 10");
+
     private static CardTable TestCards() => CardTable.Load(Path.Combine(AppContext.BaseDirectory, "data", "test-cards.json"));
 
     private static GameState NewGame(ulong seed = 7, ParameterTable? p = null, CardTable? cards = null)
@@ -81,13 +84,13 @@ public class CardTests
     }
 
     [Fact]
-    public void CRD_011_CRD_007_the_shipped_card_data_loads_with_Draw_2_and_Extra_Section_and_a_game_on_it_deals_it()
+    public void CRD_011_CRD_007_the_shipped_card_data_loads_with_Draw_2_Extra_Section_and_Gain_SP_and_a_game_on_it_deals_it()
     {
         var cards = CardTable.LoadShipped();
-        Assert.Equal(new[] { "draw2", "extraSection" }, cards.All.Select(c => c.Id));
-        // CRD-026: with P-CRD-01 = 2 and P-TRN-01 = 1 the second player's 3 Cards are exactly the shipped deck.
-        var game = NewGame(7, Params(hand: 2, extra: 1), cards);
-        Assert.All(game.Factions, f => Assert.Equal(3, f.Deck.Count + f.Hand.Count));
+        Assert.Equal(new[] { "draw2", "extraSection", "gainSp" }, cards.All.Select(c => c.Id));
+        // CRD-026: with P-CRD-01 = 3 and P-TRN-01 = 1 the second player's 4 Cards are exactly the shipped deck.
+        var game = NewGame(7, ShippedCardParams(hand: 3, extra: 1), cards);
+        Assert.All(game.Factions, f => Assert.Equal(4, f.Deck.Count + f.Hand.Count));
     }
 
     private static CardTable Deck(int copies)
@@ -123,7 +126,7 @@ public class CardTests
     [Fact]
     public void CRD_026_the_shipped_card_data_cannot_deal_the_decided_starting_hands_so_a_game_on_it_fails()
     {
-        Assert.Throws<InvalidOperationException>(() => NewGame(7, null, CardTable.LoadShipped()));
+        Assert.Throws<InvalidOperationException>(() => NewGame(7, ShippedCardParams(), CardTable.LoadShipped()));
     }
 
     [Fact]
