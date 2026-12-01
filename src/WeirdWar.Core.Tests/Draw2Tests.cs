@@ -77,46 +77,53 @@ public class Draw2Tests
     }
 
     [Fact]
-    public void CRD_007_CRD_015_with_an_empty_deck_and_a_discard_pile_of_4_the_pile_is_reshuffled_and_2_cards_are_drawn()
+    public void CRD_007_CRD_015_CRD_025_with_an_empty_deck_and_a_discard_pile_of_4_the_pile_is_reshuffled_without_the_played_card_and_2_cards_are_drawn()
     {
         var g = Setup(new string[0], new[] { "d1", "d2", "d3", "d4" });
         var f = Active(g);
         Assert.True(Play(g).Accepted);
-        Assert.Equal(2, f.Hand.Count);
-        // The played Card is already in the discard pile, so it is shuffled in with the 4 and the 5 Cards make the new deck.
-        Assert.Equal(3, f.Deck.Count);
-        Assert.Empty(f.Discard);
-        Assert.Equal(new[] { "d1", "d2", "d3", "d4", "draw2" }, f.Hand.Concat(f.Deck).OrderBy(c => c, StringComparer.Ordinal));
+        // The played Card is not in the discard pile during the effect, so it is not shuffled in: the new deck is the 4 Cards only.
+        Assert.Equal(new[] { "d1", "d2", "d3", "d4" }, f.Hand.Concat(f.Deck).OrderBy(c => c, StringComparer.Ordinal));
+        Assert.Equal(new[] { "draw2" }, f.Discard);
         // Fixed values from an independent Python model of the seeded source and the shuffle (not from the Draw step's code).
-        Assert.Equal(new[] { "draw2", "d2" }, f.Hand);
-        Assert.Equal(new[] { "d3", "d4", "d1" }, f.Deck);
-        Assert.Contains("random=3962023812499842538\n", g.CanonicalText());
+        Assert.Equal(new[] { "d4", "d3" }, f.Hand);
+        Assert.Equal(new[] { "d2", "d1" }, f.Deck);
+        Assert.Contains("random=11008053066886195669\n", g.CanonicalText());
     }
 
     [Fact]
-    public void CRD_007_CRD_015_with_a_deck_of_1_and_a_discard_pile_of_3_the_deck_card_comes_first_then_the_reshuffle()
+    public void CRD_007_CRD_015_CRD_025_with_a_deck_of_1_and_a_discard_pile_of_3_the_deck_card_comes_first_then_the_reshuffle()
     {
         var g = Setup(new[] { "top" }, new[] { "d1", "d2", "d3" });
         var f = Active(g);
         Assert.True(Play(g).Accepted);
-        Assert.Equal(2, f.Hand.Count);
-        Assert.Equal("top", f.Hand[0]);
-        Assert.Contains(f.Hand[1], new[] { "d1", "d2", "d3", "draw2" });
-        Assert.Equal(3, f.Deck.Count);
-        Assert.Empty(f.Discard);
-        Assert.Equal(new[] { "d1", "d2", "d3", "draw2" }, f.Hand.Skip(1).Concat(f.Deck).OrderBy(c => c, StringComparer.Ordinal));
+        // Python model: the 3 Cards shuffle to d1, d3, d2 (random=18054082321272548800).
+        Assert.Equal(new[] { "top", "d1" }, f.Hand);
+        Assert.Equal(new[] { "d3", "d2" }, f.Deck);
+        Assert.Equal(new[] { "draw2" }, f.Discard);
+        Assert.Contains("random=18054082321272548800\n", g.CanonicalText());
     }
 
     [Fact]
-    public void CRD_007_with_fewer_than_2_cards_in_deck_and_discard_together_draw_2_draws_what_there_is()
+    public void CRD_025_with_a_deck_of_1_and_an_empty_discard_pile_draw_2_draws_that_card_not_itself_and_is_then_discarded()
     {
-        // Not specified by any rule; assumed here (same as the Draw step), Alex to confirm. The played Card itself joins the discard pile.
+        var g = Setup(new[] { "top" }, new string[0]);
+        var f = Active(g);
+        Assert.True(Play(g).Accepted);
+        Assert.Equal(new[] { "top" }, f.Hand);
+        Assert.Empty(f.Deck);
+        Assert.Equal(new[] { "draw2" }, f.Discard);
+    }
+
+    [Fact]
+    public void CRD_007_CRD_027_with_fewer_than_2_cards_in_deck_and_discard_together_draw_2_draws_what_there_is()
+    {
         var g = Setup(new string[0], new string[0]);
         var f = Active(g);
         Assert.True(Play(g).Accepted);
-        Assert.Equal(new[] { "draw2" }, f.Hand);
+        Assert.Empty(f.Hand);
         Assert.Empty(f.Deck);
-        Assert.Empty(f.Discard);
+        Assert.Equal(new[] { "draw2" }, f.Discard);
     }
 
     [Fact]

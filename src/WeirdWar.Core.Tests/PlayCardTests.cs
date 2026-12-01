@@ -79,14 +79,15 @@ public class PlayCardTests
     }
 
     [Fact]
-    public void CRD_010_RES_006_CP_is_spent_and_the_card_has_left_the_hand_before_the_effect_runs()
+    public void CRD_010_RES_006_CRD_025_CP_is_spent_and_the_card_has_left_the_hand_but_is_not_yet_discarded_while_the_effect_runs()
     {
         var spy = new Spy();
         var g = Setup(new[] { "bravo" }, 3, Cards(spy));
         Assert.True(Play(g, "bravo").Accepted);
         Assert.Equal(1, spy.CpSeen);
         Assert.False(spy.InHandSeen);
-        Assert.True(spy.InDiscardSeen);
+        Assert.False(spy.InDiscardSeen);
+        Assert.Equal(new[] { "bravo" }, Active(g).Discard);   // it is discarded once the effect has run
     }
 
     [Fact]
@@ -191,7 +192,7 @@ public class PlayCardTests
     }
 
     [Fact]
-    public void SUP_014_MAP_011_a_single_use_card_is_in_no_pile_and_never_comes_back_after_a_reshuffle()
+    public void SUP_014_MAP_011_CRD_017_CRD_025_a_single_use_card_is_in_no_pile_and_never_comes_back_after_a_reshuffle()
     {
         var g = Setup(new[] { "gamma", "alpha" }, 9);
         var f = Active(g);
