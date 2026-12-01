@@ -199,15 +199,18 @@ namespace WeirdWar.Core.Simulation
 
         /// <summary>
         /// Removes one Section from a Brigade (the shared step for transfers and desertion). A Brigade left with 0 Sections
-        /// is disbanded (BRG-023): it leaves <see cref="Brigades"/>, so its hex is free. Nothing else is touched: a pending
-        /// battle that names the Brigade stays as it is, because no rule says what happens to it. The officer's return to
-        /// the roster is a later Story. After forming there is no minimum size (BRG-020).
+        /// is disbanded (BRG-023): it leaves <see cref="Brigades"/>, so its hex is free, and any pending battle that
+        /// names it is cancelled (BIN-012), which frees the other Brigade. The officer's return to the roster is a later Story. After forming there is no minimum size (BRG-020).
         /// May only be called from inside a command's Apply (DLV-013).
         /// </summary>
         internal void RemoveSectionFromBrigade(Brigade brigade, int sectionIndex)
         {
             brigade.RemoveSection(sectionIndex);
-            if (brigade.Sections.Count == 0) _brigades.Remove(brigade);
+            if (brigade.Sections.Count == 0)
+            {
+                _brigades.Remove(brigade);
+                _battles.RemoveAll(b => b.AttackerId == brigade.Id || b.DefenderId == brigade.Id);
+            }
         }
 
         /// <summary>
