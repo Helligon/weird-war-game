@@ -18,6 +18,34 @@ namespace WeirdWar.Core.Simulation
 
         /// <summary>How many Supply STs this Faction has upgraded to FOBs; the next upgrade costs more CP (MAP-012, MAP-025). In the hash.</summary>
         public int FobUpgrades { get; internal set; }
+
+        /// <summary>The Brigade being formed: Sections rolled and not yet confirmed (BRG-037), or null. At most one per Faction. In the hash.</summary>
+        public PendingRoll? PendingRoll { get; internal set; }
+    }
+
+    /// <summary>
+    /// A Brigade that has been rolled and not yet confirmed (BRG-037): where it will form and its rolled Section types, in order.
+    /// Nothing is paid or created yet. A re-roll (BRG-003) will replace entries through <see cref="Replace"/>.
+    /// </summary>
+    public sealed class PendingRoll
+    {
+        private readonly List<string> _sectionTypeIds;
+
+        internal PendingRoll(string locationId, List<string> sectionTypeIds)
+        {
+            LocationId = locationId;
+            _sectionTypeIds = sectionTypeIds;
+            SectionTypeIds = new ReadOnlyCollection<string>(sectionTypeIds);
+        }
+
+        /// <summary>The HQ or FOB the Brigade forms at.</summary>
+        public string LocationId { get; }
+
+        /// <summary>The rolled Section types, one per Section.</summary>
+        public IReadOnlyList<string> SectionTypeIds { get; }
+
+        /// <summary>Puts a newly drawn type in place of the one at <paramref name="index"/>. For re-rolls.</summary>
+        internal void Replace(int index, string typeId) => _sectionTypeIds[index] = typeId;
     }
 
     /// <summary>A location in a running game with its current owner (MAP-021: only HQs start owned).</summary>

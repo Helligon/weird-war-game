@@ -220,6 +220,18 @@ namespace WeirdWar.Core.Simulation
         /// <summary>Adds a formed Brigade. Whatever forms Brigades later calls this; until then tests use it to place extra Brigades. Take its id from <see cref="TakeBrigadeId"/>.</summary>
         internal void AddBrigade(Brigade brigade) => _brigades.Add(brigade);
 
+        /// <summary>
+        /// Draws <paramref name="count"/> Section types at random from the standard roster (BRG-031, BRG-027): every type in the table,
+        /// in id order, each draw one <see cref="SeededRandom.NextInt"/>. May only be called from inside a command's Apply (DLV-013).
+        /// </summary>
+        internal List<string> DrawSectionTypes(int count)
+        {
+            var roster = SectionTypes!.All.Select(t => t.Id).ToList();
+            var drawn = new List<string>();
+            for (var i = 0; i < count; i++) drawn.Add(roster[Random.NextInt(roster.Count)]);
+            return drawn;
+        }
+
         /// <summary>Takes an available officer to lead a new Brigade (BRG-007); a Generic Officer is not taken from anywhere (OFF-011). Check <see cref="OfficerRoster.IsAvailable"/> first, and call only from inside a command's Apply (DLV-013).</summary>
         internal void TakeOfficer(string faction, string officerId) => Officers.Take(faction, officerId);
 
@@ -368,6 +380,10 @@ namespace WeirdWar.Core.Simulation
                     sb.Append(" moved=").Append(b.MovedTurn.ToString(CultureInfo.InvariantCulture)).Append(':').Append(b.MovedHexes.ToString(CultureInfo.InvariantCulture));
                 sb.Append('\n');
             }
+            // Written only while a Brigade is rolled and not confirmed (BRG-037), so a game with none hashes as before.
+            foreach (var f in Factions)
+                if (f.PendingRoll != null)
+                    sb.Append("roll=").Append(f.Id).Append(" at=").Append(f.PendingRoll.LocationId).Append(" sections=").Append(string.Join(",", f.PendingRoll.SectionTypeIds)).Append('\n');
             // Written only while a battle is pending, so a game with none hashes as before (TRN-008).
             foreach (var battle in Battles)
                 sb.Append("battle=").Append(battle.AttackerId.ToString(CultureInfo.InvariantCulture)).Append(',').Append(battle.DefenderId.ToString(CultureInfo.InvariantCulture)).Append('\n');
