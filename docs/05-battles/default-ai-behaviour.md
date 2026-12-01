@@ -5,7 +5,7 @@ status: decided
 phase: unassigned
 tags: [battle, ai]
 related: ["[[commands]]", "[[ai-opponents]]"]
-updated: 2026-11-26
+updated: 2026-11-27
 ---
 
 # Default Section behaviour
@@ -20,6 +20,7 @@ With no orders, Sections behave very simply, so that players are encouraged to g
 - **DAI-004** (`decided`): A Section given Stop MUST hold its position, and SHOULD fire at enemies in range.
 - **DAI-006** (`decided`, revised by DEC-096): By default, a Section MUST target the nearest enemy in range, preferring one that is attacking it. Enemy officers and heroes count as enemies.
 - **DAI-005** (`decided`, DEC-094): By default, an officer or hero that the player is not controlling SHOULD Protect the nearest friendly Section.
+- **DAI-007** (`decided`, DEC-116): An Officer under AI control MUST be weaker than one the player controls, for example slower to aim, less accurate or more cautious, so that playing the Officer yourself wins.
 
 ## Parameters
 | ID | Name | Value | Status |
@@ -28,6 +29,9 @@ With no orders, Sections behave very simply, so that players are encouraged to g
 | P-DAI-02 | Protect distance: how far in front of the protected Section an uncontrolled officer stands (DAI-005, DEC-102) | 6 m (Spike 2 placeholder) | proposed |
 | P-DAI-03 | Time between an uncontrolled officer's shots (DAI-005, DEC-102) | 2 s (Spike 2 placeholder) | proposed |
 | P-DAI-04 | Hit chance of an uncontrolled officer's shot, rolled on the battle's seeded random source (DAI-005, DEC-102) | 0.5 (Spike 2 placeholder) | proposed |
+
+## Edge cases
+- **Spike 2 balance (DEC-104, for the SP2-44 learning note):** the AI Officer currently decides battles, because its 80 m rifle outranges a Section's 30 m range. No rule changes. The SP2-44 learning note MUST cover this, with the other spike stand-ins (DEC-099, DEC-102).
 
 ## Open questions
 - Q-DAI-01 (answered → DAI-006): Nearest in range, preferring attackers.
