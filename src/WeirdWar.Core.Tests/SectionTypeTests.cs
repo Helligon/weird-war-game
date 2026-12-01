@@ -147,7 +147,7 @@ public class SectionTypeTests
     public void BRG_034_a_sp_cost_of_zero_or_less_fails_loading_and_names_the_type(int cost)
     {
         var e = Assert.Throws<SectionTypeFormatException>(() => SectionTypeTable.Parse(One(Good.Replace("\"spCost\":10", "\"spCost\":" + cost))));
-        Assert.Contains("x", e.Message);
+        Assert.Contains("\"x\"", e.Message);
         Assert.Contains("spCost", e.Message);
     }
 
