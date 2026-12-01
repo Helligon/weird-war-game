@@ -233,4 +233,46 @@ public class OfficerTests
 
         Assert.Equal(game.ComputeHash(), replayed.ComputeHash());
     }
+
+    [Fact]
+    public void TEC_008_swapping_which_officer_leads_which_brigade_changes_the_hash()
+    {
+        var a = NewGame(Setup("west", new[] { "foch", "haig" }, "foch"));
+        Form(a, "west", "haig", HexCoord.FromOffset(2, 1), 1);
+        var b = NewGame(Setup("west", new[] { "foch", "haig" }, "haig"));
+        Form(b, "west", "foch", HexCoord.FromOffset(2, 1), 1);
+
+        Assert.Empty(a.Officers.Available("west"));
+        Assert.Empty(b.Officers.Available("west"));
+        Assert.NotEqual(a.ComputeHash(), b.ComputeHash());
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData(null)]
+    [InlineData("a,b")]
+    [InlineData("a:b")]
+    [InlineData("a b")]
+    [InlineData("a\tb")]
+    [InlineData("a\nb")]
+    public void TEC_008_an_officer_id_that_could_break_the_hash_text_is_rejected(string? id)
+    {
+        Assert.Throws<ArgumentException>(() => Setup("west", new[] { id! }));
+        Assert.Throws<ArgumentException>(() => new OfficerSetup(new Dictionary<string, IReadOnlyList<string>>(), new Dictionary<string, string> { ["west"] = id! }));
+        var game = NewGame(Setup("west", new[] { "foch" }, "foch"));
+        Assert.Throws<ArgumentException>(() => game.TakeOfficer("west", id!));
+        Assert.Throws<ArgumentException>(() => game.Officers.Return("west", id!));
+    }
+
+    [Fact]
+    public void BRG_007_taking_an_unavailable_officer_gives_one_clear_error_with_or_without_a_roster_entry()
+    {
+        var game = NewGame(Setup("west", new[] { "foch", "haig" }, "foch"));
+
+        var noEntry = Assert.Throws<InvalidOperationException>(() => game.TakeOfficer("east", "haig"));
+        var withEntry = Assert.Throws<InvalidOperationException>(() => game.TakeOfficer("west", "pershing"));
+        Assert.Contains("not available", noEntry.Message);
+        Assert.Contains("not available", withEntry.Message);
+        Assert.Equal(new[] { "haig" }, game.Officers.Available("west"));
+    }
 }

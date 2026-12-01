@@ -9,6 +9,19 @@ namespace WeirdWar.Core.Simulation
     public static class Officer
     {
         public const string Generic = "generic";
+
+        /// <summary>
+        /// An officer id goes into the hash text (TEC-008), so it must not be empty or hold ',' ':' whitespace or a line
+        /// break, which would let two different states write the same text. Throws <see cref="ArgumentException"/>.
+        /// </summary>
+        public static string CheckId(string? id)
+        {
+            if (string.IsNullOrEmpty(id)) throw new ArgumentException("An officer id must not be empty (TEC-008)");
+            foreach (var c in id)
+                if (c == ',' || c == ':' || char.IsWhiteSpace(c))
+                    throw new ArgumentException("The officer id \"" + id + "\" must not contain ',' ':' whitespace or a line break (TEC-008)");
+            return id;
+        }
     }
 
     /// <summary>
@@ -21,6 +34,8 @@ namespace WeirdWar.Core.Simulation
         {
             Unlocked = unlocked ?? throw new ArgumentNullException(nameof(unlocked));
             Starting = starting ?? throw new ArgumentNullException(nameof(starting));
+            foreach (var list in unlocked.Values) foreach (var id in list) Officer.CheckId(id);
+            foreach (var id in starting.Values) Officer.CheckId(id);
         }
 
         public IReadOnlyDictionary<string, IReadOnlyList<string>> Unlocked { get; }
@@ -50,6 +65,7 @@ namespace WeirdWar.Core.Simulation
         internal void Return(string faction, string officerId)
         {
             if (officerId == Officer.Generic) return;
+            Officer.CheckId(officerId);
             if (!_available.TryGetValue(faction, out var set)) _available[faction] = set = new SortedSet<string>(StringComparer.Ordinal);
             set.Add(officerId);
         }
@@ -58,7 +74,9 @@ namespace WeirdWar.Core.Simulation
         internal void Take(string faction, string officerId)
         {
             if (officerId == Officer.Generic) return;
-            var set = _available[faction];
+            Officer.CheckId(officerId);
+            if (!_available.TryGetValue(faction, out var set) || !set.Contains(officerId))
+                throw new InvalidOperationException("The officer \"" + officerId + "\" is not available to " + faction + " (BRG-007)");
             set.Remove(officerId);
             if (set.Count == 0) _available.Remove(faction);
         }
