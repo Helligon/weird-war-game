@@ -11,7 +11,9 @@ P-SUP-04 = 0.20   # placeholder (proposed): battle SP cost, fraction of capacity
 P-SUP-10 = 2     # placeholder (open): Slow hexes-per-turn cap, total across split moves
 P-BRG-01 = 5   # Most Sections in one Brigade, also through transfers (decided)
 P-TAG-01 = 4   # Sections for a Strange Brigade (decided)
-P-BRG-05 = 3   # Starting Brigade size, Sections (decided)
+P-UPK-01 = 0   # Upkeep inside territory (decided)
+P-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2   # placeholder (open): upkeep outside territory per title; infantry and artillery are decided examples, the rest are placeholders
+P-BRG-05 = 3  # Starting Brigade size, Sections (decided)
 P-BRG-09 = 90  # Starting SP of each Faction's starting Brigade (decided)
 P-RES-05 = 5   # Starting SP reserve (decided)
 P-RES-06 = 0   # Starting CP (decided)

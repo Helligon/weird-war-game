@@ -5,7 +5,7 @@ using WeirdWar.Core.Maps;
 namespace WeirdWar.Core.Simulation
 {
     /// <summary>
-    /// The phases of one Faction's turn that CC1 builds (TRN-005). The Draw step, timers, upkeep and the undead rot
+    /// The phases of one Faction's turn that CC1 builds (TRN-005). The Draw step, timers, desertion and the undead rot
     /// check are not built yet; their Stories add a phase or a step in the hook below.
     /// </summary>
     public enum TurnPhase
@@ -23,7 +23,7 @@ namespace WeirdWar.Core.Simulation
     /// A later Story adds its rule by adding a call inside the matching method, and nothing else:
     ///   StartOfTurn: resolve captures (TRN-009, CC1-75).
     ///   Income: SP to the reserve (CC1-70). Resupply (CC1-74) is a player action, so it is a command in Actions.
-    ///   EndOfTurn: may record capture candidates (TRN-009: ending your own turn on the ST, CC1-75); upkeep and rot are later Features.
+    ///   EndOfTurn: may record capture candidates (TRN-009: ending your own turn on the ST, CC1-75), then upkeep (UPK-008); rot is a later Feature.
     /// </summary>
     internal static class TurnPhases
     {
@@ -65,6 +65,8 @@ namespace WeirdWar.Core.Simulation
                 l.Capturing = faction;
                 l.CapturingBrigade = starter.Id;
             }
+            // UPK-008, TRN-005: after the capture marks, the Faction's Brigades outside its territory pay upkeep from their own SP.
+            state.UpkeepRules!.Apply(state, faction);
         }
 
         /// <summary>Runs the start-of-turn and income phases for <paramref name="faction"/>, then rests in Actions.</summary>
