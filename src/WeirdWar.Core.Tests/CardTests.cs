@@ -425,6 +425,39 @@ public class CardTests
         Assert.Equal(game.Factions.Select(f => string.Join(",", f.Hand)), replayed.Factions.Select(f => string.Join(",", f.Hand)));
     }
 
+    [Fact]
+    public void DLV_013_CRD_015_CRD_006_a_game_built_by_commands_fills_the_discard_pile_reshuffles_and_replays_to_the_same_hash()
+    {
+        // Draw 4 a turn with a limit of 5: each turn ends with 4 discards (the first Card of the hand each time), so the discard
+        // pile fills through commands only and west's third turn reshuffles it. Fixed values come from an independent Python model
+        // of the seeded source and the shuffle (SplitMix64, first player, two deck shuffles, then west's reshuffle of its 4-Card pile).
+        var p = Params(draw: 4, limit: 5);
+        var game = NewGame(7, p);
+        void DiscardDown(string faction)
+        {
+            var f = Of(game, faction);
+            while (f.Hand.Count > 5) Assert.True(game.ApplyCommand(new DiscardCommand(faction, f.Hand[0])).Accepted);
+        }
+        var west = Of(game, "west");
+        var east = Of(game, "east");
+        DiscardDown("west");
+        End(game);
+        DiscardDown("east");
+        Assert.Equal(new[] { "gamma", "alpha", "gamma", "gamma" }, east.Discard);
+        End(game);
+        Assert.Equal(9, west.Hand.Count);
+        Assert.Contains("random=6653367501949350315\n", game.CanonicalText());
+        DiscardDown("west");
+        Assert.Equal(new[] { "gamma", "gamma", "gamma", "gamma", "alpha" }, west.Hand);
+        Assert.Equal(new[] { "bravo", "alpha", "alpha", "bravo" }, west.Discard);
+        Assert.Empty(west.Deck);
+
+        var replayed = GameState.Replay(7, game.Log, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), p, TestCards());
+        Assert.Equal(game.ComputeHash(), replayed.ComputeHash());
+        Assert.Equal(game.Factions.Select(f => string.Join(",", f.Hand) + "|" + string.Join(",", f.Discard)),
+                     replayed.Factions.Select(f => string.Join(",", f.Hand) + "|" + string.Join(",", f.Discard)));
+    }
+
     private const string PinnedText =
         "weirdwar.state.v1\n" +
         "seed=7\n" +
