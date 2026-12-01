@@ -50,6 +50,9 @@ namespace WeirdWar.Core.Commands
                 return "Brigade " + SourceBrigadeId + " has no Section " + SectionIndex;
             if (source.Position.DistanceTo(target.Position) != 1)
                 return "Brigades " + SourceBrigadeId + " and " + TargetBrigadeId + " are not on adjacent hexes (BRG-017)";
+            foreach (var id in new[] { SourceBrigadeId, TargetBrigadeId })
+                if (state.Battles.Any(x => x.AttackerId == id || x.DefenderId == id))
+                    return "Brigade " + id + " is in a pending battle and cannot give or receive Sections (BIN-013, BRG-017)";
             var max = state.BrigadeRules.MaxSections;
             if (target.Sections.Count >= max)
                 return "Brigade " + TargetBrigadeId + " already has " + max + " Sections, the most allowed (BRG-021)";
