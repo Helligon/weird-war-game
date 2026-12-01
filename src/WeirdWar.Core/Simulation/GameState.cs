@@ -261,12 +261,21 @@ namespace WeirdWar.Core.Simulation
         private void UpdateKnowledge()
         {
             if (Map == null || FogOfWar == null) return;
-            foreach (var f in Factions)
-            {
-                var visible = new HashSet<HexCoord>(FogOfWar.VisibleHexes(this, f.Id));
-                foreach (var l in Locations)
-                    if (visible.Contains(l.Position)) f.Remember(l.Id, l.Owner, l.Type);
-            }
+            foreach (var f in Factions) UpdateKnowledge(f.Id);
+        }
+
+        /// <summary>
+        /// FOW-013: one Faction records what it sees now. A moving Brigade calls this for its own Faction after each hex it
+        /// enters, so a location seen on the way is remembered although the move ends out of sight. Only that Faction's record
+        /// changes (MUL-014). Called from Apply only, so a rejected move spots nothing.
+        /// </summary>
+        internal void UpdateKnowledge(string faction)
+        {
+            if (Map == null || FogOfWar == null) return;
+            var f = Factions.First(x => x.Id == faction);
+            var visible = new HashSet<HexCoord>(FogOfWar.VisibleHexes(this, faction));
+            foreach (var l in Locations)
+                if (visible.Contains(l.Position)) f.Remember(l.Id, l.Owner, l.Type);
         }
 
         /// <summary>
