@@ -5,7 +5,7 @@ status: decided
 phase: unassigned
 tags: [leaders, progression]
 related: ["[[aro-progression]]", "[[officer-veterancy]]", "[[heroes]]", "[[player-character]]", "[[multiplayer]]"]
-updated: 2026-11-21
+updated: 2026-12-01
 ---
 
 # Officers
@@ -29,13 +29,14 @@ Every Brigade is led by an Officer, a separate Unit the player can play as. Offi
 ### Death, wounds and replacement
 - **OFF-009** (`decided`): The campaign MUST have an **Iron Officers** setting: when on, officers and heroes who die in battle are permanently dead and cannot be used for the rest of the game. An ARO who dies loses their progress (ARO-009).
 - **OFF-010** (`decided`): In standard mode (Iron Officers off), **every** officer who falls in battle, AROs included, MUST be **wounded** and out of action for a number of turns (P-OFF-02), then recover.
-- **OFF-011** (`decided`): If no named officer is available to lead a Brigade, the player MUST be able to pick a **Generic Officer** (basic stats, no bonuses) **or** promote a Unit to **ARO** (see [[aro-progression]]).
+- **OFF-011** (`decided`, see OFF-022): If no named officer is available to lead a Brigade, the player MUST be able to pick a **Generic Officer** (basic stats, no bonuses) **or** promote a Unit to **ARO** (see [[aro-progression]]).
 
 - **OFF-017** (`decided`): A wounded officer whose Brigade was wiped out MUST return to the available roster after a 3-turn cooldown (P-OFF-04).
 - **OFF-018** (`decided`): When an officer is wounded but their Brigade survives, the player MUST pick a different officer from their roster or collection to lead it as **acting officer**.
 - **OFF-019** (`decided`): When the wounded officer recovers, the player MUST choose to either reinstate them (the acting officer returns to the roster) or keep the acting officer (the recovered officer returns to the roster).
 - **OFF-020** (`decided`): A wounded officer MUST be out of action for 3 turns (P-OFF-02).
 - **OFF-021** (`decided`): If no officer is available to act, the player MUST use a Generic Officer or create an ARO (OFF-011).
+- **OFF-022** (`decided`, DEC-119): Generic Officers MUST be unlimited and always available, and MUST NOT return to a pool. Only named officers are limited. The starting Brigade (BRG-001, BRG-002) MUST get a Generic Officer at setup.
 - **OFF-014** (`decided`): If an officer's whole Brigade is wiped out, the officer MUST be wounded (standard mode) or killed (Iron Officers mode).
 - **OFF-015** (`decided`): Officers MUST NOT move between Brigades. The officer *is* the Brigade's leader; Sections move between Brigades instead (BRG-016).
 - **OFF-016** (`decided`): Achievement unlocks (officers and heroes) MUST carry over between campaigns.

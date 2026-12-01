@@ -3,7 +3,7 @@ id: REG-P
 title: Parameters register
 status: decided
 tags: [register]
-updated: 2026-11-27
+updated: 2026-12-01
 ---
 
 # Parameters register
@@ -17,7 +17,7 @@ Every tunable value in one place, generated from the **Parameters** tables in th
 | P-FOW-03 | Location sight radius (per-type format, TEC-017; keys in the order `hq`, `fob`, `major`, `command`, `supply`) | hq=3 fob=2 major=2 command=1 supply=1 | decided | [[fog-of-war]] |
 | P-MAP-01 | FOB-capture bonus | ~50% of build cost, in SP + CP | decided | [[map-and-locations]] |
 | P-MAP-02 | Territory radius: sight minus `minus`, at least `min` (per-type format, TEC-017; keys in the order `minus`, `min`) | minus=1 min=1 | decided | [[map-and-locations]] |
-| P-MAP-03 | Supply ST→FOB upgrade cost | standard SP + rising CP | decided (values open) | [[map-and-locations]] |
+| P-MAP-03 | Supply ST→FOB upgrade cost. Keys (TEC-017), in this order: `sp` (standard SP cost), `cp` (CP cost of the first upgrade), `cpStep` (CP added for each upgrade the Faction has ever made, at least 1). CP cost = `cp` + `cpStep` × upgrades ever made (MAP-012) | standard SP + rising CP | decided (values open) | [[map-and-locations]] |
 | P-MAP-04 | Starting map size | ~50×30 hexes (50 wide, 30 tall) | decided | [[map-and-locations]] |
 | P-MAP-07 | Major ST bombardment defence | – | open | [[map-and-locations]] |
 | P-MAP-08 | Defender morale/defence bonus by ST type | – | open | [[map-and-locations]] |
@@ -34,6 +34,7 @@ Every tunable value in one place, generated from the **Parameters** tables in th
 | P-RES-04 | SP / CP bonus per ST: one bonus for all ST types for now; MAY be split per type later using the per-type format (TEC-017) | – | open | [[resources]] |
 | P-RES-05 | Starting SP reserve | 5 | decided | [[resources]] |
 | P-RES-06 | Starting CP | 0 | decided | [[resources]] |
+| P-RES-07 | SP added to the reserve by the Gain SP Card (RES-007) | 10 | placeholder | [[resources]] |
 | P-SUP-00 | Supply capacity of a **5-Section** Brigade | Enough for 10 hexes of movement + 1 battle (to be tuned once map scale is known) | decided | [[supply]] |
 | P-SUP-09 | Supply profile per Section type (capacity contribution, consumption per hex) | – | open | [[supply]] |
 | P-SUP-10 | Slow movement cap (hexes per turn) | 2 (placeholder) | open | [[supply]] |
@@ -46,14 +47,15 @@ Every tunable value in one place, generated from the **Parameters** tables in th
 | P-SUP-05 | Well Supplied bonus (morale, reload) | – | open | [[supply]] |
 | P-SUP-07 | Overextended morale penalty | – | open | [[supply]] |
 | P-SUP-08 | Resupply range around the HQ and owned Supply STs, Major STs and FOBs | Same or adjacent hex | decided | [[supply]] |
+| P-SUP-13 | SP saved per hex when moving through your own territory (SUP-029) | – | open | [[supply]] |
 | P-TRN-01 | Extra starting Cards for the second player | 1 | decided | [[turn-structure]] |
-| P-TRN-02 | SP cost of attacking an adjacent enemy hex (TRN-036) | 1 (placeholder) | proposed | [[turn-structure]] |
+| P-TRN-02 | SP cost of attacking an adjacent enemy hex (TRN-036); at least 1 | 1 (placeholder) | proposed | [[turn-structure]] |
 | P-UPK-01 | Upkeep inside perimeter | 0 | decided | [[upkeep-and-desertion]] |
 | P-UPK-02 | Upkeep outside perimeter | whole SP per turn by title (e.g. Infantry 1, Artillery 2) | decided (examples), open (full table) | [[upkeep-and-desertion]] |
-| P-UPK-03 | Desertion health loss range | ~15% (bounds TBD) | decided (centre), open (bounds) | [[upkeep-and-desertion]] |
+| P-UPK-03 | Desertion health loss range, as a share of maximum health (UPK-005). Keys (TEC-017), in this order: `min`, `max`; stored as fractions (TEC-018) | min=0.10 max=0.20 (centred on 15%) | placeholder | [[upkeep-and-desertion]] |
 | P-BRG-01 | Sections per Brigade | 3–5 when formed; max 5 | decided | [[brigades]] |
 | P-BRG-02 | SP cost per Section type | – | open | [[brigades]] |
-| P-BRG-03 | Re-roll cost and currency | SP or CP | open (playtest) | [[brigades]] |
+| P-BRG-03 | Re-roll cost in CP (BRG-003). Keys (TEC-017), in this order: `base` (cost of the first re-roll), `step` (CP added for each re-roll already made while forming this Brigade) | base=1 step=1 | placeholder | [[brigades]] |
 | P-BRG-04 | Major bonus threshold | 4 Sections of the same type | decided | [[brigades]] |
 | P-BRG-05 | Starting Brigade size | 3 Sections | decided | [[brigades]] |
 | P-BRG-07 | Starting supply of a new Brigade | small | decided (principle), open (value) | [[brigades]] |
@@ -80,6 +82,11 @@ Every tunable value in one place, generated from the **Parameters** tables in th
 | P-CMD-02 | Max Sections per side in battle | 10 | decided | [[commands]] |
 | P-CMD-03 | Accuracy penalty while moving: the share of accuracy lost, so hit chance = accuracy × (1 − P-CMD-03) (DEC-098) | – | open | [[commands]] |
 | P-CMD-04 | Next-to-cover distance: a waypoint this close to a cover object's edge counts as next to it (CMD-005, DEC-100) | 3 m (Spike 2 placeholder) | proposed | [[commands]] |
+| P-CMD-05 | Weapon range, per weapon (CMD-021, DEC-116) | – | open | [[commands]] |
+| P-CMD-06 | Rate of fire, per rifle (CMD-022, DEC-116) | – | open | [[commands]] |
+| P-CMD-07 | Spread, per rifle (CMD-022, DEC-116) | – | open | [[commands]] |
+| P-CMD-08 | Spread penalty while moving (CMD-023, DEC-116) | – | open | [[commands]] |
+| P-CMD-09 | Sprint speed, per unit type (CMD-024, DEC-116) | – | open | [[commands]] |
 | P-DAI-01 | Nearby cover distance (DAI-001) | 25 m (Spike 2 placeholder) | proposed | [[default-ai-behaviour]] |
 | P-DAI-02 | Protect distance: how far in front of the protected Section an uncontrolled officer stands (DAI-005, DEC-102) | 6 m (Spike 2 placeholder) | proposed | [[default-ai-behaviour]] |
 | P-DAI-03 | Time between an uncontrolled officer's shots (DAI-005, DEC-102) | 2 s (Spike 2 placeholder) | proposed | [[default-ai-behaviour]] |
