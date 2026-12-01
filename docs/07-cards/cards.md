@@ -36,7 +36,7 @@ Cards are one-off effects played on the campaign map by paying CP. They work lik
 - **CRD-020** (`decided`, DEC-121): When a hand holds more than P-CRD-03 Cards, the owner MUST pick which Cards to discard. Every other command MUST be rejected until the hand holds P-CRD-03 or fewer Cards (CRD-006, CRD-014).
 - **CRD-021** (`decided`, DEC-121): The Resupply Card MUST work like the resupply command (SUP-028): it moves the smallest of the amount asked, the Brigade's room and the reserve. It has no range limit, and an adjacent enemy MUST NOT block it.
 - **CRD-022** (`decided`, DEC-121): The Forced March Card MUST be one move of up to P-CRD-06 hexes, played all at once. A path that would make contact MUST be rejected. These hexes MUST NOT count toward the Slow cap (P-SUP-10).
-- **CRD-023** (`decided`, DEC-121): The Field depot and New FOB Cards MUST be placed on or next to one of the player's own Brigades. The hex MUST be passable, with no location and no enemy Brigade on it.
+- **CRD-023** (`decided`, DEC-121, revised by DEC-124): The Field depot and New FOB Cards MUST be placed on or next to one of the player's own Brigades. The hex MUST be passable, with no location and no enemy Brigade on it, and MUST NOT be a river hex, bridged or not (MED-007). The New FOB also has to be within the player's territory (MAP-011).
 - **CRD-024** (`decided`, DEC-121): For the Sabotage Card, "one turn" MUST last until the owner's next Income phase. The player MUST be able to see the target (FOW-003). The target MAY be an ST **or an FOB**.
 - **CRD-025** (`decided`, DEC-121): A played Card MUST go to the discard pile after its effect has run, not before.
 - **CRD-026** (`decided`, DEC-121): If the deck cannot deal every Faction's starting hand (CRD-004, CRD-018), that MUST be an error at game start.
@@ -54,7 +54,7 @@ Cards are one-off effects played on the campaign map by paying CP. They work lik
 | Resupply | Resupplies a Brigade **anywhere**, ignoring the usual need to be near a Supply ST, HQ or FOB. Works like the resupply command (CRD-021) | CP | Core | decided |
 | Heal Brigade | Heals a Brigade anywhere by 50% of its **maximum** health (not above full) | CP | Core | decided |
 | Field depot | Places a full Supply ST (earns SP, resupply point, capturable) where a Brigade stands (placement: CRD-023). **Single use: removed from the deck after playing** | CP | Core | decided |
-| New FOB | Places an FOB on any hex within your territory (no ST needed; placement: CRD-023). **Single use: removed from the deck after playing** | CP (standard) | Core | decided |
+| New FOB | Places an FOB on or next to one of your Brigades and within your territory (no ST needed; placement: CRD-023, MAP-011). **Single use: removed from the deck after playing** | CP (standard) | Core | decided |
 | Random small Brigade | A small random Brigade, no re-rolls | CP | Core | decided |
 | Extra Section | +1 to a Brigade's Section cap, permanent, +1 at most in total (BRG-022) | CP | Core | decided |
 | Starting Brigade boost | Improves the starting Brigade | CP | Core | decided |
