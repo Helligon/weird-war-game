@@ -301,6 +301,23 @@ public class TransferSectionTests
     }
 
     [Fact]
+    public void BIN_013_a_brigade_that_is_the_attacker_in_a_pending_battle_can_neither_give_nor_receive_sections()
+    {
+        var game = NewGame();
+        var fighting = Add(game, "west", 40, At(3, 3), Inf(3));
+        var friend = Add(game, "west", 40, At(4, 4), Inf(3));
+        var enemy = Add(game, "east", 40, At(2, 3), Inf(3));
+        game.StartBattle(fighting.Id, enemy.Id); // the west Brigade attacks
+        var give = new TransferSectionCommand("west", fighting.Id, 0, friend.Id);
+        var receive = new TransferSectionCommand("west", friend.Id, 0, fighting.Id);
+
+        Assert.Contains("BIN-013", give.Validate(game));
+        AssertRejected(game, give);
+        Assert.Contains("BIN-013", receive.Validate(game));
+        AssertRejected(game, receive);
+    }
+
+    [Fact]
     public void BRG_017_with_neither_brigade_in_a_pending_battle_the_transfer_is_accepted_and_free()
     {
         var game = NewGame();

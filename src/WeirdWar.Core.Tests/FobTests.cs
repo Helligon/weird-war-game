@@ -286,6 +286,32 @@ public class FobTests
     }
 
     [Fact]
+    public void SUP_027_an_enemy_brigade_on_an_owned_fob_blocks_resupply_from_it()
+    {
+        var (game, f) = Setup();
+        Disown(game, "supply-2", "supply-3");
+        Assert.True(game.ApplyCommand(new UpgradeFobCommand(f, "supply-1")).Accepted);
+        var onFob = Add(game, f, 20, At(2, 1)); // standing on the FOB itself
+        var enemy = Add(game, Other(f), 50, At(2, 1));
+
+        AssertRejected(game, new DistributeSpCommand(f, onFob.Id, 10));
+
+        enemy.Position = At(2, 2); // next to the FOB, not on it: no block
+        Assert.True(game.ApplyCommand(new DistributeSpCommand(f, onFob.Id, 10)).Accepted);
+    }
+
+    [Fact]
+    public void SUP_027_with_no_enemy_on_the_fob_resupply_from_it_works()
+    {
+        var (game, f) = Setup();
+        Disown(game, "supply-2", "supply-3");
+        var near = Add(game, f, 20, At(3, 1)); // next to supply-1, the FOB
+        Assert.True(game.ApplyCommand(new UpgradeFobCommand(f, "supply-1")).Accepted);
+
+        Assert.True(game.ApplyCommand(new DistributeSpCommand(f, near.Id, 10)).Accepted);
+    }
+
+    [Fact]
     public void MAP_027_an_owned_fob_claims_radius_sight_minus_one_and_an_unowned_one_claims_nothing()
     {
         var (game, f) = Setup();
