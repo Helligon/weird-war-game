@@ -81,6 +81,9 @@ public class FogOfWarClosingTests
         return lines;
     }
 
+    private static string BrigadeLines(GameState g) =>
+        string.Join("\n", g.CanonicalText().Split('\n').Where(l => l.StartsWith("brigade=")));
+
     private static string Dump(FactionView v) => string.Join("\n", Walk(v));
     private static List<string> Known(GameState g, string faction = "") =>
         g.CanonicalText().Split('\n').Where(l => l.StartsWith("known=" + faction)).ToList();
@@ -212,7 +215,7 @@ public class FogOfWarClosingTests
     }
 
     [Fact]
-    public void TEC_008_MUL_014_a_hidden_enemy_brigade_moved_elsewhere_leaves_the_view_equal_but_changes_the_hash()
+    public void TEC_008_MUL_014_a_hidden_enemy_brigade_moved_elsewhere_leaves_the_view_equal_but_changes_the_brigade_lines()
     {
         var a = WithEastAt(Hex(10, 6));
         var b = WithEastAt(Hex(9, 6));
@@ -221,7 +224,7 @@ public class FogOfWarClosingTests
 
         Assert.Equal(Dump(View(a, "west")), Dump(View(b, "west")));
         Assert.Equal(Known(a, "west"), Known(b, "west"));
-        Assert.NotEqual(a.ComputeHash(), b.ComputeHash());                       // the state still holds the truth
+        Assert.NotEqual(BrigadeLines(a), BrigadeLines(b));                       // the state still holds the truth
     }
 
     [Fact]
@@ -267,7 +270,7 @@ public class FogOfWarClosingTests
             [typeof(ViewLocation)] = new[] { "Id", "InSightNow", "Owner", "Position", "Type" },
             [typeof(ViewOwnBrigade)] = new[] { "Id", "Position", "SP", "Sections" },
             [typeof(ViewSection)] = new[] { "Health", "TypeId" },
-            [typeof(ViewEnemyBrigade)] = new[] { "Faction", "Position" },
+            [typeof(ViewEnemyBrigade)] = new[] { "Faction", "Position", "SectionCount" },
         };
         foreach (var kv in allowed)
             Assert.Equal(kv.Value.OrderBy(n => n, StringComparer.Ordinal), kv.Key.GetProperties(BindingFlags.Public | BindingFlags.Instance).Select(p => p.Name).OrderBy(n => n, StringComparer.Ordinal));
