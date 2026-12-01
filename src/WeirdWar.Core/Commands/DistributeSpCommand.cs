@@ -49,16 +49,28 @@ namespace WeirdWar.Core.Commands
                 && l.Position.DistanceTo(brigade.Position) <= range
                 && !state.Brigades.Any(e => e.Faction != Issuer && e.Position == l.Position));
             if (!near) return "Brigade " + BrigadeId + " is not within " + range + " hex of an owned, unblocked resupply point";
-            if (Room(state, brigade) <= 0) return "Brigade " + BrigadeId + " is at or above its capacity";
-            if (faction.Reserve <= 0) return "The reserve is empty";
-            return null;
+            return NothingToMove(state, brigade, faction);
         }
 
         public void Apply(GameState state)
         {
             var brigade = state.Brigades.Single(b => b.Id == BrigadeId);
             var faction = state.Factions.Single(f => f.Id == Issuer);
-            var moved = Math.Min(Amount, Math.Min(Room(state, brigade), faction.Reserve));
+            Move(state, brigade, faction, Amount);
+        }
+
+        /// <summary>Why no SP can move (a full Brigade or an empty reserve, SUP-028), or null. Shared with the Resupply Card (CRD-021).</summary>
+        internal static string? NothingToMove(GameState state, Brigade brigade, FactionState faction)
+        {
+            if (Room(state, brigade) <= 0) return "Brigade " + brigade.Id + " is at or above its capacity";
+            if (faction.Reserve <= 0) return "The reserve is empty";
+            return null;
+        }
+
+        /// <summary>Moves the smallest of the amount asked, the Brigade's room and the reserve (SUP-028). Shared with the Resupply Card (CRD-021).</summary>
+        internal static void Move(GameState state, Brigade brigade, FactionState faction, int amount)
+        {
+            var moved = Math.Min(amount, Math.Min(Room(state, brigade), faction.Reserve));
             faction.Reserve -= moved;
             brigade.SP += moved;
         }

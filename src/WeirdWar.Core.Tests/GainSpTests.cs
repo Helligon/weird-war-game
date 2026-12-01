@@ -131,4 +131,26 @@ public class GainSpTests
         Assert.True(Play(g).Accepted);
         Assert.Equal(sp + 10, f.Reserve);
     }
+
+    [Fact]
+    public void RES_007_TEC_008_replay_from_the_command_log_of_a_game_with_a_gain_sp_play_gives_the_same_hash()
+    {
+        var registry = CommandRegistry.CreateDefault();
+        // Find a seed where the deal and draws put Gain SP in the first Faction's hand by its second turn, so the play needs no state changes outside commands.
+        GameState g = null!;
+        ulong seed;
+        for (seed = 1; seed < 500; seed++)
+        {
+            g = new GameState(seed, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(Params()), CardTable.Parse(CardsJson));
+            g.ApplyCommand(new EndTurnCommand(g.ActiveFaction));
+            g.ApplyCommand(new EndTurnCommand(g.ActiveFaction));
+            if (Active(g).Hand.Contains("gainSp") && Active(g).Cp >= 2) break;
+        }
+        var f = Active(g);
+        Assert.Contains("gainSp", f.Hand);
+        Assert.True(Play(g).Accepted);
+        var run = registry.ReadLog(registry.WriteLog(seed, g.Log));
+        var replayed = GameState.Replay(seed, run.Log, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(Params()), CardTable.Parse(CardsJson));
+        Assert.Equal(g.ComputeHash(), replayed.ComputeHash());
+    }
 }

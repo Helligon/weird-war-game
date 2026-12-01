@@ -84,13 +84,13 @@ public class CardTests
     }
 
     [Fact]
-    public void CRD_011_CRD_007_the_shipped_card_data_loads_with_Draw_2_Extra_Section_and_Gain_SP_and_a_game_on_it_deals_it()
+    public void CRD_011_CRD_007_the_shipped_card_data_loads_with_Draw_2_Extra_Section_Gain_SP_and_Resupply_and_a_game_on_it_deals_it()
     {
         var cards = CardTable.LoadShipped();
-        Assert.Equal(new[] { "draw2", "extraSection", "gainSp" }, cards.All.Select(c => c.Id));
-        // CRD-026: with P-CRD-01 = 3 and P-TRN-01 = 1 the second player's 4 Cards are exactly the shipped deck.
-        var game = NewGame(7, ShippedCardParams(hand: 3, extra: 1), cards);
-        Assert.All(game.Factions, f => Assert.Equal(4, f.Deck.Count + f.Hand.Count));
+        Assert.Equal(new[] { "draw2", "extraSection", "gainSp", "resupply" }, cards.All.Select(c => c.Id));
+        // CRD-026: with P-CRD-01 = 4 and P-TRN-01 = 1 the second player's 5 Cards are exactly the shipped deck.
+        var game = NewGame(7, ShippedCardParams(hand: 4, extra: 1), cards);
+        Assert.All(game.Factions, f => Assert.Equal(5, f.Deck.Count + f.Hand.Count));
     }
 
     private static CardTable Deck(int copies)
