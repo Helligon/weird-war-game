@@ -267,7 +267,7 @@ public class FogOfWarClosingTests
             [typeof(ViewLocation)] = new[] { "Id", "InSightNow", "Owner", "Position", "Type" },
             [typeof(ViewOwnBrigade)] = new[] { "Id", "Position", "SP", "Sections" },
             [typeof(ViewSection)] = new[] { "Health", "TypeId" },
-            [typeof(ViewEnemyBrigade)] = new[] { "Faction", "Position" },
+            [typeof(ViewEnemyBrigade)] = new[] { "Faction", "Position", "SectionCount" },
         };
         foreach (var kv in allowed)
             Assert.Equal(kv.Value.OrderBy(n => n, StringComparer.Ordinal), kv.Key.GetProperties(BindingFlags.Public | BindingFlags.Instance).Select(p => p.Name).OrderBy(n => n, StringComparer.Ordinal));

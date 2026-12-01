@@ -69,6 +69,45 @@ public class FactionViewTests
     }
 
     [Fact]
+    public void FOW_012_a_seen_enemy_brigade_shows_its_faction_hex_and_section_count()
+    {
+        var g = NewGame();
+        MoveTo(g, "west", Hex(7, 1));
+        EndTurn(g);
+        MoveTo(g, "east", Hex(8, 1));
+        var seen = View(g, "west").EnemyBrigades.Single();
+        Assert.Equal("east", seen.Faction);
+        Assert.Equal(Hex(8, 1), seen.Position);
+        Assert.Equal(3, seen.SectionCount);
+    }
+
+    [Fact]
+    public void FOW_012_a_seen_enemy_brigade_shows_no_sections_no_sp_and_no_title()
+    {
+        var names = typeof(ViewEnemyBrigade).GetProperties().Select(p => p.Name).OrderBy(n => n, StringComparer.Ordinal).ToArray();
+        Assert.Equal(new[] { "Faction", "Position", "SectionCount" }, names);
+
+        var g = NewGame();
+        MoveTo(g, "west", Hex(7, 1));
+        EndTurn(g);
+        MoveTo(g, "east", Hex(8, 1));
+        Of(g, "east").SP = 4;
+        Assert.Single(View(g, "west").EnemyBrigades);
+        Assert.IsType<int>(View(g, "west").EnemyBrigades[0].SectionCount);
+    }
+
+    [Fact]
+    public void FOW_003_MUL_014_an_enemy_brigade_out_of_sight_has_no_field_in_the_view()
+    {
+        var g = NewGame();
+        Of(g, "east").SP = 4;
+        var hash = g.ComputeHash();
+        var v = View(g, "west");
+        Assert.Empty(v.EnemyBrigades);
+        Assert.Equal(hash, g.ComputeHash());
+    }
+
+    [Fact]
     public void FOW_003_a_never_seen_neutral_or_enemy_st_is_not_in_the_view()
     {
         var v = View(NewGame(), "west");
