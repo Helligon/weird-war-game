@@ -67,7 +67,7 @@ The campaign is played on fixed, hand-made hex maps (about 50 wide by 30 tall to
 - **MAP-012** (`decided`, revised by DEC-119): An owned Supply ST MAY be upgraded into an FOB for a standard SP cost plus a CP cost. The CP cost MUST rise in a straight line: a base CP cost plus a fixed step times the number of upgrades the Faction has ever made (P-MAP-03). The FOB is ready immediately, and no Brigade is needed on the hex.
 - **MAP-025** (`decided`): The rising CP cost MUST be what limits the number of FOBs built **by upgrading** (MAP-012). FOBs placed by the New FOB Card (MAP-011) MUST be limited by the number of Card copies (DEC-125).
 - **MAP-055** (`decided`, DEC-119): Upgrading an ST to an FOB MUST clear any capture in progress on it, because FOBs cannot be captured (MAP-010).
-- **MAP-056** (`decided`, DEC-122): A bridged river hex MUST cost the same to enter as an open hex.
+- **MAP-056** (`decided`, DEC-122, revised by DEC-126): A bridged river hex MUST cost the same to enter as an open hex. One bridge spans one river hex, so a river two hexes wide cannot be bridged by the Bridgelayer Card (CRD-019).
 - **MAP-026** (`decided`): In the campaign, capturing certain FOBs MAY free imprisoned officers, who join the player's collection.
 - **MAP-041** (`decided`): **Any** levelled FOB MUST become a neutral Supply ST, including one placed off an ST by the New FOB Card. A badly placed FOB can end up helping the enemy.
 - **MAP-014** (`decided`): A destroyed FOB MUST be called a **Levelled FOB** (working name).
@@ -109,6 +109,7 @@ The campaign is played on fixed, hand-made hex maps (about 50 wide by 30 tall to
 
 ### Terrain features
 - **MAP-054** (`decided`, DEC-114): A bridge MUST be a terrain feature, not a location. A bridge MUST make the river hex it sits on passable to ground Brigades (TRN-024). A bridge MUST NOT count as an HQ, ST or FOB, so MED-007 does not apply to it. A bridge MAY be part of a map (MED-003) or be placed by the Bridgelayer Card (CRD-019).
+- **MAP-057** (`decided`, DEC-126): Every bridge MUST be neutral ground: any Faction MAY use it, and no garrison can be installed on it. A bridge built by the Bridgelayer Card MUST also be named after the Faction that built it; the name has no other effect (MAP-054, MAP-052).
 
 ## Parameters
 | ID | Name | Value | Status |

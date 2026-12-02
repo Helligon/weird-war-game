@@ -52,7 +52,7 @@ Every tunable value in one place, generated from the **Parameters** tables in th
 | P-TRN-02 | SP cost of attacking an adjacent enemy hex (TRN-036); at least 1 | 1 (placeholder) | proposed | [[turn-structure]] |
 | P-UPK-01 | Upkeep inside perimeter | 0 | decided | [[upkeep-and-desertion]] |
 | P-UPK-02 | Upkeep outside perimeter | whole SP per turn by title (e.g. Infantry 1, Artillery 2) | decided (examples), open (full table) | [[upkeep-and-desertion]] |
-| P-UPK-03 | Desertion health loss range, as a share of maximum health (UPK-005). Keys (TEC-017), in this order: `min`, `max`; stored as fractions (TEC-018) | min=0.10 max=0.20 (centred on 15%) | placeholder | [[upkeep-and-desertion]] |
+| P-UPK-03 | Desertion health loss range, as a share of maximum health (UPK-005). Keys (TEC-017), in this order: `min`, `max`; stored as fractions (TEC-018) | min=0.10 max=0.20 (centred on 15%). Example: with 20 maximum health and 0.10 to 0.20, a loss of 2, 3 or 4 is equally likely | placeholder | [[upkeep-and-desertion]] |
 | P-BRG-01 | Sections per Brigade. Keys (TEC-017), in this order: `min` (Sections when formed), `max` (maximum Sections) | min=3 max=5 | decided | [[brigades]] |
 | P-BRG-02 | SP cost per Section type | – | open | [[brigades]] |
 | P-BRG-03 | Re-roll cost in CP (BRG-003). Keys (TEC-017), in this order: `base` (cost of the first re-roll), `step` (CP added for each re-roll already made while forming this Brigade) | base=1 step=1 | placeholder | [[brigades]] |
@@ -127,5 +127,5 @@ Every tunable value in one place, generated from the **Parameters** tables in th
 | P-CRD-05 | Multiplayer deck maximum | – | open | [[cards]] |
 | P-CRD-06 | Forced march distance | 3 hexes | decided | [[cards]] |
 | P-CRD-07 | Rousing Speech morale bonus | – | open | [[cards]] |
-| P-CRD-08 | CP cost and copies per Card | – | open | [[cards]] |
+| P-CRD-08 | CP cost and copies per Card. Note (DEC-126): Alex aims for about 30 Cards in a final deck, duplicates included. This is an aim, not a decided value. | – | open | [[cards]] |
 | P-MUL-01 | Players (lite) | 2 | decided | [[multiplayer]] |
