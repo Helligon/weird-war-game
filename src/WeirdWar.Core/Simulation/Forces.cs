@@ -151,7 +151,7 @@ namespace WeirdWar.Core.Simulation
     public sealed class LocationState
     {
         internal LocationState(Location location, string? owner, int health = 0) { Location = location; Owner = owner; Health = health; }
-        public Location Location { get; }
+        public Location Location { get; internal set; }
         public string Id => Location.Id;
         public LocationType Type => Upgraded ? LocationType.Fob : Location.Type;
 

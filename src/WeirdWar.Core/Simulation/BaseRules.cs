@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using WeirdWar.Core.Maps;
 
 namespace WeirdWar.Core.Simulation
@@ -11,7 +12,7 @@ namespace WeirdWar.Core.Simulation
     public sealed class BaseRules
     {
         private readonly int _hq, _fob;
-        private readonly decimal _recovery, _brigadeHealing;
+        private readonly decimal _recovery, _brigadeHealing, _bonus;
 
         public BaseRules(ParameterTable parameters)
         {
@@ -24,6 +25,8 @@ namespace WeirdWar.Core.Simulation
             if (_recovery <= 0m || _recovery > 1m) throw new ParameterFormatException("P-MAP-11 = " + _recovery + " must be above 0 and at most 1 (MAP-038, TEC-018).");
             _brigadeHealing = parameters.GetDecimal("P-MAP-12");
             if (_brigadeHealing <= 0m || _brigadeHealing > 1m) throw new ParameterFormatException("P-MAP-12 = " + _brigadeHealing + " must be above 0 and at most 1 (MAP-039, TEC-018).");
+            _bonus = parameters.GetDecimal("P-MAP-01");
+            if (_bonus <= 0m || _bonus > 1m) throw new ParameterFormatException("P-MAP-01 = " + _bonus + " must be above 0 and at most 1 (MAP-009, TEC-018).");
         }
 
         /// <summary>True for the types that have health: HQ and FOB (MAP-032).</summary>
@@ -44,6 +47,51 @@ namespace WeirdWar.Core.Simulation
         {
             var amount = (int)Math.Ceiling(share * MaxHealth(type));
             return amount < 1 ? 1 : amount;
+        }
+
+        /// <summary>The FOB-loss bonus for one amount of the first FOB upgrade cost: P-MAP-01 of it, rounded up (MAP-009). Interim: may need tweaking.</summary>
+        public int Bonus(int firstUpgradeCost) => (int)Math.Ceiling(_bonus * firstUpgradeCost);
+
+        /// <summary>
+        /// Takes <paramref name="amount"/> off a base's health, not below 0 (MAP-032). <paramref name="source"/> is the Faction that
+        /// dealt the damage, or null when a Brigade of a neutral faction did (MAP-009; the core has two Factions only, so a neutral
+        /// source is this marker until a rule adds neutral Brigades). Nothing calls it in play until BB1. An FOB that reaches 0 is
+        /// levelled (MAP-010): see <see cref="Level"/>.
+        /// </summary>
+        internal void ReduceHealth(GameState state, LocationState l, int amount, string? source)
+        {
+            if (!HasHealth(l.Type)) throw new InvalidOperationException(l.Id + " has no health (MAP-032).");
+            if (amount < 1) throw new ArgumentOutOfRangeException(nameof(amount), "Damage must be at least 1.");
+            l.Health = Math.Max(0, l.Health - amount);
+            if (l.Health == 0 && l.Type == LocationType.Fob) Level(state, l, source);
+        }
+
+        /// <summary>
+        /// An FOB at 0 health becomes a neutral Supply ST (MAP-010, MAP-014, MAP-041): no owner, no health, no capture in progress, no
+        /// Sabotage pause (CRD-024, DEC-135). Brigades on the hex stay. The bonus is paid now, once (MAP-009, interim: MAP-034 is
+        /// proposed): half the first upgrade cost in SP to the reserve and CP, to the Faction that does not own the FOB, and to nobody
+        /// when <paramref name="source"/> is null (a neutral faction took it).
+        /// </summary>
+        private void Level(GameState state, LocationState l, string? source)
+        {
+            var owner = l.Owner;
+            if (source != null && owner != null)
+            {
+                var winner = state.Factions.First(f => f.Id != owner);
+                winner.Reserve += Bonus(state.FobRules!.SpCost);
+                winner.Cp += Bonus(state.FobRules.CpCost(0));
+            }
+            // The type of a card-placed FOB is in its Location, so the location is replaced (Location is immutable).
+            l.Location = new Location(l.Id, LocationType.Supply, l.Position, null);
+            l.Upgraded = false;
+            l.Owner = null;
+            l.Health = 0;
+            l.Capturing = null;
+            l.CapturingBrigade = null;
+            l.IncomePaused = false;
+            // BRG-039: the owner no longer owns the location, so a roll made there is dropped.
+            foreach (var f in state.Factions)
+                if (f.PendingRoll != null && f.PendingRoll.LocationId == l.Id) f.PendingRoll = null;
         }
 
         /// <summary>Recovers one base, never above its maximum (MAP-038).</summary>
