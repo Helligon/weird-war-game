@@ -89,6 +89,7 @@ namespace WeirdWar.Core.Simulation
             FobRules = new FobRules(parameters);
             OfficerRules = new OfficerRules(parameters);
             _parametersDigest = parameters.Digest();
+            _officerSetup = officers;
             foreach (var id in officers == null ? new List<string>() : officers.Unlocked.Keys.ToList())
                 if (!map.Factions.Contains(id)) throw new ArgumentException("The officer setup names \"" + id + "\", which is not a Faction on the map");
             var factions = new List<FactionState>();
@@ -215,6 +216,23 @@ namespace WeirdWar.Core.Simulation
         }
 
         private readonly string _parametersDigest = "none";
+        private readonly OfficerSetup? _officerSetup;
+
+        /// <summary>The officers each Faction has unlocked, as given at game start (OFF-003). Part of the game definition a save keeps (CMP-014).</summary>
+        internal OfficerSetup? OfficerSetup => _officerSetup;
+
+        /// <summary>
+        /// CMP-014 (interim): the data version, a SHA-256 (lowercase hex) of the parameter, Section type and Card digests that are in the
+        /// state hash. A hand-bumped number is not used. TEC-019: it is a digest, so it holds no numbers from the data.
+        /// </summary>
+        internal string DataVersion()
+        {
+            var sb = new StringBuilder("weirdwar.data.v1\n");
+            sb.Append("parameters=").Append(_parametersDigest).Append('\n');
+            sb.Append("sectiontypes=").Append(SectionTypes == null ? "none" : Hex(Sha256(Encoding.UTF8.GetBytes(SectionTypes.CanonicalText())))).Append('\n');
+            sb.Append("cards=").Append(_cards == null ? "none" : Hex(Sha256(Encoding.UTF8.GetBytes(_cards.CanonicalText())))).Append('\n');
+            return Hex(Sha256(Encoding.UTF8.GetBytes(sb.ToString())));
+        }
 
         /// <summary>Sections in a Faction's starting Brigade (P-BRG-05, BRG-001). Fixed for a game; not hashed (its parameter is in the digest).</summary>
         internal int StartingSections { get; }
