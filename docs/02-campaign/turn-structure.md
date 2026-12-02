@@ -5,7 +5,7 @@ status: decided
 phase: unassigned
 tags: [campaign]
 related: ["[[resources]]", "[[supply]]", "[[upkeep-and-desertion]]", "[[battle-initiation]]"]
-updated: 2026-12-02
+updated: 2026-12-03
 ---
 
 # Turn structure
@@ -21,7 +21,7 @@ How a campaign turn flows. Players take alternating turns; each turn runs throug
 - **TRN-006** (`decided`): The campaign map MUST be turn-based. Battles MUST be real-time.
 - **TRN-007** (`decided`): Campaign turns MUST alternate: each player takes a full turn in sequence.
 - **TRN-008** (`decided`, revised by DEC-104): A battle MUST start as soon as contact happens (TRN-003) during its owner's turn. The moving Brigade MUST stop in the hex where contact happened, and the rest of its path MUST NOT be walked. The battle starts with both Brigades on their own hexes. If the hex where contact would stop the move is occupied by a friendly Brigade, the move MUST be rejected and the player MUST choose another path (TRN-020).
-- **TRN-009** (`decided`, revised by DEC-104): A Brigade MUST capture an ST by staying on it for a turn: it ends its owner's turn on the ST and is still there at the start of its Faction's next turn. The capture MUST be completed only by the **same** Brigade that started it. An HQ MUST NOT be captured by standing on it. An HQ falls when its health reaches 0, however that happens (MAP-004, BOM-016, MAP-035).
+- **TRN-009** (`decided`, revised by DEC-104): A Brigade MUST capture an ST by staying on it for a turn: it ends its owner's turn on the ST and is still there at the start of its Faction's next turn. The capture MUST be completed only by the **same** Brigade that started it. An HQ MUST NOT be captured by standing on it. An HQ falls when its health reaches 0, however that happens (MAP-004, BOM-016, MAP-035). (DEC-134) If both HQs reach 0 health in one action, the Faction that dealt the damage wins.
 ### Battles over an ST being captured or held
 - **TRN-010** (`decided`): If a Brigade on an ST is attacked, the battle MUST be fought as usual.
 - **TRN-011** (`decided`): If the attacker wins, the defender MUST retreat and forfeit the hex. The attacker MUST take the hex and begin capturing the ST (TRN-009).
@@ -45,7 +45,7 @@ How a campaign turn flows. Players take alternating turns; each turn runs throug
 - **TRN-015** (`decided`, revised by DEC-110): A defeated attacker MUST stay on the hex it attacked from: the hex where contact stopped it (TRN-008), or the hex it stood on for an attack from an adjacent hex (TRN-036). It does not move.
 - **TRN-016** (`decided`): An ST or FOB MUST give its owner no income while an enemy Brigade is on its hex.
 - **TRN-005** (`decided`): Each player's turn MUST run in this order:
-  1. **Start of turn:** resolve captures (TRN-009); count down timers (wounded officers, roster cooldowns).
+  1. **Start of turn:** resolve captures (TRN-009); then HQ and FOB recovery (MAP-038) and Brigade healing on a friendly HQ or FOB (MAP-039), DEC-134; count down timers (wounded officers, roster cooldowns).
   2. **Income:** SP to the reserve, CP to the player. STs and FOBs with an enemy Brigade on them pay nothing (TRN-016). Income comes from STs and FOBs; the HQ is exempt and always pays (MAP-024, RES-011).
   3. **Draw:** draw 1 Card (CRD-005, CRD-014).
   4. **Actions.** First thing, before any other command, the player discards down to P-CRD-03 if the hand is over the limit (CRD-006, CRD-020, DEC-126). Then, in any order: resupply, form Brigades, move Sections between Brigades, play Cards, move and attack (battles happen immediately), bombard.
