@@ -76,6 +76,7 @@ namespace WeirdWar.Core.Simulation
             [GainSpCard.CardId] = new GainSpCard(),
             [NewFobCard.CardId] = new NewFobCard(),
             [ResupplyCard.CardId] = new ResupplyCard(),
+            [SabotageCard.CardId] = new SabotageCard(),
         };
 
         private CardTable(SortedDictionary<string, CardType> cards)

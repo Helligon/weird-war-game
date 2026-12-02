@@ -140,6 +140,12 @@ namespace WeirdWar.Core.Simulation
         /// when <see cref="Capturing"/> is null.
         /// </summary>
         public int? CapturingBrigade { get; internal set; }
+
+        /// <summary>
+        /// True while the Sabotage Card has paused this location's income (CRD-024, TRN-016). It is cleared in its owner's next Income
+        /// phase, which that phase skips this location for. In the hash, only while set.
+        /// </summary>
+        public bool IncomePaused { get; internal set; }
     }
 
     /// <summary>

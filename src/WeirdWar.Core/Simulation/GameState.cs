@@ -580,6 +580,8 @@ namespace WeirdWar.Core.Simulation
                 if (l.Upgraded) sb.Append(" fob");
                 // Written only while a capture is pending (TRN-009), so a game with none hashes as before.
                 if (l.Capturing != null) sb.Append(" capturing=").Append(l.Capturing).Append(" brigade=").Append(l.CapturingBrigade?.ToString(CultureInfo.InvariantCulture) ?? "-");
+                // Written only while Sabotage has paused the income (CRD-024), so a game with none hashes as before.
+                if (l.IncomePaused) sb.Append(" paused");
                 sb.Append('\n');
             }
             // Written only when there is a bridge, so a game with none hashes as before (MAP-054).
