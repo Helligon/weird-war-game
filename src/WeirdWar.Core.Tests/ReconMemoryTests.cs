@@ -177,9 +177,10 @@ public class ReconMemoryTests
         string Opponent(bool recon)
         {
             var (g, f, enemy) = Setup();
-            var far = g.Locations.Single(l => l.Id == "far-" + enemy);
-            far.Owner = enemy;
-            AddEnemy(g, enemy, Mid);
+            // The Recon shows the player's own Brigade and far ST, which the opponent has never seen, so a leak would show in its record.
+            var far = g.Locations.Single(l => l.Id == "far-" + f.Id);
+            far.Owner = f.Id;
+            AddEnemy(g, f.Id, Mid);
             if (recon) { Play(g, Mid); Play(g, far.Position); }
             EndReveal(g);
             var other = Of(g, enemy);
@@ -192,7 +193,7 @@ public class ReconMemoryTests
     }
 
     [Fact]
-    public void TEC_019_replaying_a_Recon_twice_gives_the_same_remembered_locations_and_Brigades_and_hash()
+    public void TEC_019_running_the_same_Recon_setup_twice_gives_the_same_remembered_locations_and_Brigades_and_hash()
     {
         string Run()
         {
