@@ -5,7 +5,7 @@ status: decided
 phase: unassigned
 tags: [cards]
 related: ["[[resources]]", "[[supply]]", "[[brigades]]", "[[map-and-locations]]", "[[fog-of-war]]", "[[heroes]]"]
-updated: 2026-12-02
+updated: 2026-12-03
 ---
 
 # Cards
@@ -37,7 +37,7 @@ Cards are one-off effects played on the campaign map by paying CP. They work lik
 - **CRD-021** (`decided`, DEC-121): The Resupply Card MUST work like the resupply command (SUP-028): it moves the smallest of the amount asked, the Brigade's room and the reserve. It has no range limit, and an adjacent enemy MUST NOT block it.
 - **CRD-022** (`decided`, DEC-121, revised by DEC-126): The Forced March Card MUST be one move of up to P-CRD-06 hexes, on top of normal movement and free of SP, played all at once. A path that would make contact MUST be rejected. These hexes MUST NOT count toward the Slow cap (P-SUP-10).
 - **CRD-023** (`decided`, DEC-121, revised by DEC-124): The Field depot and New FOB Cards MUST be placed on or next to one of the player's own Brigades. The hex MUST be passable, with no location and no enemy Brigade on it, and MUST NOT be a river hex, bridged or not (MED-007). The New FOB also has to be within the player's territory (MAP-011).
-- **CRD-024** (`decided`, DEC-121): For the Sabotage Card, "one turn" MUST last until the owner's next Income phase. The player MUST be able to see the target (FOW-003). The target MAY be an ST **or an FOB**.
+- **CRD-024** (`decided`, DEC-121): For the Sabotage Card, "one turn" MUST last until the owner's next Income phase. The player MUST be able to see the target (FOW-003). The target MAY be an ST **or an FOB**. (DEC-130) If the sabotaged ST or FOB is captured before its owner's next Income phase, the pause MUST end when the location changes owner, and the new owner MUST be paid normally. This only matters with 3 or more Factions.
 - **CRD-025** (`decided`, DEC-121): A played Card MUST go to the discard pile after its effect has run, not before.
 - **CRD-026** (`decided`, DEC-121): If the deck cannot deal every Faction's starting hand (CRD-004, CRD-018), that MUST be an error at game start.
 - **CRD-027** (`decided`, DEC-121): If the deck and the discard pile are both empty, nothing MUST be drawn and the turn MUST go on.
@@ -64,7 +64,7 @@ Cards are one-off effects played on the campaign map by paying CP. They work lik
 | Rousing Speech | + morale for one Brigade (P-CRD-07) | CP | Core | decided |
 | Sabotage | Pauses an enemy ST's or FOB's income until the owner's next Income phase (CRD-024) | CP | Core | decided |
 | Dig in | A Brigade gets defences on its current hex, as if it were an ST | CP | Core | decided |
-| Recon | Reveals a hex and all its neighbours through fog of war (see [[fog-of-war]]) | CP | Core | decided |
+| Recon | Reveals a hex and all its neighbours through fog of war; the reveal ends, but what it showed is remembered (FOW-008, FOW-020; see [[fog-of-war]]) | CP | Core | decided |
 | Hasty Repairs | Restores 25% of an HQ's or FOB's health | CP | Core | decided |
 | Fortified Position | Restores 50% of an HQ's or FOB's health | CP | Core | decided |
 | Continuous Shelling | Reloads an Artillery Brigade, an HQ or a Bomber Squadron (deferred with air units), letting it fire again. The extra shot still costs SP | CP | Core | decided |

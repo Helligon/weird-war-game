@@ -5,7 +5,7 @@ status: decided
 phase: unassigned
 tags: [campaign, map]
 related: ["[[map-and-locations]]", "[[cards]]", "[[standard-roster]]"]
-updated: 2026-12-02
+updated: 2026-12-03
 ---
 
 # Fog of war
@@ -18,10 +18,10 @@ The campaign map has fog of war. Terrain is always visible; STs and enemy Brigad
 - **FOW-002** (`decided`): Fog of war MUST NOT hide terrain.
 - **FOW-003** (`decided`): Fog of war MUST hide STs and enemy Brigades outside the player's sight.
 - **FOW-004** (`decided`): Each Section type MUST have a sight value of 1–3 hexes (P-FOW-01).
-- **FOW-005** (`decided`): The Recon Card MUST reveal a chosen hex and all its neighbours (see [[cards]]).
+- **FOW-005** (`decided`, DEC-130): The Recon Card MUST reveal a chosen hex and all its neighbours (see [[cards]]). Whatever Recon shows MUST be remembered after the reveal ends (FOW-008), the same as anything else the viewer has seen.
 - **FOW-006** (`decided`): A Brigade's sight MUST be the best sight value among its Sections.
 - **FOW-007** (`decided`): Owned locations MUST give sight of the hexes around them: HQ 3, FOB 2, Major ST 2, Command ST 1, Supply ST 1 (P-FOW-03).
-- **FOW-008** (`decided`): The Recon reveal MUST last for the rest of the current turn and through the enemy's next turn, then end.
+- **FOW-008** (`decided`): The Recon reveal MUST last for the rest of the current turn and through the enemy's next turn. The reveal then ends, but the sightings MUST be kept (DEC-130): a location Recon showed MUST be remembered as last seen (FOW-009), and an enemy Brigade it showed MUST keep its label number (FOW-018) and its last-seen values (FOW-019), with the Recon case in FOW-020.
 - **FOW-009** (`decided`, see FOW-013, FOW-014): Once spotted, an ST, FOB or HQ MUST stay shown on the map with its last-known owner.
 - **FOW-010** (`decided`): FOBs and enemy HQs MUST be hidden by fog of war, like STs.
 - **FOW-011** (`decided`): Real-time battles MUST NOT have fog of war.
@@ -29,6 +29,7 @@ The campaign map has fog of war. Terrain is always visible; STs and enemy Brigad
 - **FOW-017** (`decided`, DEC-129): An enemy Brigade within the sight range of one of the viewer's own Brigades is **identified**. The viewer MUST see its Sections, its title and its normal Brigade name, marked as an enemy. Its SP MUST stay hidden. The sight range is the same as for spotting a hex: the best sight value among the viewing Brigade's Sections (FOW-006).
 - **FOW-018** (`decided`, DEC-129): Labels MUST be numbered per Faction, in the order the viewing Faction first saw each of that Faction's Brigades. A label MUST be fixed for each Brigade for each viewing Faction, and the viewer MUST remember it, even after the Brigade is identified and its normal name is shown. Each Brigade belongs to one Faction.
 - **FOW-019** (`decided`, DEC-129): After a Brigade has been identified, the viewer MUST keep the last values it saw (name, Sections, Section count). They MUST be updated only when the Brigade is back within identifying range (FOW-017). Out of that range the Brigade MUST show these last-seen values. A Brigade that was never identified MUST show its label only.
+- **FOW-020** (`decided`, DEC-130): A Brigade that Recon showed MUST stay on the map at its last known hex until it is spotted somewhere else. This adds the Recon case only; it does not change FOW-019 for a Brigade identified by a Brigade's own sight. Whether every seen Brigade stays at its last known hex is a separate question (Q-79, being asked).
 - **FOW-013** (`decided`, DEC-120): A Brigade MUST spot locations in **every hex along its path** while it moves, not only where its move ends.
 - **FOW-014** (`decided`, DEC-120): A remembered location (FOW-009) MUST keep its **type** as well as its owner, so an upgrade made out of sight stays hidden.
 - **FOW-015** (`decided`, DEC-120): The reserve and CP of other Factions MUST be hidden unless a Card reveals them.
