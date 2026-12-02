@@ -43,16 +43,27 @@ namespace WeirdWar.Core.Simulation
             return hex;
         }
 
+        /// <summary>
+        /// Null if the target names one of the player's own Brigades and a hex on or next to it, otherwise the reason it does not
+        /// (CRD-019, CRD-023). Does not change the state.
+        /// </summary>
+        public static string? CheckNear(GameState state, FactionState player, string cardName, string ruleId, string target, out HexCoord hex)
+        {
+            var problem = TryParse(state, cardName, target, out var brigade, out hex);
+            if (problem != null) return problem;
+            if (brigade!.Faction != player.Id) return "Brigade " + brigade.Id + " belongs to " + brigade.Faction + ", not " + player.Id;
+            if (brigade.Position.DistanceTo(hex) > 1) return "Hex " + hex + " is not on or next to Brigade " + brigade.Id + " (" + ruleId + ")";
+            return null;
+        }
+
         /// <summary>Null if the target is a valid placement, otherwise the reason it is not. Does not change the state.</summary>
         public static string? Check(GameState state, FactionState player, string cardName, string idPrefix, string target, out HexCoord placed)
         {
             placed = default;
             if (state.Map == null) return "There is no campaign to play " + cardName + " in";
-            var problem = TryParse(state, cardName, target, out var brigade, out var hex);
-            placed = hex;
+            var problem = CheckNear(state, player, cardName, "CRD-023", target, out placed);
             if (problem != null) return problem;
-            if (brigade!.Faction != player.Id) return "Brigade " + brigade.Id + " belongs to " + brigade.Faction + ", not " + player.Id;
-            if (brigade.Position.DistanceTo(hex) > 1) return "Hex " + hex + " is not on or next to Brigade " + brigade.Id + " (CRD-023)";
+            var hex = placed;
             if (!state.Map.Contains(hex)) return "Hex " + hex + " is beyond the map edge";
             if (state.Map.TerrainAt(hex) == TerrainType.River) return "Hex " + hex + " is a river hex: no location may stand on one, bridged or not (MED-007)";
             if (state.TerrainCostFactor(hex) == null) return "Hex " + hex + " is impassable " + state.Map.TerrainAt(hex).ToString().ToLowerInvariant() + " (CRD-023)";

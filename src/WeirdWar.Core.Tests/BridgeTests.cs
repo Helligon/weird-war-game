@@ -35,7 +35,7 @@ public class BridgeTests
         public string Issuer => "west";
         public TurnPhase? RequiredPhase => TurnPhase.Actions;
         public string? Validate(GameState state) => state.CheckBridge(_hex);
-        public void Apply(GameState state) => state.AddBridge(_hex);
+        public void Apply(GameState state) => state.AddBridge(_hex, "west");
         public Dictionary<string, object?> ToJson()
         {
             var (c, r) = _hex.ToOffset();
@@ -245,13 +245,13 @@ public class BridgeTests
     [Fact]
     public void MAP_054_the_hash_of_a_state_with_a_file_bridge_and_a_built_bridge_is_pinned()
     {
-        // Pinned values computed independently in Python (scratchpad pin144.py), not from this code.
+        // Pinned values computed independently in Python (scratchpad pin206.py), not from this code.
         var fileOnly = NewGame();
         Assert.Equal("9f3f1985f441f96eb953d9345ded51a8e7e1a11b976aa334381fd638012a9344", fileOnly.ComputeHash());
 
         var built = NewGame();
         Assert.True(built.ApplyCommand(new BuildBridgeCommand(At(0, 7))).Accepted);
-        Assert.Equal("070366eb43d5c8f64707ea6631bfaed1836f733419d9d55ac84c1360962793c8", built.ComputeHash());
+        Assert.Equal("5a1565763615fde9a6f6f39960c1f7f4deeda6e607be56fea0aa69b684d88c41", built.ComputeHash());
     }
 
     // ---- MAP-054: contact and battle
