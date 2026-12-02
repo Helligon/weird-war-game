@@ -205,7 +205,8 @@ public class ReconCardTests
         Assert.Equal(f.Id, g.ActiveFaction);
         Assert.Empty(g.ReconReveals);
         Assert.DoesNotContain(Mid, g.FogOfWar.VisibleHexes(g, f.Id));
-        Assert.Empty(g.FogOfWar.ViewFor(g, f.Id).EnemyBrigades);
+        // DEC-130: what Recon showed is kept. The Brigade is still listed, at the hex Recon showed it, but is no longer in view.
+        Assert.Equal(Mid, g.FogOfWar.ViewFor(g, f.Id).EnemyBrigades.Single().Position);
         Assert.DoesNotContain("recon=", g.CanonicalText());
     }
 
@@ -245,22 +246,6 @@ public class ReconCardTests
         Assert.Equal(2, g.ReconReveals.Count);
         EndTurn(g);
         Assert.Empty(g.ReconReveals);
-    }
-
-    [Fact]
-    public void FOW_009_Q_75_nothing_seen_only_through_Recon_is_remembered_so_it_is_hidden_again_when_the_reveal_ends()
-    {
-        // Open question Q-75 (whether a Recon sighting is remembered). The Story: shown while the reveal lasts, nothing written to sightings.
-        var (g, f, enemy) = Setup();
-        var st = g.Locations.Single(l => l.Id == "far-" + enemy);
-        st.Owner = enemy;
-        Assert.True(Play(g, Target(st.Position)).Accepted);
-        Assert.Contains(g.FogOfWar!.ViewFor(g, f.Id).Locations, l => l.Id == st.Id);
-        Assert.False(f.KnownLocations.ContainsKey(st.Id));
-        EndTurn(g);
-        Assert.False(f.KnownLocations.ContainsKey(st.Id));
-        EndTurn(g);
-        Assert.DoesNotContain(g.FogOfWar.ViewFor(g, f.Id).Locations, l => l.Id == st.Id);
     }
 
     [Fact]

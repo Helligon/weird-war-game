@@ -90,6 +90,8 @@ namespace WeirdWar.Core.Simulation
             BaseRules = new BaseRules(parameters);
             OfficerRules = new OfficerRules(parameters);
             _parametersDigest = parameters.Digest();
+            // A copy, so a later change to the caller's lists does not change the game definition a save keeps.
+            _officerSetup = officers == null ? null : CopyOfficers(officers);
             foreach (var id in officers == null ? new List<string>() : officers.Unlocked.Keys.ToList())
                 if (!map.Factions.Contains(id)) throw new ArgumentException("The officer setup names \"" + id + "\", which is not a Faction on the map");
             var factions = new List<FactionState>();
@@ -216,6 +218,39 @@ namespace WeirdWar.Core.Simulation
         }
 
         private readonly string _parametersDigest = "none";
+        private readonly OfficerSetup? _officerSetup;
+
+        private static OfficerSetup CopyOfficers(OfficerSetup source)
+        {
+            var copy = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
+            foreach (var kv in source.Unlocked) copy[kv.Key] = new List<string>(kv.Value);
+            return new OfficerSetup(copy, source.IronOfficers);
+        }
+
+        /// <summary>The officers each Faction has unlocked, as given at game start (OFF-003). Part of the game definition a save keeps (CMP-014).</summary>
+        internal OfficerSetup? OfficerSetup => _officerSetup;
+
+        /// <summary>Whether Iron Officers is on for this game (CMP-003, OFF-009). Off when no officer setup was given.</summary>
+        public bool IronOfficers => _officerSetup != null && _officerSetup.IronOfficers;
+
+        /// <summary>
+        /// CMP-011: true when the game must be saved to the single, always-overwritten slot, so a dead officer cannot be undone by loading an older save.
+        /// The core only reports it; the presentation layer enforces the slot.
+        /// </summary>
+        public bool SingleSaveSlotApplies => IronOfficers;
+
+        /// <summary>
+        /// CMP-014 (interim): the data version, a SHA-256 (lowercase hex) of the parameter, Section type and Card digests that are in the
+        /// state hash. A hand-bumped number is not used. TEC-019: it is a digest, so it holds no numbers from the data.
+        /// </summary>
+        internal string DataVersion()
+        {
+            var sb = new StringBuilder("weirdwar.data.v1\n");
+            sb.Append("parameters=").Append(_parametersDigest).Append('\n');
+            sb.Append("sectiontypes=").Append(SectionTypes == null ? "none" : Hex(Sha256(Encoding.UTF8.GetBytes(SectionTypes.CanonicalText())))).Append('\n');
+            sb.Append("cards=").Append(_cards == null ? "none" : Hex(Sha256(Encoding.UTF8.GetBytes(_cards.CanonicalText())))).Append('\n');
+            return Hex(Sha256(Encoding.UTF8.GetBytes(sb.ToString())));
+        }
 
         /// <summary>Sections in a Faction's starting Brigade (P-BRG-05, BRG-001). Fixed for a game; not hashed (its parameter is in the digest).</summary>
         internal int StartingSections { get; }
@@ -507,15 +542,22 @@ namespace WeirdWar.Core.Simulation
         {
             if (Map == null || FogOfWar == null) return;
             var f = Factions.First(x => x.Id == faction);
-            // FOW-009: only the Faction's own sight is remembered. A Recon reveal (FOW-005) is shown while it lasts and writes nothing here (Q-75, open).
-            var visible = new HashSet<HexCoord>(FogOfWar.SightHexes(this, faction));
+            // FOW-009, FOW-005, FOW-008 (DEC-130): what the Faction sees is remembered, a Recon reveal included, so it is kept after the reveal ends.
+            var visible = new HashSet<HexCoord>(FogOfWar.VisibleHexes(this, faction));
             foreach (var l in Locations)
                 if (visible.Contains(l.Position)) f.Remember(l.Id, l.Owner, l.Type);
             // FOW-018: number each enemy Brigade in sight not yet labelled; lower id first when several appear at once.
-            // A Brigade shown by a Recon reveal (FOW-005, FOW-012) is shown with a label, so it is numbered from everything in view, reveals included.
-            var inView = new HashSet<HexCoord>(FogOfWar.VisibleHexes(this, faction));
-            foreach (var b in Brigades.Where(b => b.Faction != faction && inView.Contains(b.Position)).OrderBy(b => b.Id))
+            // A Brigade shown by a Recon reveal (FOW-005, FOW-012) is numbered like any other, and Recon never identifies it (FOW-017 below).
+            foreach (var b in Brigades.Where(b => b.Faction != faction && visible.Contains(b.Position)).OrderBy(b => b.Id))
                 f.Label(b.Id, b.Faction);
+            // FOW-020, FOW-008: remember the hex of every enemy Brigade in view (sight or Recon), replacing the old one.
+            foreach (var b in Brigades.Where(b => b.Faction != faction && visible.Contains(b.Position)))
+                f.SeenAt(b.Id, b.Position);
+            // FOW-020 (DEC-132): a remembered hex the viewer can see now, with the Brigade not on it (moved, disbanded or destroyed), is cleared.
+            // The label and last-seen values stay.
+            foreach (var kv in f.LastKnownHexes.ToList())
+                if (visible.Contains(kv.Value) && !Brigades.Any(b => b.Id == kv.Key && b.Position.Equals(kv.Value)))
+                    f.ForgetHex(kv.Key);
             // FOW-017, FOW-019: keep the Sections of each enemy Brigade within sight of one of this Faction's Brigades.
             foreach (var b in Brigades.Where(b => b.Faction != faction && FogOfWar.IsIdentified(this, faction, b)).OrderBy(b => b.Id))
                 f.Identify(b);
@@ -641,6 +683,14 @@ namespace WeirdWar.Core.Simulation
             foreach (var f in Factions)
                 foreach (var kv in f.EnemyLabels.OrderBy(x => x.Key))
                     sb.Append("label=").Append(f.Id).Append(' ').Append(kv.Key.ToString(CultureInfo.InvariantCulture)).Append(' ').Append(kv.Value.Faction).Append(' ').Append(kv.Value.Number.ToString(CultureInfo.InvariantCulture)).Append('\n');
+            // FOW-020: the hex each viewer last saw each labelled enemy Brigade at. Written only once set. Integers only (TEC-019).
+            foreach (var f in Factions)
+                foreach (var kv in f.LastKnownHexes.OrderBy(x => x.Key))
+                {
+                    var (hc, hr) = kv.Value.ToOffset();
+                    sb.Append("lastknown=").Append(f.Id).Append(' ').Append(kv.Key.ToString(CultureInfo.InvariantCulture)).Append(' ')
+                      .Append(hc.ToString(CultureInfo.InvariantCulture)).Append(',').Append(hr.ToString(CultureInfo.InvariantCulture)).Append('\n');
+                }
             // FOW-019: the last-seen Sections of each identified enemy Brigade. Integers and text only (TEC-019).
             foreach (var f in Factions)
                 foreach (var kv in f.IdentifiedBrigades.OrderBy(x => x.Key))

@@ -47,8 +47,8 @@ namespace WeirdWar.Core.Simulation
         }
 
         /// <summary>
-        /// The hexes in a Faction's own sight only (FOW-004, FOW-006, FOW-007): <see cref="VisibleHexes"/> without Recon reveals. This is what
-        /// the Faction remembers (FOW-009), so a reveal leaves no record once it ends.
+        /// The hexes in a Faction's own sight only (FOW-004, FOW-006, FOW-007): <see cref="VisibleHexes"/> without Recon reveals.
+        /// What the Faction remembers (FOW-009) comes from <see cref="VisibleHexes"/>, so a reveal is kept after it ends (FOW-008, DEC-130).
         /// </summary>
         internal IReadOnlyList<HexCoord> SightHexes(GameState state, string faction)
         {
@@ -101,18 +101,25 @@ namespace WeirdWar.Core.Simulation
             var enemy = new List<ViewEnemyBrigade>();
             // FOW-019: identified Brigades stay listed with their last-seen values even if they no longer exist (a disband out of
             // sight must not show), so the ids come from the viewer's record as well as from the state.
-            var ids = state.Brigades.Where(b => b.Faction != faction).Select(b => b.Id).Union(self.IdentifiedBrigades.Keys).OrderBy(i => i);
+            var ids = state.Brigades.Where(b => b.Faction != faction).Select(b => b.Id).Union(self.IdentifiedBrigades.Keys).Union(self.EnemyLabels.Keys).OrderBy(i => i);
             foreach (var id in ids)
             {
                 var b = state.Brigades.FirstOrDefault(x => x.Id == id);
                 var inView = b != null && visible.Contains(b.Position);
                 var inRange = b != null && IsIdentified(state, faction, b);
                 var known = self.IdentifiedBrigades.TryGetValue(id, out var kept);
-                if (!inView && !known) continue;
+                if (!inView && !self.EnemyLabels.ContainsKey(id)) continue; // FOW-003: never seen, not listed
                 var label = self.EnemyLabels[id];
-                HexCoord? at = inView ? b!.Position : (HexCoord?)null;
+                // FOW-020: out of view it stays at the hex where it was last seen, until that hex is seen empty (DEC-132: then no hex).
+                HexCoord? at = inView ? b!.Position : self.LastKnownHexes.TryGetValue(id, out var lk) ? lk : (HexCoord?)null;
                 if (inRange) kept = b!.Sections.Select(s => new ViewSection(s.TypeId, s.Health)).ToList(); // FOW-017: now, not as last kept
-                else if (!known) { enemy.Add(new ViewEnemyBrigade(label.Faction, at, b!.Sections.Count, label.ToString(), false, null, null)); continue; } // FOW-012
+                else if (!known)
+                {
+                    // FOW-012: in view, spotted shows the Section count. FOW-019: out of view, a never-identified Brigade shows its label
+                    // only (plus the hex), so no count (none is kept) and nothing read from the live Brigade.
+                    enemy.Add(new ViewEnemyBrigade(label.Faction, at, inView ? b!.Sections.Count : (int?)null, label.ToString(), false, null, null));
+                    continue;
+                }
                 var title = state.BrigadeTitles!.TitleOf(kept!.Select(s => s.TypeId).ToList());
                 enemy.Add(new ViewEnemyBrigade(label.Faction, at, kept!.Count, label.ToString(), inRange, kept, title));
             }
