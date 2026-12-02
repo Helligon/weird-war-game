@@ -89,7 +89,8 @@ namespace WeirdWar.Core.Simulation
             FobRules = new FobRules(parameters);
             OfficerRules = new OfficerRules(parameters);
             _parametersDigest = parameters.Digest();
-            _officerSetup = officers;
+            // A copy, so a later change to the caller's lists does not change the game definition a save keeps.
+            _officerSetup = officers == null ? null : CopyOfficers(officers);
             foreach (var id in officers == null ? new List<string>() : officers.Unlocked.Keys.ToList())
                 if (!map.Factions.Contains(id)) throw new ArgumentException("The officer setup names \"" + id + "\", which is not a Faction on the map");
             var factions = new List<FactionState>();
@@ -217,6 +218,13 @@ namespace WeirdWar.Core.Simulation
 
         private readonly string _parametersDigest = "none";
         private readonly OfficerSetup? _officerSetup;
+
+        private static OfficerSetup CopyOfficers(OfficerSetup source)
+        {
+            var copy = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
+            foreach (var kv in source.Unlocked) copy[kv.Key] = new List<string>(kv.Value);
+            return new OfficerSetup(copy);
+        }
 
         /// <summary>The officers each Faction has unlocked, as given at game start (OFF-003). Part of the game definition a save keeps (CMP-014).</summary>
         internal OfficerSetup? OfficerSetup => _officerSetup;
