@@ -122,6 +122,7 @@ namespace WeirdWar.Core.Simulation
             _cardsPerTurn = StartingValue(parameters, "P-CRD-02");
             _handLimit = StartingValue(parameters, "P-CRD-03");
             if (cards.TryGet(GainSpCard.CardId, out _)) _gainSpAmount = StartingValue(parameters, "P-RES-07");
+            if (cards.TryGet(ForcedMarchCard.CardId, out _)) _forcedMarchHexes = StartingValue(parameters, "P-CRD-06");
             var second = NextFaction(ActiveFaction!);
             var deckSize = 0;
             foreach (var card in cards.All) deckSize += card.Copies;
@@ -165,6 +166,10 @@ namespace WeirdWar.Core.Simulation
         /// <summary>SP the Gain SP Card adds to the reserve (RES-007, P-RES-07). Read at game start when the Card is in the data; its parameter is in the digest.</summary>
         internal int GainSpAmount => _gainSpAmount;
         private int _gainSpAmount;
+
+        /// <summary>The most hexes the Forced march Card moves (CRD-022, P-CRD-06). Read at game start when the Card is in the data; its parameter is in the digest.</summary>
+        internal int ForcedMarchHexes => _forcedMarchHexes;
+        private int _forcedMarchHexes;
 
         private static int StartingValue(ParameterTable parameters, string id)
         {
