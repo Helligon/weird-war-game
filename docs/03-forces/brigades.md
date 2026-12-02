@@ -5,7 +5,7 @@ status: decided
 phase: unassigned
 tags: [forces, campaign]
 related: ["[[hierarchy]]", "[[unit-tags]]", "[[officers]]", "[[cards]]", "[[map-and-locations]]"]
-updated: 2026-12-02
+updated: 2026-12-03
 ---
 
 # Brigades
@@ -75,6 +75,8 @@ A Brigade is the army piece on the campaign map. You start with a random Brigade
   - **Strange Brigade** only with **4 or more Strange Sections** (deliberately special; not the more-than-half rule, TAG-004).
   - Support Sections MUST count the same as any other Section when working out titles.
   - Each title MUST have its own bonuses (to be finalised later). A full list of titles is to come later.
+
+Note (DEC-130, not a rule): for now a Brigade's name is its title. Real naming is to be designed later: a name chosen by the player, or drawn from a list.
 
 ## Parameters
 | ID | Name | Value | Status |
