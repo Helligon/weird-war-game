@@ -101,17 +101,17 @@ public class MovementTests
     // ---- SUP-015
 
     [Fact]
-    public void SUP_015_a_brigade_with_zero_sp_cannot_move_even_with_a_full_reserve()
+    public void SUP_015_a_brigade_with_zero_sp_cannot_move_past_the_limp_hex_even_with_a_full_reserve()
     {
         var game = NewGame();
         West(game).SP = 0;
         var reserve = game.Factions.Single(f => f.Id == "west").Reserve;
         var hash = game.ComputeHash();
 
-        var result = Move(game, 1);
+        var result = Move(game, 2); // TRN-039 allows 1 hex at 0 SP; the reserve never pays for more
 
         Assert.False(result.Accepted);
-        Assert.Contains("SUP-015", result.Reason);
+        Assert.Contains("TRN-039", result.Reason);
         Assert.Equal(reserve, game.Factions.Single(f => f.Id == "west").Reserve);
         Assert.Equal(0, West(game).SP);
         Assert.Equal(hash, game.ComputeHash());
@@ -209,7 +209,7 @@ public class MovementTests
         var game = NewGame();
         West(game).SP = 6;
         Assert.True(Move(game, 2).Accepted);
-        Assert.False(Move(game, 1, 2).Accepted); // 0 SP
+        Assert.False(Move(game, 2, 2).Accepted); // 0 SP: only the 1 hex limp move (TRN-039) is open
 
         West(game).SP += 9; // stands in for a distribution (CC1-74), which is not built yet
         Assert.True(Move(game, 3, 2).Accepted);

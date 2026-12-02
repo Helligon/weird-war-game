@@ -436,6 +436,8 @@ namespace WeirdWar.Core.Simulation
                 // Written only once the Brigade has moved, so a game with no moves hashes as before (SUP-024 Slow cap).
                 if (b.MovedHexes > 0)
                     sb.Append(" moved=").Append(b.MovedTurn.ToString(CultureInfo.InvariantCulture)).Append(':').Append(b.MovedHexes.ToString(CultureInfo.InvariantCulture));
+                // Written only once the Brigade has limped (TRN-039), so a game with no limp hashes as before.
+                if (b.LimpTurn > 0) sb.Append(" limp=").Append(b.LimpTurn.ToString(CultureInfo.InvariantCulture));
                 sb.Append('\n');
             }
             // Written only while a Brigade is rolled and not confirmed (BRG-037), so a game with none hashes as before; the re-roll count only once above 0 (BRG-003).
