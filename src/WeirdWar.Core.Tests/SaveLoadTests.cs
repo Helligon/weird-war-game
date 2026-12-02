@@ -169,6 +169,35 @@ public class SaveLoadTests
         return save.Replace(from, to);
     }
 
+    /// <summary>A command that fails inside the replay by throwing, not by returning a reason (a bug in a command, or a hand-made log).</summary>
+    private sealed class ThrowingCommand : ISetupCommand
+    {
+        private readonly bool _argument;
+        public ThrowingCommand(bool argument) { _argument = argument; }
+        public string Type => "explode";
+        public string Issuer => "west";
+        public TurnPhase? RequiredPhase => null;
+        public string? Validate(GameState state) => _argument ? throw new ArgumentException("boom") : throw new InvalidOperationException("boom");
+        public void Apply(GameState state) { }
+        public Dictionary<string, object?> ToJson() => new Dictionary<string, object?> { ["argument"] = _argument };
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void CMP_014_a_command_that_throws_inside_Replay_is_labelled_ReplayDiverged_not_InvalidDefinition(bool argument)
+    {
+        var registry = CommandRegistry.CreateDefault();
+        registry.Register("explode", json => new ThrowingCommand(json.ContainsKey("argument") && (bool)json["argument"]!));
+        var game = new GameState(7, MapImporter.Parse(SaveTests.MapJson), SectionTypeTable.Parse(SaveTests.TypesJson), ParameterTable.Parse(SaveTests.Params), SaveTests.Unlocked(), SaveTests.Cards());
+        var save = registry.WriteSave(game, "front.json").Replace("\"entries\":[]", "\"entries\":[{\"command\":{\"argument\":" + (argument ? "true" : "false") + ",\"type\":\"explode\"},\"step\":0}]");
+        Assert.Contains("explode", save);
+
+        var e = Assert.Throws<SaveLoadException>(() => registry.LoadSave(save, MapImporter.Parse(SaveTests.MapJson), SectionTypeTable.Parse(SaveTests.TypesJson), ParameterTable.Parse(SaveTests.Params), SaveTests.Cards()));
+        Assert.Equal(SaveLoadError.ReplayDiverged, e.Error);
+        Assert.IsAssignableFrom(argument ? typeof(ArgumentException) : typeof(InvalidOperationException), e.InnerException);
+    }
+
     [Fact]
     public void CMP_014_a_loaded_game_hashes_to_the_stored_state_hash()
     {
