@@ -87,6 +87,7 @@ namespace WeirdWar.Core.Simulation
             BrigadeTitles = new BrigadeTitles(sectionTypes, parameters);
             UpkeepRules = new UpkeepRules(parameters);
             FobRules = new FobRules(parameters);
+            BaseRules = new BaseRules(parameters);
             OfficerRules = new OfficerRules(parameters);
             _parametersDigest = parameters.Digest();
             foreach (var id in officers == null ? new List<string>() : officers.Unlocked.Keys.ToList())
@@ -127,7 +128,7 @@ namespace WeirdWar.Core.Simulation
                 brigades.Add(new Brigade(brigades.Count + 1, setup.FactionId, startingBrigadeSp, hq.Position, sections, leader));
             }
             var locations = new List<LocationState>();
-            foreach (var l in map.Locations) locations.Add(new LocationState(l, l.Type == LocationType.Hq ? l.Faction : null));
+            foreach (var l in map.Locations) locations.Add(new LocationState(l, l.Type == LocationType.Hq ? l.Faction : null, BaseRules.MaxHealth(l.Type)));
             Factions = factions;
             _locations = locations;
             _brigades = brigades;
@@ -309,6 +310,9 @@ namespace WeirdWar.Core.Simulation
 
         /// <summary>The FOB upgrade cost (P-MAP-03), built once at game start, or null when there is no map. Fixed for a game; not hashed (its parameter is in the digest).</summary>
         public FobRules? FobRules { get; }
+
+        /// <summary>HQ and FOB health values (MAP-032, MAP-038). Null for a state with no map.</summary>
+        public BaseRules? BaseRules { get; }
 
         /// <summary>The Section types in use, or null when there is no map.</summary>
         public SectionTypeTable? SectionTypes { get; }
@@ -599,6 +603,8 @@ namespace WeirdWar.Core.Simulation
                 sb.Append("location=").Append(l.Id).Append(" owner=").Append(l.Owner ?? "-");
                 // Written only for an upgraded location (MAP-012), so a game with none hashes as before.
                 if (l.Upgraded) sb.Append(" fob");
+                // Written only when below the maximum for its type (MAP-032), so a game with every base at full health hashes as before. An integer (TEC-019).
+                if (BaseRules != null && l.Health != BaseRules.MaxHealth(l.Type)) sb.Append(" health=").Append(l.Health.ToString(CultureInfo.InvariantCulture));
                 // Written only while a capture is pending (TRN-009), so a game with none hashes as before.
                 if (l.Capturing != null) sb.Append(" capturing=").Append(l.Capturing).Append(" brigade=").Append(l.CapturingBrigade?.ToString(CultureInfo.InvariantCulture) ?? "-");
                 // Written only while Sabotage has paused the income (CRD-024), so a game with none hashes as before.

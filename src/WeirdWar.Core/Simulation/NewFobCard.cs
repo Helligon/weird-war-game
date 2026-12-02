@@ -27,7 +27,7 @@ namespace WeirdWar.Core.Simulation
         public void Apply(GameState state, FactionState player, string target)
         {
             var hex = CardPlacement.HexOf(state, Name, target);
-            state.AddLocation(new LocationState(new Location(CardPlacement.Id(Prefix, hex), LocationType.Fob, hex, null), player.Id));
+            state.AddLocation(new LocationState(new Location(CardPlacement.Id(Prefix, hex), LocationType.Fob, hex, null), player.Id, state.BaseRules!.MaxHealth(LocationType.Fob))); // MAP-012: full health.
         }
     }
 }
