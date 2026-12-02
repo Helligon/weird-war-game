@@ -31,7 +31,7 @@ public class RepairCardTests
         "\"fortifiedPosition\":{\"name\":\"Fortified Position\",\"pool\":\"Core\",\"cpCost\":3,\"copies\":1,\"repairShare\":0.5}," +
         "\"alpha\":{\"name\":\"Alpha\",\"pool\":\"Core\",\"cpCost\":1,\"copies\":9}}}";
 
-    private const string Params = "P-BRG-01 = min=3 max=5\nP-BRG-06 = 1\nP-BRG-07 = 7\nP-BRG-03 = base=1 step=1\nP-BRG-05 = 3\nP-BRG-09 = 90\nP-RES-05 = 5\nP-RES-06 = 0\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 3\nP-FOW-03 = hq=3 fob=4 major=2 command=1 supply=1\nP-MAP-02 = minus=1 min=1\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-09 = hq=40 fob=20\nP-MAP-11 = 0.10\nP-MAP-12 = 0.10\nP-MAP-03 = sp=5 cp=2 cpStep=3\nP-MAP-14 = 7\nP-TAG-01 = 4\nP-UPK-01 = 0\nP-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2\nP-UPK-03 = min=0.10 max=0.20\nP-OFF-04 = 3\nP-CRD-01 = 5\nP-TRN-01 = 1\nP-CRD-02 = 1\nP-CRD-03 = 8";
+    private const string Params = "P-BRG-01 = min=3 max=5\nP-BRG-06 = 1\nP-BRG-07 = 7\nP-BRG-03 = base=1 step=1\nP-BRG-05 = 3\nP-BRG-09 = 90\nP-RES-05 = 5\nP-RES-06 = 0\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 3\nP-FOW-03 = hq=3 fob=4 major=2 command=1 supply=1\nP-MAP-02 = minus=1 min=1\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-09 = hq=40 fob=20\nP-MAP-11 = 0.10\nP-MAP-12 = 0.10\nP-MAP-01 = 0.5\nP-MAP-03 = sp=5 cp=2 cpStep=3\nP-MAP-14 = 7\nP-TAG-01 = 4\nP-UPK-01 = 0\nP-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2\nP-UPK-03 = min=0.10 max=0.20\nP-OFF-04 = 3\nP-CRD-01 = 5\nP-TRN-01 = 1\nP-CRD-02 = 1\nP-CRD-03 = 8";
 
     private static GameState NewGame(string parameters = Params, string cards = CardsJson)
         => StartedGame.New(7, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(parameters), CardTable.Parse(cards));
@@ -135,7 +135,7 @@ public class RepairCardTests
     }
 
     [Fact]
-    public void MAP_040_interim_a_share_below_1_restores_at_least_1()
+    public void MAP_040_interim_a_share_below_1_point_rounds_up_to_1()
     {
         var (g, f, _, fob) = Setup(40, 1, Params.Replace("P-MAP-09 = hq=40 fob=20", "P-MAP-09 = hq=40 fob=3"));   // 25% of 3 = 0.75
         Assert.True(Play(g, "hastyRepairs", fob.Id).Accepted);
@@ -251,6 +251,19 @@ public class RepairCardTests
     {
         var e = Assert.Throws<CardFormatException>(() => CardTable.Parse(
             "{\"version\":1,\"cards\":{\"x\":{\"name\":\"X\",\"pool\":\"Core\",\"cpCost\":1,\"copies\":1,\"repairShare\":" + value + "}}}"));
+        Assert.Contains("repairShare", e.Message);
+        Assert.Contains(mentions, e.Message);
+    }
+
+    [Theory]
+    [InlineData("hastyRepairs", "", "needs a")]
+    [InlineData("fortifiedPosition", "", "needs a")]
+    [InlineData("x", ",\"repairShare\":0.25", "only for the repair Cards")]
+    [InlineData("hastyRepairs", ",\"repairShare\":1e-30", "above 0")]
+    public void MAP_040_TEC_018_exactly_the_repair_Cards_need_a_share_above_0_checked_after_the_decimal_conversion(string id, string share, string mentions)
+    {
+        var e = Assert.Throws<CardFormatException>(() => CardTable.Parse(
+            "{\"version\":1,\"cards\":{\"" + id + "\":{\"name\":\"X\",\"pool\":\"Core\",\"cpCost\":1,\"copies\":1" + share + "}}}"));
         Assert.Contains("repairShare", e.Message);
         Assert.Contains(mentions, e.Message);
     }
