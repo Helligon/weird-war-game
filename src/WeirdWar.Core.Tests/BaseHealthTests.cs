@@ -77,15 +77,17 @@ public class BaseHealthTests
     }
 
     [Theory]
-    [InlineData("P-MAP-09 = hq=40 fob=20\n", "")]
-    [InlineData("P-MAP-11 = 0.10\n", "")]
-    [InlineData("P-MAP-09 = hq=40 fob=20", "P-MAP-09 = hq=40")]
-    [InlineData("P-MAP-11 = 0.10", "P-MAP-11 = 0")]
-    [InlineData("P-MAP-11 = 0.10", "P-MAP-11 = 1.5")]
-    public void DLV_014_a_missing_or_bad_P_MAP_09_or_P_MAP_11_fails_at_game_start(string from, string to)
+    [InlineData("P-MAP-09 = hq=40 fob=20\n", "", typeof(MissingParameterException))]
+    [InlineData("P-MAP-11 = 0.10\n", "", typeof(MissingParameterException))]
+    [InlineData("P-MAP-09 = hq=40 fob=20", "P-MAP-09 = hq=40", typeof(ParameterFormatException))]
+    [InlineData("P-MAP-11 = 0.10", "P-MAP-11 = 0", typeof(ParameterFormatException))]
+    [InlineData("P-MAP-11 = 0.10", "P-MAP-11 = 1.5", typeof(ParameterFormatException))]
+    public void DLV_014_a_missing_or_bad_P_MAP_09_or_P_MAP_11_fails_at_game_start(string from, string to, Type expected)
     {
         Assert.True(Params.Contains(from));
-        Assert.ThrowsAny<Exception>(() => NewGame(Params.Replace(from, to)));
+        var ex = Record.Exception(() => NewGame(Params.Replace(from, to)));
+        Assert.NotNull(ex);
+        Assert.Equal(expected, ex!.GetType());
     }
 
     [Fact]

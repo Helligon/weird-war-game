@@ -410,7 +410,7 @@ public class FobTests
     public void DLV_014_a_missing_or_bad_fob_parameter_fails_at_game_start()
     {
         Assert.Throws<MissingParameterException>(() => NewGame(Params.Replace("\nP-MAP-14 = 7", "")));
-        Assert.Throws<MissingParameterException>(() => NewGame(Params.Replace("\nP-MAP-09 = hq=40 fob=20\nP-MAP-11 = 0.10\nP-MAP-03 = sp=5 cp=2 cpStep=3", "")));
+        Assert.Throws<MissingParameterException>(() => NewGame(Params.Replace("\nP-MAP-03 = sp=5 cp=2 cpStep=3", "")));
         Assert.Throws<ParameterFormatException>(() => NewGame(Params.Replace("cpStep=3", "cpStep=-1")));
     }
 
