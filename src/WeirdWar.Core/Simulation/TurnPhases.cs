@@ -57,6 +57,9 @@ namespace WeirdWar.Core.Simulation
             var f = state.Factions.Single(x => x.Id == faction);
             f.Reserve += income.Sp;
             f.Cp += income.Cp;
+            // CRD-024: Sabotage lasts until its owner's next Income phase, so this phase was the last one it skipped.
+            foreach (var l in state.Locations)
+                if (l.Owner == faction) l.IncomePaused = false;
         }
 
         internal static void Draw(GameState state, string faction)

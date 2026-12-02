@@ -84,13 +84,13 @@ public class CardTests
     }
 
     [Fact]
-    public void CRD_011_CRD_007_the_shipped_card_data_loads_with_Bridgelayer_Draw_2_Extra_Section_Field_depot_Gain_SP_New_FOB_Resupply_and_Forced_march_and_a_game_on_it_deals_it()
+    public void CRD_011_CRD_007_the_shipped_card_data_loads_with_Bridgelayer_Draw_2_Extra_Section_Field_depot_Gain_SP_New_FOB_Resupply_Sabotage_and_Forced_march_and_a_game_on_it_deals_it()
     {
         var cards = CardTable.LoadShipped();
-        Assert.Equal(new[] { "bridgelayer", "draw2", "extraSection", "fieldDepot", "forcedMarch", "gainSp", "newFob", "resupply" }, cards.All.Select(c => c.Id));
-        // CRD-026: with P-CRD-01 = 5 and P-TRN-01 = 1 the second player's 6 Cards are dealt from the shipped deck of 9.
+        Assert.Equal(new[] { "bridgelayer", "draw2", "extraSection", "fieldDepot", "forcedMarch", "gainSp", "newFob", "resupply", "sabotage" }, cards.All.Select(c => c.Id));
+        // CRD-026: with P-CRD-01 = 5 and P-TRN-01 = 1 the second player's 6 Cards are dealt from the shipped deck of 10.
         var game = NewGame(7, ShippedCardParams(hand: 5, extra: 1), cards);
-        Assert.All(game.Factions, f => Assert.Equal(9, f.Deck.Count + f.Hand.Count));
+        Assert.All(game.Factions, f => Assert.Equal(10, f.Deck.Count + f.Hand.Count));
     }
 
     private static CardTable Deck(int copies)
@@ -129,7 +129,7 @@ public class CardTests
         // The shipped deck is 9 Cards (Forced march made it 6, Field depot 7, New FOB 8, Bridgelayer 9), so it covers the second player's 6 (P-CRD-01 + P-TRN-01).
         // The failing case is still covered by the one-Card-short test above.
         var game = NewGame(7, ShippedCardParams(), CardTable.LoadShipped());
-        Assert.All(game.Factions, f => Assert.Equal(9, f.Deck.Count + f.Hand.Count));
+        Assert.All(game.Factions, f => Assert.Equal(10, f.Deck.Count + f.Hand.Count));
     }
 
     [Fact]

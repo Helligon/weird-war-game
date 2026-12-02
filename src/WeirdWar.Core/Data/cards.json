@@ -13,6 +13,7 @@
     "forcedMarch": { "name": "Forced march", "pool": "Core", "cpCost": 1, "copies": 1 },
     "gainSp": { "name": "Gain SP", "pool": "Core", "cpCost": 2, "copies": 1 },
     "newFob": { "name": "New FOB", "pool": "Core", "cpCost": 1, "copies": 1, "singleUse": true },
-    "resupply": { "name": "Resupply", "pool": "Core", "cpCost": 1, "copies": 1 }
+    "resupply": { "name": "Resupply", "pool": "Core", "cpCost": 1, "copies": 1 },
+    "sabotage": { "name": "Sabotage", "pool": "Core", "cpCost": 1, "copies": 1 }
   }
 }

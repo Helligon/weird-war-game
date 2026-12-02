@@ -59,6 +59,7 @@ namespace WeirdWar.Core.Simulation
                 if (l.Owner != faction) continue;
                 if (l.Type == LocationType.Hq) continue;
                 if (state.Brigades.Any(b => b.Faction != faction && b.Position.Equals(l.Position))) continue;
+                if (l.IncomePaused) continue; // CRD-024: Sabotage, until its owner's next Income phase.
                 // MAP-031: an FOB pays P-MAP-14 SP, in place of (not on top of) the Supply ST bonus it had before the upgrade.
                 if (l.Type == LocationType.Fob) sp += _fobSp;
                 if (l.Type == LocationType.Supply || l.Type == LocationType.Major) sp += _stBonus;
