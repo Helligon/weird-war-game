@@ -10,28 +10,28 @@ namespace WeirdWar.Core.Tests;
 /// <summary>SV1-259: writing a save, the game definition plus the command log (CMP-014, BRG-038, DLV-013, TEC-008, TEC-018, TEC-019).</summary>
 public class SaveTests
 {
-    private const string TypesJson =
+    internal const string TypesJson =
         "{\"version\":1,\"sectionTypes\":{\"infantry\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":10,\"health\":10,\"sight\":1,\"capacityContribution\":35,\"consumptionPerHex\":1}}}";
 
-    private const string MapJson =
+    internal const string MapJson =
         "{\"version\":1,\"width\":6,\"height\":4,\"factions\":[\"east\",\"west\"],\"locations\":[" +
         "{\"id\":\"hq-east\",\"type\":\"hq\",\"at\":[5,1],\"faction\":\"east\"}," +
         "{\"id\":\"hq-west\",\"type\":\"hq\",\"at\":[0,2],\"faction\":\"west\"}]," +
         "\"setup\":{\"east\":{\"brigade\":{\"sections\":[\"infantry\",\"infantry\",\"infantry\"]}}," +
         "\"west\":{\"brigade\":{\"sections\":[\"infantry\",\"infantry\",\"infantry\"]}}}}";
 
-    private const string Params = "P-BRG-01 = min=3 max=5\nP-BRG-07 = 7\nP-BRG-03 = base=1 step=1\nP-TAG-01 = 4\nP-UPK-01 = 0\nP-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2\nP-UPK-03 = min=0.10 max=0.20\nP-OFF-04 = 3\nP-BRG-06 = 1\nP-BRG-05 = 3\nP-BRG-09 = 90\nP-RES-05 = 5\nP-RES-06 = 0\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 1\nP-FOW-03 = hq=3 fob=2 major=2 command=1 supply=1\nP-MAP-02 = minus=1 min=1\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-03 = sp=5 cp=1 cpStep=1\nP-MAP-14 = 1\nP-CRD-01 = 5\nP-TRN-01 = 1\nP-CRD-02 = 1\nP-CRD-03 = 8";
+    internal const string Params = "P-BRG-01 = min=3 max=5\nP-BRG-07 = 7\nP-BRG-03 = base=1 step=1\nP-TAG-01 = 4\nP-UPK-01 = 0\nP-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2\nP-UPK-03 = min=0.10 max=0.20\nP-OFF-04 = 3\nP-BRG-06 = 1\nP-BRG-05 = 3\nP-BRG-09 = 90\nP-RES-05 = 5\nP-RES-06 = 0\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 1\nP-FOW-03 = hq=3 fob=2 major=2 command=1 supply=1\nP-MAP-02 = minus=1 min=1\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-03 = sp=5 cp=1 cpStep=1\nP-MAP-14 = 1\nP-CRD-01 = 5\nP-TRN-01 = 1\nP-CRD-02 = 1\nP-CRD-03 = 8";
 
     // Derived independently in Python (scratchpad sv259.py), which first reproduces the digests pinned in CardTests.PinnedText.
     private const string MapDigest = "9e42203dc85df636af50dbd2072184e378bafb5e4b3c8c8c1f089dcb0262202b";
     private const string DataVersionWithCards = "2dc31c60b556bfb5bc2fd740cf549131379600b4ddc126dd64f7f3ae139718df";
     private const string DataVersionNoCards = "23ee10cd124c45515090eae8bb5549bfbc14b24f1d1adb4b0eb26286d48b0ada";
 
-    private static OfficerSetup Unlocked() => new OfficerSetup(new Dictionary<string, IReadOnlyList<string>> { ["west"] = new[] { "foch", "haig" } });
+    internal static OfficerSetup Unlocked() => new OfficerSetup(new Dictionary<string, IReadOnlyList<string>> { ["west"] = new[] { "foch", "haig" } });
 
-    private static CardTable Cards() => CardTable.Load(Path.Combine(AppContext.BaseDirectory, "data", "test-cards.json"));
+    internal static CardTable Cards() => CardTable.Load(Path.Combine(AppContext.BaseDirectory, "data", "test-cards.json"));
 
-    private static GameState Played(bool withCards = true)
+    internal static GameState Played(bool withCards = true)
     {
         var game = new GameState(7, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(Params), Unlocked(), withCards ? Cards() : null);
         Assert.True(game.ApplyCommand(new PickOfficerCommand("west", "foch")).Accepted);

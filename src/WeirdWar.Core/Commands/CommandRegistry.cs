@@ -10,7 +10,7 @@ namespace WeirdWar.Core.Commands
     /// Maps command type names to readers, and turns commands and logs to and from JSON text (TEC-008).
     /// An instance, not a global: later Stories register their commands in <see cref="CreateDefault"/>.
     /// </summary>
-    public sealed class CommandRegistry
+    public sealed partial class CommandRegistry
     {
         /// <summary>Format tag written into every log. Bump it when the log layout changes.</summary>
         public const string LogFormat = "weirdwar.log.v1";
