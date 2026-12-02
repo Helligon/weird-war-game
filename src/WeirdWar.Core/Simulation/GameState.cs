@@ -103,7 +103,7 @@ namespace WeirdWar.Core.Simulation
                 if (officers != null && officers.Unlocked.TryGetValue(setup.FactionId, out var unlocked))
                     foreach (var id in unlocked) Officers.Return(setup.FactionId, id);
                 if (InSetup) continue;
-                // DEPRECATED (BRG-038): the map's setup Sections are read only here, by the test seam. A real game rolls them.
+                // DEPRECATED (BRG-038, MED-009): the map's setup Sections are read only here, by the test seam. A real game rolls them.
                 if (setup.SectionTypeIds.Count != startingSize)
                     throw new MapFormatException("Setup for \"" + setup.FactionId + "\" has " + setup.SectionTypeIds.Count
                         + " Sections; the starting Brigade has " + startingSize + " (P-BRG-05)");

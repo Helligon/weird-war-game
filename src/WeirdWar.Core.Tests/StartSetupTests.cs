@@ -77,7 +77,7 @@ public class StartSetupTests
     }
 
     [Fact]
-    public void TRN_005_BRG_038_turn_1_income_is_paid_only_after_every_faction_has_confirmed()
+    public void TRN_005_TRN_040_BRG_038_turn_1_income_is_paid_only_after_every_faction_has_confirmed()
     {
         var game = NewGame();
         Assert.Equal("west", game.ActiveFaction);
@@ -294,7 +294,7 @@ public class StartSetupTests
     }
 
     [Fact]
-    public void BRG_001_confirm_makes_the_free_starting_brigade_at_the_hq_with_the_picked_officer()
+    public void BRG_001_BRG_040_confirm_makes_the_free_starting_brigade_at_the_hq_with_the_picked_officer()
     {
         var game = NewGame(Unlocked("foch", "haig"));
         Accept(game, new PickOfficerCommand("west", "haig"));
