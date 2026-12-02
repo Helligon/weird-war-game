@@ -438,10 +438,11 @@ namespace WeirdWar.Core.Simulation
                     sb.Append(" moved=").Append(b.MovedTurn.ToString(CultureInfo.InvariantCulture)).Append(':').Append(b.MovedHexes.ToString(CultureInfo.InvariantCulture));
                 sb.Append('\n');
             }
-            // Written only while a Brigade is rolled and not confirmed (BRG-037), so a game with none hashes as before.
+            // Written only while a Brigade is rolled and not confirmed (BRG-037), so a game with none hashes as before; the re-roll count only once above 0 (BRG-003).
             foreach (var f in Factions)
                 if (f.PendingRoll != null)
-                    sb.Append("roll=").Append(f.Id).Append(" at=").Append(f.PendingRoll.LocationId).Append(" sections=").Append(string.Join(",", f.PendingRoll.SectionTypeIds)).Append('\n');
+                    sb.Append("roll=").Append(f.Id).Append(" at=").Append(f.PendingRoll.LocationId).Append(" sections=").Append(string.Join(",", f.PendingRoll.SectionTypeIds))
+                        .Append(f.PendingRoll.RerollCount > 0 ? " rerolls=" + f.PendingRoll.RerollCount.ToString(CultureInfo.InvariantCulture) : "").Append('\n');
             // Written only during the setup phase (BRG-038), so a started game hashes as before.
             if (InSetup)
             {

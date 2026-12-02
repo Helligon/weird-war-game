@@ -32,7 +32,7 @@ namespace WeirdWar.Core.Simulation
 
     /// <summary>
     /// A Brigade that has been rolled and not yet confirmed (BRG-037): where it will form and its rolled Section types, in order.
-    /// Nothing is paid or created yet. A re-roll (BRG-003) will replace entries through <see cref="Replace"/>.
+    /// Nothing is paid or created yet. A re-roll (BRG-003) replaces entries through <see cref="Replace"/>.
     /// </summary>
     public sealed class PendingRoll
     {
@@ -50,6 +50,9 @@ namespace WeirdWar.Core.Simulation
 
         /// <summary>The rolled Section types, one per Section.</summary>
         public IReadOnlyList<string> SectionTypeIds { get; }
+
+        /// <summary>How many re-rolls this roll has had, free or paid (BRG-003). A new roll starts at 0. In the hash once above 0.</summary>
+        public int RerollCount { get; internal set; }
 
         /// <summary>Puts a newly drawn type in place of the one at <paramref name="index"/>. For re-rolls.</summary>
         internal void Replace(int index, string typeId) => _sectionTypeIds[index] = typeId;

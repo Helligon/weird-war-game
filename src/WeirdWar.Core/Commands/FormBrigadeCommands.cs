@@ -11,7 +11,7 @@ namespace WeirdWar.Core.Commands
     /// First step of forming a Brigade (BRG-037): the player picks 3 to 5 Sections (BRG-035) and the Sections are rolled at random
     /// from the standard roster (BRG-031, BRG-027) at the Faction's own HQ or FOB (BRG-005, MAP-008, MAP-023). The rolled Sections
     /// are stored in the state. No Brigade is made and no SP is spent until <see cref="ConfirmBrigadeCommand"/>. Re-rolls and holds
-    /// are a later Story (BRG-003, BRG-037); a Faction has one roll pending at a time, so a new roll cannot be used to dodge their cost.
+    /// are <see cref="RerollBrigadeCommand"/> (BRG-003, BRG-037); a Faction has one roll pending at a time, so a new roll cannot be used to dodge their cost.
     /// </summary>
     public sealed class RollBrigadeCommand : ISetupCommand, IEquatable<RollBrigadeCommand>
     {
@@ -92,6 +92,79 @@ namespace WeirdWar.Core.Commands
         public bool Equals(RollBrigadeCommand? other) => other != null && other.Issuer == Issuer && other.LocationId == LocationId && other.Count == Count;
         public override bool Equals(object? obj) => Equals(obj as RollBrigadeCommand);
         public override int GetHashCode() => HashCode.Combine(Issuer, LocationId, Count);
+    }
+
+    /// <summary>
+    /// Second step of forming a Brigade (BRG-037), repeatable: re-rolls the pending roll. The player holds any rolled Sections by index
+    /// (none, some or all) and every Section that is not held is replaced from the seeded source (BRG-037). During play it costs CP:
+    /// P-BRG-03 base plus step for each re-roll already made while forming this Brigade, with no limit on the count (BRG-003); only lack
+    /// of CP refuses it. In setup it is free and nothing is charged (BRG-002, BRG-038, DEC-127). It costs no SP either way.
+    /// </summary>
+    public sealed class RerollBrigadeCommand : ISetupCommand, IEquatable<RerollBrigadeCommand>
+    {
+        public const string TypeName = "rerollBrigade";
+
+        private readonly int[] _held;
+
+        public RerollBrigadeCommand(string? faction, IEnumerable<int>? held = null)
+        {
+            Issuer = faction ?? "";
+            _held = (held ?? new int[0]).OrderBy(i => i).ToArray();
+        }
+
+        public string Type => TypeName;
+        public string Issuer { get; }
+        public TurnPhase? RequiredPhase => TurnPhase.Actions;
+
+        /// <summary>Indexes of the rolled Sections that are kept, in ascending order.</summary>
+        public IReadOnlyList<int> Held => _held;
+
+        public string? Validate(GameState state)
+        {
+            if (state.Map == null || state.BrigadeRules == null || state.SectionTypes == null) return "There is no campaign to form a Brigade in";
+            var faction = state.Factions.FirstOrDefault(f => f.Id == Issuer);
+            if (faction == null) return "There is no Faction " + Issuer;
+            var roll = faction.PendingRoll;
+            if (roll == null) return Issuer + " has no rolled Brigade to re-roll (BRG-037)";
+            var bad = roll.CheckHeld(_held);
+            if (bad != null) return bad;
+            if (state.InSetup) return null; // BRG-002, BRG-038: free in setup
+            var cost = state.BrigadeRules.RerollCp(roll.RerollCount);
+            if (faction.Cp < cost) return "The re-roll costs " + cost + " CP and " + Issuer + " has " + faction.Cp + " (BRG-003)";
+            return null;
+        }
+
+        public void Apply(GameState state)
+        {
+            var faction = state.Factions.Single(f => f.Id == Issuer);
+            var roll = faction.PendingRoll!;
+            if (!state.InSetup) faction.Cp -= state.BrigadeRules!.RerollCp(roll.RerollCount);
+            roll.Reroll(state, _held);
+            roll.RerollCount++;
+        }
+
+        public Dictionary<string, object?> ToJson()
+        {
+            var held = new List<object?>();
+            foreach (var i in _held) held.Add((long)i);
+            return CommandRegistry.WithIssuer(new Dictionary<string, object?> { ["held"] = held }, Issuer);
+        }
+
+        public static RerollBrigadeCommand FromJson(IReadOnlyDictionary<string, object?> json)
+        {
+            if (!json.TryGetValue("held", out var raw) || !(raw is List<object?> list)) throw new JsonException("Field 'held' must be an array of Section indexes");
+            var held = new List<int>();
+            foreach (var item in list)
+            {
+                if (!(item is long l) || l < int.MinValue || l > int.MaxValue) throw new JsonException("Each held entry must be a whole number");
+                held.Add((int)l);
+            }
+            return new RerollBrigadeCommand(CommandRegistry.OptionalIssuer(json), held);
+        }
+
+        public bool Equals(RerollBrigadeCommand? other) => other != null && other.Issuer == Issuer && other._held.SequenceEqual(_held);
+        public override bool Equals(object? obj) => Equals(obj as RerollBrigadeCommand);
+        public override int GetHashCode() => HashCode.Combine(Issuer, _held.Length, _held.Sum());
     }
 
     /// <summary>

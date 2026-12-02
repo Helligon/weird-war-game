@@ -5,7 +5,7 @@ using WeirdWar.Core.Simulation;
 
 namespace WeirdWar.Core.Tests;
 
-/// <summary>FR1-122: forming a Brigade, roll then confirm (BRG-005, BRG-007, BRG-025, BRG-026, BRG-031, BRG-034, BRG-035, BRG-037, OFF-022, RES-003, HIE-005).</summary>
+/// <summary>FR1-122, FR1-123: forming a Brigade, roll, re-roll and confirm (BRG-003, BRG-005, BRG-007, BRG-025, BRG-026, BRG-031, BRG-034, BRG-035, BRG-037, OFF-022, RES-003, HIE-005).</summary>
 public class FormBrigadeTests
 {
     // Four types in id order: a-inf 3, b-hvy 7, c-sup 4, d-art 9 SP.
@@ -26,7 +26,7 @@ public class FormBrigadeTests
         "\"west\":{\"brigade\":{\"sections\":[\"a-inf\",\"a-inf\",\"a-inf\"]}}}}";
 
     private const string Params =
-        "P-BRG-01 = min=3 max=5\nP-BRG-07 = 7\nP-BRG-05 = 3\nP-BRG-09 = 90\nP-RES-05 = 50\nP-RES-06 = 0\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 1\nP-FOW-03 = hq=3 fob=2 major=2 command=1 supply=1\nP-MAP-02 = minus=1 min=1" +
+        "P-BRG-01 = min=3 max=5\nP-BRG-07 = 7\nP-BRG-03 = base=1 step=1\nP-BRG-05 = 3\nP-BRG-09 = 90\nP-RES-05 = 50\nP-RES-06 = 0\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 1\nP-FOW-03 = hq=3 fob=2 major=2 command=1 supply=1\nP-MAP-02 = minus=1 min=1" +
         "\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-03 = sp=5 cp=1 cpStep=1\nP-MAP-14 = 1\nP-TAG-01 = 4\nP-UPK-01 = 0\nP-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2\nP-UPK-03 = min=0.10 max=0.20\nP-OFF-04 = 3";
 
     private static GameState NewGame(ulong seed = 7, OfficerSetup? officers = null, string parameters = Params)
@@ -647,5 +647,216 @@ public class FormBrigadeTests
 
         Assert.Equal("a-inf,b-hvy,d-art", Types(roll));
         Assert.Contains("roll=west at=hq-west sections=a-inf,b-hvy,d-art\n", game.CanonicalText());
+    }
+
+    // ---- FR1-123: re-roll with rising CP cost (BRG-003, BRG-037, P-BRG-03)
+    // Seed 7 draws a-inf c-sup d-art c-sup b-hvy c-sup c-sup b-hvy b-hvy d-art a-inf c-sup (see Seven), worked out in Python.
+    // roll 3: a-inf,c-sup,d-art. Hold 0: slots 1,2 get c-sup,b-hvy. Then hold 1: slots 0,2 get c-sup,c-sup. Then hold none: b-hvy,b-hvy,d-art.
+
+    private const string Rich = "P-RES-02 = 100";
+    private static GameState RichGame(string baseStep = "base=1 step=1")
+        => NewGame(parameters: Params.Replace("P-RES-02 = 2", Rich).Replace("P-BRG-03 = base=1 step=1", "P-BRG-03 = " + baseStep));
+
+    private static void Reroll(GameState g, params int[] held) => Accept(g, new RerollBrigadeCommand("west", held));
+
+    [Fact]
+    public void BRG_003_P_BRG_03_the_first_re_roll_costs_base_the_second_base_plus_step_the_third_base_plus_2_steps()
+    {
+        var game = RichGame("base=2 step=3");
+        Accept(game, new RollBrigadeCommand("west", "hq-west", 3));
+        Assert.Equal(100, Faction(game, "west").Cp);
+
+        Reroll(game);
+        Assert.Equal(98, Faction(game, "west").Cp);   // base 2
+        Reroll(game);
+        Assert.Equal(93, Faction(game, "west").Cp);   // base + step = 5
+        Reroll(game);
+        Assert.Equal(85, Faction(game, "west").Cp);   // base + 2 x step = 8
+        Assert.Equal(3, Faction(game, "west").PendingRoll!.RerollCount);
+    }
+
+    [Fact]
+    public void BRG_003_there_is_no_limit_on_re_rolls_only_lack_of_cp_rejects()
+    {
+        var game = RichGame();
+        Accept(game, new RollBrigadeCommand("west", "hq-west", 3));
+        for (var i = 0; i < 12; i++) Reroll(game, 0);          // costs 1 + 2 + ... + 12 = 78
+        Assert.Equal(22, Faction(game, "west").Cp);
+        Reroll(game, 0);                                         // the 13th costs 13
+        Assert.Equal(9, Faction(game, "west").Cp);
+
+        AssertRejected(game, new RerollBrigadeCommand("west", new[] { 0 }), "BRG-003");  // the 14th costs 14
+        Assert.Equal(13, Faction(game, "west").PendingRoll!.RerollCount);
+    }
+
+    [Fact]
+    public void BRG_003_too_little_cp_rejects_the_re_roll_and_changes_nothing()
+    {
+        var game = NewGame(parameters: Params.Replace("P-BRG-03 = base=1 step=1", "P-BRG-03 = base=3 step=1")); // west holds 2 CP
+        Accept(game, new RollBrigadeCommand("west", "hq-west", 3));
+
+        AssertRejected(game, new RerollBrigadeCommand("west", new[] { 0 }), "3 CP");
+        Assert.Equal(2, Faction(game, "west").Cp);
+        Assert.Equal("a-inf,c-sup,d-art", Types(Faction(game, "west").PendingRoll!));
+    }
+
+    [Fact]
+    public void BRG_037_held_sections_are_unchanged_and_every_other_is_replaced_from_the_seeded_source()
+    {
+        var game = RichGame();
+        Accept(game, new RollBrigadeCommand("west", "hq-west", 3));
+        var roll = Faction(game, "west").PendingRoll!;
+
+        Reroll(game, 0);
+        Assert.Equal("a-inf,c-sup,b-hvy", Types(roll));
+        Reroll(game, 1);
+        Assert.Equal("c-sup,c-sup,c-sup", Types(roll));
+        Reroll(game);
+        Assert.Equal("b-hvy,b-hvy,d-art", Types(roll));
+    }
+
+    [Fact]
+    public void BRG_037_the_held_indexes_are_a_set_so_their_order_does_not_matter()
+    {
+        Assert.Equal(new RerollBrigadeCommand("west", new[] { 2, 0 }), new RerollBrigadeCommand("west", new[] { 0, 2 }));
+        var game = RichGame();
+        Accept(game, new RollBrigadeCommand("west", "hq-west", 3));
+        Reroll(game, 2, 0);
+        Assert.Equal("a-inf,c-sup,d-art", Types(Faction(game, "west").PendingRoll!)); // slot 1 drew c-sup again
+    }
+
+    [Fact]
+    public void BRG_037_a_re_roll_with_no_pending_roll_is_rejected()
+    {
+        var game = RichGame();
+        AssertRejected(game, new RerollBrigadeCommand("west", new int[0]), "no rolled Brigade");
+
+        Accept(game, new RollBrigadeCommand("west", "hq-west", 3));
+        Accept(game, new ConfirmBrigadeCommand("west"));
+        AssertRejected(game, new RerollBrigadeCommand("west", new int[0]), "no rolled Brigade");
+    }
+
+    [Fact]
+    public void BRG_037_a_hold_that_names_no_rolled_section_or_names_one_twice_is_rejected_and_costs_nothing()
+    {
+        var game = RichGame();
+        Accept(game, new RollBrigadeCommand("west", "hq-west", 3));
+
+        AssertRejected(game, new RerollBrigadeCommand("west", new[] { 3 }), "no rolled Section");
+        AssertRejected(game, new RerollBrigadeCommand("west", new[] { -1 }), "no rolled Section");
+        AssertRejected(game, new RerollBrigadeCommand("west", new[] { 1, 1 }), "twice");
+        Assert.Equal(100, Faction(game, "west").Cp);
+        Assert.Equal(0, Faction(game, "west").PendingRoll!.RerollCount);
+    }
+
+    [Fact]
+    public void BRG_034_BRG_037_roll_and_re_roll_cost_no_sp_and_confirm_pays_the_final_sections_price()
+    {
+        var game = RichGame();
+        Accept(game, new RollBrigadeCommand("west", "hq-west", 3));
+        Reroll(game, 0);
+        Assert.Equal(55, Faction(game, "west").Reserve); // RES-05 = 50 plus 5 income: roll and re-roll cost no SP
+        Assert.DoesNotContain(game.Brigades, b => b.Id == 3);
+
+        Accept(game, new ConfirmBrigadeCommand("west"));
+
+        // a-inf 3 + c-sup 4 + b-hvy 7 = 14 SP, paid at confirm.
+        Assert.Equal(41, Faction(game, "west").Reserve);
+        Assert.Equal(new[] { "a-inf", "c-sup", "b-hvy" }, game.Brigades.Single(b => b.Id == 3).Sections.Select(x => x.TypeId));
+    }
+
+    [Fact]
+    public void BRG_003_a_new_forming_starts_the_re_roll_count_again_at_0()
+    {
+        var game = RichGame("base=2 step=3");
+        Accept(game, new RollBrigadeCommand("west", "hq-west", 3));
+        Reroll(game); Reroll(game);                      // 2 + 5
+        Accept(game, new ConfirmBrigadeCommand("west"));
+        Accept(game, new RollBrigadeCommand("west", "hq-west", 3));
+        Assert.Equal(0, Faction(game, "west").PendingRoll!.RerollCount);
+        var cp = Faction(game, "west").Cp;
+
+        Reroll(game);
+
+        Assert.Equal(cp - 2, Faction(game, "west").Cp);  // base again, not base + 2 x step
+    }
+
+    [Fact]
+    public void BRG_003_the_re_roll_count_is_in_the_hash_only_once_above_0()
+    {
+        var game = RichGame();
+        Accept(game, new RollBrigadeCommand("west", "hq-west", 3));
+        Assert.Contains("roll=west at=hq-west sections=a-inf,c-sup,d-art\n", game.CanonicalText());
+
+        Reroll(game, 0, 1, 2);
+
+        Assert.Contains("roll=west at=hq-west sections=a-inf,c-sup,d-art rerolls=1\n", game.CanonicalText());
+    }
+
+    [Fact]
+    public void BRG_039_a_roll_dropped_with_its_location_takes_its_re_roll_count_with_it()
+    {
+        var game = RichGame();
+        Accept(game, new RollBrigadeCommand("west", "hq-west", 3));
+        Reroll(game, 0);
+        Faction(game, "west").PendingRoll = null; // what BRG-039 does when the location is lost
+
+        AssertRejected(game, new RerollBrigadeCommand("west", new int[0]), "no rolled Brigade");
+        Accept(game, new RollBrigadeCommand("west", "hq-west", 3));
+        Assert.Equal(0, Faction(game, "west").PendingRoll!.RerollCount);
+    }
+
+    [Fact]
+    public void DLV_013_an_out_of_turn_re_roll_is_rejected()
+    {
+        var game = RichGame();
+        Accept(game, new RollBrigadeCommand("west", "hq-west", 3));
+
+        AssertRejected(game, new RerollBrigadeCommand("east", new int[0]), "not east's turn");
+    }
+
+    [Theory]
+    [InlineData("P-BRG-03 = 1")]
+    [InlineData("P-BRG-03 = step=1 base=1")]
+    [InlineData("P-BRG-03 = base=1")]
+    [InlineData("P-BRG-03 = base=x step=1")]
+    [InlineData("P-BRG-03 = base=-1 step=1")]
+    [InlineData("P-BRG-03 = base=1 step=-1")]
+    public void DLV_014_a_malformed_p_brg_03_fails_at_game_start(string line)
+    {
+        Assert.Throws<ParameterFormatException>(() => NewGame(parameters: Params.Replace("P-BRG-03 = base=1 step=1", line)));
+    }
+
+    [Fact]
+    public void DLV_014_a_missing_p_brg_03_fails_at_game_start_and_the_shipped_value_is_a_placeholder()
+    {
+        Assert.Throws<MissingParameterException>(() => NewGame(parameters: Params.Replace("P-BRG-03 = base=1 step=1\n", "")));
+        var shipped = ParameterTable.LoadShipped();
+        Assert.Equal(new Dictionary<string, int> { ["base"] = 1, ["step"] = 1 }, shipped.GetKeyedInts("P-BRG-03", "base", "step"));
+        Assert.True(shipped.IsPlaceholder("P-BRG-03"));
+    }
+
+    [Fact]
+    public void TEC_008_re_roll_round_trips_through_json_and_a_log_replays_to_the_same_sections_and_hash()
+    {
+        var registry = CommandRegistry.CreateDefault();
+        var command = new RerollBrigadeCommand("west", new[] { 2, 0 });
+        var back = registry.ReadCommand(registry.WriteCommand(command));
+        Assert.Equal(command, back);
+        Assert.Equal("{\"faction\":\"west\",\"held\":[0,2],\"type\":\"rerollBrigade\"}", registry.WriteCommand(command));
+        Assert.ThrowsAny<System.Exception>(() => registry.ReadCommand("{\"type\":\"rerollBrigade\"}"));
+        Assert.ThrowsAny<System.Exception>(() => registry.ReadCommand("{\"type\":\"rerollBrigade\",\"held\":[\"a\"]}"));
+        Assert.ThrowsAny<System.Exception>(() => registry.ReadCommand("{\"type\":\"rerollBrigade\",\"held\":0}"));
+
+        var game = RichGame();
+        Accept(game, new RollBrigadeCommand("west", "hq-west", 3));
+        Reroll(game, 0);
+        Reroll(game, 1);
+        var run = registry.ReadLog(registry.WriteLog(7, game.Log));
+        var replayed = StartedGame.Replay(run.Seed, run.Log, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson),
+            ParameterTable.Parse(Params.Replace("P-RES-02 = 2", Rich)));
+
+        Assert.Equal("c-sup,c-sup,c-sup", Types(Faction(replayed, "west").PendingRoll!));
+        Assert.Equal(game.ComputeHash(), replayed.ComputeHash());
     }
 }
