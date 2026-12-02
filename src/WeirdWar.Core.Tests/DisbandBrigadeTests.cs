@@ -29,7 +29,7 @@ public class DisbandBrigadeTests
         => "P-BRG-01 = min=3 max=5\nP-BRG-07 = 7\nP-BRG-05 = 3\nP-BRG-09 = 90\nP-RES-05 = 50\nP-RES-06 = 0\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 3\n" + sight + "\n" + radius + "\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-03 = sp=5 cp=1 cpStep=1\nP-MAP-14 = 1\nP-TAG-01 = 4\nP-UPK-01 = 0\nP-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2\nP-UPK-03 = min=0.10 max=0.20";
 
     private static GameState NewGame(string? parameters = null)
-        => new GameState(7, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(parameters ?? Params()));
+        => StartedGame.New(7, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(parameters ?? Params()));
 
     private static Brigade West(GameState g) => g.Brigades.Single(b => b.Id == 2);
     private static HexCoord At(int c, int r) => HexCoord.FromOffset(c, r);
@@ -133,7 +133,7 @@ public class DisbandBrigadeTests
         var first = Run();
         var registry = CommandRegistry.CreateDefault();
         var run = registry.ReadLog(registry.WriteLog(7, first.Log));
-        var replay = GameState.Replay(run.Seed, run.Log, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(Params()));
+        var replay = StartedGame.Replay(run.Seed, run.Log, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(Params()));
         replay.RemoveSectionFromBrigade(replay.Brigades.Single(b => b.Id == 2), 0); // a disband is not a command yet, so redo it by hand
         replay.RemoveSectionFromBrigade(replay.Brigades.Single(b => b.Id == 2), 0);
         replay.RemoveSectionFromBrigade(replay.Brigades.Single(b => b.Id == 2), 0);

@@ -59,7 +59,7 @@ namespace WeirdWar.Core.Simulation
         }
 
         /// <summary>As the public constructor, with a phase observer attached before the first turn begins (tests only).</summary>
-        internal GameState(ulong seed, HexMap map, SectionTypeTable sectionTypes, ParameterTable parameters, Action<TurnPhase, string>? phaseObserver, OfficerSetup? officers = null) : this(seed)
+        internal GameState(ulong seed, HexMap map, SectionTypeTable sectionTypes, ParameterTable parameters, Action<TurnPhase, string>? phaseObserver, OfficerSetup? officers = null, bool startInSetup = true) : this(seed)
         {
             PhaseObserver = phaseObserver;
             if (map == null) throw new ArgumentNullException(nameof(map));
@@ -70,6 +70,10 @@ namespace WeirdWar.Core.Simulation
             var startingReserve = StartingValue(parameters, "P-RES-05");
             var startingCp = StartingValue(parameters, "P-RES-06");
             var startingBrigadeSp = StartingValue(parameters, "P-BRG-09");
+            if (startingSize < 1) throw new ParameterFormatException("P-BRG-05 = " + startingSize + " must be at least 1 (BRG-001).");
+            StartingSections = startingSize;
+            StartingBrigadeSp = startingBrigadeSp;
+            InSetup = startInSetup;
             if (map.Factions.Count == 0) throw new MapFormatException("The map has no Factions, so a game cannot start on it");
             IncomeRules = new IncomeRules(parameters);
             Map = map;
@@ -82,13 +86,18 @@ namespace WeirdWar.Core.Simulation
             UpkeepRules = new UpkeepRules(parameters);
             FobRules = new FobRules(parameters);
             _parametersDigest = parameters.Digest();
-            foreach (var id in officers == null ? new List<string>() : officers.Unlocked.Keys.Concat(officers.Starting.Keys).ToList())
+            foreach (var id in officers == null ? new List<string>() : officers.Unlocked.Keys.ToList())
                 if (!map.Factions.Contains(id)) throw new ArgumentException("The officer setup names \"" + id + "\", which is not a Faction on the map");
             var factions = new List<FactionState>();
             var brigades = new List<Brigade>();
             foreach (var setup in map.Setup)
             {
                 factions.Add(new FactionState(setup.FactionId, startingReserve, startingCp));
+                // BRG-038: in a real game the starting Brigade is rolled and confirmed through the setup commands, so the map's Sections
+                // are used only by the test seam (startInSetup: false), which starts every Faction with its Brigade already formed.
+                if (officers != null && officers.Unlocked.TryGetValue(setup.FactionId, out var unlocked))
+                    foreach (var id in unlocked) Officers.Return(setup.FactionId, id);
+                if (InSetup) continue;
                 if (setup.SectionTypeIds.Count != startingSize)
                     throw new MapFormatException("Setup for \"" + setup.FactionId + "\" has " + setup.SectionTypeIds.Count
                         + " Sections; the starting Brigade has " + startingSize + " (P-BRG-05)");
@@ -96,14 +105,6 @@ namespace WeirdWar.Core.Simulation
                 if (setup.SectionTypeIds.Count > BrigadeRules.MaxSections)
                     throw new MapFormatException("Setup for \"" + setup.FactionId + "\" has " + setup.SectionTypeIds.Count
                         + " Sections; a Brigade holds at most " + BrigadeRules.MaxSections + " (BRG-021, P-BRG-01)");
-                // BRG-001, OFF-022: a Generic Officer by default, or any unlocked officer of the player's choice.
-                IReadOnlyList<string> unlocked = new List<string>();
-                if (officers != null && officers.Unlocked.TryGetValue(setup.FactionId, out var named)) unlocked = named;
-                var leader = Officer.Generic;
-                if (officers != null && officers.Starting.TryGetValue(setup.FactionId, out var chosen)) leader = chosen;
-                if (leader != Officer.Generic && !unlocked.Contains(leader))
-                    throw new ArgumentException("The starting officer \"" + leader + "\" of \"" + setup.FactionId + "\" is not unlocked (BRG-001)");
-                foreach (var other in unlocked) if (other != leader) Officers.Return(setup.FactionId, other);
                 var sections = new List<Section>();
                 foreach (var typeId in setup.SectionTypeIds)
                 {
@@ -112,7 +113,7 @@ namespace WeirdWar.Core.Simulation
                     sections.Add(new Section(typeId, type.Health));
                 }
                 var hq = map.Locations.Single(l => l.Type == LocationType.Hq && l.Faction == setup.FactionId);
-                brigades.Add(new Brigade(brigades.Count + 1, setup.FactionId, startingBrigadeSp, hq.Position, sections, leader));
+                brigades.Add(new Brigade(brigades.Count + 1, setup.FactionId, startingBrigadeSp, hq.Position, sections, Officer.Generic));
             }
             var locations = new List<LocationState>();
             foreach (var l in map.Locations) locations.Add(new LocationState(l, l.Type == LocationType.Hq ? l.Faction : null));
@@ -135,6 +136,18 @@ namespace WeirdWar.Core.Simulation
         }
 
         private readonly string _parametersDigest = "none";
+
+        /// <summary>Sections in a Faction's starting Brigade (P-BRG-05, BRG-001). Fixed for a game; not hashed (its parameter is in the digest).</summary>
+        internal int StartingSections { get; }
+
+        /// <summary>SP of a Faction's starting Brigade (P-BRG-09). Fixed for a game; not hashed (its parameter is in the digest).</summary>
+        internal int StartingBrigadeSp { get; }
+
+        /// <summary>
+        /// True from the start of a new campaign until every Faction has confirmed its starting Brigade (BRG-038). While true only
+        /// the setup commands are accepted, from any Faction; see <see cref="ISetupCommand"/>. In the hash while true.
+        /// </summary>
+        public bool InSetup { get; internal set; }
 
         public ulong Seed { get; }
 
@@ -302,6 +315,15 @@ namespace WeirdWar.Core.Simulation
             // Keyed on the map, not on ActiveFaction: every campaign state has a map, so clearing ActiveFaction later
             // (e.g. at game over) must not switch the gate off.
             if (Map == null) return null;
+            // BRG-038: during setup only the setup commands run, and each Faction sets up on its own, so there is no turn to wait for.
+            var isSetup = command is ISetupCommand;
+            if (InSetup)
+            {
+                if (!isSetup) return "The game is in the setup phase; every Faction must confirm its starting Brigade first (BRG-038)";
+                if (!Factions.Any(f => f.Id == command.Issuer)) return "There is no Faction " + command.Issuer;
+                return null;
+            }
+            if (isSetup) return "The setup phase is over (BRG-038)";
             if (command.Issuer != ActiveFaction)
                 return "It is not " + (command.Issuer.Length == 0 ? "an unnamed Faction" : command.Issuer) + "'s turn; the active Faction is " + ActiveFaction;
             if (command.RequiredPhase != null && command.RequiredPhase != Phase)
@@ -314,8 +336,12 @@ namespace WeirdWar.Core.Simulation
         /// is out of order (step is not its position) or a command is rejected.
         /// </summary>
         public static GameState Replay(ulong seed, CommandLog log, HexMap? map = null, SectionTypeTable? sectionTypes = null, ParameterTable? parameters = null, OfficerSetup? officers = null)
+            => Replay(seed, log, map, sectionTypes, parameters, officers, true);
+
+        /// <summary>As the public Replay; <paramref name="startInSetup"/> false is the test seam.</summary>
+        internal static GameState Replay(ulong seed, CommandLog log, HexMap? map, SectionTypeTable? sectionTypes, ParameterTable? parameters, OfficerSetup? officers, bool startInSetup)
         {
-            var state = map == null ? new GameState(seed) : new GameState(seed, map, sectionTypes ?? throw new ArgumentNullException(nameof(sectionTypes)), parameters ?? throw new ArgumentNullException(nameof(parameters)), officers);
+            var state = map == null ? new GameState(seed) : new GameState(seed, map, sectionTypes ?? throw new ArgumentNullException(nameof(sectionTypes)), parameters ?? throw new ArgumentNullException(nameof(parameters)), null, officers, startInSetup);
             for (int i = 0; i < log.Entries.Count; i++)
             {
                 var entry = log.Entries[i];
@@ -384,6 +410,14 @@ namespace WeirdWar.Core.Simulation
             foreach (var f in Factions)
                 if (f.PendingRoll != null)
                     sb.Append("roll=").Append(f.Id).Append(" at=").Append(f.PendingRoll.LocationId).Append(" sections=").Append(string.Join(",", f.PendingRoll.SectionTypeIds)).Append('\n');
+            // Written only during the setup phase (BRG-038), so a started game hashes as before.
+            if (InSetup)
+            {
+                sb.Append("setup=open\n");
+                foreach (var f in Factions)
+                    if (f.StartOfficer != null || f.StartConfirmed)
+                        sb.Append("setupfaction=").Append(f.Id).Append(" officer=").Append(f.StartOfficer ?? "-").Append(f.StartConfirmed ? " confirmed" : "").Append('\n');
+            }
             // Written only while a battle is pending, so a game with none hashes as before (TRN-008).
             foreach (var battle in Battles)
                 sb.Append("battle=").Append(battle.AttackerId.ToString(CultureInfo.InvariantCulture)).Append(',').Append(battle.DefenderId.ToString(CultureInfo.InvariantCulture)).Append('\n');

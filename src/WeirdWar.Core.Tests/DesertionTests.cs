@@ -34,7 +34,7 @@ public class DesertionTests
            " major=2 command=1 supply=1\nP-MAP-02 = minus=1 min=1\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-03 = sp=5 cp=1 cpStep=1\nP-MAP-14 = 1\nP-TAG-01 = 4\n" + upkeep;
 
     private static GameState NewGame(string? parameters = null)
-        => new GameState(7, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(parameters ?? Params()));
+        => StartedGame.New(7, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(parameters ?? Params()));
 
     private static HexCoord At(int c, int r) => HexCoord.FromOffset(c, r);
     private static void EndTurn(GameState g) => Assert.True(g.ApplyCommand(new EndTurnCommand(g.ActiveFaction)).Accepted);
@@ -274,7 +274,7 @@ public class DesertionTests
         Assert.Equal(new[] { 6, 6, 6 }, Healths(game.Brigades.Single(b => b.Id == 2)));
         Assert.Equal(new[] { 8, 8, 8 }, Healths(game.Brigades.Single(b => b.Id == 1)));
 
-        var replayed = GameState.Replay(7, game.Log, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(Params(startingSp: "0")));
+        var replayed = StartedGame.Replay(7, game.Log, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(Params(startingSp: "0")));
 
         Assert.Equal(game.ComputeHash(), replayed.ComputeHash());
     }

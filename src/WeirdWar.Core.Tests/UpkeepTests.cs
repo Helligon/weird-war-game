@@ -30,7 +30,7 @@ public class UpkeepTests
            " major=2 command=1 supply=1\nP-MAP-02 = minus=1 min=1\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-03 = sp=5 cp=1 cpStep=1\nP-MAP-14 = 1\nP-TAG-01 = 4\n" + upkeep;
 
     private static GameState NewGame(string? parameters = null, Action<TurnPhase, string>? observer = null)
-        => new GameState(7, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(parameters ?? Params()), observer);
+        => StartedGame.New(7, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(parameters ?? Params()), observer);
 
     private static HexCoord At(int c, int r) => HexCoord.FromOffset(c, r);
     private static void EndTurn(GameState g) => Assert.True(g.ApplyCommand(new EndTurnCommand(g.ActiveFaction)).Accepted);
@@ -331,7 +331,7 @@ public class UpkeepTests
         EndTurn(game);
         Assert.Equal(90 - 4 * 3 - 2, game.Brigades.Single(b => b.Id == 2).SP); // two upkeeps of 1: the end of each of west's two turns
 
-        var replayed = GameState.Replay(7, game.Log, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(Params()));
+        var replayed = StartedGame.Replay(7, game.Log, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(Params()));
 
         Assert.Equal(game.ComputeHash(), replayed.ComputeHash());
     }

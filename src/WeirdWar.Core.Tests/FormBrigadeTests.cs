@@ -30,7 +30,7 @@ public class FormBrigadeTests
         "\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-03 = sp=5 cp=1 cpStep=1\nP-MAP-14 = 1\nP-TAG-01 = 4\nP-UPK-01 = 0\nP-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2\nP-UPK-03 = min=0.10 max=0.20";
 
     private static GameState NewGame(ulong seed = 7, OfficerSetup? officers = null, string parameters = Params)
-        => new GameState(seed, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(parameters), officers);
+        => StartedGame.New(seed, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(parameters), officers);
 
     private static FactionState Faction(GameState g, string id) => g.Factions.Single(f => f.Id == id);
     private static LocationState Loc(GameState g, string id) => g.Locations.Single(l => l.Id == id);
@@ -193,7 +193,7 @@ public class FormBrigadeTests
         Accept(game, new RollBrigadeCommand("west", "hq-west", 4));
         var registry = CommandRegistry.CreateDefault();
         var run = registry.ReadLog(registry.WriteLog(7, game.Log));
-        var replayed = GameState.Replay(run.Seed, run.Log, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(Params));
+        var replayed = StartedGame.Replay(run.Seed, run.Log, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(Params));
 
         Assert.Equal(game.ComputeHash(), replayed.ComputeHash());
         Assert.Equal(Types(Faction(game, "west").PendingRoll!), Types(Faction(replayed, "west").PendingRoll!));
@@ -414,7 +414,7 @@ public class FormBrigadeTests
         var neighbours = probe.Map!.Neighbours(At(0, 2));
         var (c, r) = neighbours[0].ToOffset();
         var blocked = MapJson.Replace("\"terrain\":{}", "\"terrain\":{\"mountain\":[[" + c + "," + r + "]]}");
-        var game = new GameState(7, MapImporter.Parse(blocked), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(Params));
+        var game = StartedGame.New(7, MapImporter.Parse(blocked), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(Params));
         Assert.False(game.Map!.IsPassable(neighbours[0]));
         Accept(game, new RollBrigadeCommand("west", "hq-west", 3));
         Accept(game, new ConfirmBrigadeCommand("west"));
@@ -510,21 +510,21 @@ public class FormBrigadeTests
     [Fact]
     public void BRG_007_an_available_named_officer_chosen_at_confirm_leads_the_brigade_and_leaves_the_roster()
     {
-        var officers = new OfficerSetup(new Dictionary<string, IReadOnlyList<string>> { ["west"] = new[] { "moreau", "vance" } }, new Dictionary<string, string> { ["west"] = "vance" });
+        var officers = new OfficerSetup(new Dictionary<string, IReadOnlyList<string>> { ["west"] = new[] { "moreau", "vance" } });
         var game = NewGame(officers: officers);
-        Assert.Equal(new[] { "moreau" }, game.Officers.Available("west"));
+        Assert.Equal(new[] { "moreau", "vance" }, game.Officers.Available("west"));
         Accept(game, new RollBrigadeCommand("west", "hq-west", 3));
         Accept(game, new ConfirmBrigadeCommand("west", "moreau"));
 
         Assert.Equal("moreau", game.Brigades.Last().OfficerId);
-        Assert.Empty(game.Officers.Available("west"));
+        Assert.Equal(new[] { "vance" }, game.Officers.Available("west"));
         Assert.Contains(" officer=moreau", game.CanonicalText());
     }
 
     [Fact]
     public void BRG_007_an_officer_who_is_not_available_is_rejected_at_confirm_and_the_roll_stays()
     {
-        var officers = new OfficerSetup(new Dictionary<string, IReadOnlyList<string>> { ["west"] = new[] { "moreau" } }, new Dictionary<string, string>());
+        var officers = new OfficerSetup(new Dictionary<string, IReadOnlyList<string>> { ["west"] = new[] { "moreau" } });
         var game = NewGame(officers: officers);
         Accept(game, new RollBrigadeCommand("west", "hq-west", 3));
 
@@ -603,7 +603,7 @@ public class FormBrigadeTests
         Accept(game, new ConfirmBrigadeCommand("west"));
         Accept(game, new EndTurnCommand("west"));
         var run = registry.ReadLog(registry.WriteLog(7, game.Log));
-        var replayed = GameState.Replay(run.Seed, run.Log, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(Params));
+        var replayed = StartedGame.Replay(run.Seed, run.Log, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(Params));
 
         Assert.Equal(game.ComputeHash(), replayed.ComputeHash());
         Assert.Equal(game.Brigades.Count, replayed.Brigades.Count);

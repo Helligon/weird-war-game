@@ -22,13 +22,24 @@ public class OfficerTests
         "P-BRG-01 = min=3 max=5\nP-BRG-07 = 7\nP-BRG-05 = 3\nP-BRG-09 = 90\nP-RES-05 = 50\nP-RES-06 = 0\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 1\nP-FOW-03 = hq=3 fob=2 major=2 command=1 supply=1\nP-MAP-02 = minus=1 min=1" +
         "\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-03 = sp=5 cp=1 cpStep=1\nP-MAP-14 = 1\nP-TAG-01 = 4\nP-UPK-01 = 0\nP-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2\nP-UPK-03 = min=0.10 max=0.20";
 
-    private static OfficerSetup Setup(string faction, string[] unlocked, string? starting = null)
-        => new OfficerSetup(
-            new Dictionary<string, IReadOnlyList<string>> { [faction] = unlocked },
-            starting == null ? new Dictionary<string, string>() : new Dictionary<string, string> { [faction] = starting });
+    /// <summary>The unlocked officers (a game-definition input) and who leads the starting Brigade of one Faction (chosen by the setup commands, BRG-038).</summary>
+    private sealed record Cfg(OfficerSetup Officers, string Faction, string Starting);
 
-    private static GameState NewGame(OfficerSetup? officers = null)
-        => new GameState(7, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(Params), officers);
+    private static Cfg Setup(string faction, string[] unlocked, string? starting = null)
+        => new Cfg(new OfficerSetup(new Dictionary<string, IReadOnlyList<string>> { [faction] = unlocked }), faction, starting ?? Officer.Generic);
+
+    /// <summary>A new game with every Faction's starting Brigade rolled and confirmed through the setup commands; each leader is Generic except the one in <paramref name="cfg"/>.</summary>
+    private static GameState NewGame(Cfg? cfg = null)
+    {
+        var game = new GameState(7, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(Params), cfg?.Officers);
+        foreach (var f in new[] { "east", "west" })
+        {
+            Assert.True(game.ApplyCommand(new PickOfficerCommand(f, cfg != null && cfg.Faction == f ? cfg.Starting : Officer.Generic)).Accepted);
+            Assert.True(game.ApplyCommand(new RollStartCommand(f)).Accepted);
+            Assert.True(game.ApplyCommand(new ConfirmStartCommand(f)).Accepted);
+        }
+        return game;
+    }
 
     private static Brigade Start(GameState g, string faction) => g.Brigades.Single(b => b.Faction == faction);
 
@@ -183,7 +194,10 @@ public class OfficerTests
     [Fact]
     public void BRG_001_a_starting_officer_that_is_not_unlocked_fails_at_game_start()
     {
-        Assert.Throws<ArgumentException>(() => NewGame(Setup("west", new[] { "foch" }, "haig")));
+        var game = new GameState(7, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(Params), Setup("west", new[] { "foch" }).Officers);
+        var hash = game.ComputeHash();
+        Assert.False(game.ApplyCommand(new PickOfficerCommand("west", "haig")).Accepted);
+        Assert.Equal(hash, game.ComputeHash());
         Assert.Throws<ArgumentException>(() => NewGame(Setup("mars", new[] { "foch" })));
     }
 
@@ -229,7 +243,7 @@ public class OfficerTests
         var game = NewGame(setup);
         Assert.True(game.ApplyCommand(new EndTurnCommand(game.ActiveFaction)).Accepted);
 
-        var replayed = GameState.Replay(7, game.Log, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(Params), setup);
+        var replayed = GameState.Replay(7, game.Log, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(Params), setup.Officers);
 
         Assert.Equal(game.ComputeHash(), replayed.ComputeHash());
     }
@@ -258,7 +272,6 @@ public class OfficerTests
     public void TEC_008_an_officer_id_that_could_break_the_hash_text_is_rejected(string? id)
     {
         Assert.Throws<ArgumentException>(() => Setup("west", new[] { id! }));
-        Assert.Throws<ArgumentException>(() => new OfficerSetup(new Dictionary<string, IReadOnlyList<string>>(), new Dictionary<string, string> { ["west"] = id! }));
         var game = NewGame(Setup("west", new[] { "foch" }, "foch"));
         Assert.Throws<ArgumentException>(() => game.TakeOfficer("west", id!));
         Assert.Throws<ArgumentException>(() => game.Officers.Return("west", id!));

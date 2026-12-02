@@ -30,6 +30,10 @@ namespace WeirdWar.Core.Commands
             r.Register(UpgradeFobCommand.TypeName, UpgradeFobCommand.FromJson);
             r.Register(RollBrigadeCommand.TypeName, RollBrigadeCommand.FromJson);
             r.Register(ConfirmBrigadeCommand.TypeName, ConfirmBrigadeCommand.FromJson);
+            r.Register(PickOfficerCommand.TypeName, PickOfficerCommand.FromJson);
+            r.Register(RollStartCommand.TypeName, RollStartCommand.FromJson);
+            r.Register(RerollStartCommand.TypeName, RerollStartCommand.FromJson);
+            r.Register(ConfirmStartCommand.TypeName, ConfirmStartCommand.FromJson);
             return r;
         }
 

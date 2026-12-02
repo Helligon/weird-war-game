@@ -30,7 +30,7 @@ public class ContactTests
     private static GameState NewGame(string west = "infantry,infantry,infantry", string parameters = Params)
     {
         var quoted = string.Join(",", west.Split(',').Select(t => "\"" + t + "\""));
-        var game = new GameState(7, MapImporter.Parse(MapJson(quoted)), SectionTypeTable.Parse(TypesJson), Table(parameters));
+        var game = StartedGame.New(7, MapImporter.Parse(MapJson(quoted)), SectionTypeTable.Parse(TypesJson), Table(parameters));
         Assert.Equal("west", game.ActiveFaction);
         return game;
     }
@@ -390,7 +390,7 @@ public class ContactTests
         }
 
         var first = Run();
-        var replayed = GameState.Replay(first.Seed, first.Log, MapImporter.Parse(MapJson("\"infantry\",\"infantry\",\"infantry\"")), SectionTypeTable.Parse(TypesJson), Table());
+        var replayed = StartedGame.Replay(first.Seed, first.Log, MapImporter.Parse(MapJson("\"infantry\",\"infantry\",\"infantry\"")), SectionTypeTable.Parse(TypesJson), Table());
 
         var battle = Assert.Single(first.Battles);
         Assert.Equal((East(first).Id, West(first).Id), (battle.AttackerId, battle.DefenderId));
@@ -541,7 +541,7 @@ public class ContactTests
         }
 
         var first = Run();
-        var replayed = GameState.Replay(first.Seed, first.Log, MapImporter.Parse(MapJson("\"infantry\",\"infantry\",\"infantry\"")), SectionTypeTable.Parse(TypesJson), Table(Parameters));
+        var replayed = StartedGame.Replay(first.Seed, first.Log, MapImporter.Parse(MapJson("\"infantry\",\"infantry\",\"infantry\"")), SectionTypeTable.Parse(TypesJson), Table(Parameters));
 
         Assert.DoesNotContain(first.Brigades, b => b.Faction == "east");
         Assert.True(West(first).SP > 0);

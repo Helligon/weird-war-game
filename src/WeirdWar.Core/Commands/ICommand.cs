@@ -41,3 +41,14 @@ namespace WeirdWar.Core.Commands
         Dictionary<string, object?> ToJson();
     }
 }
+
+namespace WeirdWar.Core.Commands
+{
+    /// <summary>
+    /// Marks a setup-phase command (BRG-038). While <see cref="GameState.InSetup"/> only these are accepted, from any Faction and
+    /// in any turn phase; once the game has left setup they are rejected. Their <see cref="ICommand.RequiredPhase"/> is null.
+    /// </summary>
+    public interface ISetupCommand : ICommand
+    {
+    }
+}

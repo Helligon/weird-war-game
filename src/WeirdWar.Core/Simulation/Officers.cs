@@ -25,21 +25,19 @@ namespace WeirdWar.Core.Simulation
     }
 
     /// <summary>
-    /// What a game starts with, per Faction id: the named officers it has unlocked (OFF-003) and which one leads its
-    /// starting Brigade (BRG-001). A Faction with no entry has none unlocked and starts with a Generic Officer (OFF-022).
+    /// The named officers each Faction has unlocked (OFF-003, OFF-016): profile data that comes with the game definition
+    /// (map, Section types, parameters), not a player choice. Who leads the starting Brigade is chosen by the setup
+    /// commands (BRG-038, OFF-022), so it is not here. A Faction with no entry has none unlocked.
     /// </summary>
     public sealed class OfficerSetup
     {
-        public OfficerSetup(IReadOnlyDictionary<string, IReadOnlyList<string>> unlocked, IReadOnlyDictionary<string, string> starting)
+        public OfficerSetup(IReadOnlyDictionary<string, IReadOnlyList<string>> unlocked)
         {
             Unlocked = unlocked ?? throw new ArgumentNullException(nameof(unlocked));
-            Starting = starting ?? throw new ArgumentNullException(nameof(starting));
             foreach (var list in unlocked.Values) foreach (var id in list) Officer.CheckId(id);
-            foreach (var id in starting.Values) Officer.CheckId(id);
         }
 
         public IReadOnlyDictionary<string, IReadOnlyList<string>> Unlocked { get; }
-        public IReadOnlyDictionary<string, string> Starting { get; }
     }
 
     /// <summary>
