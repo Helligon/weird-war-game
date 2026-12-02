@@ -318,7 +318,7 @@ public class UpkeepTests
         EndTurn(game);
 
         Assert.Contains("brigade=3 faction=west sp=39 sections=infantry:10,infantry:10,infantry:10 at=5,5\n", game.CanonicalText());
-        Assert.Equal("85d50d084f3c6217056f9f3bbefddeaeab9b8605c86fadcc6da7531a0a0f419d", game.ComputeHash());
+        Assert.Equal("85c677865e6b1b56dc258933c54b8ae8af50ef23ab44ee9068147f86793169ee", game.ComputeHash());
     }
 
     [Fact]

@@ -407,7 +407,7 @@ public class ContactTests
         Assert.True(MoveDown(game, 2).Accepted);
 
         Assert.Contains("brigade=2 faction=west sp=84 sections=infantry:10,infantry:10,infantry:10 at=0,2 moved=1:2\nbattle=2,1\nturn=1", game.CanonicalText());
-        Assert.Equal("89d5278a1af7985ac65e95fc2b257e0153182ee767003c7127e5f880c46222a1", game.ComputeHash());
+        Assert.Equal("9b1b736d23b65d52553301fd5ed22240caa16cbcb65ac13d8af36192663dfa57", game.ComputeHash());
     }
 
     // ---- BIN-012: a disbanded Brigade cancels its pending battle

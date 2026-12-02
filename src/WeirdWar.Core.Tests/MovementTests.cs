@@ -681,7 +681,7 @@ public class MovementTests
         var game = NewGame();
         Assert.True(Move(game, 2).Accepted);
 
-        Assert.Equal("5d7901f32477b4124c74822224bbf513cab077c729bdd2a95c28df598f1b8aad", game.ComputeHash());
+        Assert.Equal("97cd360a25c36fba21a87fdc6bb5f0b8a819560f808b83bf0240d79c4f590611", game.ComputeHash());
     }
 
     // ---- Carried from the PR 98 review

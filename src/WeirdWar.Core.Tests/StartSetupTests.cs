@@ -402,18 +402,18 @@ public class StartSetupTests
     {
         // Computed independently in Python from the canonical text format and SplitMix64, not from this code.
         var game = NewGame();
-        Assert.Equal("ede2b1befa868b071235f4afa9c6a53e5d72884f510e3ec52139503ed570964d", game.ComputeHash());
+        Assert.Equal("0fbc7e6d678b07bcdbfd8446b3940c327d21a38305990dc4c2e6d584ff5337f1", game.ComputeHash());
         Accept(game, new PickOfficerCommand("west", Officer.Generic));
         Accept(game, RollAt("west"));
         Accept(game, RollAt("east"));
         Accept(game, new ConfirmBrigadeCommand("west"));
 
         Assert.Equal("infantry,artillery,infantry", Roll(game, "east"));
-        Assert.Equal("4945960325c9b808947edd2be2560da3c5f46f11f666f42a67c00ab6e65ed828", game.ComputeHash());
+        Assert.Equal("f4aaee57701e03f6f5106058f63de4ecbcbd8b1b86bfdee2dbd7bf86bf38b0f9", game.ComputeHash());
 
         Accept(game, new ConfirmBrigadeCommand("east"));
 
-        Assert.Equal("99c5e001520e97d1fef9d008dccab574feb7806d745a982b2ec26af6b345619a", game.ComputeHash());
+        Assert.Equal("bf651e5949efbdba21d13cf076be63093150490fa5821a68d8887bf18ae93626", game.ComputeHash());
     }
 
     [Fact]

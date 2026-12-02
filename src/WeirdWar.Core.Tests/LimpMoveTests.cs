@@ -228,6 +228,6 @@ public class LimpMoveTests
 
         Assert.Contains(" limp=1", game.CanonicalText());
         Assert.NotEqual(before, game.ComputeHash());
-        Assert.Equal("1dea6f188f87acf431f19489bf23928ba9b6acfaf8d20320c183683361428118", game.ComputeHash());
+        Assert.Equal("81590c93ddaaac522d13027cf210afcbaf96ae444480cd36c7d1e1d93957b81b", game.ComputeHash());
     }
 }

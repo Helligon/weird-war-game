@@ -311,7 +311,7 @@ public class DesertionTests
         EndTurn(game);
 
         Assert.Contains("brigade=3 faction=west sp=0 sections=big:18,big:18,big:18 at=5,5\n", game.CanonicalText());
-        Assert.Equal("bd1c2a40b4aa54b35d95d015db9c190141ce26cbb763c3907901a1c6fc7d3232", game.ComputeHash());
+        Assert.Equal("7fc728db7a6c1b3744c6b65365033aaf37bc7975d56625ac31c6e886ebadbe88", game.ComputeHash());
     }
 
     [Fact]

@@ -391,13 +391,17 @@ public class SetupTests
             "faction=east reserve=5 cp=0\nfaction=west reserve=10 cp=2\n" +
             "location=command-1 owner=-\nlocation=hq-east owner=east\nlocation=hq-west owner=west\n" +
             "location=major-1 owner=-\nlocation=supply-1 owner=-\n" +
+            "known=east command-1 owner=- type=Command\nknown=east hq-east owner=east type=Hq\n" +
+            "known=east major-1 owner=- type=Major\nknown=east supply-1 owner=- type=Supply\n" +
+            "known=west command-1 owner=- type=Command\nknown=west hq-west owner=west type=Hq\n" +
+            "known=west major-1 owner=- type=Major\nknown=west supply-1 owner=- type=Supply\n" +
             "nextbrigade=3\n" +
             "brigade=1 faction=east sp=90 sections=infantry:10,infantry:10,artillery:6 at=5,1\n" +
             "brigade=2 faction=west sp=90 sections=infantry:10,infantry:10,recon:4 at=0,2\n" +
             "turn=1 active=west phase=Actions\n" +
             "log=0\ndigest=" + new string('0', 64) + "\n",
             game.CanonicalText());
-        Assert.Equal("a5f0d63ec54ae38fd1911b4117c1a0bb770cbe704a7ab3712238b269c0536702", game.ComputeHash());
+        Assert.Equal("22f98441d5e2de0f39601e4e9e0531cc9b832b8184805a5dfb7b5c9ede8ec0ab", game.ComputeHash());
     }
 
     [Fact]
@@ -406,7 +410,7 @@ public class SetupTests
         var game = NewGame();
         Assert.True(game.ApplyCommand(new AddToTallyCommand(5, "west")).Accepted);
 
-        Assert.Equal("55022e570eafd3c16b569881d71d26bfcf67dfad6464a123c1e34e90a2b22992", game.ComputeHash());
+        Assert.Equal("2ac4c6f2c28c6633c4ba8dc6bf66d77b0c2e23f8483db504626fb15ab43eb2a4", game.ComputeHash());
     }
 
     [Fact]
@@ -417,7 +421,7 @@ public class SetupTests
         Assert.True(game.ApplyCommand(new EndTurnCommand("west")).Accepted);
 
         Assert.Contains("turn=2 active=east phase=Actions\n", game.CanonicalText());
-        Assert.Equal("594be379e64bbef85b0900d1b67efdadd3889d472dddcf39f8ee12cc9fbfdb92", game.ComputeHash());
+        Assert.Equal("387dca31baff5566ed3ce9c18559e535214510ead12aaae0946b9d1adc6ada36", game.ComputeHash());
     }
 
     [Fact]
