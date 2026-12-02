@@ -129,6 +129,7 @@ namespace WeirdWar.Core.Simulation
                 if (!(cs == "Infantry" || cs == "Heavy" || cs == "Artillery" || cs == "Support") || !Enum.TryParse<SectionClass>(cs, out var sectionClass))
                     throw new SectionTypeFormatException("Section type \"" + kv.Key + "\": unknown class \"" + cs + "\" (Infantry, Heavy, Artillery or Support, TAG-001)");
                 var spCost = Num(o, kv.Key, "spCost");
+                if (spCost < 1) throw new SectionTypeFormatException("Section type \"" + kv.Key + "\": spCost must be at least 1 (BRG-034)");
                 var healthPerUnit = Num(o, kv.Key, "healthPerUnit");
                 if (healthPerUnit < 1) throw new SectionTypeFormatException("Section type \"" + kv.Key + "\": healthPerUnit must be at least 1 (HIE-002)");
                 var maxUnits = Num(o, kv.Key, "maxUnits");

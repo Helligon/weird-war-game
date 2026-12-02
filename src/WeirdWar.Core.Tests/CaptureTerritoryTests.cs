@@ -26,10 +26,10 @@ public class CaptureTerritoryTests
     private const string Sight = "P-FOW-03 = hq=3 fob=2 major=2 command=1 supply=1";
     private const string Radius = "P-MAP-02 = minus=1 min=1";
     private static string Params(string sight = Sight, string radius = Radius)
-        => "P-BRG-01 = 5\nP-BRG-05 = 3\nP-BRG-09 = 90\nP-RES-05 = 50\nP-RES-06 = 0\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 3\n" + sight + "\n" + radius + "\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-03 = sp=5 cp=1 cpStep=1\nP-MAP-14 = 1";
+        => "P-BRG-01 = min=3 max=5\nP-BRG-07 = 7\nP-BRG-03 = base=1 step=1\nP-BRG-05 = 3\nP-BRG-09 = 90\nP-RES-05 = 50\nP-RES-06 = 0\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 3\n" + sight + "\n" + radius + "\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-03 = sp=5 cp=1 cpStep=1\nP-MAP-14 = 1\nP-TAG-01 = 4\nP-UPK-01 = 0\nP-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2\nP-UPK-03 = min=0.10 max=0.20\nP-OFF-04 = 3";
 
     private static GameState NewGame(string? parameters = null)
-        => new GameState(7, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(parameters ?? Params()));
+        => StartedGame.New(7, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(parameters ?? Params()));
 
     private static LocationState Location(GameState g, string id) => g.Locations.Single(l => l.Id == id);
     private static FactionState Faction(GameState g, string id) => g.Factions.Single(f => f.Id == id);
@@ -154,7 +154,7 @@ public class CaptureTerritoryTests
     public void TEC_008_the_capturing_brigade_is_in_the_state_and_replays_to_the_same_hash()
     {
         var game = WestEndsTurnOnSupply();
-        var replayed = GameState.Replay(7, game.Log, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(Params()));
+        var replayed = StartedGame.Replay(7, game.Log, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(Params()));
 
         Assert.Equal(game.ComputeHash(), replayed.ComputeHash());
         Assert.Equal(West(game).Id, Location(replayed, "supply-1").CapturingBrigade);
@@ -250,7 +250,7 @@ public class CaptureTerritoryTests
     {
         var seen = new List<(TurnPhase Phase, string Owner)>();
         GameState? game = null;
-        game = new GameState(7, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(Params()),
+        game = StartedGame.New(7, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(Params()),
             (phase, faction) => { if (game != null && faction == "west") seen.Add((phase, game.Locations.Single(l => l.Id == "supply-1").Owner ?? "-")); });
         WestMovesTo(game, (0, 1), (0, 2));
         EndTurn(game);
@@ -355,7 +355,7 @@ public class CaptureTerritoryTests
     [Fact]
     public void MAP_027_the_shipped_data_gives_the_documented_radii()
     {
-        var game = new GameState(7, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.LoadShipped());
+        var game = StartedGame.New(7, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.LoadShipped());
 
         Assert.Equal(new[] { 2, 1, 1, 1 }, new[] { LocationType.Hq, LocationType.Major, LocationType.Command, LocationType.Supply }.Select(game.Territory!.RadiusOf));
     }
@@ -438,7 +438,7 @@ public class CaptureTerritoryTests
         var game = WestEndsTurnOnSupply();
 
         Assert.Contains("location=supply-1 owner=- capturing=west brigade=2\n", game.CanonicalText());
-        Assert.Equal("37435796a03590579f3fad65b54a889db452e31505ce15163db220a3c91fc412", game.ComputeHash());
+        Assert.Equal("5a3eb8aef3131c8319b36e38d059d6d966f68c1ad38d84553570554fc95ee375", game.ComputeHash());
     }
 
     [Fact]
@@ -449,7 +449,7 @@ public class CaptureTerritoryTests
         WestMovesTo(plain, (0, 1), (0, 2));
 
         Assert.NotEqual(plain.ComputeHash(), game.ComputeHash());
-        var replayed = GameState.Replay(7, game.Log, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(Params()));
+        var replayed = StartedGame.Replay(7, game.Log, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(Params()));
         Assert.Equal(game.ComputeHash(), replayed.ComputeHash());
         Assert.Equal("west", Location(replayed, "supply-1").Capturing);
     }

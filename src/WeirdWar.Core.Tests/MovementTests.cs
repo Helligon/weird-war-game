@@ -24,12 +24,12 @@ public class MovementTests
         "\"east\":{\"brigade\":{\"sections\":[\"infantry\",\"infantry\",\"infantry\"]}}," +
         "\"west\":{\"brigade\":{\"sections\":[" + westSections + "]}}}}";
 
-    private const string Params = "P-BRG-01 = 5\nP-BRG-05 = 3\nP-BRG-09 = 90\nP-RES-05 = 50\nP-RES-06 = 0\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 1\nP-FOW-03 = hq=3 fob=2 major=2 command=1 supply=1\nP-MAP-02 = minus=1 min=1\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-03 = sp=5 cp=1 cpStep=1\nP-MAP-14 = 1";
+    private const string Params = "P-BRG-01 = min=3 max=5\nP-BRG-07 = 7\nP-BRG-03 = base=1 step=1\nP-BRG-05 = 3\nP-BRG-09 = 90\nP-RES-05 = 50\nP-RES-06 = 0\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 1\nP-FOW-03 = hq=3 fob=2 major=2 command=1 supply=1\nP-MAP-02 = minus=1 min=1\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-03 = sp=5 cp=1 cpStep=1\nP-MAP-14 = 1\nP-TAG-01 = 4\nP-UPK-01 = 0\nP-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2\nP-UPK-03 = min=0.10 max=0.20\nP-OFF-04 = 3";
 
     private static GameState NewGame(string westSections = "infantry,infantry,infantry", string parameters = Params)
     {
         var quoted = string.Join(",", westSections.Split(',').Select(t => "\"" + t + "\""));
-        var game = new GameState(7, MapImporter.Parse(MapJson(quoted)), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(parameters));
+        var game = StartedGame.New(7, MapImporter.Parse(MapJson(quoted)), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(parameters));
         Assert.Equal("west", game.ActiveFaction);
         return game;
     }
@@ -101,17 +101,17 @@ public class MovementTests
     // ---- SUP-015
 
     [Fact]
-    public void SUP_015_a_brigade_with_zero_sp_cannot_move_even_with_a_full_reserve()
+    public void SUP_015_a_brigade_with_zero_sp_cannot_move_past_the_limp_hex_even_with_a_full_reserve()
     {
         var game = NewGame();
         West(game).SP = 0;
         var reserve = game.Factions.Single(f => f.Id == "west").Reserve;
         var hash = game.ComputeHash();
 
-        var result = Move(game, 1);
+        var result = Move(game, 2); // TRN-039 allows 1 hex at 0 SP; the reserve never pays for more
 
         Assert.False(result.Accepted);
-        Assert.Contains("SUP-015", result.Reason);
+        Assert.Contains("TRN-039", result.Reason);
         Assert.Equal(reserve, game.Factions.Single(f => f.Id == "west").Reserve);
         Assert.Equal(0, West(game).SP);
         Assert.Equal(hash, game.ComputeHash());
@@ -209,7 +209,7 @@ public class MovementTests
         var game = NewGame();
         West(game).SP = 6;
         Assert.True(Move(game, 2).Accepted);
-        Assert.False(Move(game, 1, 2).Accepted); // 0 SP
+        Assert.False(Move(game, 2, 2).Accepted); // 0 SP: only the 1 hex limp move (TRN-039) is open
 
         West(game).SP += 9; // stands in for a distribution (CC1-74), which is not built yet
         Assert.True(Move(game, 3, 2).Accepted);
@@ -643,7 +643,7 @@ public class MovementTests
         var registry = CommandRegistry.CreateDefault();
 
         var run = registry.ReadLog(registry.WriteLog(7, game.Log));
-        var replayed = GameState.Replay(run.Seed, run.Log, MapImporter.Parse(MapJson("\"thrall\",\"thrall\",\"thrall\"")), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(Params));
+        var replayed = StartedGame.Replay(run.Seed, run.Log, MapImporter.Parse(MapJson("\"thrall\",\"thrall\",\"thrall\"")), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(Params));
 
         Assert.Equal(game.ComputeHash(), replayed.ComputeHash());
         Assert.Equal(2, West(replayed).HexesMovedIn(replayed.TurnNumber));
@@ -681,7 +681,7 @@ public class MovementTests
         var game = NewGame();
         Assert.True(Move(game, 2).Accepted);
 
-        Assert.Equal("4fbe66c16bd8ff5c89e483956cf4a94c442ec295677ffdd9f9df257add3c3b7b", game.ComputeHash());
+        Assert.Equal("97cd360a25c36fba21a87fdc6bb5f0b8a819560f808b83bf0240d79c4f590611", game.ComputeHash());
     }
 
     // ---- Carried from the PR 98 review

@@ -31,11 +31,11 @@ public class FogOfWarClosingTests
         "\"setup\":{\"east\":{\"brigade\":{\"sections\":[\"a\",\"a\",\"a\"]}},\"west\":{\"brigade\":{\"sections\":[\"a\",\"a\",\"a\"]}}}}";
 
     private static string Params(string sight = "hq=3 fob=2 major=2 command=1 supply=1") =>
-        "P-BRG-01 = 5\nP-BRG-05 = 3\nP-BRG-09 = 90\nP-RES-05 = 50\nP-RES-06 = 20\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 3\nP-FOW-03 = " + sight + "\n" +
-        "P-MAP-02 = minus=1 min=1\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-03 = sp=5 cp=1 cpStep=1\nP-MAP-14 = 1";
+        "P-BRG-01 = min=3 max=5\nP-BRG-07 = 7\nP-BRG-03 = base=1 step=1\nP-BRG-05 = 3\nP-BRG-09 = 90\nP-RES-05 = 50\nP-RES-06 = 20\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 3\nP-FOW-03 = " + sight + "\n" +
+        "P-MAP-02 = minus=1 min=1\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-03 = sp=5 cp=1 cpStep=1\nP-MAP-14 = 1\nP-TAG-01 = 4\nP-UPK-01 = 0\nP-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2\nP-UPK-03 = min=0.10 max=0.20\nP-OFF-04 = 3";
 
     private static GameState NewGame(int sight = 1, string sightParam = "hq=3 fob=2 major=2 command=1 supply=1", string map = Map)
-        => new GameState(7, MapImporter.Parse(map), SectionTypeTable.Parse(Types(sight)), ParameterTable.Parse(Params(sightParam)));
+        => StartedGame.New(7, MapImporter.Parse(map), SectionTypeTable.Parse(Types(sight)), ParameterTable.Parse(Params(sightParam)));
     private static HexCoord Hex(int c, int r) => HexCoord.FromOffset(c, r);
     private static Brigade Of(GameState g, string f) => g.Brigades.First(b => b.Faction == f);
     private static LocationState Loc(GameState g, string id) => g.Locations.Single(l => l.Id == id);
@@ -198,7 +198,7 @@ public class FogOfWarClosingTests
         MoveTo(g, Of(g, "east"), Hex(8, 3));
         EndTurn(g);
         var run = CommandRegistry.CreateDefault().ReadLog(CommandRegistry.CreateDefault().WriteLog(7, g.Log));
-        var replayed = GameState.Replay(run.Seed, run.Log, MapImporter.Parse(Map), SectionTypeTable.Parse(Types()), ParameterTable.Parse(Params()));
+        var replayed = StartedGame.Replay(run.Seed, run.Log, MapImporter.Parse(Map), SectionTypeTable.Parse(Types()), ParameterTable.Parse(Params()));
         Assert.Contains(Known(g, "west"), l => l.StartsWith("known=west major-1"));
         AssertSame(g, replayed);
     }

@@ -14,8 +14,8 @@ public class FogOfWarTests
         "\"setup\":{\"east\":{\"brigade\":{\"sections\":[\"a\",\"a\",\"a\"]}},\"west\":{\"brigade\":{\"sections\":[\"a\",\"a\",\"a\"]}}}}";
 
     private const string Params =
-        "P-BRG-01 = 5\nP-BRG-05 = 3\nP-BRG-09 = 90\nP-RES-05 = 50\nP-RES-06 = 0\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 3\n" +
-        "P-FOW-03 = hq=3 fob=2 major=2 command=1 supply=1\nP-MAP-02 = minus=1 min=1\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-03 = sp=5 cp=1 cpStep=1\nP-MAP-14 = 1";
+        "P-BRG-01 = min=3 max=5\nP-BRG-07 = 7\nP-BRG-03 = base=1 step=1\nP-BRG-05 = 3\nP-BRG-09 = 90\nP-RES-05 = 50\nP-RES-06 = 0\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 3\n" +
+        "P-FOW-03 = hq=3 fob=2 major=2 command=1 supply=1\nP-MAP-02 = minus=1 min=1\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-03 = sp=5 cp=1 cpStep=1\nP-MAP-14 = 1\nP-TAG-01 = 4\nP-UPK-01 = 0\nP-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2\nP-UPK-03 = min=0.10 max=0.20\nP-OFF-04 = 3";
 
     private static string Data(int a, int b, int c) =>
         "{\"version\":1,\"sectionTypes\":{" +
@@ -59,7 +59,7 @@ public class FogOfWarTests
     {
         var types = SectionTypeTable.Parse(Data(1, 3, 2));
         var fog = new FogOfWar(types);
-        var game = new GameState(7, MapImporter.Parse(MapJson), types, ParameterTable.Parse(Params));
+        var game = StartedGame.New(7, MapImporter.Parse(MapJson), types, ParameterTable.Parse(Params));
         var source = new Brigade(game.TakeBrigadeId(), "west", 40, HexCoord.FromOffset(3, 3), new[] { "a", "b", "c" }.Select(t => new Section(t, 9)).ToList());
         var target = new Brigade(game.TakeBrigadeId(), "west", 40, HexCoord.FromOffset(4, 3), new[] { "a" }.Select(t => new Section(t, 9)).ToList());
         game.AddBrigade(source);

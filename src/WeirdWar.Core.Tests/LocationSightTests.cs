@@ -22,11 +22,11 @@ public class LocationSightTests
 
     private const string Sight = "P-FOW-03 = hq=3 fob=2 major=2 command=1 supply=1";
     private static string Params(string sight = Sight)
-        => "P-BRG-01 = 5\nP-BRG-05 = 3\nP-BRG-09 = 90\nP-RES-05 = 50\nP-RES-06 = 20\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 3\n" + (sight.Length > 0 ? sight + "\n" : "") +
-           "P-MAP-02 = minus=1 min=1\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-03 = sp=5 cp=1 cpStep=1\nP-MAP-14 = 1";
+        => "P-BRG-01 = min=3 max=5\nP-BRG-07 = 7\nP-BRG-03 = base=1 step=1\nP-BRG-05 = 3\nP-BRG-09 = 90\nP-RES-05 = 50\nP-RES-06 = 20\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 3\n" + (sight.Length > 0 ? sight + "\n" : "") +
+           "P-MAP-02 = minus=1 min=1\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-03 = sp=5 cp=1 cpStep=1\nP-MAP-14 = 1\nP-TAG-01 = 4\nP-UPK-01 = 0\nP-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2\nP-UPK-03 = min=0.10 max=0.20\nP-OFF-04 = 3";
 
     private static GameState NewGame(string? parameters = null)
-        => new GameState(7, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(parameters ?? Params()));
+        => StartedGame.New(7, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(parameters ?? Params()));
 
     private static LocationState Loc(GameState g, string id) => g.Locations.Single(l => l.Id == id);
     private static int Radius(GameState g, string id) => g.LocationSight!.RadiusOf(Loc(g, id));
@@ -77,7 +77,7 @@ public class LocationSightTests
     [Fact]
     public void FOW_007_sight_goes_to_the_new_owner_when_an_st_changes_owner_by_capture()
     {
-        var game = new GameState(7, MapImporter.Parse(RowMapJson), SectionTypeTable.Parse(TypesJson),
+        var game = StartedGame.New(7, MapImporter.Parse(RowMapJson), SectionTypeTable.Parse(TypesJson),
             ParameterTable.Parse(Params("P-FOW-03 = hq=1 fob=2 major=2 command=1 supply=1")));
         var fog = new FogOfWar(game.SectionTypes!);
         var probe = HexCoord.FromOffset(2, 0);

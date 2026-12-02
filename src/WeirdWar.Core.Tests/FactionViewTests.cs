@@ -18,10 +18,10 @@ public class FactionViewTests
         "\"setup\":{\"east\":{\"brigade\":{\"sections\":[\"a\",\"a\",\"a\"]}},\"west\":{\"brigade\":{\"sections\":[\"a\",\"a\",\"a\"]}}}}";
 
     private const string Params =
-        "P-BRG-01 = 5\nP-BRG-05 = 3\nP-BRG-09 = 90\nP-RES-05 = 50\nP-RES-06 = 20\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 3\nP-FOW-03 = hq=3 fob=2 major=2 command=1 supply=1\n" +
-        "P-MAP-02 = minus=1 min=1\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-03 = sp=5 cp=1 cpStep=1\nP-MAP-14 = 1";
+        "P-BRG-01 = min=2 max=5\nP-BRG-07 = 7\nP-BRG-03 = base=1 step=1\nP-BRG-05 = 3\nP-BRG-09 = 90\nP-RES-05 = 50\nP-RES-06 = 20\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 3\nP-FOW-03 = hq=3 fob=2 major=2 command=1 supply=1\n" +
+        "P-MAP-02 = minus=1 min=1\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-03 = sp=5 cp=1 cpStep=1\nP-MAP-14 = 1\nP-TAG-01 = 4\nP-UPK-01 = 0\nP-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2\nP-UPK-03 = min=0.10 max=0.20\nP-OFF-04 = 3";
 
-    private static GameState NewGame() => new GameState(7, MapImporter.Parse(Map), SectionTypeTable.Parse(Types), ParameterTable.Parse(Params));
+    private static GameState NewGame() => StartedGame.New(7, MapImporter.Parse(Map), SectionTypeTable.Parse(Types), ParameterTable.Parse(Params));
     private static HexCoord Hex(int c, int r) => HexCoord.FromOffset(c, r);
     private static Brigade Of(GameState g, string f) => g.Brigades.Single(b => b.Faction == f);
     private static FactionView View(GameState g, string f) => g.FogOfWar!.ViewFor(g, f);
@@ -87,9 +87,12 @@ public class FactionViewTests
         var g = NewGame();
         MoveTo(g, "west", Hex(7, 1));
         EndTurn(g);
-        MoveTo(g, "east", Hex(8, 1));
-        var source = Of(g, "east");
-        var neighbour = source.Position.Neighbours().First(n => g.FogOfWar!.VisibleHexes(g, "west").Contains(n) && n != Of(g, "west").Position);
+        // Added directly, so neither is in a pending battle with the West Brigade (BIN-013 would refuse the transfer).
+        var westPos = Of(g, "west").Position;
+        var near = westPos.Neighbours().Where(n => g.FogOfWar!.VisibleHexes(g, "west").Contains(n)).ToList();
+        var source = new Brigade(g.TakeBrigadeId(), "east", 40, near[0], Enumerable.Repeat("a", 3).Select(t => new Section(t, 9)).ToList());
+        g.AddBrigade(source);
+        var neighbour = near.First(n => n != source.Position && source.Position.Neighbours().Contains(n));
         var target = new Brigade(g.TakeBrigadeId(), "east", 40, neighbour, Enumerable.Repeat("a", 4).Select(t => new Section(t, 9)).ToList());
         g.AddBrigade(target);
 

@@ -18,6 +18,7 @@ namespace WeirdWar.Core.Commands
     /// off the map or held by an enemy cannot be entered (TRN-023, TRN-024). No Brigade may end its move on an occupied
     /// hex, friendly or enemy (TRN-020); a path may pass through a friendly Brigade (TRN-023 lists only enemies as blocking).
     /// Entering a hex next to an enemy Brigade is contact: the move stops there and a battle starts (TRN-003, TRN-008); a one-hex order at an adjacent enemy hex is an attack that walks nothing and costs P-TRN-02 SP (TRN-036).
+    /// A Brigade with exactly 0 SP may limp 1 hex for free, once per turn (TRN-039).
     /// A move may be split over the Actions phase (TRN-030) and a Brigade can move the turn it appears (TRN-032).
     /// </summary>
     public sealed class MoveBrigadeCommand : ICommand, IEquatable<MoveBrigadeCommand>
@@ -61,6 +62,8 @@ namespace WeirdWar.Core.Commands
             public Brigade? Foe;
             /// <summary>SP paid for an attack from an adjacent hex (TRN-036, P-TRN-02); 0 otherwise.</summary>
             public int AttackCost;
+            /// <summary>True for the 0 SP limp move: one hex for 0 SP, once per turn (TRN-039).</summary>
+            public bool Limp;
         }
 
         /// <summary>
@@ -122,6 +125,15 @@ namespace WeirdWar.Core.Commands
             // SUP-005, SUP-006: the Brigade stops on the last hex its own SP pays for (SUP-015: never the reserve).
             // The path up to contact is checked above; SP may stop it earlier, and then contact did not happen.
             var steps = w.Steps;
+            // TRN-039 (DEC-127): at exactly 0 SP a one-hex move is free, once per turn. It makes contact as usual (TRN-008) and
+            // counts towards the Slow cap (P-SUP-10, PathLength). It is not an attack: that was handled above and costs SP (TRN-036).
+            if (mover.SP == 0)
+            {
+                if (mover.LimpTurn == state.TurnNumber) return "Brigade " + mover.Id + " has 0 SP and has already used its limp move this turn (TRN-039)";
+                if (_path.Length != 1) return "A Brigade with 0 SP may limp 1 hex, not " + _path.Length + " (TRN-039)";
+                w.Limp = true;
+                steps[0] = new Step(steps[0].Hex, 0);
+            }
             long left = mover.SP;
             var paid = 0;
             while (paid < steps.Count && steps[paid].Cost <= left) left -= steps[paid++].Cost;
@@ -162,6 +174,7 @@ namespace WeirdWar.Core.Commands
             var b = w.Brigade!;
             // A new turn starts the count afresh (SUP-024).
             if (b.MovedTurn != state.TurnNumber) { b.MovedTurn = state.TurnNumber; b.MovedHexes = 0; }
+            if (w.Limp) b.LimpTurn = state.TurnNumber; // TRN-039
             foreach (var step in w.Steps)
             {
                 // TRN-029: SP is taken as each hex is entered.

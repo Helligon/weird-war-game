@@ -142,6 +142,28 @@ public class SectionTypeTests
     }
 
     [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public void BRG_034_a_sp_cost_of_zero_or_less_fails_loading_and_names_the_type(int cost)
+    {
+        var e = Assert.Throws<SectionTypeFormatException>(() => SectionTypeTable.Parse(One(Good.Replace("\"spCost\":10", "\"spCost\":" + cost))));
+        Assert.Contains("\"x\"", e.Message);
+        Assert.Contains("spCost", e.Message);
+    }
+
+    [Fact]
+    public void BRG_034_a_sp_cost_of_one_is_accepted_as_the_minimum()
+    {
+        Assert.Equal(1, SectionTypeTable.Parse(One(Good.Replace("\"spCost\":10", "\"spCost\":1"))).Get("x").SpCost);
+    }
+
+    [Fact]
+    public void BRG_034_every_shipped_section_type_costs_at_least_one()
+    {
+        Assert.All(SectionTypeTable.LoadShipped().All, t => Assert.True(t.SpCost >= 1));
+    }
+
+    [Theory]
     [InlineData("\"healthPerUnit\":3", "\"healthPerUnit\":0")]
     [InlineData("\"maxUnits\":3", "\"maxUnits\":0")]
     public void HIE_002_a_unit_needs_health_and_a_section_needs_units(string from, string to)

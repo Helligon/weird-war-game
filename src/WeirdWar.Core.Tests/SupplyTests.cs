@@ -115,7 +115,7 @@ public class SupplyTests
         var map = MapImporter.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "data", "maps", "sample-20x12.json")));
         var shipped = SectionTypeTable.LoadShipped();
         var supply = new Supply(shipped, Params);
-        var game = new GameState(1, map, shipped, Params);
+        var game = StartedGame.New(1, map, shipped, Params);
         var before = game.ComputeHash();
 
         var states = supply.StatesOf(game);
@@ -182,7 +182,7 @@ public class SupplyTests
         var withoutIt = string.Join("\n", File.ReadAllLines(Path.Combine(AppContext.BaseDirectory, "Data", "parameters.txt")).Where(l => !l.StartsWith("P-SUP-02")));
         var map = MapImporter.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "data", "maps", "sample-20x12.json")));
 
-        Assert.Throws<MissingParameterException>(() => new GameState(1, map, Types, ParameterTable.Parse(withoutIt)));
+        Assert.Throws<MissingParameterException>(() => StartedGame.New(1, map, Types, ParameterTable.Parse(withoutIt)));
     }
 
     [Fact]
@@ -190,7 +190,7 @@ public class SupplyTests
     {
         var map = MapImporter.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "data", "maps", "sample-20x12.json")));
         var shipped = SectionTypeTable.LoadShipped();
-        var game = new GameState(1, map, shipped, Params);
+        var game = StartedGame.New(1, map, shipped, Params);
         var other = new Supply(SectionTypeTable.LoadShipped(), Params);
 
         Assert.Throws<ArgumentException>(() => other.StatesOf(game));
