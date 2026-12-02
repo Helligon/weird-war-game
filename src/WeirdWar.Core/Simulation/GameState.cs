@@ -96,7 +96,7 @@ namespace WeirdWar.Core.Simulation
             var locations = new List<LocationState>();
             foreach (var l in map.Locations) locations.Add(new LocationState(l, l.Type == LocationType.Hq ? l.Faction : null));
             Factions = factions;
-            Locations = locations;
+            _locations = locations;
             _brigades = brigades;
             _bridges.AddRange(map.Bridges);
             _nextBrigadeId = brigades.Count + 1;
@@ -239,7 +239,15 @@ namespace WeirdWar.Core.Simulation
         public IReadOnlyList<FactionState> Factions { get; } = new List<FactionState>();
 
         /// <summary>Locations sorted by id.</summary>
-        public IReadOnlyList<LocationState> Locations { get; } = new List<LocationState>();
+        public IReadOnlyList<LocationState> Locations => _locations;
+        private List<LocationState> _locations = new List<LocationState>();
+
+        /// <summary>Adds a location made in play (SUP-014: a Field depot), keeping the list sorted by id. May only be called from inside a command's Apply (DLV-013).</summary>
+        internal void AddLocation(LocationState location)
+        {
+            var at = _locations.FindIndex(l => string.CompareOrdinal(l.Id, location.Id) > 0);
+            _locations.Insert(at < 0 ? _locations.Count : at, location);
+        }
 
         /// <summary>
         /// Bridges, sorted by column then row (MAP-054): the map's own plus any built in play. A bridge is terrain, not a location, so it

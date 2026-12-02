@@ -11,8 +11,9 @@ public class ForcedMarchCardTests
         "\"infantry\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":10,\"health\":10,\"sight\":1,\"capacityContribution\":35,\"consumptionPerHex\":1}," +
         "\"thrall\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":10,\"health\":10,\"sight\":1,\"capacityContribution\":35,\"consumptionPerHex\":1,\"slow\":true}}}";
 
-    private static string MapJson(string section) =>
-        "{\"version\":1,\"width\":12,\"height\":8,\"terrain\":{\"mountain\":[[5,2]]},\"factions\":[\"east\",\"west\"],\"locations\":[" +
+    private static string MapJson(string section, bool rivers = false) =>
+        "{\"version\":1,\"width\":12,\"height\":8,\"terrain\":{\"mountain\":[[5,2]]" + (rivers ? ",\"river\":[[6,3],[5,4]]" : "") + "}," +
+        (rivers ? "\"bridges\":[[6,3]]," : "") + "\"factions\":[\"east\",\"west\"],\"locations\":[" +
         "{\"id\":\"hq-east\",\"type\":\"hq\",\"at\":[11,7],\"faction\":\"east\"}," +
         "{\"id\":\"hq-west\",\"type\":\"hq\",\"at\":[0,0],\"faction\":\"west\"}]," +
         "\"setup\":{\"east\":{\"brigade\":{\"sections\":[\"" + section + "\",\"" + section + "\",\"" + section + "\"]}}," +
@@ -31,9 +32,9 @@ public class ForcedMarchCardTests
     private static HexCoord At(int c, int r) => HexCoord.FromOffset(c, r);
 
     // The active Faction's Brigade stands at offset (5,3), far from the enemy at its HQ. The mountain is at (5,2).
-    private static (GameState g, FactionState f, Brigade b, Brigade enemy) Setup(int distance = 3, string section = "infantry", int cp = 5)
+    private static (GameState g, FactionState f, Brigade b, Brigade enemy) Setup(int distance = 3, string section = "infantry", int cp = 5, bool rivers = false)
     {
-        var g = new GameState(7, MapImporter.Parse(MapJson(section)), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(Params(distance)), CardTable.Parse(CardsJson));
+        var g = new GameState(7, MapImporter.Parse(MapJson(section, rivers)), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(Params(distance)), CardTable.Parse(CardsJson));
         var f = g.Factions.Single(x => x.Id == g.ActiveFaction);
         f._hand.Clear();
         f._hand.AddRange(new[] { "forcedMarch", "alpha" });
@@ -134,6 +135,23 @@ public class ForcedMarchCardTests
         var (g, _, b, _) = Setup();
         var hash = g.ComputeHash();
         AssertRejected(g, Play(g, b, path), hash);
+    }
+
+    [Fact]
+    public void CRD_022_TRN_024_MAP_054_a_path_over_a_bridged_river_hex_is_accepted()
+    {
+        var (g, _, b, _) = Setup(rivers: true);
+        Assert.True(Play(g, b, "6,3 7,3").Accepted);
+        Assert.Equal(At(7, 3), b.Position);
+    }
+
+    [Fact]
+    public void CRD_022_TRN_024_a_path_over_an_unbridged_river_hex_is_rejected_and_the_hash_is_unchanged()
+    {
+        var (g, _, b, _) = Setup(rivers: true);
+        var hash = g.ComputeHash();
+        AssertRejected(g, Play(g, b, "5,4"), hash);
+        Assert.Equal(At(5, 3), b.Position);
     }
 
     [Fact]

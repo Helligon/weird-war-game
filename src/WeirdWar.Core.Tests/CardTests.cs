@@ -84,13 +84,13 @@ public class CardTests
     }
 
     [Fact]
-    public void CRD_011_CRD_007_the_shipped_card_data_loads_with_Draw_2_Extra_Section_Gain_SP_Resupply_and_Forced_march_and_a_game_on_it_deals_it()
+    public void CRD_011_CRD_007_the_shipped_card_data_loads_with_Draw_2_Extra_Section_Field_depot_Gain_SP_Resupply_and_Forced_march_and_a_game_on_it_deals_it()
     {
         var cards = CardTable.LoadShipped();
-        Assert.Equal(new[] { "draw2", "extraSection", "forcedMarch", "gainSp", "resupply" }, cards.All.Select(c => c.Id));
-        // CRD-026: with P-CRD-01 = 5 and P-TRN-01 = 1 the second player's 6 Cards are exactly the shipped deck.
+        Assert.Equal(new[] { "draw2", "extraSection", "fieldDepot", "forcedMarch", "gainSp", "resupply" }, cards.All.Select(c => c.Id));
+        // CRD-026: with P-CRD-01 = 5 and P-TRN-01 = 1 the second player's 6 Cards are dealt from the shipped deck of 7.
         var game = NewGame(7, ShippedCardParams(hand: 5, extra: 1), cards);
-        Assert.All(game.Factions, f => Assert.Equal(6, f.Deck.Count + f.Hand.Count));
+        Assert.All(game.Factions, f => Assert.Equal(7, f.Deck.Count + f.Hand.Count));
     }
 
     private static CardTable Deck(int copies)
@@ -124,12 +124,12 @@ public class CardTests
     }
 
     [Fact]
-    public void CRD_026_the_shipped_card_data_deals_the_decided_starting_hands_exactly_since_Forced_march_made_it_6_Cards()
+    public void CRD_026_the_shipped_card_data_deals_the_decided_starting_hands_from_the_7_Card_deck()
     {
-        // The shipped deck was 5 Cards, one short of the second player's 6 (P-CRD-01 + P-TRN-01), so a game on it failed; the 6th Card
-        // fixes that. The failing case is still covered by the one-Card-short test above.
+        // The shipped deck is 7 Cards (Forced march made it 6, Field depot 7), so it covers the second player's 6 (P-CRD-01 + P-TRN-01).
+        // The failing case is still covered by the one-Card-short test above.
         var game = NewGame(7, ShippedCardParams(), CardTable.LoadShipped());
-        Assert.All(game.Factions, f => Assert.Equal(6, f.Deck.Count + f.Hand.Count));
+        Assert.All(game.Factions, f => Assert.Equal(7, f.Deck.Count + f.Hand.Count));
     }
 
     [Fact]
