@@ -312,6 +312,16 @@ public class StartSetupTests
         AssertRejected(game, new ConfirmStartCommand("west"), "already confirmed");
     }
 
+    [Fact]
+    public void BRG_021_a_starting_size_above_the_p_brg_01_maximum_fails_at_game_start()
+    {
+        var parameters = Params.Replace("P-BRG-05 = 3", "P-BRG-05 = 4").Replace("min=3 max=5", "min=3 max=3");
+
+        var e = Assert.Throws<ParameterFormatException>(() => NewGame(parameters: parameters));
+        Assert.Contains("BRG-021", e.Message);
+        NewGame(parameters: Params.Replace("P-BRG-05 = 3", "P-BRG-05 = 5")); // equal to the maximum is fine
+    }
+
     // ---- BRG-038: pins, log and replay
 
     [Fact]

@@ -43,16 +43,17 @@ namespace WeirdWar.Core.Simulation
         }
 
         /// <summary>
-        /// Starts a new game on a map (MAP-021): each Faction has only its HQ (owned) and its starting Brigade, every
-        /// ST is neutral (MAP-015) and there are no FOBs. Throws <see cref="MapFormatException"/> when the map has no
-        /// Factions or the setup names a Section type that is not in <paramref name="sectionTypes"/>.
+        /// Starts a new game on a map (MAP-021) in the setup phase (BRG-038): each Faction has only its HQ (owned), no Brigade yet,
+        /// every ST is neutral (MAP-015) and there are no FOBs. The starting Brigade is rolled and confirmed through the setup
+        /// commands. Throws <see cref="MapFormatException"/> when the map has no Factions, and <see cref="ParameterFormatException"/>
+        /// when P-BRG-05 is below 1 or above the P-BRG-01 maximum (BRG-021).
         /// </summary>
         public GameState(ulong seed, HexMap map, SectionTypeTable sectionTypes, ParameterTable parameters)
             : this(seed, map, sectionTypes, parameters, null, null)
         {
         }
 
-        /// <summary>As the public constructor, with the named officers each Faction has unlocked and who leads its starting Brigade (BRG-001, OFF-022).</summary>
+        /// <summary>As the public constructor, with the named officers each Faction has unlocked (OFF-003). Who leads the starting Brigade is picked in the setup phase (BRG-038, OFF-022).</summary>
         public GameState(ulong seed, HexMap map, SectionTypeTable sectionTypes, ParameterTable parameters, OfficerSetup? officers)
             : this(seed, map, sectionTypes, parameters, null, officers)
         {
@@ -82,6 +83,9 @@ namespace WeirdWar.Core.Simulation
             MovementRules = new MovementRules(parameters);
             Territory = new TerritoryRules(parameters);
             BrigadeRules = new BrigadeRules(parameters);
+            // BRG-021: a rolled starting Brigade must fit the size limit (the test seam checks each map setup list below).
+            if (InSetup && startingSize > BrigadeRules.MaxSections)
+                throw new ParameterFormatException("P-BRG-05 = " + startingSize + " is more than the P-BRG-01 maximum of " + BrigadeRules.MaxSections + " (BRG-021).");
             BrigadeTitles = new BrigadeTitles(sectionTypes, parameters);
             UpkeepRules = new UpkeepRules(parameters);
             FobRules = new FobRules(parameters);

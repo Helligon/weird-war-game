@@ -88,10 +88,11 @@ else is owned at the start but the HQs (MAP-021). FOBs are built in play and are
 ## Starting setup (MAP-021)
 
 `setup` has one entry per Faction, with `brigade`, which holds `sections`, a list of 1 to 5 Section type ids
-(BRG-021). The Sections are named, not rolled. `setup` carries no numbers: the starting SP reserve, the starting CP
+(BRG-021). In a real game the starting Sections are not read from the map: they are rolled in the setup phase (BRG-038,
+BRG-001), and only the test seam (a game started past setup) reads this block. `setup` carries no numbers: the starting SP reserve, the starting CP
 and the starting Brigade's SP come from P-RES-05, P-RES-06 and P-BRG-09 in `Data/parameters.txt` (RES-013, BRG-036),
 and a map cannot override them. A `reserve` or `sp` key is an unknown key and is rejected. Section type ids are checked against
-the Section type data (`Data/section-types.json`) when a game starts, not at import. The list must then have exactly P-BRG-05 entries (3), and the Brigade starts on its Faction's HQ hex.
+the Section type data (`Data/section-types.json`) when a game starts, not at import. For the test seam the list must have exactly P-BRG-05 entries (3), and the Brigade starts on its Faction's HQ hex. A real game checks P-BRG-05 against the P-BRG-01 maximum at start (BRG-021).
 
 ## Coordinates
 
