@@ -69,7 +69,7 @@ The campaign is played on fixed, hand-made hex maps (about 50 wide by 30 tall to
 - **MAP-055** (`decided`, DEC-119): Upgrading an ST to an FOB MUST clear any capture in progress on it, because FOBs cannot be captured (MAP-010).
 - **MAP-056** (`decided`, DEC-122, revised by DEC-126): A bridged river hex MUST cost the same to enter as an open hex. One bridge spans one river hex, so a river two hexes wide cannot be bridged by the Bridgelayer Card (CRD-019).
 - **MAP-026** (`decided`): In the campaign, capturing certain FOBs MAY free imprisoned officers, who join the player's collection.
-- **MAP-041** (`decided`): **Any** levelled FOB MUST become a neutral Supply ST, including one placed off an ST by the New FOB Card. A badly placed FOB can end up helping the enemy. (DEC-134) The Brigades on its hex stay, and a capture in progress is cleared (MAP-010).
+- **MAP-041** (`decided`): **Any** levelled FOB MUST become a neutral Supply ST, including one placed off an ST by the New FOB Card. A badly placed FOB can end up helping the enemy. (DEC-134) The Brigades on its hex stay, and a capture in progress is cleared (MAP-010). (DEC-135) If the FOB was sabotaged, the pause ends, because a neutral Supply ST cannot be sabotaged (CRD-024).
 - **MAP-014** (`decided`): A destroyed FOB MUST be called a **Levelled FOB** (working name). (DEC-134) The hex stays with its Brigades on it and becomes a neutral Supply ST (MAP-010, MAP-041).
 
 ### Supply STs as resupply points
