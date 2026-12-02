@@ -45,22 +45,18 @@ namespace WeirdWar.Core.Simulation
         /// <summary>
         /// Starts a new game on a map (MAP-021) in the setup phase (BRG-038): each Faction has only its HQ (owned), no Brigade yet,
         /// every ST is neutral (MAP-015) and there are no FOBs. The starting Brigade is rolled and confirmed through the setup
-        /// commands. Throws <see cref="MapFormatException"/> when the map has no Factions, and <see cref="ParameterFormatException"/>
-        /// when P-BRG-05 is below 1 or above the P-BRG-01 maximum (BRG-021).
+        /// commands. With <paramref name="cards"/> each Faction gets its deck and starting hand (CRD-003, CRD-004, CRD-016, CRD-018);
+        /// without it the state has no Cards. The named officers each Faction has unlocked are in <paramref name="officers"/> (OFF-003); who
+        /// leads the starting Brigade is picked in the setup phase (BRG-038, OFF-022). Throws <see cref="MapFormatException"/> when the map
+        /// has no Factions, and <see cref="ParameterFormatException"/> when P-BRG-05 is below 1 or above the P-BRG-01 maximum (BRG-021).
         /// </summary>
-        public GameState(ulong seed, HexMap map, SectionTypeTable sectionTypes, ParameterTable parameters)
-            : this(seed, map, sectionTypes, parameters, null, null)
-        {
-        }
-
-        /// <summary>As the public constructor, with the named officers each Faction has unlocked (OFF-003). Who leads the starting Brigade is picked in the setup phase (BRG-038, OFF-022).</summary>
-        public GameState(ulong seed, HexMap map, SectionTypeTable sectionTypes, ParameterTable parameters, OfficerSetup? officers)
-            : this(seed, map, sectionTypes, parameters, null, officers)
+        public GameState(ulong seed, HexMap map, SectionTypeTable sectionTypes, ParameterTable parameters, OfficerSetup? officers = null, CardTable? cards = null)
+            : this(seed, map, sectionTypes, parameters, null, officers, true, null, cards)
         {
         }
 
         /// <summary>As the public constructor, with a phase observer attached before the first turn begins (tests only).</summary>
-        internal GameState(ulong seed, HexMap map, SectionTypeTable sectionTypes, ParameterTable parameters, Action<TurnPhase, string>? phaseObserver, OfficerSetup? officers = null, bool startInSetup = true, IReadOnlyDictionary<string, string>? seamLeaders = null) : this(seed)
+        internal GameState(ulong seed, HexMap map, SectionTypeTable sectionTypes, ParameterTable parameters, Action<TurnPhase, string>? phaseObserver, OfficerSetup? officers = null, bool startInSetup = true, IReadOnlyDictionary<string, string>? seamLeaders = null, CardTable? cards = null) : this(seed)
         {
             PhaseObserver = phaseObserver;
             if (map == null) throw new ArgumentNullException(nameof(map));
@@ -133,18 +129,83 @@ namespace WeirdWar.Core.Simulation
             var locations = new List<LocationState>();
             foreach (var l in map.Locations) locations.Add(new LocationState(l, l.Type == LocationType.Hq ? l.Faction : null));
             Factions = factions;
-            Locations = locations;
+            _locations = locations;
             _brigades = brigades;
+            _bridges.AddRange(map.Bridges);
             _nextBrigadeId = brigades.Count + 1;
             // TRN-033: the first player comes from the state's seeded source, so the same seed gives the same one.
             // Drawn here, as part of making the new game; replay rebuilds the state the same way.
             ActiveFaction = factions[Random.NextInt(factions.Count)].Id;
+            if (cards != null) DealStartingHands(cards, parameters, factions);
             TurnNumber = 1;
             // BRG-038: turn 1 (start of turn, income) begins only once every Faction has confirmed its starting Brigade.
             if (InSetup) Phase = TurnPhase.StartOfTurn;
             else TurnPhases.BeginTurn(this, ActiveFaction);
             UpdateKnowledge();
         }
+
+        /// <summary>
+        /// CRD-016: each Faction's deck holds every listed Card, with its listed copies, shuffled from the seeded source in
+        /// Faction order (TEC-008). CRD-004, P-CRD-01: the top Cards go to the hand. TRN-033, CRD-018, P-TRN-01: the Faction that
+        /// goes second takes extra. CRD-026: a deck that cannot deal every Faction's starting hand is an error at game start, thrown
+        /// so no game object reaches the caller. Only the starting hands count; the turn-1 draw (TRN-038) on an empty pile draws nothing (CRD-027).
+        /// </summary>
+        private void DealStartingHands(CardTable cards, ParameterTable parameters, List<FactionState> factions)
+        {
+            var handSize = StartingValue(parameters, "P-CRD-01");
+            var extra = StartingValue(parameters, "P-TRN-01");
+            _cards = cards;
+            _cardsPerTurn = StartingValue(parameters, "P-CRD-02");
+            _handLimit = StartingValue(parameters, "P-CRD-03");
+            if (cards.TryGet(GainSpCard.CardId, out _)) _gainSpAmount = StartingValue(parameters, "P-RES-07");
+            if (cards.TryGet(ForcedMarchCard.CardId, out _)) _forcedMarchHexes = StartingValue(parameters, "P-CRD-06");
+            var second = NextFaction(ActiveFaction!);
+            var deckSize = 0;
+            foreach (var card in cards.All) deckSize += card.Copies;
+            var needs = new List<int>();
+            foreach (var f in factions)
+            {
+                var need = handSize + (f.Id == second && second != ActiveFaction ? extra : 0);
+                needs.Add(need);
+                if (deckSize < need)
+                    throw new InvalidOperationException("The deck has " + deckSize + " Cards; Faction \"" + f.Id + "\" needs " + need
+                        + " for its starting hand (CRD-026, CRD-004, CRD-018)");
+            }
+            for (var k = 0; k < factions.Count; k++)
+            {
+                var f = factions[k];
+                foreach (var card in cards.All)
+                    for (var i = 0; i < card.Copies; i++) f._deck.Add(card.Id);
+                for (var i = f._deck.Count - 1; i > 0; i--)
+                {
+                    var j = Random.NextInt(i + 1);
+                    var t = f._deck[i]; f._deck[i] = f._deck[j]; f._deck[j] = t;
+                }
+                var n = needs[k];
+                f._hand.AddRange(f._deck.GetRange(0, n));
+                f._deck.RemoveRange(0, n);
+            }
+        }
+
+        /// <summary>The Card data, or null for a game without Cards. Fixed for a game; enters the hash as a digest.</summary>
+        internal CardTable? Cards => _cards;
+        private CardTable? _cards;
+
+        /// <summary>Cards each Faction draws in its Draw step (P-CRD-02). Fixed for a game; its parameter is in the digest.</summary>
+        internal int CardsPerTurn => _cardsPerTurn;
+        private int _cardsPerTurn;
+
+        /// <summary>The hand limit (CRD-006, P-CRD-03). Fixed for a game; its parameter is in the digest.</summary>
+        internal int HandLimit => _handLimit;
+        private int _handLimit;
+
+        /// <summary>SP the Gain SP Card adds to the reserve (RES-007, P-RES-07). Read at game start when the Card is in the data; its parameter is in the digest.</summary>
+        internal int GainSpAmount => _gainSpAmount;
+        private int _gainSpAmount;
+
+        /// <summary>The most hexes the Forced march Card moves (CRD-022, P-CRD-06). Read at game start when the Card is in the data; its parameter is in the digest.</summary>
+        internal int ForcedMarchHexes => _forcedMarchHexes;
+        private int _forcedMarchHexes;
 
         private static int StartingValue(ParameterTable parameters, string id)
         {
@@ -180,6 +241,18 @@ namespace WeirdWar.Core.Simulation
 
         /// <summary>Count of Faction turns started, from 1 for the first player's turn. 0 without a campaign.</summary>
         public int TurnNumber { get; internal set; }
+
+        private readonly List<ReconReveal> _reconReveals = new List<ReconReveal>();
+
+        /// <summary>The Recon reveals that still last (FOW-005, FOW-008), in the order they were played. In the hash while any last.</summary>
+        public IReadOnlyList<ReconReveal> ReconReveals => _reconReveals;
+
+        /// <summary>Starts a Recon reveal for <paramref name="faction"/> (FOW-005). It lasts for the rest of this turn and the next (FOW-008, P-FOW-02). Call only from inside a command's Apply (DLV-013).</summary>
+        internal void AddReconReveal(string faction, HexCoord centre) =>
+            _reconReveals.Add(new ReconReveal(faction, centre, TurnNumber + ReconReveal.ExtraTurns));
+
+        /// <summary>Ends the Recon reveals that last no longer than <paramref name="turn"/> (FOW-008). Called as a turn ends, before the turn number moves on.</summary>
+        internal void EndReconReveals(int turn) => _reconReveals.RemoveAll(r => r.UntilTurn <= turn);
 
         /// <summary>
         /// The phase of the active Faction's turn (TRN-005). Between commands it is always Actions: start of turn and
@@ -244,7 +317,60 @@ namespace WeirdWar.Core.Simulation
         public IReadOnlyList<FactionState> Factions { get; } = new List<FactionState>();
 
         /// <summary>Locations sorted by id.</summary>
-        public IReadOnlyList<LocationState> Locations { get; } = new List<LocationState>();
+        public IReadOnlyList<LocationState> Locations => _locations;
+        private List<LocationState> _locations = new List<LocationState>();
+
+        /// <summary>Adds a location made in play (SUP-014: a Field depot), keeping the list sorted by id. May only be called from inside a command's Apply (DLV-013).</summary>
+        internal void AddLocation(LocationState location)
+        {
+            var at = _locations.FindIndex(l => string.CompareOrdinal(l.Id, location.Id) > 0);
+            _locations.Insert(at < 0 ? _locations.Count : at, location);
+        }
+
+        /// <summary>
+        /// Bridges, sorted by column then row (MAP-054): the map's own plus any built in play. A bridge is terrain, not a location, so it
+        /// is not in <see cref="Locations"/>. In the hash, only when there is one.
+        /// </summary>
+        public IReadOnlyList<HexCoord> Bridges => _bridges;
+        private readonly List<HexCoord> _bridges = new List<HexCoord>();
+
+        private readonly Dictionary<HexCoord, string> _bridgeBuilders = new Dictionary<HexCoord, string>();
+
+        public bool HasBridge(HexCoord hex) => _bridges.Contains(hex);
+
+        /// <summary>The Faction that built the bridge on this hex (MAP-057), or null for a bridge from the map or no bridge. Name only: every bridge is neutral.</summary>
+        public string? BridgeBuilder(HexCoord hex) => _bridgeBuilders.TryGetValue(hex, out var f) ? f : null;
+
+        /// <summary>
+        /// Terrain factor for a Brigade entering the hex, or null when impassable (TRN-024): as <see cref="HexMap.TerrainCostFactor"/>,
+        /// except a river hex with a bridge is passable at factor 1 (MAP-054). Enemy occupation (TRN-023) is checked elsewhere.
+        /// </summary>
+        public int? TerrainCostFactor(HexCoord hex)
+        {
+            if (Map == null) return null;
+            if (Map.Contains(hex) && Map.TerrainAt(hex) == TerrainType.River && HasBridge(hex)) return 1;
+            return Map.TerrainCostFactor(hex);
+        }
+
+        /// <summary>Why a bridge cannot be added on this hex, or null when it can (MAP-054): the hex must be a river hex without a bridge.</summary>
+        internal string? CheckBridge(HexCoord hex)
+        {
+            if (Map == null) return "There is no map to build a bridge on";
+            if (!Map.Contains(hex)) return "Hex " + hex + " is beyond the map edge";
+            if (Map.TerrainAt(hex) != TerrainType.River) return "Hex " + hex + " is not a river hex (MAP-054)";
+            if (HasBridge(hex)) return "Hex " + hex + " already has a bridge";
+            return null;
+        }
+
+        /// <summary>Adds a bridge (MAP-054). May only be called from inside a command's Apply after <see cref="CheckBridge"/> passed (DLV-013); throws otherwise.</summary>
+        internal void AddBridge(HexCoord hex, string? builder = null)
+        {
+            var problem = CheckBridge(hex);
+            if (problem != null) throw new InvalidOperationException(problem);
+            _bridges.Add(hex);
+            if (builder != null) _bridgeBuilders[hex] = builder;
+            _bridges.Sort((a, b) => { var (ac, ar) = a.ToOffset(); var (bc, br) = b.ToOffset(); return ac != bc ? ac.CompareTo(bc) : ar.CompareTo(br); });
+        }
 
         /// <summary>Brigades sorted by id. Ids start at 1.</summary>
         public IReadOnlyList<Brigade> Brigades => _brigades;
@@ -368,11 +494,14 @@ namespace WeirdWar.Core.Simulation
         {
             if (Map == null || FogOfWar == null) return;
             var f = Factions.First(x => x.Id == faction);
-            var visible = new HashSet<HexCoord>(FogOfWar.VisibleHexes(this, faction));
+            // FOW-009: only the Faction's own sight is remembered. A Recon reveal (FOW-005) is shown while it lasts and writes nothing here (Q-75, open).
+            var visible = new HashSet<HexCoord>(FogOfWar.SightHexes(this, faction));
             foreach (var l in Locations)
                 if (visible.Contains(l.Position)) f.Remember(l.Id, l.Owner, l.Type);
             // FOW-018: number each enemy Brigade in sight not yet labelled; lower id first when several appear at once.
-            foreach (var b in Brigades.Where(b => b.Faction != faction && visible.Contains(b.Position)).OrderBy(b => b.Id))
+            // A Brigade shown by a Recon reveal (FOW-005, FOW-012) is shown with a label, so it is numbered from everything in view, reveals included.
+            var inView = new HashSet<HexCoord>(FogOfWar.VisibleHexes(this, faction));
+            foreach (var b in Brigades.Where(b => b.Faction != faction && inView.Contains(b.Position)).OrderBy(b => b.Id))
                 f.Label(b.Id, b.Faction);
             // FOW-020: remember the hex of every enemy Brigade in sight, replacing the old one.
             foreach (var b in Brigades.Where(b => b.Faction != faction && visible.Contains(b.Position)))
@@ -409,6 +538,13 @@ namespace WeirdWar.Core.Simulation
                 return "It is not " + (command.Issuer.Length == 0 ? "an unnamed Faction" : command.Issuer) + "'s turn; the active Faction is " + ActiveFaction;
             if (command.RequiredPhase != null && command.RequiredPhase != Phase)
                 return "This command is only allowed in the " + command.RequiredPhase + " phase; the phase is " + Phase;
+            // CRD-020, CRD-006, CRD-014: a hand over the limit must be discarded down before anything else is done.
+            if (_cards != null && !(command is DiscardCommand))
+            {
+                var held = Factions.Single(f => f.Id == command.Issuer).Hand.Count;
+                if (held > _handLimit)
+                    return command.Issuer + " holds " + held + " Cards; discard down to " + _handLimit + " first (CRD-020)";
+            }
             return null;
         }
 
@@ -416,13 +552,13 @@ namespace WeirdWar.Core.Simulation
         /// Rebuilds a state from a seed and a log. Throws <see cref="ReplayDivergenceException"/> if an entry
         /// is out of order (step is not its position) or a command is rejected.
         /// </summary>
-        public static GameState Replay(ulong seed, CommandLog log, HexMap? map = null, SectionTypeTable? sectionTypes = null, ParameterTable? parameters = null, OfficerSetup? officers = null)
-            => Replay(seed, log, map, sectionTypes, parameters, officers, true);
+        public static GameState Replay(ulong seed, CommandLog log, HexMap? map = null, SectionTypeTable? sectionTypes = null, ParameterTable? parameters = null, OfficerSetup? officers = null, CardTable? cards = null)
+            => Replay(seed, log, map, sectionTypes, parameters, officers, true, null, cards);
 
         /// <summary>As the public Replay; <paramref name="startInSetup"/> false is the test seam.</summary>
-        internal static GameState Replay(ulong seed, CommandLog log, HexMap? map, SectionTypeTable? sectionTypes, ParameterTable? parameters, OfficerSetup? officers, bool startInSetup, IReadOnlyDictionary<string, string>? seamLeaders = null)
+        internal static GameState Replay(ulong seed, CommandLog log, HexMap? map, SectionTypeTable? sectionTypes, ParameterTable? parameters, OfficerSetup? officers, bool startInSetup, IReadOnlyDictionary<string, string>? seamLeaders = null, CardTable? cards = null)
         {
-            var state = map == null ? new GameState(seed) : new GameState(seed, map, sectionTypes ?? throw new ArgumentNullException(nameof(sectionTypes)), parameters ?? throw new ArgumentNullException(nameof(parameters)), null, officers, startInSetup, seamLeaders);
+            var state = map == null ? new GameState(seed) : new GameState(seed, map, sectionTypes ?? throw new ArgumentNullException(nameof(sectionTypes)), parameters ?? throw new ArgumentNullException(nameof(parameters)), null, officers, startInSetup, seamLeaders, cards);
             for (int i = 0; i < log.Entries.Count; i++)
             {
                 var entry = log.Entries[i];
@@ -458,6 +594,14 @@ namespace WeirdWar.Core.Simulation
                 if (f.FobUpgrades > 0) sb.Append(" fobupgrades=").Append(f.FobUpgrades.ToString(CultureInfo.InvariantCulture));
                 sb.Append('\n');
             }
+            // Written only for a game with Card data, so a game without Cards hashes as before (CRD-003, TEC-019: ids only).
+            if (_cards != null)
+            {
+                sb.Append("cards=").Append(Hex(Sha256(Encoding.UTF8.GetBytes(_cards.CanonicalText())))).Append('\n');
+                foreach (var f in Factions)
+                    sb.Append("cardstate=").Append(f.Id).Append(" deck=").Append(string.Join(",", f.Deck))
+                      .Append(" hand=").Append(string.Join(",", f.Hand)).Append(" discard=").Append(string.Join(",", f.Discard)).Append('\n');
+            }
             foreach (var l in Locations)
             {
                 sb.Append("location=").Append(l.Id).Append(" owner=").Append(l.Owner ?? "-");
@@ -465,6 +609,17 @@ namespace WeirdWar.Core.Simulation
                 if (l.Upgraded) sb.Append(" fob");
                 // Written only while a capture is pending (TRN-009), so a game with none hashes as before.
                 if (l.Capturing != null) sb.Append(" capturing=").Append(l.Capturing).Append(" brigade=").Append(l.CapturingBrigade?.ToString(CultureInfo.InvariantCulture) ?? "-");
+                // Written only while Sabotage has paused the income (CRD-024), so a game with none hashes as before.
+                if (l.IncomePaused) sb.Append(" paused");
+                sb.Append('\n');
+            }
+            // Written only when there is a bridge, so a game with none hashes as before (MAP-054).
+            foreach (var bridge in _bridges)
+            {
+                var (xc, xr) = bridge.ToOffset();
+                sb.Append("bridge=").Append(xc.ToString(CultureInfo.InvariantCulture)).Append(',').Append(xr.ToString(CultureInfo.InvariantCulture));
+                // Written only for a bridge a Card built (MAP-057), so a map bridge hashes as before.
+                if (_bridgeBuilders.TryGetValue(bridge, out var builder)) sb.Append(" builder=").Append(builder);
                 sb.Append('\n');
             }
             Officers.AppendCanonical(sb);
@@ -504,6 +659,8 @@ namespace WeirdWar.Core.Simulation
                 if (b.OfficerId != Officer.Generic) sb.Append(" officer=").Append(b.OfficerId);
                 var (bc, br) = b.Position.ToOffset();
                 sb.Append(" at=").Append(bc.ToString(CultureInfo.InvariantCulture)).Append(',').Append(br.ToString(CultureInfo.InvariantCulture));
+                // Written only once a Card has raised the Brigade's maximum, so a game with none hashes as before (BRG-022).
+                if (b.SectionBonus > 0) sb.Append(" bonus=").Append(b.SectionBonus.ToString(CultureInfo.InvariantCulture));
                 // Written only once the Brigade has moved, so a game with no moves hashes as before (SUP-024 Slow cap).
                 if (b.MovedHexes > 0)
                     sb.Append(" moved=").Append(b.MovedTurn.ToString(CultureInfo.InvariantCulture)).Append(':').Append(b.MovedHexes.ToString(CultureInfo.InvariantCulture));
@@ -527,6 +684,13 @@ namespace WeirdWar.Core.Simulation
             // Written only while a battle is pending, so a game with none hashes as before (TRN-008).
             foreach (var battle in Battles)
                 sb.Append("battle=").Append(battle.AttackerId.ToString(CultureInfo.InvariantCulture)).Append(',').Append(battle.DefenderId.ToString(CultureInfo.InvariantCulture)).Append('\n');
+            // Written only while a Recon reveal lasts (FOW-005, FOW-008), so a game with none hashes as before. Insertion order is the play order.
+            foreach (var r in _reconReveals)
+            {
+                var (rc, rr) = r.Centre.ToOffset();
+                sb.Append("recon=").Append(r.Faction).Append(" at=").Append(rc.ToString(CultureInfo.InvariantCulture)).Append(',').Append(rr.ToString(CultureInfo.InvariantCulture))
+                  .Append(" until=").Append(r.UntilTurn.ToString(CultureInfo.InvariantCulture)).Append('\n');
+            }
             if (ActiveFaction != null)
                 sb.Append("turn=").Append(TurnNumber.ToString(CultureInfo.InvariantCulture)).Append(" active=").Append(ActiveFaction)
                   .Append(" phase=").Append(Phase.ToString()).Append('\n');

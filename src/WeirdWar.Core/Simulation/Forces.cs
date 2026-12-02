@@ -31,6 +31,18 @@ namespace WeirdWar.Core.Simulation
         /// <summary>How many Supply STs this Faction has upgraded to FOBs; the next upgrade costs more CP (MAP-012, MAP-025). In the hash.</summary>
         public int FobUpgrades { get; internal set; }
 
+        /// <summary>Card ids still in the deck, top first (CRD-003). Empty without Card data. In the hash.</summary>
+        public IReadOnlyList<string> Deck => _deck;
+        internal readonly List<string> _deck = new List<string>();
+
+        /// <summary>Card ids in hand (CRD-003, CRD-004). In the hash.</summary>
+        public IReadOnlyList<string> Hand => _hand;
+        internal readonly List<string> _hand = new List<string>();
+
+        /// <summary>Card ids in the discard pile (CRD-003). Starts empty. In the hash.</summary>
+        public IReadOnlyList<string> Discard => _discard;
+        internal readonly List<string> _discard = new List<string>();
+
         /// <summary>
         /// What this Faction last saw of each location it has spotted, by location id (FOW-009, FOW-010). A location never in
         /// sight has no entry (FOW-003). Only this Faction's own sight writes here (MUL-014). In the hash.
@@ -170,6 +182,12 @@ namespace WeirdWar.Core.Simulation
         /// when <see cref="Capturing"/> is null.
         /// </summary>
         public int? CapturingBrigade { get; internal set; }
+
+        /// <summary>
+        /// True while the Sabotage Card has paused this location's income (CRD-024, TRN-016). It is cleared in its owner's next Income
+        /// phase, which that phase skips this location for. In the hash, only while set.
+        /// </summary>
+        public bool IncomePaused { get; internal set; }
     }
 
     /// <summary>
@@ -211,6 +229,9 @@ namespace WeirdWar.Core.Simulation
         /// which covers formed Brigades; an assumption for the design owner). Only MoveBrigadeCommand moves it.
         /// </summary>
         public HexCoord Position { get; internal set; }
+
+        /// <summary>Sections added to this Brigade's maximum by Cards (BRG-022). 0 at the start. Written to the hash only when above 0.</summary>
+        public int SectionBonus { get; internal set; }
 
         /// <summary>Hexes moved on the turn <see cref="MovedTurn"/> (TRN-030, SUP-024). Meaningful only when MovedTurn is the current turn.</summary>
         internal int MovedHexes { get; set; }
