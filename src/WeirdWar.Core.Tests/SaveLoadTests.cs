@@ -230,4 +230,14 @@ public class SaveLoadTests
         Registry.LoadSave(SaveOf(SaveTests.Played()), map, SectionTypeTable.Parse(SaveTests.TypesJson), ParameterTable.Parse(SaveTests.Params), SaveTests.Cards());
         Assert.Equal(digest, map.Digest());
     }
+
+    [Fact]
+    public void CMP_014_supplied_parameters_that_lack_one_are_an_InvalidDefinition_not_a_raw_exception()
+    {
+        var without = string.Join("\n", SaveTests.Params.Split('\n').Where(l => !l.StartsWith("P-SUP-01 ")));
+        Assert.DoesNotContain("P-SUP-01", without);
+        var save = SaveOf(SaveTests.Played());
+
+        Rejected(() => Load(save, parameters: without), SaveLoadError.InvalidDefinition);
+    }
 }

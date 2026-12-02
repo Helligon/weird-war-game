@@ -78,19 +78,29 @@ namespace WeirdWar.Core.Commands
                 throw new SaveLoadException(SaveLoadError.MapMismatch, "The save was made on another map: the supplied map's digest differs from the save's.");
 
             // An empty game on the supplied inputs gives their data version, before any command is replayed.
+            // Only building it is an InvalidDefinition (e.g. a missing parameter); a failure inside Replay is a diverged log.
+            GameState empty;
             try
             {
-                if (!string.Equals(new GameState(run.Seed, map, sectionTypes, parameters, officers, cards).DataVersion(), dataVersion, StringComparison.Ordinal))
-                    throw new SaveLoadException(SaveLoadError.DataMismatch, "The save was made with other data: the supplied parameters, Section types or Cards differ from the save's.");
+                empty = new GameState(run.Seed, map, sectionTypes, parameters, officers, cards);
+            }
+            catch (Exception e) when (e is MissingParameterException || e is ArgumentException || e is ParameterFormatException || e is MapFormatException || e is InvalidOperationException)
+            {
+                throw new SaveLoadException(SaveLoadError.InvalidDefinition, "The supplied inputs cannot start this game: " + e.Message, e);
+            }
+            if (!string.Equals(empty.DataVersion(), dataVersion, StringComparison.Ordinal))
+                throw new SaveLoadException(SaveLoadError.DataMismatch, "The save was made with other data: the supplied parameters, Section types or Cards differ from the save's.");
+            try
+            {
                 return GameState.Replay(run.Seed, run.Log, map, sectionTypes, parameters, officers, cards);
             }
             catch (ReplayDivergenceException e)
             {
                 throw new SaveLoadException(SaveLoadError.ReplayDiverged, "The save's log does not replay: " + e.Message, e);
             }
-            catch (Exception e) when (e is ArgumentException || e is ParameterFormatException || e is MapFormatException || e is InvalidOperationException)
+            catch (Exception e) when (e is ArgumentException || e is InvalidOperationException)
             {
-                throw new SaveLoadException(SaveLoadError.InvalidDefinition, "The supplied inputs cannot start this game: " + e.Message, e);
+                throw new SaveLoadException(SaveLoadError.ReplayDiverged, "The save's log does not replay: " + e.Message, e);
             }
         }
     }
