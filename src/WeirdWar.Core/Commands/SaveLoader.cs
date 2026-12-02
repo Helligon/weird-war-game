@@ -34,7 +34,7 @@ namespace WeirdWar.Core.Commands
         /// <summary>
         /// CMP-014: loads a save by replaying its command log (<see cref="GameState.Replay(ulong, CommandLog, HexMap?, SectionTypeTable?, ParameterTable?, OfficerSetup?, CardTable?)"/>),
         /// never by copying state. The caller supplies the map (found by the name in the save, which is not checked), the parameters, the Section types and
-        /// the Cards (null for a game without). The unlocked officers come from the save (BRG-038). Throws <see cref="SaveLoadException"/>,
+        /// the Cards (null for a game without). The unlocked officers (BRG-038) and the Iron Officers flag (CMP-003, OFF-009) come from the save's header. Throws <see cref="SaveLoadException"/>,
         /// and returns no game, when the text is not a save, the map digest or the data version differs from the header's, or the replay diverges.
         /// </summary>
         public GameState LoadSave(string text, HexMap map, SectionTypeTable sectionTypes, ParameterTable parameters, CardTable? cards = null)
@@ -45,6 +45,7 @@ namespace WeirdWar.Core.Commands
             if (parameters == null) throw new ArgumentNullException(nameof(parameters));
 
             string mapDigest, dataVersion;
+            bool ironOfficers;
             OfficerSetup officers;
             LoggedRun run;
             try
@@ -56,6 +57,8 @@ namespace WeirdWar.Core.Commands
                 if (!(Require(m, "name") is string name) || name.Length == 0) throw new JsonException("Field 'map.name' must be a non-empty string");
                 mapDigest = Require(m, "digest") as string ?? throw new JsonException("Field 'map.digest' must be a string");
                 dataVersion = Require(d, "dataVersion") as string ?? throw new JsonException("Field 'dataVersion' must be a string");
+                if (!(Require(d, "ironOfficers") is bool iron)) throw new JsonException("Field 'ironOfficers' must be true or false");
+                ironOfficers = iron;
                 if (!(Require(d, "unlockedOfficers") is Dictionary<string, object?> u)) throw new JsonException("Field 'unlockedOfficers' must be an object");
                 var unlocked = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
                 foreach (var kv in u)
@@ -66,7 +69,7 @@ namespace WeirdWar.Core.Commands
                         list.Add(id as string ?? throw new JsonException("An unlocked officer must be a string"));
                     unlocked[kv.Key] = list;
                 }
-                officers = new OfficerSetup(unlocked);
+                officers = new OfficerSetup(unlocked, ironOfficers);
                 run = ReadLog(text);
             }
             catch (Exception e) when (e is JsonException || e is ArgumentException)
@@ -78,19 +81,29 @@ namespace WeirdWar.Core.Commands
                 throw new SaveLoadException(SaveLoadError.MapMismatch, "The save was made on another map: the supplied map's digest differs from the save's.");
 
             // An empty game on the supplied inputs gives their data version, before any command is replayed.
+            // Only building it is an InvalidDefinition (e.g. a missing parameter); a failure inside Replay is a diverged log.
+            GameState empty;
             try
             {
-                if (!string.Equals(new GameState(run.Seed, map, sectionTypes, parameters, officers, cards).DataVersion(), dataVersion, StringComparison.Ordinal))
-                    throw new SaveLoadException(SaveLoadError.DataMismatch, "The save was made with other data: the supplied parameters, Section types or Cards differ from the save's.");
+                empty = new GameState(run.Seed, map, sectionTypes, parameters, officers, cards);
+            }
+            catch (Exception e) when (e is MissingParameterException || e is ArgumentException || e is ParameterFormatException || e is MapFormatException || e is InvalidOperationException)
+            {
+                throw new SaveLoadException(SaveLoadError.InvalidDefinition, "The supplied inputs cannot start this game: " + e.Message, e);
+            }
+            if (!string.Equals(empty.DataVersion(), dataVersion, StringComparison.Ordinal))
+                throw new SaveLoadException(SaveLoadError.DataMismatch, "The save was made with other data: the supplied parameters, Section types or Cards differ from the save's.");
+            try
+            {
                 return GameState.Replay(run.Seed, run.Log, map, sectionTypes, parameters, officers, cards);
             }
             catch (ReplayDivergenceException e)
             {
                 throw new SaveLoadException(SaveLoadError.ReplayDiverged, "The save's log does not replay: " + e.Message, e);
             }
-            catch (Exception e) when (e is ArgumentException || e is ParameterFormatException || e is MapFormatException || e is InvalidOperationException)
+            catch (Exception e) when (e is ArgumentException || e is InvalidOperationException)
             {
-                throw new SaveLoadException(SaveLoadError.InvalidDefinition, "The supplied inputs cannot start this game: " + e.Message, e);
+                throw new SaveLoadException(SaveLoadError.ReplayDiverged, "The save's log does not replay: " + e.Message, e);
             }
         }
     }

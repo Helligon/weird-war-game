@@ -71,7 +71,7 @@ namespace WeirdWar.Core.Commands
 
         /// <summary>
         /// CMP-014: writes a save as text. The header holds the seed, the map reference (the caller's name for the map and its digest) and the
-        /// data version; then the unlocked officers (game definition, not a log entry) and the accepted commands. The map and the data
+        /// data version; then the Iron Officers flag and the unlocked officers (game definition, not a log entry) and the accepted commands. The map and the data
         /// files are not embedded. The text is canonical (sorted keys, invariant culture, whole numbers and ids only; TEC-008, TEC-018, TEC-019).
         /// </summary>
         public string WriteSave(GameState state, string mapName)
@@ -92,6 +92,7 @@ namespace WeirdWar.Core.Commands
                 ["seed"] = state.Seed.ToString(CultureInfo.InvariantCulture),
                 ["map"] = new Dictionary<string, object?> { ["name"] = mapName, ["digest"] = state.Map.Digest() },
                 ["dataVersion"] = state.DataVersion(),
+                ["ironOfficers"] = state.IronOfficers,
                 ["unlockedOfficers"] = unlocked,
                 ["entries"] = entries,
             });

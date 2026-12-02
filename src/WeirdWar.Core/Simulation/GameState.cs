@@ -223,11 +223,20 @@ namespace WeirdWar.Core.Simulation
         {
             var copy = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
             foreach (var kv in source.Unlocked) copy[kv.Key] = new List<string>(kv.Value);
-            return new OfficerSetup(copy);
+            return new OfficerSetup(copy, source.IronOfficers);
         }
 
         /// <summary>The officers each Faction has unlocked, as given at game start (OFF-003). Part of the game definition a save keeps (CMP-014).</summary>
         internal OfficerSetup? OfficerSetup => _officerSetup;
+
+        /// <summary>Whether Iron Officers is on for this game (CMP-003, OFF-009). Off when no officer setup was given.</summary>
+        public bool IronOfficers => _officerSetup != null && _officerSetup.IronOfficers;
+
+        /// <summary>
+        /// CMP-011: true when the game must be saved to the single, always-overwritten slot, so a dead officer cannot be undone by loading an older save.
+        /// The core only reports it; the presentation layer enforces the slot.
+        /// </summary>
+        public bool SingleSaveSlotApplies => IronOfficers;
 
         /// <summary>
         /// CMP-014 (interim): the data version, a SHA-256 (lowercase hex) of the parameter, Section type and Card digests that are in the
