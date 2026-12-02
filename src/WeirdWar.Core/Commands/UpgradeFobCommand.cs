@@ -51,6 +51,7 @@ namespace WeirdWar.Core.Commands
             faction.Cp -= state.FobRules.CpCost(faction.FobUpgrades);
             faction.FobUpgrades++;
             loc.Upgraded = true;
+            loc.Health = state.BaseRules!.MaxHealth(LocationType.Fob); // MAP-012: a new FOB starts at full health.
             loc.Capturing = null;
             loc.CapturingBrigade = null;
         }

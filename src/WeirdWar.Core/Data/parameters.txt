@@ -28,6 +28,10 @@ P-RES-07 = 10     # placeholder (open): SP the Gain SP Card adds to the reserve
 P-RES-04 = 1      # placeholder (open): SP / CP bonus per held ST, in each currency its type pays
 P-MAP-02 = minus=1 min=1   # Territory radius: sight minus 1, at least 1 (decided)
 P-FOW-03 = hq=3 fob=2 major=2 command=1 supply=1   # Location sight radius (decided)
+P-MAP-09 = hq=40 fob=20   # placeholder (open): maximum health of an HQ and of an FOB (MAP-032)
+P-MAP-11 = 0.10   # placeholder (open): HQ and FOB recovery per turn, fraction of maximum health, rounded up, at least 1 (MAP-038)
+P-MAP-12 = 0.10   # placeholder (open): Brigade healing per turn on a friendly HQ or FOB, fraction of the Brigade's maximum health, rounded up, at least 1 (MAP-039)
+P-MAP-01 = 0.5   # FOB-loss bonus: fraction of the first FOB upgrade cost (the base of P-MAP-03), in SP and CP, rounded up; decided, may need tweaking (MAP-009)
 P-MAP-03 = sp=5 cp=1 cpStep=1   # placeholder (open): FOB upgrade cost, standard SP, CP for the first upgrade, CP added per earlier upgrade
 P-MAP-14 = 1   # placeholder (proposed): SP an FOB pays per turn, equal to the Supply ST bonus
 P-CRD-01 = 5   # Starting hand size, Cards (decided)

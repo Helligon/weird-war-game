@@ -159,14 +159,20 @@ namespace WeirdWar.Core.Simulation
     /// <summary>A location in a running game with its current owner (MAP-021: only HQs start owned).</summary>
     public sealed class LocationState
     {
-        internal LocationState(Location location, string? owner) { Location = location; Owner = owner; }
-        public Location Location { get; }
+        internal LocationState(Location location, string? owner, int health = 0) { Location = location; Owner = owner; Health = health; }
+        public Location Location { get; internal set; }
         public string Id => Location.Id;
         public LocationType Type => Upgraded ? LocationType.Fob : Location.Type;
 
         /// <summary>True once a Supply ST here has been upgraded to an FOB (MAP-012). In the hash.</summary>
         public bool Upgraded { get; internal set; }
         public HexCoord Position => Location.Position;
+
+        /// <summary>
+        /// Current health of an HQ or FOB (MAP-032); 0 for a type with no health. Starts at the maximum, rises by recovery (MAP-038).
+        /// In the hash, only when it is not the maximum for its type.
+        /// </summary>
+        public int Health { get; internal set; }
 
         /// <summary>Faction id of the owner, or null when neutral.</summary>
         public string? Owner { get; internal set; }

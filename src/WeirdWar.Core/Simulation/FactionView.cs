@@ -79,9 +79,9 @@ namespace WeirdWar.Core.Simulation
     public sealed class FactionView
     {
         internal FactionView(string faction, IReadOnlyList<ViewHex> terrain, IReadOnlyList<ViewLocation> locations,
-            IReadOnlyList<ViewOwnBrigade> ownBrigades, IReadOnlyList<ViewEnemyBrigade> enemyBrigades, int reserve, int cp)
+            IReadOnlyList<ViewOwnBrigade> ownBrigades, IReadOnlyList<ViewEnemyBrigade> enemyBrigades, int reserve, int cp, string? winner)
         {
-            Faction = faction; Terrain = terrain; Locations = locations; OwnBrigades = ownBrigades; EnemyBrigades = enemyBrigades; Reserve = reserve; Cp = cp;
+            Winner = winner; Faction = faction; Terrain = terrain; Locations = locations; OwnBrigades = ownBrigades; EnemyBrigades = enemyBrigades; Reserve = reserve; Cp = cp;
         }
         public string Faction { get; }
         /// <summary>Every hex of the map (FOW-002).</summary>
@@ -95,6 +95,8 @@ namespace WeirdWar.Core.Simulation
         public int Reserve { get; }
         /// <summary>The Faction's own CP. Other Factions' CP is not in the view.</summary>
         public int Cp { get; }
+        /// <summary>The Faction that won, or null while the game is on. Both Factions see the end (MUL-014, MAP-004).</summary>
+        public string? Winner { get; }
     }
 
 }

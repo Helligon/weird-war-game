@@ -32,7 +32,7 @@ public class FogOfWarClosingTests
 
     private static string Params(string sight = "hq=3 fob=2 major=2 command=1 supply=1") =>
         "P-BRG-06 = 1\nP-BRG-01 = min=3 max=5\nP-BRG-07 = 7\nP-BRG-03 = base=1 step=1\nP-BRG-05 = 3\nP-BRG-09 = 90\nP-RES-05 = 50\nP-RES-06 = 20\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 3\nP-FOW-03 = " + sight + "\n" +
-        "P-MAP-02 = minus=1 min=1\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-03 = sp=5 cp=1 cpStep=1\nP-MAP-14 = 1\nP-TAG-01 = 4\nP-UPK-01 = 0\nP-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2\nP-UPK-03 = min=0.10 max=0.20\nP-OFF-04 = 3";
+        "P-MAP-02 = minus=1 min=1\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-09 = hq=40 fob=20\nP-MAP-11 = 0.10\nP-MAP-12 = 0.10\nP-MAP-01 = 0.5\nP-MAP-03 = sp=5 cp=1 cpStep=1\nP-MAP-14 = 1\nP-TAG-01 = 4\nP-UPK-01 = 0\nP-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2\nP-UPK-03 = min=0.10 max=0.20\nP-OFF-04 = 3";
 
     private static GameState NewGame(int sight = 1, string sightParam = "hq=3 fob=2 major=2 command=1 supply=1", string map = Map)
         => StartedGame.New(7, MapImporter.Parse(map), SectionTypeTable.Parse(Types(sight)), ParameterTable.Parse(Params(sightParam)));
@@ -249,6 +249,7 @@ public class FogOfWarClosingTests
             "view.Locations[0].Position=" + Hex(5, 4), "view.Locations[0].Type=Hq",
             "view.OwnBrigades[0].Id=" + west.Id, "view.OwnBrigades[0].Position=" + west.Position, "view.OwnBrigades[0].SP=" + west.SP,
             "view.Reserve=" + self.Reserve,
+            "view.Winner=null",           // MAP-004, MUL-014: the end is public
         };
         // What is left is terrain (one entry per hex) and the three own Sections, and nothing else.
         var rest = lines.Where(l => !expected.Contains(l) && !l.StartsWith("view.Terrain[") && !l.StartsWith("view.OwnBrigades[0].Sections[")).ToList();
@@ -265,7 +266,7 @@ public class FogOfWarClosingTests
     {
         var allowed = new Dictionary<Type, string[]>
         {
-            [typeof(FactionView)] = new[] { "Cp", "EnemyBrigades", "Faction", "Locations", "OwnBrigades", "Reserve", "Terrain" },
+            [typeof(FactionView)] = new[] { "Cp", "EnemyBrigades", "Faction", "Locations", "OwnBrigades", "Reserve", "Terrain", "Winner" },
             [typeof(ViewHex)] = new[] { "Position", "Terrain" },
             [typeof(ViewLocation)] = new[] { "Id", "InSightNow", "Owner", "Position", "Type" },
             [typeof(ViewOwnBrigade)] = new[] { "Id", "Position", "SP", "Sections" },

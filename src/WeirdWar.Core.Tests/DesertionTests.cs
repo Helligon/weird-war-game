@@ -32,12 +32,18 @@ public class DesertionTests
     private const string Upkeep = "P-UPK-01 = 0\nP-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2\nP-UPK-03 = min=0.10 max=0.20\nP-OFF-04 = 3";
     private static string Params(string upkeep = Upkeep, string startingSp = "90")
         => "P-BRG-06 = 1\nP-BRG-01 = min=3 max=5\nP-BRG-07 = 7\nP-BRG-03 = base=1 step=1\nP-BRG-05 = 3\nP-BRG-09 = " + startingSp + "\nP-RES-05 = 50\nP-RES-06 = 0\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 3\nP-FOW-03 = hq=3 fob=2" +
-           " major=2 command=1 supply=1\nP-MAP-02 = minus=1 min=1\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-03 = sp=5 cp=1 cpStep=1\nP-MAP-14 = 1\nP-TAG-01 = 4\n" + upkeep;
+           " major=2 command=1 supply=1\nP-MAP-02 = minus=1 min=1\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-09 = hq=40 fob=20\nP-MAP-11 = 0.10\nP-MAP-12 = 0.10\nP-MAP-01 = 0.5\nP-MAP-03 = sp=5 cp=1 cpStep=1\nP-MAP-14 = 1\nP-TAG-01 = 4\n" + upkeep;
 
     private static GameState NewGame(string? parameters = null)
         => StartedGame.New(7, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(parameters ?? Params()));
 
     private static HexCoord At(int c, int r) => HexCoord.FromOffset(c, r);
+    private static void EndTurn(GameState g, HexCoord moveTo)
+    {
+        var b = g.Brigades.Single(x => x.Faction == g.ActiveFaction);
+        var r = g.ApplyCommand(new MoveBrigadeCommand(g.ActiveFaction, b.Id, new[] { moveTo })); Assert.True(r.Accepted, r.Reason);
+        EndTurn(g);
+    }
     private static void EndTurn(GameState g) => Assert.True(g.ApplyCommand(new EndTurnCommand(g.ActiveFaction)).Accepted);
 
     private static Brigade Add(GameState g, string faction, int id, int sp, HexCoord at, params (string Type, int Health)[] sections)
@@ -311,7 +317,7 @@ public class DesertionTests
         EndTurn(game);
 
         Assert.Contains("brigade=3 faction=west sp=0 sections=big:18,big:18,big:18 at=5,5\n", game.CanonicalText());
-        Assert.Equal("ce1c20de837f03758ef5aff6891dd857eef9e9a079d4d8b35bb045dad98cdfa9", game.ComputeHash());
+        Assert.Equal("04f2021fd057ea9a45e0478741b87a1bbed28a7d8b865bd5db7027ba59ca2224", game.ComputeHash());
     }
 
     [Fact]
@@ -319,8 +325,9 @@ public class DesertionTests
     {
         // Both starting Brigades have 0 SP, so each desertion happens through real commands.
         var game = NewGame(Params(startingSp: "0"));
-        EndTurn(game);
-        EndTurn(game);
+        // MAP-039: a Brigade on its own HQ heals at the start of its turn, so each Brigade steps off its HQ first (by command, so the replay does the same).
+        EndTurn(game, At(0, 1));
+        EndTurn(game, At(11, 6));
         EndTurn(game);
         Assert.Equal(new[] { 8, 7, 6 }, Healths(game.Brigades.Single(b => b.Id == 2)));
         Assert.Equal(new[] { 9, 8, 9 }, Healths(game.Brigades.Single(b => b.Id == 1)));

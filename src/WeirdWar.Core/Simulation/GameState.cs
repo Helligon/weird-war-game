@@ -87,6 +87,7 @@ namespace WeirdWar.Core.Simulation
             BrigadeTitles = new BrigadeTitles(sectionTypes, parameters);
             UpkeepRules = new UpkeepRules(parameters);
             FobRules = new FobRules(parameters);
+            BaseRules = new BaseRules(parameters);
             OfficerRules = new OfficerRules(parameters);
             _parametersDigest = parameters.Digest();
             // A copy, so a later change to the caller's lists does not change the game definition a save keeps.
@@ -129,7 +130,7 @@ namespace WeirdWar.Core.Simulation
                 brigades.Add(new Brigade(brigades.Count + 1, setup.FactionId, startingBrigadeSp, hq.Position, sections, leader));
             }
             var locations = new List<LocationState>();
-            foreach (var l in map.Locations) locations.Add(new LocationState(l, l.Type == LocationType.Hq ? l.Faction : null));
+            foreach (var l in map.Locations) locations.Add(new LocationState(l, l.Type == LocationType.Hq ? l.Faction : null, BaseRules.MaxHealth(l.Type)));
             Factions = factions;
             _locations = locations;
             _brigades = brigades;
@@ -295,6 +296,15 @@ namespace WeirdWar.Core.Simulation
         /// </summary>
         public TurnPhase Phase { get; internal set; } = TurnPhase.Actions;
 
+        /// <summary>
+        /// The Faction that won, or null while the game is on (MAP-004, CMP-008, TRN-009). Once set the game is over and every later
+        /// command is rejected (interim, BS1 Feature). It is hashed, so a replay reaches the same end (TEC-008).
+        /// </summary>
+        public string? Winner { get; internal set; }
+
+        /// <summary>True once an HQ has fallen (MAP-004).</summary>
+        public bool IsGameOver => Winner != null;
+
         /// <summary>Test seam: called as each phase is entered. Not part of the state and not hashed.</summary>
         internal Action<TurnPhase, string>? PhaseObserver { get; set; }
 
@@ -344,6 +354,9 @@ namespace WeirdWar.Core.Simulation
 
         /// <summary>The FOB upgrade cost (P-MAP-03), built once at game start, or null when there is no map. Fixed for a game; not hashed (its parameter is in the digest).</summary>
         public FobRules? FobRules { get; }
+
+        /// <summary>HQ and FOB health values (MAP-032, MAP-038). Null for a state with no map.</summary>
+        public BaseRules? BaseRules { get; }
 
         /// <summary>The Section types in use, or null when there is no map.</summary>
         public SectionTypeTable? SectionTypes { get; }
@@ -556,6 +569,8 @@ namespace WeirdWar.Core.Simulation
         /// </summary>
         private string? CheckTurn(ICommand command)
         {
+            // MAP-004 (interim, BS1 Feature): once an HQ has fallen no command is accepted, whoever sends it.
+            if (Winner != null) return "The game is over; " + Winner + " won (MAP-004)";
             // Keyed on the map, not on ActiveFaction: every campaign state has a map, so clearing ActiveFaction later
             // (e.g. at game over) must not switch the gate off.
             if (Map == null) return null;
@@ -641,6 +656,8 @@ namespace WeirdWar.Core.Simulation
                 sb.Append("location=").Append(l.Id).Append(" owner=").Append(l.Owner ?? "-");
                 // Written only for an upgraded location (MAP-012), so a game with none hashes as before.
                 if (l.Upgraded) sb.Append(" fob");
+                // Written only when below the maximum for its type (MAP-032), so a game with every base at full health hashes as before. An integer (TEC-019).
+                if (BaseRules != null && l.Health != BaseRules.MaxHealth(l.Type)) sb.Append(" health=").Append(l.Health.ToString(CultureInfo.InvariantCulture));
                 // Written only while a capture is pending (TRN-009), so a game with none hashes as before.
                 if (l.Capturing != null) sb.Append(" capturing=").Append(l.Capturing).Append(" brigade=").Append(l.CapturingBrigade?.ToString(CultureInfo.InvariantCulture) ?? "-");
                 // Written only while Sabotage has paused the income (CRD-024), so a game with none hashes as before.
@@ -725,6 +742,8 @@ namespace WeirdWar.Core.Simulation
                 sb.Append("recon=").Append(r.Faction).Append(" at=").Append(rc.ToString(CultureInfo.InvariantCulture)).Append(',').Append(rr.ToString(CultureInfo.InvariantCulture))
                   .Append(" until=").Append(r.UntilTurn.ToString(CultureInfo.InvariantCulture)).Append('\n');
             }
+            // Written only once the game is over (MAP-004), so a game still on hashes as before.
+            if (Winner != null) sb.Append("winner=").Append(Winner).Append('\n');
             if (ActiveFaction != null)
                 sb.Append("turn=").Append(TurnNumber.ToString(CultureInfo.InvariantCulture)).Append(" active=").Append(ActiveFaction)
                   .Append(" phase=").Append(Phase.ToString()).Append('\n');
