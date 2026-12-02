@@ -167,7 +167,7 @@ public class SaveIronOfficersTests
         Assert.NotEmpty(game.Battles);
 
         var header = (Dictionary<string, object?>)Json.Parse(SaveOf(game))!;
-        Assert.Equal(new[] { "dataVersion", "entries", "format", "ironOfficers", "map", "seed", "unlockedOfficers" }, header.Keys.OrderBy(k => k, StringComparer.Ordinal).ToArray());
+        Assert.Equal(new[] { "dataVersion", "entries", "format", "ironOfficers", "map", "seed", "stateHash", "unlockedOfficers" }, header.Keys.OrderBy(k => k, StringComparer.Ordinal).ToArray());
         Assert.DoesNotContain("attacker", SaveOf(game).ToLowerInvariant());
         Assert.DoesNotContain("battle", SaveOf(game).ToLowerInvariant());
     }
