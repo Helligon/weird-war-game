@@ -68,6 +68,7 @@ namespace WeirdWar.Core.Simulation
         /// </summary>
         private static readonly Dictionary<string, ICardEffect> Effects = new Dictionary<string, ICardEffect>
         {
+            [BridgelayerCard.CardId] = new BridgelayerCard(),
             [Draw2Card.CardId] = new Draw2Card(),
             [ExtraSectionCard.CardId] = new ExtraSectionCard(),
             [FieldDepotCard.CardId] = new FieldDepotCard(),
