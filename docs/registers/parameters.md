@@ -15,7 +15,7 @@ Every tunable value in one place, generated from the **Parameters** tables in th
 | P-FOW-01 | Sight per Section type | 1–3 hexes | decided (range), open (per type) | [[fog-of-war]] |
 | P-FOW-02 | Recon reveal duration | Current turn + the enemy's next turn | decided | [[fog-of-war]] |
 | P-FOW-03 | Location sight radius (per-type format, TEC-017; keys in the order `hq`, `fob`, `major`, `command`, `supply`) | hq=3 fob=2 major=2 command=1 supply=1 | decided | [[fog-of-war]] |
-| P-MAP-01 | FOB-capture bonus | ~50% of build cost, in SP + CP | decided | [[map-and-locations]] |
+| P-MAP-01 | FOB-capture bonus | Half of the first FOB upgrade cost (base of P-MAP-03), in SP + CP, rounded up; may need tweaking | decided | [[map-and-locations]] |
 | P-MAP-02 | Territory radius: sight minus `minus`, at least `min` (per-type format, TEC-017; keys in the order `minus`, `min`) | minus=1 min=1 | decided | [[map-and-locations]] |
 | P-MAP-03 | Supply ST→FOB upgrade cost. Keys (TEC-017), in this order: `sp` (standard SP cost), `cp` (CP cost of the first upgrade), `cpStep` (CP added for each upgrade the Faction has ever made, at least 1). CP cost = `cp` + `cpStep` × upgrades ever made (MAP-012) | standard SP + rising CP | decided (values open) | [[map-and-locations]] |
 | P-MAP-04 | Starting map size | ~50×30 hexes (50 wide, 30 tall) | decided | [[map-and-locations]] |
@@ -23,8 +23,8 @@ Every tunable value in one place, generated from the **Parameters** tables in th
 | P-MAP-08 | Defender morale/defence bonus by ST type | – | open | [[map-and-locations]] |
 | P-MAP-09 | HQ and FOB health | – | open | [[map-and-locations]] |
 | P-MAP-10 | Assault damage (normal vs heavy weaponry) | very low / proper | decided (principle), open (values) | [[map-and-locations]] |
-| P-MAP-11 | HQ/FOB health recovery per turn | – | open | [[map-and-locations]] |
-| P-MAP-12 | Brigade healing on a friendly HQ/FOB per turn | – | open | [[map-and-locations]] |
+| P-MAP-11 | HQ/FOB health recovery per turn: a fraction of maximum health, rounded up, at least 1 (MAP-038) | placeholder in the data | open | [[map-and-locations]] |
+| P-MAP-12 | Brigade healing on a friendly HQ/FOB per turn: a fraction of maximum health, rounded up, at least 1 (MAP-039) | placeholder in the data | open | [[map-and-locations]] |
 | P-MAP-13 | SP cost of an assault | – | open | [[map-and-locations]] |
 | P-MAP-14 | FOB SP income per turn | = Supply ST income | proposed | [[map-and-locations]] |
 | P-MAP-15 | Garrison Section SP cost | – | open | [[map-and-locations]] |

@@ -65,8 +65,8 @@ Cards are one-off effects played on the campaign map by paying CP. They work lik
 | Sabotage | Pauses an enemy ST's or FOB's income until the owner's next Income phase (CRD-024) | CP | Core | decided |
 | Dig in | A Brigade gets defences on its current hex, as if it were an ST | CP | Core | decided |
 | Recon | Reveals a hex and all its neighbours through fog of war; the reveal ends, but what it showed is remembered (FOW-008, FOW-020; see [[fog-of-war]]) | CP | Core | decided |
-| Hasty Repairs | Restores 25% of an HQ's or FOB's health | CP | Core | decided |
-| Fortified Position | Restores 50% of an HQ's or FOB's health | CP | Core | decided |
+| Hasty Repairs | Restores 25% of an HQ's or FOB's **maximum** health (MAP-040); cannot be played on a base at full health | CP | Core | decided |
+| Fortified Position | Restores 50% of an HQ's or FOB's **maximum** health (MAP-040); cannot be played on a base at full health | CP | Core | decided |
 | Continuous Shelling | Reloads an Artillery Brigade, an HQ or a Bomber Squadron (deferred with air units), letting it fire again. The extra shot still costs SP | CP | Core | decided |
 | Free re-rolls | Gives a number of free re-rolls when forming a Brigade (P-BRG-08) | CP | Core | decided |
 | Call In The Big Guns | Form a Brigade by **choosing** its Sections (working title) | CP | Core | decided |
