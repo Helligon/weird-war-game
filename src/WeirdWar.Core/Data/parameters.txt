@@ -16,6 +16,7 @@ P-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2   # pla
 P-UPK-03 = min=0.10 max=0.20   # placeholder (open): desertion health loss, share of a Section's maximum health, whole numbers drawn evenly from ceil(min x max health) to ceil(max x max health)
 P-OFF-04 = 3   # Roster cooldown after a Brigade is wiped out (value decided); counting it in the owning Faction's turns is a reading, not a decision
 P-BRG-03 = base=1 step=1   # placeholder (open): CP cost of a re-roll while forming a Brigade during play, the first re-roll costs base and each later one adds step; free in setup
+P-BRG-06 = 1   # Bonus Section cap a Card or officer adds to one Brigade (decided)
 P-BRG-05 = 3   # Starting Brigade size, Sections (decided)
 P-BRG-09 = 90  # Starting SP of each Faction's starting Brigade (decided)
 P-BRG-07 = 10  # placeholder (open): starting SP of a newly formed Brigade, "small" (BRG-025); not taken from the reserve
@@ -23,9 +24,15 @@ P-RES-05 = 5   # Starting SP reserve (decided)
 P-RES-06 = 0   # Starting CP (decided)
 P-RES-01 = 5      # placeholder (open): base SP income per turn
 P-RES-02 = 2      # placeholder (open): base CP income per turn
+P-RES-07 = 10     # placeholder (open): SP the Gain SP Card adds to the reserve
 P-RES-04 = 1      # placeholder (open): SP / CP bonus per held ST, in each currency its type pays
 P-MAP-02 = minus=1 min=1   # Territory radius: sight minus 1, at least 1 (decided)
 P-FOW-03 = hq=3 fob=2 major=2 command=1 supply=1   # Location sight radius (decided)
 P-MAP-03 = sp=5 cp=1 cpStep=1   # placeholder (open): FOB upgrade cost, standard SP, CP for the first upgrade, CP added per earlier upgrade
 P-MAP-14 = 1   # placeholder (proposed): SP an FOB pays per turn, equal to the Supply ST bonus
+P-CRD-01 = 5   # Starting hand size, Cards (decided)
+P-CRD-02 = 1   # Cards drawn per turn (decided)
+P-CRD-03 = 8   # Hand limit, Cards (decided)
+P-CRD-06 = 3   # Forced march distance, hexes (decided)
+P-TRN-01 = 1   # Extra starting Cards for the second player (decided)
 P-TRN-02 = 1   # placeholder (proposed)

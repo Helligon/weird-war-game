@@ -5,7 +5,7 @@ status: decided
 phase: unassigned
 tags: [campaign, map]
 related: ["[[supply]]", "[[upkeep-and-desertion]]", "[[brigades]]", "[[battle-maps]]", "[[fog-of-war]]", "[[resources]]", "[[map-editor]]"]
-updated: 2026-12-02
+updated: 2026-12-03
 ---
 
 # Map and locations
@@ -45,7 +45,7 @@ The campaign is played on fixed, hand-made hex maps (about 50 wide by 30 tall to
 
 ### Assaulting and defending bases
 - **MAP-035** (`decided`): A Brigade adjacent to an enemy HQ or FOB MAY **assault** it. An assault MUST be an auto-resolved, one-sided attack: the HQ/FOB cannot fire back during it. A Brigade without heavy weaponry MUST do very little damage (P-MAP-10).
-- **MAP-036** (`decided`): An HQ or FOB MAY attack any enemy Brigade adjacent to it in a one-sided attack, so it can badly hurt a Brigade at its gates.
+- **MAP-036** (`decided`): An HQ or FOB MAY attack any enemy Brigade adjacent to it in a one-sided attack, so it can badly hurt a Brigade at its gates. (DEC-133) The damage to a Brigade is spread across its Sections (BRG-041).
 - **MAP-042** (`decided`): "Heavy weaponry" MUST mean any Section with the Heavy or Artillery class tag.
 - **MAP-045** (`decided`): FOBs MUST NOT bombard. They are forward logistics and local defence; long-range fire comes from the HQ and Artillery Brigades (BOM-003).
 - **MAP-044** (`decided`): An HQ or FOB MUST attack adjacent enemies at most once per turn.
@@ -54,13 +54,13 @@ The campaign is played on fixed, hand-made hex maps (about 50 wide by 30 tall to
 
 ### Repair and healing
 - **MAP-038** (`decided`): HQs and FOBs MUST recover health over time (P-MAP-11).
-- **MAP-039** (`decided`): A Brigade on a friendly HQ or FOB hex MUST recover health over time (P-MAP-12).
+- **MAP-039** (`decided`): A Brigade on a friendly HQ or FOB hex MUST recover health over time (P-MAP-12). (DEC-133) The healing is spread across the Brigade's Sections (BRG-041).
 - **MAP-040** (`decided`): The **Hasty Repairs** Card MUST restore 25% of an HQ's or FOB's health. The **Fortified Position** Card MUST restore 50%.
 
 ### FOBs
 - **MAP-007** (`decided`): A Faction MAY have any number of FOBs. There is no hard limit.
 - **MAP-008** (`decided`): An FOB MUST act as a resupply point **and** as a place where new Brigades can be formed.
-- **MAP-009** (`decided`): When a Faction loses an FOB, the Faction that destroyed it MUST receive SP and CP worth about half the cost of building one (P-MAP-01).
+- **MAP-009** (`decided`): When a Faction loses an FOB, the Faction that destroyed it MUST receive SP and CP worth about half the cost of building one (P-MAP-01). (DEC-133) Interim, awaiting review: the bonus is paid when the FOB's health reaches 0. MAP-034 (when an FOB counts as levelled) is still `proposed`.
 - **MAP-034** (`proposed`): The FOB bonus SHOULD be paid at the moment the FOB is levelled (health reaches 0).
 - **MAP-010** (`decided`): An FOB reduced to 0 health MUST become a **Levelled FOB**: a neutral Supply ST that can then be captured as normal. FOBs MUST NOT be captured directly.
 - **MAP-011** (`decided`, revised by DEC-124): The New FOB Card MUST place an FOB on a hex within the player's territory **and** on or next to one of the player's own Brigades (CRD-023); no ST is needed. It costs a standard (non-rising) CP amount and MUST be removed from the deck after use (see [[cards]]).

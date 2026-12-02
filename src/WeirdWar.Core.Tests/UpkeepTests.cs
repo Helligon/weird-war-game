@@ -26,7 +26,7 @@ public class UpkeepTests
 
     private const string Upkeep = "P-UPK-01 = 0\nP-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2\nP-UPK-03 = min=0.10 max=0.20\nP-OFF-04 = 3";
     private static string Params(string fob = "fob=2", string upkeep = Upkeep)
-        => "P-BRG-01 = min=3 max=5\nP-BRG-07 = 7\nP-BRG-03 = base=1 step=1\nP-BRG-05 = 3\nP-BRG-09 = 90\nP-RES-05 = 50\nP-RES-06 = 0\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 3\nP-FOW-03 = hq=3 " + fob +
+        => "P-BRG-06 = 1\nP-BRG-01 = min=3 max=5\nP-BRG-07 = 7\nP-BRG-03 = base=1 step=1\nP-BRG-05 = 3\nP-BRG-09 = 90\nP-RES-05 = 50\nP-RES-06 = 0\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 3\nP-FOW-03 = hq=3 " + fob +
            " major=2 command=1 supply=1\nP-MAP-02 = minus=1 min=1\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-03 = sp=5 cp=1 cpStep=1\nP-MAP-14 = 1\nP-TAG-01 = 4\n" + upkeep;
 
     private static GameState NewGame(string? parameters = null, Action<TurnPhase, string>? observer = null)
@@ -276,7 +276,7 @@ public class UpkeepTests
 
         Assert.Equal(TurnPhase.EndOfTurn, seen[0].Phase);
         Assert.Equal(10, seen[0].Sp);                                                     // not yet paid when End of turn is entered
-        Assert.Equal(new[] { TurnPhase.StartOfTurn, TurnPhase.Income, TurnPhase.Actions }, westTurn2.Select(s => s.Phase).ToArray());
+        Assert.Equal(new[] { TurnPhase.StartOfTurn, TurnPhase.Income, TurnPhase.Draw, TurnPhase.Actions }, westTurn2.Select(s => s.Phase).ToArray());
         Assert.All(westTurn2, s => Assert.Equal(9, s.Sp));                                // paid once, at the end of turn 1; nothing at Start or Income
         Assert.Equal(9, b.SP);
     }
@@ -318,7 +318,7 @@ public class UpkeepTests
         EndTurn(game);
 
         Assert.Contains("brigade=3 faction=west sp=39 sections=infantry:10,infantry:10,infantry:10 at=5,5\n", game.CanonicalText());
-        Assert.Equal("85c677865e6b1b56dc258933c54b8ae8af50ef23ab44ee9068147f86793169ee", game.ComputeHash());
+        Assert.Equal("610302d357740a3d02e1e29c69d63627c13d8a57acf24b90a6b795f03bb511b2", game.ComputeHash());
     }
 
     [Fact]
