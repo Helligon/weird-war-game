@@ -5,7 +5,7 @@ status: decided
 phase: unassigned
 tags: [campaign]
 related: ["[[resources]]", "[[supply]]", "[[upkeep-and-desertion]]", "[[battle-initiation]]"]
-updated: 2026-12-01
+updated: 2026-12-02
 ---
 
 # Turn structure
@@ -15,7 +15,7 @@ How a campaign turn flows. Players take alternating turns; each turn runs throug
 
 ## Rules
 - **TRN-001** (`decided`): Each turn, a Faction MUST receive SP and CP income (see [[resources]]).
-- **TRN-002** (`decided`): During a turn, a player MAY distribute SP from the reserve to Brigades, form Brigades, play Cards and move Brigades.
+- **TRN-002** (`decided`): During a turn, a player MAY distribute SP from the reserve to Brigades, form Brigades, play Cards and move Brigades. The commands in code so far are: end turn, distribute SP, move Brigade, transfer Section (`transferSection`), upgrade FOB (`upgradeFob`), play Card, discard (`discard`), roll Brigade (`rollBrigade`) and confirm Brigade (`confirmBrigade`) (DEC-126).
 - **TRN-003** (`decided`, revised by DEC-104): **Contact** MUST happen when a moving Brigade enters a hex next to an enemy Brigade. Contact MUST start a battle (see [[battle-initiation]]).
 - **TRN-004** (`decided`): Brigades MUST pay upkeep each turn (see [[upkeep-and-desertion]]).
 - **TRN-006** (`decided`): The campaign map MUST be turn-based. Battles MUST be real-time.
@@ -32,6 +32,7 @@ How a campaign turn flows. Players take alternating turns; each turn runs throug
 - **TRN-018** (`decided`): A retreat MUST only go to a passable adjacent hex that is **towards** the nearest friendly HQ or FOB. A Brigade can never retreat away from its bases towards the map edge.
 - **TRN-019** (`proposed`, deferred to the battle-results Feature by DEC-104): "Towards" SHOULD mean an adjacent hex whose hex distance to the nearest friendly HQ/FOB is less than the current hex's. If several qualify, the Brigade's owner chooses.
 - **TRN-020** (`decided`, revised by DEC-104): Two Brigades MUST NOT share a hex, friendly or not. A move MUST NOT end on an occupied hex. A moving Brigade MAY pass through a hex occupied by a friendly Brigade, as long as the move does not end there. If that hex is next to an enemy Brigade, contact (TRN-008) would stop the move on an occupied hex, so the move MUST be rejected.
+- **TRN-039** (`decided`, DEC-126, revised by DEC-127): A Brigade with 0 SP MAY always move 1 hex, as long as there is a passable hex to move to, so it can at least try to limp home (SUP-006). (DEC-127) This limp move applies only at exactly 0 SP, not when the Brigade merely cannot afford the next hex. It MAY be used once per turn and moves 1 hex. It MAY make contact, and a battle then starts as usual (TRN-008). It MUST NOT attack (TRN-036): it is movement only. The hex MUST count toward the Slow cap (P-SUP-10).
 - **TRN-021** (`decided`): Exception: a retreating Brigade MAY pass through a hex occupied by a friendly Brigade. It moves 1 extra hex beyond it (still towards the nearest HQ/FOB, still free).
 - **TRN-022** (`proposed`, deferred to the battle-results Feature by DEC-104): If the extra hex is also friendly-occupied, the Brigade SHOULD keep moving hex by hex until it reaches a free valid hex. If it reaches an impassable hex first, it is destroyed (TRN-014).
 - **TRN-023** (`decided`, revised by DEC-104): A hex MUST be impassable if it is impassable terrain, the map edge, or occupied by an enemy Brigade. An impassable hex MUST block the whole path through it, not only a move that ends on it.
@@ -46,8 +47,8 @@ How a campaign turn flows. Players take alternating turns; each turn runs throug
 - **TRN-005** (`decided`): Each player's turn MUST run in this order:
   1. **Start of turn:** resolve captures (TRN-009); count down timers (wounded officers, roster cooldowns).
   2. **Income:** SP to the reserve, CP to the player. STs and FOBs with an enemy Brigade on them pay nothing (TRN-016). Income comes from STs and FOBs; the HQ is exempt and always pays (MAP-024, RES-011).
-  3. **Draw:** draw 1 Card; if holding 9+, discard to 8 (CRD-005, CRD-014).
-  4. **Actions**, in any order: resupply, form Brigades, move Sections between Brigades, play Cards, move and attack (battles happen immediately), bombard.
+  3. **Draw:** draw 1 Card (CRD-005, CRD-014).
+  4. **Actions.** First thing, before any other command, the player discards down to P-CRD-03 if the hand is over the limit (CRD-006, CRD-020, DEC-126). Then, in any order: resupply, form Brigades, move Sections between Brigades, play Cards, move and attack (battles happen immediately), bombard.
   5. **End of turn:** upkeep and desertion (see [[upkeep-and-desertion]]); undead rot check (SUP-023).
 
 ```mermaid
@@ -68,6 +69,7 @@ flowchart LR
 - **TRN-037** (`decided`, DEC-115): A Brigade in a pending battle MUST NOT move or attack until the battle is resolved.
 - **TRN-038** (`decided`, DEC-121): The first player MUST draw a Card on turn 1, like every later turn (TRN-005, CRD-005), so their turn-1 hand is P-CRD-01 + P-CRD-02 Cards.
 - **TRN-035** (`decided`, DEC-104): The turn number MUST count Faction turns, not rounds: each Faction's turn adds 1, so turn 1 is the first player's and turn 2 is the second player's.
+- **TRN-040** (`decided`, DEC-127): Turn 1 MUST begin only after setup has ended, that is after every Faction has confirmed its starting Brigade (BRG-038). The first player's turn-1 income (TRN-034) and first Card draw (TRN-038) MUST happen only then. TRN-034 and TRN-038 still say the first player gets income and a draw on turn 1; this rule only says when turn 1 starts.
 
 ## Parameters
 | ID | Name | Value | Status |
@@ -79,6 +81,7 @@ flowchart LR
 - A path whose last hex holds a friendly Brigade is accepted when the Brigade runs out of SP (SUP-006) before reaching it and stops earlier on an empty hex. Only a move that would actually end on the occupied hex is rejected (TRN-020, DEC-113). A move that contact (TRN-008) would stop on an occupied hex is still rejected.
 
 ## Open questions
+- Q-TRN-10 (answered → TRN-039): A Brigade with exactly 0 SP may move 1 hex, once per turn. It may make contact but not attack, and the hex counts toward the Slow cap (DEC-127).
 - Q-TRN-05 (answered → TRN-017, TRN-018): 1 hex, free, only towards the nearest HQ/FOB.
 - Q-TRN-06 (answered → TRN-020, TRN-021): No sharing; a retreating Brigade passes through a friendly one, moving 1 extra hex.
 - Q-TRN-07 (answered → TRN-023): Terrain, the map edge, enemy Brigades.

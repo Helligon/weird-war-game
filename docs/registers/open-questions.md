@@ -3,7 +3,7 @@ id: REG-Q
 title: Open questions register
 status: decided
 tags: [register]
-updated: 2026-12-01
+updated: 2026-12-02
 ---
 
 # Open questions register
@@ -59,6 +59,7 @@ Generated from the **Open questions** sections of every feature note. The note i
 | Q-SUP-02 | [[supply]] | The same hex or an adjacent hex. | answered → SUP-017 |
 | Q-SUP-03 | [[supply]] | Yes. | answered → SUP-012 |
 | Q-SUP-04 | [[supply]] | Free; limited only by proximity. | answered → SUP-018 |
+| Q-TRN-10 | [[turn-structure]] | A Brigade with exactly 0 SP may move 1 hex, once per turn. It may make contact but not attack, and the hex counts toward the Slow cap (DEC-127). | answered → TRN-039 |
 | Q-TRN-05 | [[turn-structure]] | 1 hex, free, only towards the nearest HQ/FOB. | answered → TRN-017, TRN-018 |
 | Q-TRN-06 | [[turn-structure]] | No sharing; a retreating Brigade passes through a friendly one, moving 1 extra hex. | answered → TRN-020, TRN-021 |
 | Q-TRN-07 | [[turn-structure]] | Terrain, the map edge, enemy Brigades. | answered → TRN-023 |
@@ -73,6 +74,7 @@ Generated from the **Open questions** sections of every feature note. The note i
 | Q-UPK-02 | [[upkeep-and-desertion]] | It can destroy a Section. | answered → UPK-010 |
 | Q-UPK-03 | [[upkeep-and-desertion]] | Every turn at 0 SP. | answered → UPK-010 |
 | Q-UPK-05 | [[upkeep-and-desertion]] | Only outside your territory. | answered → UPK-011 |
+| Q-BRG-16 | [[brigades]] | Alex wants to return to Brigade creation to add features, such as pre-made special Brigades that cost more than a standard Brigade. | open |
 | Q-BRG-01 | [[brigades]] | Forming rules. | answered → BRG-025 to BRG-029 |
 | Q-BRG-02 | [[brigades]] | Sections can move between Brigades. | answered → BRG-016 |
 | Q-BRG-06 | [[brigades]] | Adjacent, free; Sections hold no SP. | answered → BRG-017, BRG-018 |

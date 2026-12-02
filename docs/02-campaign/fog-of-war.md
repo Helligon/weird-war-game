@@ -5,7 +5,7 @@ status: decided
 phase: unassigned
 tags: [campaign, map]
 related: ["[[map-and-locations]]", "[[cards]]", "[[standard-roster]]"]
-updated: 2026-12-01
+updated: 2026-12-02
 ---
 
 # Fog of war
@@ -25,7 +25,7 @@ The campaign map has fog of war. Terrain is always visible; STs and enemy Brigad
 - **FOW-009** (`decided`, see FOW-013, FOW-014): Once spotted, an ST, FOB or HQ MUST stay shown on the map with its last-known owner.
 - **FOW-010** (`decided`): FOBs and enemy HQs MUST be hidden by fog of war, like STs.
 - **FOW-011** (`decided`): Real-time battles MUST NOT have fog of war.
-- **FOW-012** (`decided`, DEC-120): A seen enemy Brigade MUST show its Faction, its hex and its Section count. It MUST NOT show its Sections, SP or title.
+- **FOW-012** (`decided`, DEC-120, revised by DEC-127): A seen enemy Brigade MUST show its Faction, its hex and its Section count. It MUST NOT show its Sections, SP or title. It MUST also show a label that stays the same from turn to turn, for example "Enemy 1". The label MUST reveal nothing else.
 - **FOW-013** (`decided`, DEC-120): A Brigade MUST spot locations in **every hex along its path** while it moves, not only where its move ends.
 - **FOW-014** (`decided`, DEC-120): A remembered location (FOW-009) MUST keep its **type** as well as its owner, so an upgrade made out of sight stays hidden.
 - **FOW-015** (`decided`, DEC-120): The reserve and CP of other Factions MUST be hidden unless a Card reveals them.
