@@ -54,6 +54,14 @@ namespace WeirdWar.Core.Simulation
             _labels[brigadeId] = new EnemyLabel(brigadeFaction, next);
         }
 
+        /// <summary>
+        /// The Sections this Faction last saw of each enemy Brigade it has identified, by Brigade id (FOW-017, FOW-019). Written only
+        /// while the Brigade is within identifying range. SP is never kept. Only this Faction's own sight writes here (MUL-014). In the hash.
+        /// </summary>
+        public IReadOnlyDictionary<int, IReadOnlyList<ViewSection>> IdentifiedBrigades => _identified;
+        private readonly Dictionary<int, IReadOnlyList<ViewSection>> _identified = new Dictionary<int, IReadOnlyList<ViewSection>>();
+        internal void Identify(Brigade b) => _identified[b.Id] = b.Sections.Select(s => new ViewSection(s.TypeId, s.Health)).ToList();
+
         /// <summary>The Brigade being formed: Sections rolled and not yet confirmed (BRG-037), or null. At most one per Faction. In the hash.</summary>
         public PendingRoll? PendingRoll { get; internal set; }
 

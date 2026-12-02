@@ -45,16 +45,31 @@ namespace WeirdWar.Core.Simulation
         public IReadOnlyList<ViewSection> Sections { get; }
     }
 
-    /// <summary>An enemy Brigade seen now: only its Faction, hex, Section count and label (FOW-003, FOW-012). No id, Sections, SP or title.</summary>
+    /// <summary>
+    /// An enemy Brigade as the viewer knows it. Spotted (FOW-012): Faction, hex, Section count and label only. Identified before
+    /// (FOW-017, FOW-019): also its Sections, title and name, as last seen unless <see cref="InIdentifyingRange"/>. Never SP or id (FOW-003).
+    /// </summary>
     public sealed class ViewEnemyBrigade
     {
-        internal ViewEnemyBrigade(string faction, HexCoord position, int sectionCount, string label)
-        { Faction = faction; Position = position; SectionCount = sectionCount; Label = label; }
+        internal ViewEnemyBrigade(string faction, HexCoord? position, int sectionCount, string label, bool inRange, IReadOnlyList<ViewSection>? sections, BrigadeTitle? title)
+        { Faction = faction; Position = position; SectionCount = sectionCount; Label = label; InIdentifyingRange = inRange; Sections = sections; Title = title; }
         public string Faction { get; }
-        public HexCoord Position { get; }
+        /// <summary>The hex, only while the Brigade is in view now (FOW-019 does not keep it).</summary>
+        public HexCoord? Position { get; }
+        /// <summary>Current while spotted only; the last-seen count once identified (FOW-019).</summary>
         public int SectionCount { get; }
         /// <summary>"&lt;Faction name&gt; &lt;number&gt;", numbered by this viewer's first sightings (FOW-012, FOW-018).</summary>
         public string Label { get; }
+        /// <summary>True when within sight of one of the viewer's Brigades now (FOW-017).</summary>
+        public bool InIdentifyingRange { get; }
+        /// <summary>Null until identified (FOW-019). Last-seen when out of range.</summary>
+        public IReadOnlyList<ViewSection>? Sections { get; }
+        /// <summary>Null until identified. Derived from <see cref="Sections"/> (BRG-030).</summary>
+        public BrigadeTitle? Title { get; }
+        /// <summary>The name the owner sees for its own Brigade (the core has no name field, so its title), null until identified (FOW-017).</summary>
+        public string? Name => Title?.ToString();
+        /// <summary>An identified Brigade is always marked as an enemy (FOW-017).</summary>
+        public bool IsEnemy => Sections != null;
     }
 
     /// <summary>
@@ -74,7 +89,7 @@ namespace WeirdWar.Core.Simulation
         /// <summary>Only locations this Faction has a record of, by id (FOW-003, FOW-010).</summary>
         public IReadOnlyList<ViewLocation> Locations { get; }
         public IReadOnlyList<ViewOwnBrigade> OwnBrigades { get; }
-        /// <summary>Enemy Brigades on hexes the Faction sees now, in Brigade id order.</summary>
+        /// <summary>Enemy Brigades in view now, or identified before (FOW-019), in Brigade id order.</summary>
         public IReadOnlyList<ViewEnemyBrigade> EnemyBrigades { get; }
         /// <summary>The Faction's own reserve. Other Factions' reserve is not in the view.</summary>
         public int Reserve { get; }

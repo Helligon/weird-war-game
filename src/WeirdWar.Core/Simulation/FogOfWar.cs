@@ -53,7 +53,7 @@ namespace WeirdWar.Core.Simulation
 
         /// <summary>
         /// The campaign map as one Faction may see it (FOW-001): all terrain (FOW-002), only the locations it has a record of
-        /// (FOW-003, FOW-009, FOW-010), its own Brigades in full, enemy Brigades only on hexes it sees now, and its own reserve and CP.
+        /// (FOW-003, FOW-009, FOW-010), its own Brigades in full, enemy Brigades as spotted or identified (FOW-012, FOW-017, FOW-019), and its own reserve and CP.
         /// A query: it changes nothing (MUL-014). The result is a copy and holds no reference into the state.
         /// </summary>
         public FactionView ViewFor(GameState state, string faction)
@@ -82,11 +82,34 @@ namespace WeirdWar.Core.Simulation
             var own = state.Brigades.Where(b => b.Faction == faction)
                 .Select(b => new ViewOwnBrigade(b.Id, b.SP, b.Position, b.Sections.Select(s => new ViewSection(s.TypeId, s.Health)).ToList()))
                 .ToList();
-            var enemy = state.Brigades.Where(b => b.Faction != faction && visible.Contains(b.Position))
-                .Select(b => new ViewEnemyBrigade(b.Faction, b.Position, b.Sections.Count, self.EnemyLabels[b.Id].ToString())).ToList();
+            var enemy = new List<ViewEnemyBrigade>();
+            // FOW-019: identified Brigades stay listed with their last-seen values even if they no longer exist (a disband out of
+            // sight must not show), so the ids come from the viewer's record as well as from the state.
+            var ids = state.Brigades.Where(b => b.Faction != faction).Select(b => b.Id).Union(self.IdentifiedBrigades.Keys).OrderBy(i => i);
+            foreach (var id in ids)
+            {
+                var b = state.Brigades.FirstOrDefault(x => x.Id == id);
+                var inView = b != null && visible.Contains(b.Position);
+                var inRange = b != null && IsIdentified(state, faction, b);
+                var known = self.IdentifiedBrigades.TryGetValue(id, out var kept);
+                if (!inView && !known) continue;
+                var label = self.EnemyLabels[id];
+                HexCoord? at = inView ? b!.Position : (HexCoord?)null;
+                if (inRange) kept = b!.Sections.Select(s => new ViewSection(s.TypeId, s.Health)).ToList(); // FOW-017: now, not as last kept
+                else if (!known) { enemy.Add(new ViewEnemyBrigade(label.Faction, at, b!.Sections.Count, label.ToString(), false, null, null)); continue; } // FOW-012
+                var title = state.BrigadeTitles!.TitleOf(kept!.Select(s => s.TypeId).ToList());
+                enemy.Add(new ViewEnemyBrigade(label.Faction, at, kept!.Count, label.ToString(), inRange, kept, title));
+            }
 
             return new FactionView(faction, terrain, locations, own, enemy, self.Reserve, self.Cp);
         }
+
+        /// <summary>
+        /// FOW-017, FOW-006: true when the enemy Brigade is within the sight of one of the Faction's own Brigades (hex distance at most
+        /// that Brigade's best Section sight). Locations and Cards never identify. Derived, nothing stored.
+        /// </summary>
+        public bool IsIdentified(GameState state, string faction, Brigade enemy) =>
+            enemy.Faction != faction && state.Brigades.Any(b => b.Faction == faction && b.Position.DistanceTo(enemy.Position) <= BrigadeSight(b));
 
         private static void AddArea(HexMap map, HashSet<HexCoord> seen, HexCoord centre, int radius)
         {
