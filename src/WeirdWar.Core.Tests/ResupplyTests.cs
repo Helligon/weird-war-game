@@ -23,7 +23,7 @@ public class ResupplyTests
     private const string Params = "P-BRG-01 = min=3 max=5\nP-BRG-07 = 7\nP-BRG-05 = 3\nP-BRG-09 = 90\nP-RES-05 = 5\nP-RES-06 = 0\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 3\nP-FOW-03 = hq=3 fob=2 major=2 command=1 supply=1\nP-MAP-02 = minus=1 min=1\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-03 = sp=5 cp=1 cpStep=1\nP-MAP-14 = 1\nP-TAG-01 = 4\nP-UPK-01 = 0\nP-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2\nP-UPK-03 = min=0.10 max=0.20\nP-OFF-04 = 3";
 
     private static GameState NewGame(string parameters = Params)
-        => new GameState(7, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(parameters));
+        => StartedGame.New(7, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(parameters));
 
     private static FactionState Faction(GameState g, string id) => g.Factions.Single(f => f.Id == id);
     private static LocationState Location(GameState g, string id) => g.Locations.Single(l => l.Id == id);
@@ -461,7 +461,7 @@ public class ResupplyTests
         // Both Brigades start at 100 of 105 SP, so a request of 8 (within the reserve) is clamped to the room of 5.
         var parameters = Params.Replace("P-BRG-09 = 90", "P-BRG-09 = 100");
         var registry = CommandRegistry.CreateDefault();
-        var game = new GameState(7, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(parameters));
+        var game = StartedGame.New(7, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(parameters));
         var f = game.ActiveFaction!;
         var b = BrigadeOf(game, f);
         var reserve = Faction(game, f).Reserve;
@@ -477,7 +477,7 @@ public class ResupplyTests
         Assert.Equal("{\"amount\":8,\"brigade\":" + b.Id + ",\"faction\":\"" + f + "\",\"type\":\"distributeSp\"}", registry.WriteCommand(command));
 
         var run = registry.ReadLog(registry.WriteLog(7, game.Log));
-        var replayed = GameState.Replay(run.Seed, run.Log, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(parameters));
+        var replayed = StartedGame.Replay(run.Seed, run.Log, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(parameters));
         Assert.Equal(game.ComputeHash(), replayed.ComputeHash());
         Assert.Equal(105, BrigadeOf(replayed, f).SP);
     }

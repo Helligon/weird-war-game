@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Linq;
 using WeirdWar.Core.Maps;
 
 namespace WeirdWar.Core.Simulation
@@ -21,6 +22,12 @@ namespace WeirdWar.Core.Simulation
 
         /// <summary>The Brigade being formed: Sections rolled and not yet confirmed (BRG-037), or null. At most one per Faction. In the hash.</summary>
         public PendingRoll? PendingRoll { get; internal set; }
+
+        /// <summary>The officer picked to lead the starting Brigade during setup (BRG-038), or null before the pick. In the hash during setup.</summary>
+        public string? StartOfficer { get; internal set; }
+
+        /// <summary>True once the Faction has confirmed its starting Brigade (BRG-038). In the hash during setup.</summary>
+        public bool StartConfirmed { get; internal set; }
     }
 
     /// <summary>
@@ -46,6 +53,33 @@ namespace WeirdWar.Core.Simulation
 
         /// <summary>Puts a newly drawn type in place of the one at <paramref name="index"/>. For re-rolls.</summary>
         internal void Replace(int index, string typeId) => _sectionTypeIds[index] = typeId;
+
+        /// <summary>
+        /// Why <paramref name="held"/> is not a legal set of held Sections (BRG-037), or null: every index must name a rolled Section
+        /// and none may repeat. Shared by every re-roll command (the free starting re-roll, BRG-002, and the CP re-roll, BRG-003).
+        /// </summary>
+        internal string? CheckHeld(IReadOnlyList<int> held)
+        {
+            var seen = new HashSet<int>();
+            foreach (var i in held)
+            {
+                if (i < 0 || i >= _sectionTypeIds.Count) return "There is no rolled Section " + i + "; the roll has " + _sectionTypeIds.Count + " (BRG-037)";
+                if (!seen.Add(i)) return "Section " + i + " is held twice (BRG-037)";
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// Replaces every Section that is not held (BRG-037), in index order, each with one seeded draw from the standard roster.
+        /// Held Sections are unchanged. Call only after <see cref="CheckHeld"/> and from inside a command's Apply (DLV-013).
+        /// </summary>
+        internal void Reroll(GameState state, IReadOnlyList<int> held)
+        {
+            var open = new List<int>();
+            for (var i = 0; i < _sectionTypeIds.Count; i++) if (!held.Contains(i)) open.Add(i);
+            var drawn = state.DrawSectionTypes(open.Count);
+            for (var k = 0; k < open.Count; k++) Replace(open[k], drawn[k]);
+        }
     }
 
     /// <summary>A location in a running game with its current owner (MAP-021: only HQs start owned).</summary>

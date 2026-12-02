@@ -22,7 +22,7 @@ public class StartingValuesTests
            "\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-03 = sp=5 cp=1 cpStep=1\nP-MAP-14 = 1\nP-TAG-01 = 4\nP-UPK-01 = 0\nP-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2\nP-UPK-03 = min=0.10 max=0.20\nP-OFF-04 = 3";
 
     private static GameState NewGame(string parameters, string? map = null)
-        => new GameState(7, MapImporter.Parse(map ?? MapJson()), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(parameters));
+        => StartedGame.New(7, MapImporter.Parse(map ?? MapJson()), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(parameters));
 
     /// <summary>The Faction that is not paid yet on turn 1 shows the bare starting values (TRN-001).</summary>
     private static FactionState Waiting(GameState g) => g.Factions.Single(f => f.Id != g.ActiveFaction);
@@ -126,7 +126,7 @@ public class StartingValuesTests
     {
         var game = NewGame(Params());
         Assert.True(game.ApplyCommand(new EndTurnCommand(game.ActiveFaction!)).Accepted);
-        var replayed = GameState.Replay(game.Seed, game.Log, MapImporter.Parse(MapJson()), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(Params()));
+        var replayed = StartedGame.Replay(game.Seed, game.Log, MapImporter.Parse(MapJson()), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(Params()));
 
         Assert.Equal(game.ComputeHash(), replayed.ComputeHash());
         Assert.NotEqual(NewGame(Params()).ComputeHash(), NewGame(Params(reserve: "8")).ComputeHash());

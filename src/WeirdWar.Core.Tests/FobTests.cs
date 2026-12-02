@@ -27,7 +27,7 @@ public class FobTests
     private const string Params = "P-BRG-01 = min=3 max=5\nP-BRG-07 = 7\nP-BRG-05 = 3\nP-BRG-09 = 90\nP-RES-05 = 5\nP-RES-06 = 0\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 3\nP-FOW-03 = hq=3 fob=4 major=2 command=1 supply=1\nP-MAP-02 = minus=1 min=1\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-03 = sp=5 cp=2 cpStep=3\nP-MAP-14 = 7\nP-TAG-01 = 4\nP-UPK-01 = 0\nP-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2\nP-UPK-03 = min=0.10 max=0.20\nP-OFF-04 = 3";
 
     private static GameState NewGame(string parameters = Params)
-        => new GameState(7, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(parameters));
+        => StartedGame.New(7, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(parameters));
 
     private static FactionState Faction(GameState g, string id) => g.Factions.Single(f => f.Id == id);
     private static LocationState Loc(GameState g, string id) => g.Locations.Single(l => l.Id == id);
@@ -335,7 +335,7 @@ public class FobTests
     [Fact]
     public void P_FOW_03_the_shipped_data_gives_an_fob_territory_radius_1()
     {
-        var game = new GameState(7, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.LoadShipped());
+        var game = StartedGame.New(7, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.LoadShipped());
         Assert.Equal(1, game.Territory!.RadiusOf(LocationType.Fob));
     }
 
@@ -450,7 +450,7 @@ public class FobTests
         Assert.True(game.ApplyCommand(new UpgradeFobCommand(f, st)).Accepted, "upgrade");
 
         var run = registry.ReadLog(registry.WriteLog(7, game.Log));
-        var replayed = GameState.Replay(run.Seed, run.Log, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(Params));
+        var replayed = StartedGame.Replay(run.Seed, run.Log, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(Params));
 
         Assert.Equal(game.ComputeHash(), replayed.ComputeHash());
         Assert.Equal(LocationType.Fob, Loc(replayed, st).Type);

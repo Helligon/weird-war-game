@@ -29,7 +29,7 @@ public class MovementTests
     private static GameState NewGame(string westSections = "infantry,infantry,infantry", string parameters = Params)
     {
         var quoted = string.Join(",", westSections.Split(',').Select(t => "\"" + t + "\""));
-        var game = new GameState(7, MapImporter.Parse(MapJson(quoted)), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(parameters));
+        var game = StartedGame.New(7, MapImporter.Parse(MapJson(quoted)), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(parameters));
         Assert.Equal("west", game.ActiveFaction);
         return game;
     }
@@ -643,7 +643,7 @@ public class MovementTests
         var registry = CommandRegistry.CreateDefault();
 
         var run = registry.ReadLog(registry.WriteLog(7, game.Log));
-        var replayed = GameState.Replay(run.Seed, run.Log, MapImporter.Parse(MapJson("\"thrall\",\"thrall\",\"thrall\"")), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(Params));
+        var replayed = StartedGame.Replay(run.Seed, run.Log, MapImporter.Parse(MapJson("\"thrall\",\"thrall\",\"thrall\"")), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(Params));
 
         Assert.Equal(game.ComputeHash(), replayed.ComputeHash());
         Assert.Equal(2, West(replayed).HexesMovedIn(replayed.TurnNumber));
