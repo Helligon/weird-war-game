@@ -73,6 +73,8 @@ namespace WeirdWar.Core.Simulation
             }
             // UPK-008, TRN-005: after the capture marks, the Faction's Brigades outside its territory pay upkeep from their own SP.
             state.UpkeepRules!.Apply(state, faction);
+            // OFF-017: a turn of this Faction has passed, so its wounded officers count down. Before desertion, so an officer wounded below starts the full cooldown.
+            state.Officers.EndTurn(faction);
             // UPK-004, UPK-009, UPK-010: then each Brigade of the Faction left at 0 SP suffers desertion.
             state.UpkeepRules.Desert(state, faction);
         }

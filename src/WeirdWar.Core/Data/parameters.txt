@@ -14,6 +14,7 @@ P-TAG-01 = 4   # Sections for a Strange Brigade (decided)
 P-UPK-01 = 0   # Upkeep inside territory (decided)
 P-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2   # placeholder (open): upkeep outside territory per title; infantry and artillery are decided examples, the rest are placeholders
 P-UPK-03 = min=0.10 max=0.20   # placeholder (open): desertion health loss, share of a Section's maximum health, drawn evenly between min and max
+P-OFF-04 = 3   # Roster cooldown after a Brigade is wiped out, in the owning Faction's turns (decided)
 P-BRG-05 = 3   # Starting Brigade size, Sections (decided)
 P-BRG-09 = 90  # Starting SP of each Faction's starting Brigade (decided)
 P-BRG-07 = 10  # placeholder (open): starting SP of a newly formed Brigade, "small" (BRG-025); not taken from the reserve

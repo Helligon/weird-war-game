@@ -109,7 +109,7 @@ namespace WeirdWar.Core.Simulation
         /// <summary>
         /// UPK-004, UPK-009, UPK-010: each Brigade of <paramref name="faction"/> left at 0 SP suffers desertion. Every Section loses its
         /// own amount, one seeded draw each, Brigades in list order and Sections in index order (TEC-008, MUL-014). A Section whose
-        /// health is no more than its loss is removed; a Brigade left with no Sections is disbanded (BRG-023). Runs after upkeep, so a
+        /// health is no more than its loss is removed; a Brigade left with no Sections is wiped out and disbanded, and its named officer is wounded (UPK-004, BRG-023, OFF-014). Runs after upkeep, so a
         /// Brigade that just paid its last SP, could not pay, or already had 0 SP all count. Only inside a command's Apply.
         /// </summary>
         internal void Desert(GameState state, string faction)
@@ -121,7 +121,7 @@ namespace WeirdWar.Core.Simulation
                     losses[i] = LossFor(state.SectionTypes!.Get(b.Sections[i].TypeId).Health, state.Random.NextInt(DrawSteps + 1));
                 for (var i = losses.Length - 1; i >= 0; i--)
                 {
-                    if (b.Sections[i].Health <= losses[i]) state.RemoveSectionFromBrigade(b, i);
+                    if (b.Sections[i].Health <= losses[i]) state.RemoveSectionFromBrigade(b, i, wipedOut: true);
                     else b.Sections[i].Health -= losses[i];
                 }
             }
