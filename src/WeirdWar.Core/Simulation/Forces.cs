@@ -159,6 +159,9 @@ namespace WeirdWar.Core.Simulation
         /// <summary>The <see cref="GameState.TurnNumber"/> that <see cref="MovedHexes"/> counts. 0 if the Brigade has never moved.</summary>
         internal int MovedTurn { get; set; }
 
+        /// <summary>The <see cref="GameState.TurnNumber"/> on which the Brigade last used its 0 SP limp move (TRN-039). 0 if never.</summary>
+        internal int LimpTurn { get; set; }
+
         /// <summary>Hexes this Brigade has moved so far in the turn numbered <paramref name="turn"/> (0 if it has not moved that turn).</summary>
         public int HexesMovedIn(int turn) => MovedTurn == turn ? MovedHexes : 0;
 
