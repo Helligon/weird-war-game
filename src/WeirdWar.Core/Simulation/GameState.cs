@@ -103,7 +103,7 @@ namespace WeirdWar.Core.Simulation
                 if (officers != null && officers.Unlocked.TryGetValue(setup.FactionId, out var unlocked))
                     foreach (var id in unlocked) Officers.Return(setup.FactionId, id);
                 if (InSetup) continue;
-                // DEPRECATED (BRG-038): the map's setup Sections are read only here, by the test seam. A real game rolls them.
+                // DEPRECATED (BRG-038, MED-009): the map's setup Sections are read only here, by the test seam. A real game rolls them.
                 if (setup.SectionTypeIds.Count != startingSize)
                     throw new MapFormatException("Setup for \"" + setup.FactionId + "\" has " + setup.SectionTypeIds.Count
                         + " Sections; the starting Brigade has " + startingSize + " (P-BRG-05)");
@@ -438,10 +438,11 @@ namespace WeirdWar.Core.Simulation
                     sb.Append(" moved=").Append(b.MovedTurn.ToString(CultureInfo.InvariantCulture)).Append(':').Append(b.MovedHexes.ToString(CultureInfo.InvariantCulture));
                 sb.Append('\n');
             }
-            // Written only while a Brigade is rolled and not confirmed (BRG-037), so a game with none hashes as before.
+            // Written only while a Brigade is rolled and not confirmed (BRG-037), so a game with none hashes as before; the re-roll count only once above 0 (BRG-003).
             foreach (var f in Factions)
                 if (f.PendingRoll != null)
-                    sb.Append("roll=").Append(f.Id).Append(" at=").Append(f.PendingRoll.LocationId).Append(" sections=").Append(string.Join(",", f.PendingRoll.SectionTypeIds)).Append('\n');
+                    sb.Append("roll=").Append(f.Id).Append(" at=").Append(f.PendingRoll.LocationId).Append(" sections=").Append(string.Join(",", f.PendingRoll.SectionTypeIds))
+                        .Append(f.PendingRoll.RerollCount > 0 ? " rerolls=" + f.PendingRoll.RerollCount.ToString(CultureInfo.InvariantCulture) : "").Append('\n');
             // Written only during the setup phase (BRG-038), so a started game hashes as before.
             if (InSetup)
             {

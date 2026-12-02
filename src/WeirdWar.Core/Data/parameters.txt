@@ -15,6 +15,7 @@ P-UPK-01 = 0   # Upkeep inside territory (decided)
 P-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2   # placeholder (open): upkeep outside territory per title; infantry and artillery are decided examples, the rest are placeholders
 P-UPK-03 = min=0.10 max=0.20   # placeholder (open): desertion health loss, share of a Section's maximum health, whole numbers drawn evenly from ceil(min x max health) to ceil(max x max health)
 P-OFF-04 = 3   # Roster cooldown after a Brigade is wiped out (value decided); counting it in the owning Faction's turns is a reading, not a decision
+P-BRG-03 = base=1 step=1   # placeholder (open): CP cost of a re-roll while forming a Brigade during play, the first re-roll costs base and each later one adds step; free in setup
 P-BRG-05 = 3   # Starting Brigade size, Sections (decided)
 P-BRG-09 = 90  # Starting SP of each Faction's starting Brigade (decided)
 P-BRG-07 = 10  # placeholder (open): starting SP of a newly formed Brigade, "small" (BRG-025); not taken from the reserve
