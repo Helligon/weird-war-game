@@ -25,7 +25,7 @@ public class StartSetupTests
         "\"setup\":{\"east\":{\"brigade\":{\"sections\":[\"infantry\",\"infantry\",\"artillery\"]}}," +
         "\"west\":{\"brigade\":{\"sections\":[\"infantry\",\"infantry\",\"recon\"]}}}}";
 
-    private const string Params = "P-BRG-01 = min=3 max=5\nP-BRG-07 = 7\nP-BRG-05 = 3\nP-BRG-09 = 90\nP-RES-05 = 5\nP-RES-06 = 0\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 1\nP-FOW-03 = hq=3 fob=2 major=2 command=1 supply=1\nP-MAP-02 = minus=1 min=1\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-03 = sp=5 cp=1 cpStep=1\nP-MAP-14 = 1\nP-TAG-01 = 4\nP-UPK-01 = 0\nP-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2\nP-UPK-03 = min=0.10 max=0.20";
+    private const string Params = "P-BRG-01 = min=3 max=5\nP-BRG-07 = 7\nP-BRG-05 = 3\nP-BRG-09 = 90\nP-RES-05 = 5\nP-RES-06 = 0\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 1\nP-FOW-03 = hq=3 fob=2 major=2 command=1 supply=1\nP-MAP-02 = minus=1 min=1\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-03 = sp=5 cp=1 cpStep=1\nP-MAP-14 = 1\nP-TAG-01 = 4\nP-UPK-01 = 0\nP-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2\nP-UPK-03 = min=0.10 max=0.20\nP-OFF-04 = 3";
 
     private static OfficerSetup Unlocked(params string[] west)
         => new OfficerSetup(new Dictionary<string, IReadOnlyList<string>> { ["west"] = west });
@@ -53,12 +53,15 @@ public class StartSetupTests
         Assert.Equal(logged, game.Log.Count);
     }
 
-    /// <summary>Picks Generic, rolls and confirms for one Faction.</summary>
+
+    private static RollBrigadeCommand RollAt(string faction) => new RollBrigadeCommand(faction, "hq-" + faction, 3);
+
+    /// <summary>Picks Generic, rolls at the HQ and confirms for one Faction, with the forming commands (BRG-037).</summary>
     private static void Start(GameState game, string faction, string officer = Officer.Generic)
     {
         Accept(game, new PickOfficerCommand(faction, officer));
-        Accept(game, new RollStartCommand(faction));
-        Accept(game, new ConfirmStartCommand(faction));
+        Accept(game, RollAt(faction));
+        Accept(game, new ConfirmBrigadeCommand(faction));
     }
 
     // ---- BRG-038: the phase
@@ -74,14 +77,33 @@ public class StartSetupTests
     }
 
     [Fact]
+    public void TRN_005_BRG_038_turn_1_income_is_paid_only_after_every_faction_has_confirmed()
+    {
+        var game = NewGame();
+        Assert.Equal("west", game.ActiveFaction);
+        Assert.Equal(5, Faction(game, "west").Reserve);
+        Assert.Equal(0, Faction(game, "west").Cp);
+        Assert.Equal(TurnPhase.StartOfTurn, game.Phase);
+        Start(game, "west");
+        Assert.Equal(5, Faction(game, "west").Reserve); // east has not confirmed, so turn 1 has not begun
+
+        Start(game, "east");
+
+        Assert.Equal(10, Faction(game, "west").Reserve);
+        Assert.Equal(2, Faction(game, "west").Cp);
+        Assert.Equal(5, Faction(game, "east").Reserve);
+        Assert.Equal(TurnPhase.Actions, game.Phase);
+        Assert.Equal(1, game.TurnNumber);
+    }
+
+    [Fact]
     public void BRG_038_normal_commands_are_rejected_until_the_start_is_confirmed()
     {
         var game = NewGame();
 
         AssertRejected(game, new EndTurnCommand("west"), "setup");
         AssertRejected(game, new AddToTallyCommand(1, "west"), "setup");
-        AssertRejected(game, new RollBrigadeCommand("west", "hq-west", 3), "setup");
-        AssertRejected(game, new ConfirmBrigadeCommand("west"), "setup");
+        AssertRejected(game, new DistributeSpCommand("west", 1, 1), "setup");
         Start(game, "west");
         AssertRejected(game, new EndTurnCommand("west"), "setup"); // east has not confirmed yet
         Assert.True(game.InSetup);
@@ -101,16 +123,13 @@ public class StartSetupTests
     }
 
     [Fact]
-    public void BRG_038_setup_commands_are_rejected_once_the_game_has_left_setup()
+    public void BRG_038_pick_officer_is_rejected_once_the_game_has_left_setup()
     {
         var game = NewGame();
         Start(game, "west");
         Start(game, "east");
 
         AssertRejected(game, new PickOfficerCommand("west", Officer.Generic), "over");
-        AssertRejected(game, new RollStartCommand("west"), "over");
-        AssertRejected(game, new RerollStartCommand("west", new[] { 0 }), "over");
-        AssertRejected(game, new ConfirmStartCommand("west"), "over");
     }
 
     [Fact]
@@ -120,9 +139,9 @@ public class StartSetupTests
         Assert.Equal("west", game.ActiveFaction);
 
         Accept(game, new PickOfficerCommand("east", Officer.Generic));
-        Accept(game, new RollStartCommand("east"));
-        AssertRejected(game, new RollStartCommand("mars"), "no Faction");
-        AssertRejected(game, new RollStartCommand(""), "no Faction");
+        Accept(game, RollAt("east"));
+        AssertRejected(game, new RollBrigadeCommand("mars", "hq-west", 3), "no Faction");
+        AssertRejected(game, new RollBrigadeCommand("", "hq-west", 3), "no Faction");
     }
 
     // ---- BRG-038, BRG-001, OFF-022: pick officer
@@ -147,39 +166,67 @@ public class StartSetupTests
         AssertRejected(game, new PickOfficerCommand("west", "haig"), "OFF-022");   // not unlocked
         AssertRejected(game, new PickOfficerCommand("east", "foch"), "OFF-022");   // unlocked for another Faction
         AssertRejected(game, new PickOfficerCommand("west", ""), "OFF-022");
+        Accept(game, RollAt("west"));
+        AssertRejected(game, new ConfirmBrigadeCommand("west", "haig"), "OFF-022"); // a named officer at confirm is checked the same way
         Assert.Null(Faction(game, "west").StartOfficer);
     }
 
     [Fact]
-    public void BRG_038_a_faction_with_nothing_unlocked_can_still_pick_a_generic_officer()
+    public void OFF_022_confirm_without_an_officer_pick_uses_a_generic_officer_even_with_others_unlocked()
     {
-        var game = NewGame();
+        var game = NewGame(Unlocked("foch"));
+        Accept(game, RollAt("west"));
+        Accept(game, new ConfirmBrigadeCommand("west"));
 
-        Accept(game, new PickOfficerCommand("west", Officer.Generic));
-        AssertRejected(game, new PickOfficerCommand("west", "foch"));
+        Assert.Equal(Officer.Generic, game.Brigades.Single().OfficerId);
+        Assert.Equal(new[] { "foch" }, game.Officers.Available("west"));
     }
 
-    // ---- BRG-001, P-BRG-05: roll
+    [Fact]
+    public void BRG_038_a_confirm_that_names_a_different_officer_than_the_pick_is_rejected()
+    {
+        var game = NewGame(Unlocked("foch", "haig"));
+        Accept(game, new PickOfficerCommand("west", "foch"));
+        Accept(game, RollAt("west"));
+
+        AssertRejected(game, new ConfirmBrigadeCommand("west", "haig"), "differs");
+        Accept(game, new ConfirmBrigadeCommand("west", "foch"));
+        Assert.Equal("foch", game.Brigades.Single().OfficerId);
+    }
+
+    // ---- BRG-001, BRG-037, P-BRG-05: the same roll, at the HQ
 
     [Fact]
     public void BRG_001_roll_stores_p_brg_05_random_roster_sections_from_the_seeded_source()
     {
         var game = NewGame();
-        Accept(game, new RollStartCommand("west"));
+        Accept(game, RollAt("west"));
 
         // Computed in Python (SplitMix64, seed 7, after the first-player draw) over the roster artillery, infantry, recon.
         Assert.Equal("artillery,artillery,artillery", Roll(game, "west"));
         Assert.Equal("hq-west", Faction(game, "west").PendingRoll!.LocationId);
         Assert.Empty(game.Brigades);
-        Assert.Equal(5, Faction(game, "east").Reserve);
-        Assert.Equal(10, Faction(game, "west").Reserve);
+        Assert.Equal(5, Faction(game, "west").Reserve);
+    }
+
+    [Fact]
+    public void BRG_037_BRG_001_in_setup_the_roll_is_p_brg_05_sections_at_the_factions_own_hq()
+    {
+        var game = NewGame();
+
+        AssertRejected(game, new RollBrigadeCommand("west", "hq-west", 4), "BRG-001");
+        AssertRejected(game, new RollBrigadeCommand("west", "hq-west", 5), "BRG-001");
+        AssertRejected(game, new RollBrigadeCommand("west", "hq-east", 3), "own HQ");
+        AssertRejected(game, new RollBrigadeCommand("west", "supply-1", 3), "own HQ");
+        AssertRejected(game, new RollBrigadeCommand("west", "nowhere", 3), "own HQ");
     }
 
     [Fact]
     public void P_BRG_05_the_roll_size_comes_from_the_parameter()
     {
         var game = NewGame(parameters: Params.Replace("P-BRG-05 = 3", "P-BRG-05 = 4"));
-        Accept(game, new RollStartCommand("west"));
+        AssertRejected(game, RollAt("west"), "4 Sections");
+        Accept(game, new RollBrigadeCommand("west", "hq-west", 4));
 
         Assert.Equal(4, Faction(game, "west").PendingRoll!.SectionTypeIds.Count);
     }
@@ -188,19 +235,21 @@ public class StartSetupTests
     public void BRG_037_a_second_roll_with_one_pending_is_rejected()
     {
         var game = NewGame();
-        Accept(game, new RollStartCommand("west"));
+        Accept(game, RollAt("west"));
 
-        AssertRejected(game, new RollStartCommand("west"), "re-roll");
+        AssertRejected(game, RollAt("west"), "confirm it first");
     }
 
-    // ---- BRG-002, BRG-037: re-roll with holds
+    // ---- BRG-002, BRG-037: re-roll with holds. No re-roll command is on this branch (FR1-123), so these use the shared PendingRoll helpers.
 
     [Fact]
     public void BRG_037_held_sections_are_unchanged_and_the_rest_are_replaced()
     {
         var game = NewGame();
-        Accept(game, new RollStartCommand("west"));
-        Accept(game, new RerollStartCommand("west", new[] { 1 }));
+        Accept(game, RollAt("west"));
+        var roll = Faction(game, "west").PendingRoll!;
+        Assert.Null(roll.CheckHeld(new[] { 1 }));
+        roll.Reroll(game, new[] { 1 });
 
         // Python: the roll drew artillery x3; the re-roll draws infantry then artillery for slots 0 and 2, in index order.
         Assert.Equal("infantry,artillery,artillery", Roll(game, "west"));
@@ -210,95 +259,57 @@ public class StartSetupTests
     public void BRG_037_holding_every_section_changes_nothing_and_draws_nothing()
     {
         var game = NewGame();
-        Accept(game, new RollStartCommand("west"));
+        Accept(game, RollAt("west"));
         var before = game.CanonicalText();
-        Accept(game, new RerollStartCommand("west", new[] { 2, 0, 1 }));
+        Faction(game, "west").PendingRoll!.Reroll(game, new[] { 2, 0, 1 });
 
         Assert.Equal("artillery,artillery,artillery", Roll(game, "west"));
-        Assert.Contains("random=" + Between(before, "random="), game.CanonicalText());
-    }
-
-    private static string Between(string text, string key)
-    {
-        var start = text.IndexOf(key) + key.Length;
-        return text.Substring(start, text.IndexOf('\n', start) - start);
+        Assert.Equal(before, game.CanonicalText());
     }
 
     [Fact]
-    public void BRG_037_a_hold_that_names_no_rolled_section_or_names_one_twice_is_rejected()
+    public void BRG_037_a_hold_that_names_no_rolled_section_or_names_one_twice_is_not_legal()
     {
         var game = NewGame();
-        Accept(game, new RollStartCommand("west"));
+        Accept(game, RollAt("west"));
+        var roll = Faction(game, "west").PendingRoll!;
 
-        AssertRejected(game, new RerollStartCommand("west", new[] { 3 }), "no rolled Section");
-        AssertRejected(game, new RerollStartCommand("west", new[] { -1 }), "no rolled Section");
-        AssertRejected(game, new RerollStartCommand("west", new[] { 1, 1 }), "twice");
-    }
-
-    [Fact]
-    public void BRG_037_re_roll_with_no_pending_roll_is_rejected()
-    {
-        var game = NewGame();
-
-        AssertRejected(game, new RerollStartCommand("west", new int[0]), "no rolled");
-    }
-
-    [Fact]
-    public void BRG_002_a_starting_re_roll_costs_no_cp_or_sp_and_no_count_limits_it()
-    {
-        var game = NewGame();
-        Accept(game, new RollStartCommand("west"));
-        var cp = Faction(game, "west").Cp;
-        var reserve = Faction(game, "west").Reserve;
-        for (var i = 0; i < 25; i++) Accept(game, new RerollStartCommand("west", i % 2 == 0 ? new[] { 0 } : new int[0]));
-
-        Assert.Equal(cp, Faction(game, "west").Cp);
-        Assert.Equal(reserve, Faction(game, "west").Reserve);
-        Assert.Equal(26, game.Log.Count);
-    }
-
-    [Fact]
-    public void BRG_002_a_re_roll_after_the_faction_has_confirmed_is_rejected()
-    {
-        var game = NewGame();
-        Start(game, "west");
-
-        AssertRejected(game, new RerollStartCommand("west", new int[0]));
+        Assert.Contains("no rolled Section", roll.CheckHeld(new[] { 3 }));
+        Assert.Contains("no rolled Section", roll.CheckHeld(new[] { -1 }));
+        Assert.Contains("twice", roll.CheckHeld(new[] { 1, 1 }));
+        Assert.Null(roll.CheckHeld(new int[0]));
     }
 
     // ---- BRG-038: confirm
 
     [Fact]
-    public void BRG_038_confirm_without_an_officer_or_without_a_roll_is_rejected()
+    public void BRG_038_confirm_without_a_roll_is_rejected()
     {
         var game = NewGame();
-        AssertRejected(game, new ConfirmStartCommand("west"), "officer");
-        Accept(game, new RollStartCommand("west"));
-        AssertRejected(game, new ConfirmStartCommand("west"), "officer");
+
+        AssertRejected(game, new ConfirmBrigadeCommand("west"), "no rolled");
         Accept(game, new PickOfficerCommand("east", Officer.Generic));
-        AssertRejected(game, new ConfirmStartCommand("east"), "rolled");
+        AssertRejected(game, new ConfirmBrigadeCommand("east"), "no rolled");
         Assert.Empty(game.Brigades);
     }
 
     [Fact]
-    public void BRG_001_confirm_makes_the_starting_brigade_at_the_hq_with_the_picked_officer_and_takes_them_from_the_roster()
+    public void BRG_001_confirm_makes_the_free_starting_brigade_at_the_hq_with_the_picked_officer()
     {
         var game = NewGame(Unlocked("foch", "haig"));
         Accept(game, new PickOfficerCommand("west", "haig"));
-        Accept(game, new RollStartCommand("west"));
-        Accept(game, new RerollStartCommand("west", new[] { 1 }));
-        Accept(game, new ConfirmStartCommand("west"));
+        Accept(game, RollAt("west"));
+        Accept(game, new ConfirmBrigadeCommand("west"));
 
         var b = game.Brigades.Single();
         Assert.Equal("west", b.Faction);
         Assert.Equal("haig", b.OfficerId);
         Assert.Equal(90, b.SP);
         Assert.Equal(HexCoord.FromOffset(0, 2), b.Position);
-        Assert.Equal(new[] { "infantry", "artillery", "artillery" }, b.Sections.Select(s => s.TypeId));
-        Assert.Equal(new[] { 10, 6, 6 }, b.Sections.Select(s => s.Health));
+        Assert.Equal(new[] { "artillery", "artillery", "artillery" }, b.Sections.Select(s => s.TypeId));
         Assert.Equal(new[] { "foch" }, game.Officers.Available("west"));
         Assert.Null(Faction(game, "west").PendingRoll);
-        Assert.Equal(10, Faction(game, "west").Reserve); // the starting Brigade is free
+        Assert.Equal(5, Faction(game, "west").Reserve); // the starting Brigade costs no SP (three artillery Sections cost 30)
     }
 
     [Fact]
@@ -308,8 +319,8 @@ public class StartSetupTests
         Start(game, "west");
 
         AssertRejected(game, new PickOfficerCommand("west", "foch"), "already confirmed");
-        AssertRejected(game, new RollStartCommand("west"), "already confirmed");
-        AssertRejected(game, new ConfirmStartCommand("west"), "already confirmed");
+        AssertRejected(game, RollAt("west"), "already confirmed");
+        AssertRejected(game, new ConfirmBrigadeCommand("west"), "no rolled");
     }
 
     [Fact]
@@ -329,32 +340,29 @@ public class StartSetupTests
     {
         // Computed independently in Python from the canonical text format and SplitMix64, not from this code.
         var game = NewGame();
+        Assert.Equal("36046f3c46db5c00a37eb57ce3444b417f3e957d75a5e36fabe295e374c609b7", game.ComputeHash());
         Accept(game, new PickOfficerCommand("west", Officer.Generic));
-        Accept(game, new RollStartCommand("west"));
-        Accept(game, new RerollStartCommand("west", new[] { 1 }));
-        Accept(game, new RollStartCommand("east"));
-        Accept(game, new PickOfficerCommand("east", Officer.Generic));
-        Accept(game, new ConfirmStartCommand("west"));
+        Accept(game, RollAt("west"));
+        Accept(game, RollAt("east"));
+        Accept(game, new ConfirmBrigadeCommand("west"));
 
-        Assert.Equal("infantry,artillery,recon", Roll(game, "east"));
-        Assert.Equal("8dafebefa3ce351d9bc79d4a34a2bac664fe131d4c0c74bf0d11b076b95d63b8", game.ComputeHash());
+        Assert.Equal("infantry,artillery,infantry", Roll(game, "east"));
+        Assert.Equal("b3543d238712f3ebcb1ffcce90c0d2fdecc04f757b3d760233e302ef4093bb4e", game.ComputeHash());
 
-        Accept(game, new ConfirmStartCommand("east"));
+        Accept(game, new ConfirmBrigadeCommand("east"));
 
-        Assert.Equal("ac6c44aed65a0d0f7c8fa99ebf08bfa45f26dd583ecebc5be8ea313ce048aaba", game.ComputeHash());
+        Assert.Equal("ae42aceb101ea232427dfd1cedced0650a1c084fa543a9338a9cb4b2ac040620", game.ComputeHash());
     }
 
     private static GameState PlayAll(OfficerSetup? officers)
     {
         var game = NewGame(officers);
         Accept(game, new PickOfficerCommand("west", officers == null ? Officer.Generic : "foch"));
-        Accept(game, new RollStartCommand("west"));
-        Accept(game, new RerollStartCommand("west", new[] { 0, 2 }));
-        Accept(game, new RerollStartCommand("west", new[] { 1 }));
-        Accept(game, new ConfirmStartCommand("west"));
-        Accept(game, new RollStartCommand("east"));
+        Accept(game, RollAt("west"));
+        Accept(game, new ConfirmBrigadeCommand("west"));
+        Accept(game, RollAt("east"));
         Accept(game, new PickOfficerCommand("east", Officer.Generic));
-        Accept(game, new ConfirmStartCommand("east"));
+        Accept(game, new ConfirmBrigadeCommand("east"));
         Accept(game, new EndTurnCommand(game.ActiveFaction));
         return game;
     }
@@ -365,7 +373,7 @@ public class StartSetupTests
         var game = PlayAll(null);
 
         Assert.Equal(
-            new[] { "pickOfficer", "rollStart", "rerollStart", "rerollStart", "confirmStart", "rollStart", "pickOfficer", "confirmStart", "endTurn" },
+            new[] { "pickOfficer", "rollBrigade", "confirmBrigade", "rollBrigade", "pickOfficer", "confirmBrigade", "endTurn" },
             game.Log.Entries.Select(e => e.Command.Type));
     }
 
@@ -401,8 +409,7 @@ public class StartSetupTests
     {
         var game = NewGame();
         Accept(game, new PickOfficerCommand("west", Officer.Generic));
-        Accept(game, new RollStartCommand("west"));
-        Accept(game, new RerollStartCommand("west", new[] { 2 }));
+        Accept(game, RollAt("west"));
 
         var replayed = GameState.Replay(game.Seed, game.Log, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(Params));
 
@@ -415,7 +422,7 @@ public class StartSetupTests
     {
         var game = NewGame(Unlocked("foch"));
         var seen = new HashSet<string> { game.ComputeHash() };
-        foreach (ICommand c in new ICommand[] { new PickOfficerCommand("west", "foch"), new RollStartCommand("west"), new RerollStartCommand("west", new[] { 0 }), new ConfirmStartCommand("west") })
+        foreach (ICommand c in new ICommand[] { new PickOfficerCommand("west", "foch"), RollAt("west"), new ConfirmBrigadeCommand("west") })
         {
             Accept(game, c);
             Assert.True(seen.Add(game.ComputeHash()), c.Type);
@@ -423,16 +430,12 @@ public class StartSetupTests
     }
 
     [Fact]
-    public void BRG_038_each_setup_command_round_trips_through_json()
+    public void BRG_038_pick_officer_round_trips_through_json()
     {
         var registry = CommandRegistry.CreateDefault();
-        foreach (ICommand c in new ICommand[]
-        {
-            new PickOfficerCommand("west", "foch"), new RollStartCommand("west"), new RerollStartCommand("west", new[] { 2, 0 }),
-            new RerollStartCommand("west", new int[0]), new ConfirmStartCommand("west"),
-        })
-            Assert.Equal(c, registry.ReadCommand(registry.WriteCommand(c)));
-        Assert.Equal("{\"faction\":\"west\",\"held\":[2,0],\"type\":\"rerollStart\"}", registry.WriteCommand(new RerollStartCommand("west", new[] { 2, 0 })));
-        Assert.NotEqual(new RerollStartCommand("west", new[] { 2, 0 }), new RerollStartCommand("west", new[] { 0, 2 }));
+        var c = new PickOfficerCommand("west", "foch");
+
+        Assert.Equal(c, registry.ReadCommand(registry.WriteCommand(c)));
+        Assert.Equal("{\"faction\":\"west\",\"officer\":\"foch\",\"type\":\"pickOfficer\"}", registry.WriteCommand(c));
     }
 }

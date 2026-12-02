@@ -60,7 +60,7 @@ namespace WeirdWar.Core.Simulation
         }
 
         /// <summary>As the public constructor, with a phase observer attached before the first turn begins (tests only).</summary>
-        internal GameState(ulong seed, HexMap map, SectionTypeTable sectionTypes, ParameterTable parameters, Action<TurnPhase, string>? phaseObserver, OfficerSetup? officers = null, bool startInSetup = true) : this(seed)
+        internal GameState(ulong seed, HexMap map, SectionTypeTable sectionTypes, ParameterTable parameters, Action<TurnPhase, string>? phaseObserver, OfficerSetup? officers = null, bool startInSetup = true, IReadOnlyDictionary<string, string>? seamLeaders = null) : this(seed)
         {
             PhaseObserver = phaseObserver;
             if (map == null) throw new ArgumentNullException(nameof(map));
@@ -103,6 +103,7 @@ namespace WeirdWar.Core.Simulation
                 if (officers != null && officers.Unlocked.TryGetValue(setup.FactionId, out var unlocked))
                     foreach (var id in unlocked) Officers.Return(setup.FactionId, id);
                 if (InSetup) continue;
+                // DEPRECATED (BRG-038): the map's setup Sections are read only here, by the test seam. A real game rolls them.
                 if (setup.SectionTypeIds.Count != startingSize)
                     throw new MapFormatException("Setup for \"" + setup.FactionId + "\" has " + setup.SectionTypeIds.Count
                         + " Sections; the starting Brigade has " + startingSize + " (P-BRG-05)");
@@ -118,7 +119,14 @@ namespace WeirdWar.Core.Simulation
                     sections.Add(new Section(typeId, type.Health));
                 }
                 var hq = map.Locations.Single(l => l.Type == LocationType.Hq && l.Faction == setup.FactionId);
-                brigades.Add(new Brigade(brigades.Count + 1, setup.FactionId, startingBrigadeSp, hq.Position, sections, Officer.Generic));
+                var leader = Officer.Generic;
+                if (seamLeaders != null && seamLeaders.TryGetValue(setup.FactionId, out var chosen))
+                {
+                    if (!Officers.IsAvailable(setup.FactionId, chosen)) throw new ArgumentException("The leader \"" + chosen + "\" of \"" + setup.FactionId + "\" is not unlocked");
+                    Officers.Take(setup.FactionId, chosen);
+                    leader = chosen;
+                }
+                brigades.Add(new Brigade(brigades.Count + 1, setup.FactionId, startingBrigadeSp, hq.Position, sections, leader));
             }
             var locations = new List<LocationState>();
             foreach (var l in map.Locations) locations.Add(new LocationState(l, l.Type == LocationType.Hq ? l.Faction : null));
@@ -130,7 +138,9 @@ namespace WeirdWar.Core.Simulation
             // Drawn here, as part of making the new game; replay rebuilds the state the same way.
             ActiveFaction = factions[Random.NextInt(factions.Count)].Id;
             TurnNumber = 1;
-            TurnPhases.BeginTurn(this, ActiveFaction);
+            // BRG-038: turn 1 (start of turn, income) begins only once every Faction has confirmed its starting Brigade.
+            if (InSetup) Phase = TurnPhase.StartOfTurn;
+            else TurnPhases.BeginTurn(this, ActiveFaction);
         }
 
         private static int StartingValue(ParameterTable parameters, string id)
@@ -253,6 +263,18 @@ namespace WeirdWar.Core.Simulation
             return drawn;
         }
 
+        /// <summary>
+        /// When every Faction has confirmed its starting Brigade the setup phase ends and turn 1 begins (BRG-038, TRN-005): the first
+        /// player's start of turn and income run now, not at game creation. Call only from inside a command's Apply (DLV-013).
+        /// </summary>
+        internal void LeaveSetupIfDone()
+        {
+            if (!Factions.All(f => f.StartConfirmed)) return;
+            foreach (var f in Factions) { f.StartConfirmed = false; f.StartOfficer = null; }
+            InSetup = false;
+            TurnPhases.BeginTurn(this, ActiveFaction!);
+        }
+
         /// <summary>Takes an available officer to lead a new Brigade (BRG-007); a Generic Officer is not taken from anywhere (OFF-011). Check <see cref="OfficerRoster.IsAvailable"/> first, and call only from inside a command's Apply (DLV-013).</summary>
         internal void TakeOfficer(string faction, string officerId) => Officers.Take(faction, officerId);
 
@@ -333,7 +355,7 @@ namespace WeirdWar.Core.Simulation
                 if (!Factions.Any(f => f.Id == command.Issuer)) return "There is no Faction " + command.Issuer;
                 return null;
             }
-            if (isSetup) return "The setup phase is over (BRG-038)";
+            if (command is ISetupOnlyCommand) return "The setup phase is over (BRG-038)";
             if (command.Issuer != ActiveFaction)
                 return "It is not " + (command.Issuer.Length == 0 ? "an unnamed Faction" : command.Issuer) + "'s turn; the active Faction is " + ActiveFaction;
             if (command.RequiredPhase != null && command.RequiredPhase != Phase)
@@ -349,9 +371,9 @@ namespace WeirdWar.Core.Simulation
             => Replay(seed, log, map, sectionTypes, parameters, officers, true);
 
         /// <summary>As the public Replay; <paramref name="startInSetup"/> false is the test seam.</summary>
-        internal static GameState Replay(ulong seed, CommandLog log, HexMap? map, SectionTypeTable? sectionTypes, ParameterTable? parameters, OfficerSetup? officers, bool startInSetup)
+        internal static GameState Replay(ulong seed, CommandLog log, HexMap? map, SectionTypeTable? sectionTypes, ParameterTable? parameters, OfficerSetup? officers, bool startInSetup, IReadOnlyDictionary<string, string>? seamLeaders = null)
         {
-            var state = map == null ? new GameState(seed) : new GameState(seed, map, sectionTypes ?? throw new ArgumentNullException(nameof(sectionTypes)), parameters ?? throw new ArgumentNullException(nameof(parameters)), null, officers, startInSetup);
+            var state = map == null ? new GameState(seed) : new GameState(seed, map, sectionTypes ?? throw new ArgumentNullException(nameof(sectionTypes)), parameters ?? throw new ArgumentNullException(nameof(parameters)), null, officers, startInSetup, seamLeaders);
             for (int i = 0; i < log.Entries.Count; i++)
             {
                 var entry = log.Entries[i];

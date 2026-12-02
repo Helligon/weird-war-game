@@ -13,7 +13,7 @@ namespace WeirdWar.Core.Commands
     /// are stored in the state. No Brigade is made and no SP is spent until <see cref="ConfirmBrigadeCommand"/>. Re-rolls and holds
     /// are a later Story (BRG-003, BRG-037); a Faction has one roll pending at a time, so a new roll cannot be used to dodge their cost.
     /// </summary>
-    public sealed class RollBrigadeCommand : ICommand, IEquatable<RollBrigadeCommand>
+    public sealed class RollBrigadeCommand : ISetupCommand, IEquatable<RollBrigadeCommand>
     {
         public const string TypeName = "rollBrigade";
 
@@ -36,6 +36,15 @@ namespace WeirdWar.Core.Commands
             var faction = state.Factions.FirstOrDefault(f => f.Id == Issuer);
             if (faction == null) return "There is no Faction " + Issuer;
             if (faction.PendingRoll != null) return Issuer + " already has a rolled Brigade waiting; confirm it first (BRG-037)";
+            if (state.InSetup)
+            {
+                // BRG-038, BRG-001: in setup the same roll forms the starting Brigade, at the Faction's HQ, with P-BRG-05 Sections.
+                if (faction.StartConfirmed) return Issuer + " has already confirmed its starting Brigade (BRG-038)";
+                if (Count != state.StartingSections) return "The starting Brigade has " + state.StartingSections + " Sections (BRG-001, P-BRG-05), not " + Count;
+                var hq = state.Locations.FirstOrDefault(l => l.Id == LocationId);
+                if (hq == null || hq.Type != LocationType.Hq || hq.Owner != Issuer) return "The starting Brigade is rolled at the Faction's own HQ (BRG-038)";
+                return null;
+            }
             var max = state.BrigadeRules.MaxSections;
             var min = state.BrigadeRules.MinFormedSections;
             if (Count < min || Count > max)
@@ -91,7 +100,7 @@ namespace WeirdWar.Core.Commands
     /// (BRG-007, OFF-022): the named officer chosen here, or a Generic Officer. There is no cap on Brigades or on mixing Sections
     /// (BRG-028, BRG-029, BRG-009).
     /// </summary>
-    public sealed class ConfirmBrigadeCommand : ICommand, IEquatable<ConfirmBrigadeCommand>
+    public sealed class ConfirmBrigadeCommand : ISetupCommand, IEquatable<ConfirmBrigadeCommand>
     {
         public const string TypeName = "confirmBrigade";
 
@@ -117,20 +126,44 @@ namespace WeirdWar.Core.Commands
             if (roll == null) return Issuer + " has no rolled Brigade to confirm (BRG-037)";
             var where = RollBrigadeCommand.FormingPlace(state, Issuer, roll.LocationId);
             if (where.Reason != null) return where.Reason;
+            if (state.InSetup)
+            {
+                // BRG-038, OFF-022: the starting Brigade is free; its officer is the one picked, or named here, else a Generic Officer.
+                if (faction.StartConfirmed) return Issuer + " has already confirmed its starting Brigade (BRG-038)";
+                if (Officer != Simulation.Officer.Generic && faction.StartOfficer != null && faction.StartOfficer != Officer)
+                    return "The officer \"" + Officer + "\" differs from the one picked, \"" + faction.StartOfficer + "\" (BRG-038)";
+                var leader = SetupOfficer(faction);
+                if (!state.Officers.IsAvailable(Issuer, leader)) return "The officer \"" + leader + "\" is not unlocked or not available to " + Issuer + " (OFF-022, BRG-001)";
+                return null;
+            }
             var cost = Cost(state, roll);
             if (faction.Reserve < cost) return "The Sections cost " + cost + " SP and the reserve has " + faction.Reserve + " (RES-003)";
             if (!state.Officers.IsAvailable(Issuer, Officer)) return "The officer \"" + Officer + "\" is not available to " + Issuer + " (BRG-007)";
             return null;
         }
 
+        /// <summary>The starting officer in setup: a named one given here, else the one picked, else a Generic Officer (OFF-022).</summary>
+        private string SetupOfficer(FactionState faction)
+            => Officer != Simulation.Officer.Generic ? Officer : faction.StartOfficer ?? Simulation.Officer.Generic;
+
         public void Apply(GameState state)
         {
             var faction = state.Factions.Single(f => f.Id == Issuer);
             var roll = faction.PendingRoll!;
             var hex = RollBrigadeCommand.FormingPlace(state, Issuer, roll.LocationId).Hex!.Value;
+            var sections = roll.SectionTypeIds.Select(id => new Section(id, state.SectionTypes!.Get(id).Health)).ToList();
+            if (state.InSetup)
+            {
+                var leader = SetupOfficer(faction);
+                state.TakeOfficer(Issuer, leader);
+                state.AddBrigade(new Brigade(state.TakeBrigadeId(), Issuer, state.StartingBrigadeSp, hex, sections, leader));
+                faction.PendingRoll = null;
+                faction.StartConfirmed = true;
+                state.LeaveSetupIfDone();
+                return;
+            }
             faction.Reserve -= Cost(state, roll);
             state.TakeOfficer(Issuer, Officer);
-            var sections = roll.SectionTypeIds.Select(id => new Section(id, state.SectionTypes!.Get(id).Health)).ToList();
             state.AddBrigade(new Brigade(state.TakeBrigadeId(), Issuer, state.BrigadeRules!.NewBrigadeSp, hex, sections, Officer));
             faction.PendingRoll = null;
         }

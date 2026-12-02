@@ -538,7 +538,7 @@ public class FormBrigadeTests
     [Fact]
     public void OFF_014_BRG_007_a_wounded_officer_is_rejected_at_confirm_and_the_roll_stays()
     {
-        var officers = new OfficerSetup(new Dictionary<string, IReadOnlyList<string>> { ["west"] = new[] { "moreau" } }, new Dictionary<string, string>());
+        var officers = new OfficerSetup(new Dictionary<string, IReadOnlyList<string>> { ["west"] = new[] { "moreau" } });
         var game = NewGame(officers: officers);
         Accept(game, new RollBrigadeCommand("west", "hq-west", 3));
         Accept(game, new ConfirmBrigadeCommand("west", "moreau"));

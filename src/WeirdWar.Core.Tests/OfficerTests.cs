@@ -35,8 +35,8 @@ public class OfficerTests
         foreach (var f in new[] { "east", "west" })
         {
             Assert.True(game.ApplyCommand(new PickOfficerCommand(f, cfg != null && cfg.Faction == f ? cfg.Starting : Officer.Generic)).Accepted);
-            Assert.True(game.ApplyCommand(new RollStartCommand(f)).Accepted);
-            Assert.True(game.ApplyCommand(new ConfirmStartCommand(f)).Accepted);
+            Assert.True(game.ApplyCommand(new RollBrigadeCommand(f, "hq-" + f, 3)).Accepted);
+            Assert.True(game.ApplyCommand(new ConfirmBrigadeCommand(f)).Accepted);
         }
         return game;
     }

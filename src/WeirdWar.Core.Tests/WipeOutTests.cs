@@ -33,7 +33,7 @@ public class WipeOutTests
            " major=2 command=1 supply=1\nP-MAP-02 = minus=1 min=1\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-03 = sp=5 cp=1 cpStep=1\nP-MAP-14 = 1\nP-TAG-01 = 4\n" + upkeep;
 
     private static GameState NewGame(string? parameters = null)
-        => new GameState(7, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(parameters ?? Params()));
+        => StartedGame.New(7, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(parameters ?? Params()));
 
     private static HexCoord At(int c, int r) => HexCoord.FromOffset(c, r);
     private static void EndTurn(GameState g) => Assert.True(g.ApplyCommand(new EndTurnCommand(g.ActiveFaction)).Accepted);
@@ -179,14 +179,14 @@ public class WipeOutTests
         // Setup Brigades of "small" Sections at 0 SP lose 1 health each at every End phase, so west is wiped out at its third turn, by real commands only.
         var map = MapJson.Replace("\"inf\"", "\"small\"");
         var parameters = Params(startingSp: "0");
-        var officers = new OfficerSetup(
-            new Dictionary<string, IReadOnlyList<string>> { ["west"] = new[] { "haig" } }, new Dictionary<string, string> { ["west"] = "haig" });
-        var game = new GameState(7, MapImporter.Parse(map), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(parameters), officers);
+        var officers = new OfficerSetup(new Dictionary<string, IReadOnlyList<string>> { ["west"] = new[] { "haig" } });
+        var leaders = new Dictionary<string, string> { ["west"] = "haig" };
+        var game = StartedGame.New(7, MapImporter.Parse(map), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(parameters), officers, leaders);
         for (var i = 0; i < 5; i++) EndTurn(game);
         Assert.DoesNotContain(game.Brigades, b => b.Faction == "west");
         Assert.Contains("\nwounded=west:haig=3\n", game.CanonicalText());
 
-        var replayed = GameState.Replay(7, game.Log, MapImporter.Parse(map), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(parameters), officers);
+        var replayed = StartedGame.Replay(7, game.Log, MapImporter.Parse(map), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(parameters), officers, leaders);
 
         Assert.Equal(game.CanonicalText(), replayed.CanonicalText());
         Assert.Equal(game.ComputeHash(), replayed.ComputeHash());
