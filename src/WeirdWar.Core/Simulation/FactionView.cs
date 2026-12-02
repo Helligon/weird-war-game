@@ -54,9 +54,9 @@ namespace WeirdWar.Core.Simulation
         internal ViewEnemyBrigade(string faction, HexCoord? position, int sectionCount, string label, bool inRange, IReadOnlyList<ViewSection>? sections, BrigadeTitle? title)
         { Faction = faction; Position = position; SectionCount = sectionCount; Label = label; InIdentifyingRange = inRange; Sections = sections; Title = title; }
         public string Faction { get; }
-        /// <summary>The hex, only while the Brigade is in view now (FOW-019 does not keep it).</summary>
+        /// <summary>The hex now while in view, else the last known hex (FOW-020). Not null for a listed Brigade.</summary>
         public HexCoord? Position { get; }
-        /// <summary>Current while spotted only; the last-seen count once identified (FOW-019).</summary>
+        /// <summary>Current while spotted in view; the last-seen count once identified (FOW-019); 0 for a never-identified Brigade out of view.</summary>
         public int SectionCount { get; }
         /// <summary>"&lt;Faction name&gt; &lt;number&gt;", numbered by this viewer's first sightings (FOW-012, FOW-018).</summary>
         public string Label { get; }

@@ -55,6 +55,14 @@ namespace WeirdWar.Core.Simulation
         }
 
         /// <summary>
+        /// The hex where this Faction last saw each enemy Brigade it has labelled, by Brigade id (FOW-020). Rewritten each time the
+        /// Brigade is in view; never cleared. Only this Faction's own sight writes here (MUL-014). In the hash.
+        /// </summary>
+        public IReadOnlyDictionary<int, HexCoord> LastKnownHexes => _lastKnown;
+        private readonly Dictionary<int, HexCoord> _lastKnown = new Dictionary<int, HexCoord>();
+        internal void SeenAt(int brigadeId, HexCoord hex) => _lastKnown[brigadeId] = hex;
+
+        /// <summary>
         /// The Sections this Faction last saw of each enemy Brigade it has identified, by Brigade id (FOW-017, FOW-019). Written only
         /// while the Brigade is within identifying range. SP is never kept. Only this Faction's own sight writes here (MUL-014). In the hash.
         /// </summary>

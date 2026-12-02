@@ -128,7 +128,7 @@ public class IdentifiedEnemyTests
 
         var e = View(g, "west").EnemyBrigades.Single();
         Assert.False(e.InIdentifyingRange);
-        Assert.Null(e.Position); // not in view, so no hex
+        Assert.Equal(Hq.Neighbours().First(), e.Position); // FOW-020: its last known hex, although it has moved
         Assert.Equal(label, e.Label);
         Assert.Equal(3, e.SectionCount);
         Assert.Equal(new[] { "a", "h", "h" }, e.Sections!.Select(s => s.TypeId));
@@ -173,7 +173,13 @@ public class IdentifiedEnemyTests
         EndTurn(g);
         b.Position = Far;
         EndTurn(g);
-        Assert.Empty(View(g, "west").EnemyBrigades);
+        var gone = View(g, "west").EnemyBrigades.Single(); // FOW-020: remembered at its last known hex, label only
+        Assert.Equal(Near1, gone.Position);
+        Assert.Equal("east 1", gone.Label);
+        Assert.Equal("east", gone.Faction);
+        Assert.Null(gone.Sections);
+        Assert.Null(gone.Title);
+        Assert.Null(gone.Name);
 
         b.Position = Near1;
         EndTurn(g);
@@ -230,6 +236,6 @@ public class IdentifiedEnemyTests
         Assert.Equal(before.SectionCount, after.SectionCount);
         Assert.Equal(before.Sections!.Select(x => x.TypeId), after.Sections!.Select(x => x.TypeId));
         Assert.Equal(before.Title, after.Title);
-        Assert.Null(after.Position);
+        Assert.Equal(before.Position, after.Position);
     }
 }
