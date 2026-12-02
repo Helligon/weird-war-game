@@ -146,21 +146,23 @@ public class IdentifiedEnemyTests
         b.Position = Near1; // in view of the HQ, outside Brigade sight
         EndTurn(g);
 
-        sections.RemoveAt(0);
+        sections.RemoveAt(1);
+        sections.RemoveAt(1); // live title is now Infantry; the last seen one is Heavy
         EndTurn(g);
         var spotted = View(g, "west").EnemyBrigades.Single();
         Assert.Equal(1, near.DistanceTo(Hq));
         Assert.Equal(new[] { "a", "h", "h" }, spotted.Sections!.Select(s => s.TypeId));
         Assert.Equal(3, spotted.SectionCount);
+        Assert.Equal(BrigadeTitle.Heavy, spotted.Title);
         Assert.Equal(Near1, spotted.Position);
 
         b.Position = near;
         EndTurn(g);
         var back = View(g, "west").EnemyBrigades.Single();
         Assert.True(back.InIdentifyingRange);
-        Assert.Equal(new[] { "h", "h" }, back.Sections!.Select(s => s.TypeId));
-        Assert.Equal(2, back.SectionCount);
-        Assert.Equal(BrigadeTitle.Heavy, back.Title);
+        Assert.Equal(new[] { "a" }, back.Sections!.Select(s => s.TypeId));
+        Assert.Equal(1, back.SectionCount);
+        Assert.Equal(BrigadeTitle.Infantry, back.Title);
     }
 
     [Fact]
@@ -207,5 +209,27 @@ public class IdentifiedEnemyTests
             return g.ComputeHash();
         }
         Assert.Equal(Play(), Play());
+    }
+
+    [Fact]
+    public void FOW_019_FOW_003_MUL_014_a_disband_out_of_view_leaves_the_identified_entry_unchanged()
+    {
+        var g = NewGame();
+        var (b, _) = Add(g, 3, "east", Hq.Neighbours().First(), "a", "h", "h");
+        EndTurn(g);
+        b.Position = Far;
+        EndTurn(g);
+        var before = View(g, "west").EnemyBrigades.Single();
+
+        ((List<Brigade>)g.Brigades).Remove(b);
+        EndTurn(g);
+
+        var after = View(g, "west").EnemyBrigades.Single();
+        Assert.Equal(before.Label, after.Label);
+        Assert.Equal(before.Faction, after.Faction);
+        Assert.Equal(before.SectionCount, after.SectionCount);
+        Assert.Equal(before.Sections!.Select(x => x.TypeId), after.Sections!.Select(x => x.TypeId));
+        Assert.Equal(before.Title, after.Title);
+        Assert.Null(after.Position);
     }
 }

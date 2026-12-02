@@ -351,7 +351,7 @@ namespace WeirdWar.Core.Simulation
         /// <summary>
         /// FOW-009, FOW-010: every Faction records the current owner and type of each location in its visible hexes, and
         /// leaves the others as last seen. Runs at game start and after every accepted command, so after the start-of-turn
-        /// income and capture that EndTurn runs. Brigades are not remembered (FOW-003).
+        /// income and capture that EndTurn runs. Enemy Brigades are not remembered here, except the numbered labels and identified Sections (FOW-018, FOW-019).
         /// </summary>
         private void UpdateKnowledge()
         {
