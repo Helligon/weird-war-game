@@ -5,7 +5,7 @@ status: decided
 phase: unassigned
 tags: [battle, campaign]
 related: ["[[battle-initiation]]", "[[map-and-locations]]", "[[vehicles]]", "[[brigades]]", "[[fog-of-war]]", "[[morale]]"]
-updated: 2026-11-22
+updated: 2026-12-03
 ---
 
 # Bombardment
@@ -33,8 +33,8 @@ A second type of combat besides the standard battle. A bombardment is **one-side
 ### Targets and effects
 - **BOM-013** (`decided`): Valid targets MUST be enemy Brigades, HQs and FOBs. Supply, Command and Major STs MUST NOT be targets (there is no garrison to hit).
 - **BOM-014** (`decided`): A Brigade on an ST MUST take less bombardment damage; on a Major ST, less still (MAP-029) (P-BOM-05).
-- **BOM-015** (`decided`): Bombardment MUST reduce the target's health **and** lower its Brigade base morale, so the effect carries into its next battle ([[morale]]) (P-BOM-02).
-- **BOM-017** (`decided`): Bombardment MAY wipe out a Brigade.
+- **BOM-015** (`decided`): Bombardment MUST reduce the target's health **and** lower its Brigade base morale, so the effect carries into its next battle ([[morale]]) (P-BOM-02). (DEC-133) The health lost by a Brigade is spread across its Sections (BRG-041).
+- **BOM-017** (`decided`): Bombardment MAY wipe out a Brigade. (DEC-133) Its damage is spread across the Brigade's Sections (BRG-041).
 - **BOM-016** (`decided`): Bombardment MUST reduce an enemy HQ's or FOB's health (MAP-032). An FOB at 0 health becomes a Levelled FOB (MAP-010). An HQ at 0 health loses its owner the game (MAP-004). (Replaces the earlier rule "bombard before capturing".)
 - **BOM-019** (`decided`): Bombarding an HQ or FOB with an enemy Brigade on it MUST hit both. The Brigade gets its usual defence bonus, so it takes reduced damage.
 - **BOM-021** (`decided`): Brigades MAY also assault an adjacent HQ or FOB in a one-sided auto-resolved attack, but do little damage without heavy weaponry (MAP-035).

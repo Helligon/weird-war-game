@@ -52,7 +52,7 @@ Cards are one-off effects played on the campaign map by paying CP. They work lik
 |---|---|---|---|---|
 | Gain SP | Adds a fixed amount of SP (P-RES-07) to the reserve (RES-007) | CP | Core | decided |
 | Resupply | Resupplies a Brigade **anywhere**, ignoring the usual need to be near a Supply ST, HQ or FOB. Works like the resupply command (CRD-021) | CP | Core | decided |
-| Heal Brigade | Heals a Brigade anywhere by 50% of its **maximum** health (not above full) | CP | Core | decided |
+| Heal Brigade | Heals a Brigade anywhere by 50% of its **maximum** health (not above full), spread across its Sections (BRG-041) | CP | Core | decided |
 | Field depot | Places a full Supply ST (earns SP, resupply point, capturable) where a Brigade stands (placement: CRD-023). **Single use: removed from the deck after playing** | CP | Core | decided |
 | New FOB | Places an FOB on or next to one of your Brigades and within your territory (no ST needed; placement: CRD-023, MAP-011). **Single use: removed from the deck after playing** | CP (standard) | Core | decided |
 | Random small Brigade | A small random Brigade, no re-rolls | CP | Core | decided |
@@ -65,8 +65,8 @@ Cards are one-off effects played on the campaign map by paying CP. They work lik
 | Sabotage | Pauses an enemy ST's or FOB's income until the owner's next Income phase (CRD-024) | CP | Core | decided |
 | Dig in | A Brigade gets defences on its current hex, as if it were an ST | CP | Core | decided |
 | Recon | Reveals a hex and all its neighbours through fog of war; the reveal ends, but what it showed is remembered (FOW-008, FOW-020; see [[fog-of-war]]) | CP | Core | decided |
-| Hasty Repairs | Restores 25% of an HQ's or FOB's health | CP | Core | decided |
-| Fortified Position | Restores 50% of an HQ's or FOB's health | CP | Core | decided |
+| Hasty Repairs | Restores 25% of an HQ's or FOB's **maximum** health (MAP-040); cannot be played on a base at full health | CP | Core | decided |
+| Fortified Position | Restores 50% of an HQ's or FOB's **maximum** health (MAP-040); cannot be played on a base at full health | CP | Core | decided |
 | Continuous Shelling | Reloads an Artillery Brigade, an HQ or a Bomber Squadron (deferred with air units), letting it fire again. The extra shot still costs SP | CP | Core | decided |
 | Free re-rolls | Gives a number of free re-rolls when forming a Brigade (P-BRG-08) | CP | Core | decided |
 | Call In The Big Guns | Form a Brigade by **choosing** its Sections (working title) | CP | Core | decided |

@@ -5,7 +5,7 @@ status: decided
 phase: unassigned
 tags: [campaign, map]
 related: ["[[supply]]", "[[upkeep-and-desertion]]", "[[brigades]]", "[[battle-maps]]", "[[fog-of-war]]", "[[resources]]", "[[map-editor]]"]
-updated: 2026-12-02
+updated: 2026-12-03
 ---
 
 # Map and locations
@@ -36,7 +36,7 @@ The campaign is played on fixed, hand-made hex maps (about 50 wide by 30 tall to
 
 ### HQ
 - **MAP-003** (`decided`): Each Faction MUST have exactly one HQ.
-- **MAP-004** (`decided`): A Faction whose HQ is reduced to 0 health MUST lose the game.
+- **MAP-004** (`decided`): A Faction whose HQ is reduced to 0 health MUST lose the game. (DEC-134) If both HQs reach 0 health in one action, the Faction that dealt the damage wins.
 - **MAP-032** (`decided`): HQs and FOBs MUST have health points, representing their stationed garrison (P-MAP-09).
 - **MAP-005** (`decided`): HQs and FOBs MUST be fortified. Only heavy weaponry does proper damage to them; other attacks do very little.
 - **MAP-006** (`decided`): HQs and FOBs MUST have a stationed garrison (their health, MAP-032) that fights back by attacking adjacent enemies (MAP-036).
@@ -45,7 +45,7 @@ The campaign is played on fixed, hand-made hex maps (about 50 wide by 30 tall to
 
 ### Assaulting and defending bases
 - **MAP-035** (`decided`): A Brigade adjacent to an enemy HQ or FOB MAY **assault** it. An assault MUST be an auto-resolved, one-sided attack: the HQ/FOB cannot fire back during it. A Brigade without heavy weaponry MUST do very little damage (P-MAP-10).
-- **MAP-036** (`decided`): An HQ or FOB MAY attack any enemy Brigade adjacent to it in a one-sided attack, so it can badly hurt a Brigade at its gates.
+- **MAP-036** (`decided`): An HQ or FOB MAY attack any enemy Brigade adjacent to it in a one-sided attack, so it can badly hurt a Brigade at its gates. (DEC-133) The damage to a Brigade is spread across its Sections (BRG-041).
 - **MAP-042** (`decided`): "Heavy weaponry" MUST mean any Section with the Heavy or Artillery class tag.
 - **MAP-045** (`decided`): FOBs MUST NOT bombard. They are forward logistics and local defence; long-range fire comes from the HQ and Artillery Brigades (BOM-003).
 - **MAP-044** (`decided`): An HQ or FOB MUST attack adjacent enemies at most once per turn.
@@ -53,24 +53,24 @@ The campaign is played on fixed, hand-made hex maps (about 50 wide by 30 tall to
 - **MAP-037** (`decided`): An assault MUST use up the Brigade's turn (no further movement or actions for that Brigade) and MUST cost SP (P-MAP-13).
 
 ### Repair and healing
-- **MAP-038** (`decided`): HQs and FOBs MUST recover health over time (P-MAP-11).
-- **MAP-039** (`decided`): A Brigade on a friendly HQ or FOB hex MUST recover health over time (P-MAP-12).
-- **MAP-040** (`decided`): The **Hasty Repairs** Card MUST restore 25% of an HQ's or FOB's health. The **Fortified Position** Card MUST restore 50%.
+- **MAP-038** (`decided`): HQs and FOBs MUST recover health over time (P-MAP-11). (DEC-134) The recovery MUST happen at the start of the owner's turn, after captures are resolved (TRN-005). It is a fraction of the base's maximum health, rounded up, and at least 1.
+- **MAP-039** (`decided`): A Brigade on a friendly HQ or FOB hex MUST recover health over time (P-MAP-12). (DEC-133) The healing is spread across the Brigade's Sections (BRG-041). (DEC-134) The healing MUST happen at the start of the owner's turn, after captures are resolved (TRN-005). It is a fraction of the Brigade's maximum health, rounded up, and at least 1.
+- **MAP-040** (`decided`): The **Hasty Repairs** Card MUST restore 25% of an HQ's or FOB's health. The **Fortified Position** Card MUST restore 50%. (DEC-134) The percentage is of the base's maximum health, as for Heal Brigade. The Card MUST NOT be played on a base already at full health.
 
 ### FOBs
 - **MAP-007** (`decided`): A Faction MAY have any number of FOBs. There is no hard limit.
 - **MAP-008** (`decided`): An FOB MUST act as a resupply point **and** as a place where new Brigades can be formed.
-- **MAP-009** (`decided`): When a Faction loses an FOB, the Faction that destroyed it MUST receive SP and CP worth about half the cost of building one (P-MAP-01).
+- **MAP-009** (`decided`): When a Faction loses an FOB, the Faction that destroyed it MUST receive SP and CP worth about half the cost of building one (P-MAP-01). (DEC-134) "The cost of building one" is the first FOB upgrade cost (the base of P-MAP-03): the bonus is half of it, rounded up. This may need tweaking. If the FOB falls to a Brigade of a neutral faction, nobody MUST get the bonus. Otherwise the bonus goes to the Faction that does not own the FOB (the attacker is named later, BB1). (DEC-133) Interim, awaiting review: the bonus is paid when the FOB's health reaches 0. MAP-034 (when an FOB counts as levelled) is still `proposed`.
 - **MAP-034** (`proposed`): The FOB bonus SHOULD be paid at the moment the FOB is levelled (health reaches 0).
-- **MAP-010** (`decided`): An FOB reduced to 0 health MUST become a **Levelled FOB**: a neutral Supply ST that can then be captured as normal. FOBs MUST NOT be captured directly.
+- **MAP-010** (`decided`): An FOB reduced to 0 health MUST become a **Levelled FOB**: a neutral Supply ST that can then be captured as normal. FOBs MUST NOT be captured directly. (DEC-134) The Brigades on its hex MUST stay there, and any capture in progress on the hex MUST be cleared.
 - **MAP-011** (`decided`, revised by DEC-124): The New FOB Card MUST place an FOB on a hex within the player's territory **and** on or next to one of the player's own Brigades (CRD-023); no ST is needed. It costs a standard (non-rising) CP amount and MUST be removed from the deck after use (see [[cards]]).
-- **MAP-012** (`decided`, revised by DEC-119): An owned Supply ST MAY be upgraded into an FOB for a standard SP cost plus a CP cost. The CP cost MUST rise in a straight line: a base CP cost plus a fixed step times the number of upgrades the Faction has ever made (P-MAP-03). The FOB is ready immediately, and no Brigade is needed on the hex.
+- **MAP-012** (`decided`, revised by DEC-119): An owned Supply ST MAY be upgraded into an FOB for a standard SP cost plus a CP cost. The CP cost MUST rise in a straight line: a base CP cost plus a fixed step times the number of upgrades the Faction has ever made (P-MAP-03). The FOB is ready immediately, and no Brigade is needed on the hex. (DEC-134) A new FOB, however it is made (also MAP-011), MUST start at full health.
 - **MAP-025** (`decided`): The rising CP cost MUST be what limits the number of FOBs built **by upgrading** (MAP-012). FOBs placed by the New FOB Card (MAP-011) MUST be limited by the number of Card copies (DEC-125).
 - **MAP-055** (`decided`, DEC-119): Upgrading an ST to an FOB MUST clear any capture in progress on it, because FOBs cannot be captured (MAP-010).
 - **MAP-056** (`decided`, DEC-122, revised by DEC-126): A bridged river hex MUST cost the same to enter as an open hex. One bridge spans one river hex, so a river two hexes wide cannot be bridged by the Bridgelayer Card (CRD-019).
 - **MAP-026** (`decided`): In the campaign, capturing certain FOBs MAY free imprisoned officers, who join the player's collection.
-- **MAP-041** (`decided`): **Any** levelled FOB MUST become a neutral Supply ST, including one placed off an ST by the New FOB Card. A badly placed FOB can end up helping the enemy.
-- **MAP-014** (`decided`): A destroyed FOB MUST be called a **Levelled FOB** (working name).
+- **MAP-041** (`decided`): **Any** levelled FOB MUST become a neutral Supply ST, including one placed off an ST by the New FOB Card. A badly placed FOB can end up helping the enemy. (DEC-134) The Brigades on its hex stay, and a capture in progress is cleared (MAP-010).
+- **MAP-014** (`decided`): A destroyed FOB MUST be called a **Levelled FOB** (working name). (DEC-134) The hex stays with its Brigades on it and becomes a neutral Supply ST (MAP-010, MAP-041).
 
 ### Supply STs as resupply points
 - **MAP-015** (`decided`, revised by DEC-104): There MUST be no separate "supply depot" location. Supply STs generate SP **and** are where Brigades resupply (on or adjacent), and so are Major STs, once owned (SUP-012, SUP-013). All start neutral, except those placed by the single-use Field depot Card (SUP-014).
@@ -116,7 +116,7 @@ The campaign is played on fixed, hand-made hex maps (about 50 wide by 30 tall to
 ## Parameters
 | ID | Name | Value | Status |
 |---|---|---|---|
-| P-MAP-01 | FOB-capture bonus | ~50% of build cost, in SP + CP | decided |
+| P-MAP-01 | FOB-capture bonus | Half of the first FOB upgrade cost (base of P-MAP-03), in SP + CP, rounded up; may need tweaking | decided |
 | P-MAP-02 | Territory radius: sight minus `minus`, at least `min` (per-type format, TEC-017; keys in the order `minus`, `min`) | minus=1 min=1 | decided |
 | P-MAP-03 | Supply ST→FOB upgrade cost. Keys (TEC-017), in this order: `sp` (standard SP cost), `cp` (CP cost of the first upgrade), `cpStep` (CP added for each upgrade the Faction has ever made, at least 1). CP cost = `cp` + `cpStep` × upgrades ever made (MAP-012) | standard SP + rising CP | decided (values open) |
 | P-MAP-04 | Starting map size | ~50×30 hexes (50 wide, 30 tall) | decided |
@@ -124,8 +124,8 @@ The campaign is played on fixed, hand-made hex maps (about 50 wide by 30 tall to
 | P-MAP-08 | Defender morale/defence bonus by ST type | – | open |
 | P-MAP-09 | HQ and FOB health | – | open |
 | P-MAP-10 | Assault damage (normal vs heavy weaponry) | very low / proper | decided (principle), open (values) |
-| P-MAP-11 | HQ/FOB health recovery per turn | – | open |
-| P-MAP-12 | Brigade healing on a friendly HQ/FOB per turn | – | open |
+| P-MAP-11 | HQ/FOB health recovery per turn: a fraction of maximum health, rounded up, at least 1 (MAP-038) | placeholder in the data | open |
+| P-MAP-12 | Brigade healing on a friendly HQ/FOB per turn: a fraction of maximum health, rounded up, at least 1 (MAP-039) | placeholder in the data | open |
 | P-MAP-13 | SP cost of an assault | – | open |
 | P-MAP-14 | FOB SP income per turn | = Supply ST income | proposed |
 | P-MAP-15 | Garrison Section SP cost | – | open |
