@@ -3,7 +3,7 @@ id: REG-D
 title: Decision log
 status: decided
 tags: [register]
-updated: 2026-12-01
+updated: 2026-12-02
 ---
 
 # Decision log
