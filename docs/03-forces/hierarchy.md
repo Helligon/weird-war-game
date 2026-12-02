@@ -5,7 +5,7 @@ status: decided
 phase: unassigned
 tags: [forces]
 related: ["[[brigades]]", "[[officers]]", "[[unit-tags]]"]
-updated: 2026-11-21
+updated: 2026-12-02
 ---
 
 # Force hierarchy: Unit → Section → Brigade
@@ -28,7 +28,7 @@ flowchart TD
 - **HIE-002** (`decided`): A Section MUST be a group of one or more Units of the same type.
 - **HIE-003** (`decided`): Section size MUST vary by type, down to a single Unit (e.g. a landship or large creature).
 - **HIE-004** (`decided`): Section size MUST be derived from the Section's health. Losing health removes Units; healing restores them.
-- **HIE-005** (`decided`): A Brigade MUST be formed with 3–5 Sections (P-BRG-01) plus an Officer. Afterwards it MAY drop below 3 (BRG-020).
+- **HIE-005** (`decided`): A Brigade MUST be formed with `min` to `max` Sections (P-BRG-01: 3 to 5, maximum 5) plus an Officer. Afterwards it MAY drop below 3 (BRG-020).
 - **HIE-006** (`decided`): An Officer MUST be a separate Unit, not part of a Section.
 - **HIE-009** (`decided`): A hero, if present, MUST be a separate Unit that does not count towards the Section limit (HER-015).
 - **HIE-010** (`decided`): Unit count MUST be health rounded **up**, so a Section with any health left shows at least 1 Unit.

@@ -3,7 +3,7 @@ id: REG-P
 title: Parameters register
 status: decided
 tags: [register]
-updated: 2026-12-01
+updated: 2026-12-02
 ---
 
 # Parameters register
@@ -53,7 +53,7 @@ Every tunable value in one place, generated from the **Parameters** tables in th
 | P-UPK-01 | Upkeep inside perimeter | 0 | decided | [[upkeep-and-desertion]] |
 | P-UPK-02 | Upkeep outside perimeter | whole SP per turn by title (e.g. Infantry 1, Artillery 2) | decided (examples), open (full table) | [[upkeep-and-desertion]] |
 | P-UPK-03 | Desertion health loss range, as a share of maximum health (UPK-005). Keys (TEC-017), in this order: `min`, `max`; stored as fractions (TEC-018) | min=0.10 max=0.20 (centred on 15%) | placeholder | [[upkeep-and-desertion]] |
-| P-BRG-01 | Sections per Brigade | 3–5 when formed; max 5 | decided | [[brigades]] |
+| P-BRG-01 | Sections per Brigade. Keys (TEC-017), in this order: `min` (Sections when formed), `max` (maximum Sections) | min=3 max=5 | decided | [[brigades]] |
 | P-BRG-02 | SP cost per Section type | – | open | [[brigades]] |
 | P-BRG-03 | Re-roll cost in CP (BRG-003). Keys (TEC-017), in this order: `base` (cost of the first re-roll), `step` (CP added for each re-roll already made while forming this Brigade) | base=1 step=1 | placeholder | [[brigades]] |
 | P-BRG-04 | Major bonus threshold | 4 Sections of the same type | decided | [[brigades]] |
