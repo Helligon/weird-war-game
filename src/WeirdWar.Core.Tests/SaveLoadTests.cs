@@ -232,6 +232,22 @@ public class SaveLoadTests
     }
 
     [Fact]
+    public void CMP_014_a_stored_hash_that_differs_only_in_letter_case_is_rejected_as_a_hash_mismatch()
+    {
+        var game = SaveTests.Played();
+        var hash = game.ComputeHash();
+        Assert.NotEqual(hash, hash.ToUpperInvariant());
+        Rejected(() => Load(WithHeader(SaveOf(game), hash, hash.ToUpperInvariant())), SaveLoadError.HashMismatch);
+    }
+
+    [Fact]
+    public void CMP_014_an_empty_stored_hash_does_not_skip_the_check_and_is_rejected_as_a_hash_mismatch()
+    {
+        var game = SaveTests.Played();
+        Rejected(() => Load(WithHeader(SaveOf(game), "\"" + game.ComputeHash() + "\"", "\"\"")), SaveLoadError.HashMismatch);
+    }
+
+    [Fact]
     public void CMP_014_a_corrupted_log_is_still_ReplayDiverged_because_the_hash_is_only_compared_after_a_replay()
     {
         var game = SaveTests.Played();
