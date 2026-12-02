@@ -59,7 +59,7 @@ Generated from the **Open questions** sections of every feature note. The note i
 | Q-SUP-02 | [[supply]] | The same hex or an adjacent hex. | answered → SUP-017 |
 | Q-SUP-03 | [[supply]] | Yes. | answered → SUP-012 |
 | Q-SUP-04 | [[supply]] | Free; limited only by proximity. | answered → SUP-018 |
-| Q-TRN-10 | [[turn-structure]] | How does the limp move of a Brigade with 0 SP (TRN-039) work in detail? How often may it be used, may it make contact or attack, does it count toward the Slow cap (P-SUP-10), and does it apply only at exactly 0 SP? (DEC-126) | open |
+| Q-TRN-10 | [[turn-structure]] | A Brigade with exactly 0 SP may move 1 hex, once per turn. It may make contact but not attack, and the hex counts toward the Slow cap (DEC-127). | answered → TRN-039 |
 | Q-TRN-05 | [[turn-structure]] | 1 hex, free, only towards the nearest HQ/FOB. | answered → TRN-017, TRN-018 |
 | Q-TRN-06 | [[turn-structure]] | No sharing; a retreating Brigade passes through a friendly one, moving 1 extra hex. | answered → TRN-020, TRN-021 |
 | Q-TRN-07 | [[turn-structure]] | Terrain, the map edge, enemy Brigades. | answered → TRN-023 |
