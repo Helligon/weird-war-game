@@ -22,7 +22,7 @@ namespace WeirdWar.Core.Simulation
             MaxSections = sections.Max;
             var reroll = parameters.GetKeyedInts("P-BRG-03", "base", "step");
             if (reroll["base"] < 0) throw new ParameterFormatException("P-BRG-03: base = " + reroll["base"] + " must not be negative (BRG-003).");
-            if (reroll["step"] < 0) throw new ParameterFormatException("P-BRG-03: step = " + reroll["step"] + " must not be negative (BRG-003).");
+            if (reroll["step"] < 1) throw new ParameterFormatException("P-BRG-03: step = " + reroll["step"] + " must be at least 1 (BRG-003).");
             _rerollBase = reroll["base"]; _rerollStep = reroll["step"];
             NewBrigadeSp = parameters.GetInt("P-BRG-07");
             if (NewBrigadeSp < 0) throw new ParameterFormatException("P-BRG-07 = " + NewBrigadeSp + " must not be negative (BRG-025).");
