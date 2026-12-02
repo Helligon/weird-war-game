@@ -536,6 +536,24 @@ public class FormBrigadeTests
     }
 
     [Fact]
+    public void OFF_014_BRG_007_a_wounded_officer_is_rejected_at_confirm_and_the_roll_stays()
+    {
+        var officers = new OfficerSetup(new Dictionary<string, IReadOnlyList<string>> { ["west"] = new[] { "moreau" } }, new Dictionary<string, string>());
+        var game = NewGame(officers: officers);
+        Accept(game, new RollBrigadeCommand("west", "hq-west", 3));
+        Accept(game, new ConfirmBrigadeCommand("west", "moreau"));
+        var led = game.Brigades.Last();
+        while (game.Brigades.Contains(led)) game.RemoveSectionFromBrigade(led, 0, wipedOut: true); // a wipe-out wounds the officer
+        Assert.Equal(3, game.Officers.CooldownLeft("west", "moreau"));
+        Accept(game, new RollBrigadeCommand("west", "hq-west", 3));
+
+        AssertRejected(game, new ConfirmBrigadeCommand("west", "moreau"), "not available");
+        Assert.NotNull(Faction(game, "west").PendingRoll);
+        AssertRejected(game, new ConfirmBrigadeCommand("west", "moreau"), "not available");
+        Accept(game, new ConfirmBrigadeCommand("west", Officer.Generic));
+    }
+
+    [Fact]
     public void HIE_005_a_formed_brigade_has_3_to_5_sections_and_one_officer()
     {
         var game = Seven();

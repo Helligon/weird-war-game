@@ -9,9 +9,8 @@ public class WipeOutTests
     // Same 12 x 8 map and parameters as UpkeepTests. Seed 7 gives west the first turn. Brigade 1 is east, brigade 2 is west
     // (both on their HQ with 90 SP, so neither deserts). West's HQ claims radius 2, so (0,2) is inside and (5,5) is outside.
     // Types: "big" has 20 maximum health, "inf" 10 (5 Units of 2) and "small" 3. Every draw below was worked out independently in
-    // Python (SplitMix64 from seed 7, one draw for the first Faction, then one draw of 0 to 10000 per Section):
-    //   draws  376  813 9249 6812 5566 1239 ...  give losses for a maximum health of 20:  3 3 4 4 4 3 ...
-    //   and for a maximum health of 10: 2 each time, and for 3: 1 each time.
+    // Python (SplitMix64 from seed 7, one draw for the first Faction, then one even draw per Section over ceil(min x max health) to
+    // ceil(max x max health), UPK-005 as revised by DEC-126): for a maximum health of 3 the range is 1 to 1, so the loss is 1.
     private const string TypesJson =
         "{\"version\":1,\"sectionTypes\":{" +
         "\"big\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":2,\"maxUnits\":10,\"health\":20,\"sight\":1,\"capacityContribution\":35,\"consumptionPerHex\":1}," +
@@ -159,14 +158,12 @@ public class WipeOutTests
     }
 
     [Fact]
-    public void TEC_008_a_wounded_officer_and_its_cooldown_are_in_the_hash_and_the_run_is_repeatable()
+    public void TEC_008_a_wounded_officer_and_its_cooldown_are_in_the_hash()
     {
         var a = WipedOut("haig");
-        var b = WipedOut("haig");
         var generic = WipedOut(Officer.Generic);
 
         Assert.Contains("\nwounded=west:haig=3\n", a.CanonicalText());
-        Assert.Equal(a.ComputeHash(), b.ComputeHash());
         Assert.NotEqual(generic.ComputeHash(), a.ComputeHash());
 
         var before = a.ComputeHash();
@@ -174,5 +171,24 @@ public class WipeOutTests
         EndTurn(a); // west ends: 2 left
         Assert.Contains("\nwounded=west:haig=2\n", a.CanonicalText());
         Assert.NotEqual(before, a.ComputeHash());
+    }
+
+    [Fact]
+    public void TEC_008_a_wipe_out_replays_from_the_command_log_to_the_same_hash()
+    {
+        // Setup Brigades of "small" Sections at 0 SP lose 1 health each at every End phase, so west is wiped out at its third turn, by real commands only.
+        var map = MapJson.Replace("\"inf\"", "\"small\"");
+        var parameters = Params(startingSp: "0");
+        var officers = new OfficerSetup(
+            new Dictionary<string, IReadOnlyList<string>> { ["west"] = new[] { "haig" } }, new Dictionary<string, string> { ["west"] = "haig" });
+        var game = new GameState(7, MapImporter.Parse(map), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(parameters), officers);
+        for (var i = 0; i < 5; i++) EndTurn(game);
+        Assert.DoesNotContain(game.Brigades, b => b.Faction == "west");
+        Assert.Contains("\nwounded=west:haig=3\n", game.CanonicalText());
+
+        var replayed = GameState.Replay(7, game.Log, MapImporter.Parse(map), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(parameters), officers);
+
+        Assert.Equal(game.CanonicalText(), replayed.CanonicalText());
+        Assert.Equal(game.ComputeHash(), replayed.ComputeHash());
     }
 }

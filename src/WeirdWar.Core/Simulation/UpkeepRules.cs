@@ -11,7 +11,7 @@ namespace WeirdWar.Core.Simulation
     /// so a missing or malformed value fails at game start:
     ///   P-UPK-01: upkeep inside territory (UPK-001).
     ///   P-UPK-02: upkeep outside territory per title, as "infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2" (TEC-017). Every title needs a value.
-    ///   P-UPK-03: desertion health loss as a share of a Section's maximum health, "min=0.10 max=0.20" (TEC-017, TEC-018) (UPK-005).
+    ///   P-UPK-03: desertion health loss range as shares of a Section's maximum health, "min=0.10 max=0.20" (TEC-017, TEC-018) (UPK-005).
     /// No modifiers are built (UPK-011 says "possible modifiers", none is decided).
     /// </summary>
     public sealed class UpkeepRules
@@ -20,12 +20,6 @@ namespace WeirdWar.Core.Simulation
         private readonly Dictionary<BrigadeTitle, int> _outside = new Dictionary<BrigadeTitle, int>();
         private readonly decimal _desertionMin;
         private readonly decimal _desertionMax;
-
-        /// <summary>
-        /// How finely the share is drawn: the seeded source gives a whole number from 0 to this value, and the share is min plus that
-        /// fraction of (max minus min). A fixed implementation detail of "drawn evenly", not a game value.
-        /// </summary>
-        private const int DrawSteps = 10000;
 
         public UpkeepRules(ParameterTable parameters)
         {
@@ -97,13 +91,17 @@ namespace WeirdWar.Core.Simulation
         }
 
         /// <summary>
-        /// The health a Section of this maximum health loses to desertion for a draw of 0 to <see cref="DrawSteps"/> (UPK-005):
-        /// a share of the maximum, rounded up, so at least 1. Exact decimal arithmetic (TEC-008).
+        /// The whole numbers a Section of this maximum health may lose to desertion, both ends included (UPK-005, DEC-126):
+        /// ceil(min x maximum) to ceil(max x maximum). Exact decimal arithmetic (TEC-008, TEC-018); at least 1 because min is above 0.
         /// </summary>
-        internal int LossFor(int maxHealth, int draw)
+        internal (int Lower, int Upper) LossRange(int maxHealth)
+            => ((int)Math.Ceiling(maxHealth * _desertionMin), (int)Math.Ceiling(maxHealth * _desertionMax));
+
+        /// <summary>One seeded draw, even over <see cref="LossRange"/> (UPK-005). A range of one number still takes its draw, so the sequence does not depend on the data.</summary>
+        internal int LossFor(int maxHealth, SeededRandom random)
         {
-            var share = _desertionMin + (_desertionMax - _desertionMin) * draw / DrawSteps;
-            return Math.Max(1, (int)Math.Ceiling(maxHealth * share));
+            var (lower, upper) = LossRange(maxHealth);
+            return lower + random.NextInt(upper - lower + 1);
         }
 
         /// <summary>
@@ -118,7 +116,7 @@ namespace WeirdWar.Core.Simulation
             {
                 var losses = new int[b.Sections.Count];
                 for (var i = 0; i < losses.Length; i++)
-                    losses[i] = LossFor(state.SectionTypes!.Get(b.Sections[i].TypeId).Health, state.Random.NextInt(DrawSteps + 1));
+                    losses[i] = LossFor(state.SectionTypes!.Get(b.Sections[i].TypeId).Health, state.Random);
                 for (var i = losses.Length - 1; i >= 0; i--)
                 {
                     if (b.Sections[i].Health <= losses[i]) state.RemoveSectionFromBrigade(b, i, wipedOut: true);
