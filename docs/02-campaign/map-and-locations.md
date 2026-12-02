@@ -109,7 +109,7 @@ The campaign is played on fixed, hand-made hex maps (about 50 wide by 30 tall to
 
 ### Terrain features
 - **MAP-054** (`decided`, DEC-114): A bridge MUST be a terrain feature, not a location. A bridge MUST make the river hex it sits on passable to ground Brigades (TRN-024). A bridge MUST NOT count as an HQ, ST or FOB, so MED-007 does not apply to it. A bridge MAY be part of a map (MED-003) or be placed by the Bridgelayer Card (CRD-019).
-- **MAP-057** (`decided`, DEC-126): A bridge built by the Bridgelayer Card MUST be named after the Faction that built it. Any other bridge, such as one from a map file, MUST be neutral ground: any Faction MAY use it, and no garrison can be installed on it (MAP-054, MAP-052).
+- **MAP-057** (`decided`, DEC-126): Every bridge MUST be neutral ground: any Faction MAY use it, and no garrison can be installed on it. A bridge built by the Bridgelayer Card MUST also be named after the Faction that built it; the name has no other effect (MAP-054, MAP-052).
 
 ## Parameters
 | ID | Name | Value | Status |
