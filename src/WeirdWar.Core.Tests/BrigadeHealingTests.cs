@@ -230,7 +230,7 @@ public class BrigadeHealingTests
     }
 
     [Theory]
-    [InlineData("P-MAP-12 = 0.10\nP-MAP-01 = 0.5\n", "", typeof(MissingParameterException))]
+    [InlineData("P-MAP-12 = 0.10\n", "", typeof(MissingParameterException))]
     [InlineData("P-MAP-12 = 0.10", "P-MAP-12 = 0", typeof(ParameterFormatException))]
     [InlineData("P-MAP-12 = 0.10", "P-MAP-12 = 1.5", typeof(ParameterFormatException))]
     [InlineData("P-MAP-12 = 0.10", "P-MAP-12 = abc", typeof(ParameterFormatException))]

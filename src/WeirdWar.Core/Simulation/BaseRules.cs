@@ -63,6 +63,19 @@ namespace WeirdWar.Core.Simulation
             if (amount < 1) throw new ArgumentOutOfRangeException(nameof(amount), "Damage must be at least 1.");
             l.Health = Math.Max(0, l.Health - amount);
             if (l.Health == 0 && l.Type == LocationType.Fob) Level(state, l, source);
+            if (l.Health == 0 && l.Type == LocationType.Hq) HqFalls(state, l, source);
+        }
+
+        /// <summary>
+        /// An HQ at 0 health ends the game (MAP-004, CMP-008, TRN-009), whoever or whatever took it there: the other Faction wins. If
+        /// every HQ is at 0 (both fell in one action, DEC-134) the Faction that dealt the damage wins. A neutral source (null) cannot
+        /// win, so the first HQ to fall decides (a gap: no rule covers it). Interim (BS1 Feature): later commands are rejected.
+        /// </summary>
+        private static void HqFalls(GameState state, LocationState l, string? source)
+        {
+            if (l.Owner == null) return;
+            if (state.Winner == null) state.Winner = state.Factions.First(f => f.Id != l.Owner).Id;
+            if (source != null && state.Locations.Where(x => x.Type == LocationType.Hq).All(x => x.Health == 0)) state.Winner = source;
         }
 
         /// <summary>
