@@ -9,9 +9,10 @@ public class DesertionTests
     // Same 12 x 8 map and parameters as UpkeepTests. Seed 7 gives west the first turn. Brigade 1 is east, brigade 2 is west
     // (both on their HQ with 90 SP, so neither deserts). West's HQ claims radius 2, so (0,2) is inside and (5,5) is outside.
     // Types: "big" has 20 maximum health, "inf" 10 (5 Units of 2) and "small" 3. Every draw below was worked out independently in
-    // Python (SplitMix64 from seed 7, one draw for the first Faction, then one draw of 0 to 10000 per Section):
-    //   draws  376  813 9249 6812 5566 1239 ...  give losses for a maximum health of 20:  3 3 4 4 4 3 ...
-    //   and for a maximum health of 10: 2 each time, and for 3: 1 each time.
+    // Python (SplitMix64 from seed 7, one draw for the first Faction, then one even draw per Section over ceil(min x max health) to
+    // ceil(max x max health), exact fractions, UPK-005 as revised by DEC-126):
+    //   for a maximum health of 20 (range 2 to 4) the losses run  2 2 2 3 2 3 2 4 4 3 3 2 ...
+    //   for 10 (range 1 to 2)  1 1 2 1 2 1 1 2 2 2 1 1 ...   and for 3 (range 1 to 1)  1 each time.
     private const string TypesJson =
         "{\"version\":1,\"sectionTypes\":{" +
         "\"big\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":2,\"maxUnits\":10,\"health\":20,\"sight\":1,\"capacityContribution\":35,\"consumptionPerHex\":1}," +
@@ -58,7 +59,7 @@ public class DesertionTests
 
         EndTurn(game);
 
-        Assert.Equal(new[] { 17, 17, 16 }, Healths(b));
+        Assert.Equal(new[] { 18, 18, 18 }, Healths(b));
         Assert.Equal(0, b.SP);
     }
 
@@ -85,7 +86,7 @@ public class DesertionTests
         EndTurn(game);
 
         Assert.Equal(0, b.SP);
-        Assert.Equal(new[] { 17, 17, 16 }, Healths(b));
+        Assert.Equal(new[] { 18, 18, 18 }, Healths(b));
     }
 
     [Fact]
@@ -97,7 +98,7 @@ public class DesertionTests
         EndTurn(game);
 
         Assert.Equal(0, b.SP);
-        Assert.Equal(new[] { 17, 17, 16 }, Healths(b));
+        Assert.Equal(new[] { 18, 18, 18 }, Healths(b));
     }
 
     // ---- UPK-005, P-UPK-03
@@ -110,8 +111,8 @@ public class DesertionTests
 
         EndTurn(game);
 
-        // Losses 3 3 4 4 4 (Python), each between 2 and 4, and not all alike.
-        Assert.Equal(new[] { 17, 17, 16, 16, 16 }, Healths(b));
+        // Losses 2 2 2 3 2 (Python), each between 2 and 4, and not all alike.
+        Assert.Equal(new[] { 18, 18, 18, 17, 18 }, Healths(b));
     }
 
     [Fact]
@@ -129,28 +130,78 @@ public class DesertionTests
     public void UPK_005_the_share_is_of_maximum_health_not_of_current_health()
     {
         var game = NewGame();
-        var b = Add(game, "west", 3, 0, At(0, 2), ("big", 10), ("big", 10), ("big", 10)); // max 20, current 10: loses 3 3 4, not 1 or 2
+        var b = Add(game, "west", 3, 0, At(0, 2), ("big", 10), ("big", 10), ("big", 10)); // max 20, current 10: loses 2 2 2 (of the 20, not of the 10, which would be 1)
 
         EndTurn(game);
 
-        Assert.Equal(new[] { 7, 7, 6 }, Healths(b));
+        Assert.Equal(new[] { 8, 8, 8 }, Healths(b));
+    }
+
+    private static UpkeepRules Rules(string min, string max)
+        => new UpkeepRules(ParameterTable.Parse(Params("P-UPK-01 = 0\nP-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2\nP-UPK-03 = min=" + min + " max=" + max)));
+
+    [Theory]
+    [InlineData(20, 2, 4)]
+    [InlineData(15, 2, 3)]
+    [InlineData(7, 1, 2)]
+    [InlineData(1, 1, 1)]
+    [InlineData(30, 3, 6)]
+    public void UPK_005_the_loss_range_is_ceil_of_min_to_ceil_of_max_times_max_health(int maxHealth, int lower, int upper)
+    {
+        // Expected ranges worked out independently in Python (math.ceil on fractions.Fraction), not from this code.
+        Assert.Equal((lower, upper), Rules("0.10", "0.20").LossRange(maxHealth));
     }
 
     [Fact]
-    public void P_UPK_03_the_bounds_come_from_the_data_and_the_share_is_rounded_up()
+    public void UPK_005_a_max_health_of_20_loses_2_3_or_4_each_reachable_never_1_or_5()
     {
-        var rules = NewGame().UpkeepRules!;
-        Assert.Equal(2, rules.LossFor(20, 0));       // 10% of 20, exactly 2
-        Assert.Equal(3, rules.LossFor(20, 5000));    // 15% of 20, exactly 3
-        Assert.Equal(4, rules.LossFor(20, 10000));   // 20% of 20
-        Assert.Equal(1, rules.LossFor(3, 0));        // 0.3 rounds up to 1
-        Assert.Equal(1, rules.LossFor(3, 10000));    // 0.6 rounds up to 1
-        Assert.Equal(1, rules.LossFor(1, 0));
+        var rules = Rules("0.10", "0.20");
+        var random = new SeededRandom(99);
+        var counts = new Dictionary<int, int>();
+        for (var i = 0; i < 3000; i++)
+        {
+            var loss = rules.LossFor(20, random);
+            counts[loss] = counts.GetValueOrDefault(loss) + 1;
+        }
 
-        var wide = new UpkeepRules(ParameterTable.Parse(Params("P-UPK-01 = 0\nP-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2\nP-UPK-03 = min=0.50 max=0.75")));
-        Assert.Equal(10, wide.LossFor(20, 0));
-        Assert.Equal(15, wide.LossFor(20, 10000));
-        Assert.Equal(13, wide.LossFor(20, 4001));    // 0.5 + 0.25 * 0.4001 = 0.600025 of 20 is 12.0005, up to 13
+        // 3000 draws from seed 99 (SplitMix64, Python): 990, 996 and 1014 for 2, 3 and 4, so evenly spread.
+        Assert.Equal(new[] { 2, 3, 4 }, counts.Keys.OrderBy(k => k).ToArray());
+        Assert.Equal(new[] { 990, 996, 1014 }, new[] { counts[2], counts[3], counts[4] });
+    }
+
+    [Fact]
+    public void UPK_005_the_draw_is_repeatable_from_the_same_seed()
+    {
+        var rules = Rules("0.10", "0.20");
+        int[] Run(ulong seed) { var r = new SeededRandom(seed); return Enumerable.Range(0, 50).Select(_ => rules.LossFor(20, r)).ToArray(); }
+
+        Assert.Equal(Run(99), Run(99));
+        Assert.NotEqual(Run(99), Run(100));
+    }
+
+    [Fact]
+    public void P_UPK_03_the_bounds_come_from_the_data()
+    {
+        // 0.50 to 0.75 of 20 is 10 to 15; 3000 draws from seed 99 give 10, 11, 12 first at 473, 487, 495 (Python). No 0.10 / 0.20 in the code.
+        var wide = Rules("0.50", "0.75");
+        Assert.Equal((10, 15), wide.LossRange(20));
+        var random = new SeededRandom(99);
+        var counts = new int[16];
+        for (var i = 0; i < 3000; i++) counts[wide.LossFor(20, random)]++;
+        Assert.Equal(new[] { 473, 487, 495 }, new[] { counts[10], counts[11], counts[12] });
+        Assert.All(Enumerable.Range(0, 10), v => Assert.Equal(0, counts[v]));
+    }
+
+    [Fact]
+    public void UPK_005_a_range_of_one_whole_number_still_takes_its_draw()
+    {
+        // Max health 3 gives 1 to 1, so the loss is 1 either way; the draw is taken so the sequence does not depend on the data.
+        var rules = Rules("0.10", "0.20");
+        var random = new SeededRandom(7);
+        var reference = new SeededRandom(7);
+        Assert.Equal(1, rules.LossFor(3, random));
+        reference.NextInt(1);
+        Assert.Equal(reference.Position, random.Position);
     }
 
     [Fact]
@@ -184,23 +235,23 @@ public class DesertionTests
         var game = NewGame();
         var b = Add(game, "west", 3, 0, At(0, 2), ("big", 20), ("big", 20), ("big", 20));
 
-        EndTurn(game); // west: draws 3 3 4
-        Assert.Equal(new[] { 17, 17, 16 }, Healths(b));
+        EndTurn(game); // west: draws 2 2 2
+        Assert.Equal(new[] { 18, 18, 18 }, Healths(b));
         EndTurn(game); // east: nothing
-        Assert.Equal(new[] { 17, 17, 16 }, Healths(b));
-        EndTurn(game); // west again: draws 4 4 3
-        Assert.Equal(new[] { 13, 13, 13 }, Healths(b));
+        Assert.Equal(new[] { 18, 18, 18 }, Healths(b));
+        EndTurn(game); // west again: draws 3 2 3
+        Assert.Equal(new[] { 15, 16, 15 }, Healths(b));
     }
 
     [Fact]
     public void UPK_010_a_section_whose_health_is_no_more_than_the_loss_is_removed()
     {
         var game = NewGame();
-        var b = Add(game, "west", 3, 0, At(0, 2), ("big", 4), ("big", 3), ("big", 2)); // losses 3 3 4
+        var b = Add(game, "west", 3, 0, At(0, 2), ("big", 4), ("big", 3), ("big", 2)); // losses 2 2 2
 
         EndTurn(game);
 
-        Assert.Equal(new[] { 1 }, Healths(b)); // 4 -> 1 stays; 3 (not above 3) and 2 go
+        Assert.Equal(new[] { 2, 1 }, Healths(b)); // 4 -> 2 and 3 -> 1 stay; 2 (not above 2) goes
         Assert.Contains(b, game.Brigades);
     }
 
@@ -208,7 +259,7 @@ public class DesertionTests
     public void UPK_010_a_brigade_whose_last_section_is_removed_is_disbanded()
     {
         var game = NewGame();
-        var b = Add(game, "west", 3, 0, At(0, 2), ("big", 3));
+        var b = Add(game, "west", 3, 0, At(0, 2), ("big", 2)); // loss 2
 
         EndTurn(game);
 
@@ -222,13 +273,13 @@ public class DesertionTests
     public void UPK_006_the_unit_count_of_a_section_falls_with_its_health_rounded_up()
     {
         var game = NewGame();
-        var b = Add(game, "west", 3, 0, At(0, 2), ("inf", 9), ("inf", 10), ("inf", 10)); // 5 Units each; max 10 loses 2 each
+        var b = Add(game, "west", 3, 0, At(0, 2), ("inf", 9), ("inf", 10), ("inf", 10)); // 5 Units each; max 10 loses 1 1 2
 
         Assert.Equal(5, game.SectionTypes!.UnitsOf(b.Sections[0]));
         EndTurn(game);
 
-        Assert.Equal(new[] { 7, 8, 8 }, Healths(b));
-        Assert.Equal(new[] { 4, 4, 4 }, b.Sections.Select(s => game.SectionTypes!.UnitsOf(s)).ToArray()); // 7 health is 3.5 Units, up to 4
+        Assert.Equal(new[] { 8, 9, 8 }, Healths(b));
+        Assert.Equal(new[] { 4, 5, 4 }, b.Sections.Select(s => game.SectionTypes!.UnitsOf(s)).ToArray()); // 8 health is 4 Units, 9 is 4.5, up to 5
     }
 
     // ---- UPK-008
@@ -241,12 +292,12 @@ public class DesertionTests
         var east = Add(game, "east", 4, 0, At(11, 5), ("big", 20), ("big", 20), ("big", 20));
 
         EndTurn(game); // west's turn ends
-        Assert.Equal(new[] { 17, 17, 16 }, Healths(west));
+        Assert.Equal(new[] { 18, 18, 18 }, Healths(west));
         Assert.Equal(new[] { 20, 20, 20 }, Healths(east));
 
-        EndTurn(game); // east's turn ends: its draws follow west's (4 4 3)
-        Assert.Equal(new[] { 17, 17, 16 }, Healths(west));
-        Assert.Equal(new[] { 16, 16, 17 }, Healths(east));
+        EndTurn(game); // east's turn ends: its draws follow west's (3 2 3)
+        Assert.Equal(new[] { 18, 18, 18 }, Healths(west));
+        Assert.Equal(new[] { 17, 18, 17 }, Healths(east));
     }
 
     // ---- TEC-008
@@ -259,8 +310,8 @@ public class DesertionTests
         Add(game, "west", 3, 1, At(5, 5), ("big", 20), ("big", 20), ("big", 20));
         EndTurn(game);
 
-        Assert.Contains("brigade=3 faction=west sp=0 sections=big:17,big:17,big:16 at=5,5\n", game.CanonicalText());
-        Assert.Equal("fe313340da33ff37951d4aa7b931c04bff714414bca7fb493c7a0f031931db74", game.ComputeHash());
+        Assert.Contains("brigade=3 faction=west sp=0 sections=big:18,big:18,big:18 at=5,5\n", game.CanonicalText());
+        Assert.Equal("04b5b51e51e46973c0e3247c4b0b32caee5ed4f7b2930d67b7346a465fa61422", game.ComputeHash());
     }
 
     [Fact]
@@ -271,8 +322,8 @@ public class DesertionTests
         EndTurn(game);
         EndTurn(game);
         EndTurn(game);
-        Assert.Equal(new[] { 6, 6, 6 }, Healths(game.Brigades.Single(b => b.Id == 2)));
-        Assert.Equal(new[] { 8, 8, 8 }, Healths(game.Brigades.Single(b => b.Id == 1)));
+        Assert.Equal(new[] { 8, 7, 6 }, Healths(game.Brigades.Single(b => b.Id == 2)));
+        Assert.Equal(new[] { 9, 8, 9 }, Healths(game.Brigades.Single(b => b.Id == 1)));
 
         var replayed = GameState.Replay(7, game.Log, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(Params(startingSp: "0")));
 
