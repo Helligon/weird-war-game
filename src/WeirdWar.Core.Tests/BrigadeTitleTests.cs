@@ -71,7 +71,7 @@ public class BrigadeTitleTests
 
     [Fact] public void P_TAG_01_missing_or_bad_value_fails_at_construction()
     {
-        Assert.Throws<MissingParameterException>(() => new BrigadeTitles(SectionTypeTable.Parse(TypesJson), ParameterTable.Parse("P-BRG-01 = 5")));
+        Assert.Throws<MissingParameterException>(() => new BrigadeTitles(SectionTypeTable.Parse(TypesJson), ParameterTable.Parse("P-BRG-01 = min=3 max=5")));
         Assert.Throws<ParameterFormatException>(() => Titles("0"));
     }
 

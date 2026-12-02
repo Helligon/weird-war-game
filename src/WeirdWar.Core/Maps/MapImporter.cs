@@ -23,7 +23,7 @@ namespace WeirdWar.Core.Maps
         public const int MaxSide = 1000;
 
         /// <summary>BRG-021: the hard maximum of Sections per Brigade, read from P-BRG-01 (DLV-014). A missing or bad value throws.</summary>
-        public static int MaxSectionsPerBrigade(ParameterTable parameters) => BrigadeRules.ReadMaxSections(parameters);
+        public static int MaxSectionsPerBrigade(ParameterTable parameters) => BrigadeRules.ReadSections(parameters).Max;
 
         /// <summary>Parses a map against the shipped parameter file (Data/parameters.txt). Tests only: game code passes its own <see cref="ParameterTable"/> (DLV-014).</summary>
         internal static HexMap Parse(string json) => Parse(json, ParameterTable.LoadShipped());

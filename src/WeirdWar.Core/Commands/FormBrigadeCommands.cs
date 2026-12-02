@@ -37,8 +37,9 @@ namespace WeirdWar.Core.Commands
             if (faction == null) return "There is no Faction " + Issuer;
             if (faction.PendingRoll != null) return Issuer + " already has a rolled Brigade waiting; confirm it first (BRG-037)";
             var max = state.BrigadeRules.MaxSections;
-            if (Count < BrigadeRules.MinFormedSections || Count > max)
-                return "A Brigade is formed with " + BrigadeRules.MinFormedSections + " to " + max + " Sections (BRG-035, P-BRG-01), not " + Count;
+            var min = state.BrigadeRules.MinFormedSections;
+            if (Count < min || Count > max)
+                return "A Brigade is formed with " + min + " to " + max + " Sections (BRG-035, P-BRG-01), not " + Count;
             var where = FormingPlace(state, Issuer, LocationId);
             if (where.Reason != null) return where.Reason;
             return null;

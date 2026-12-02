@@ -26,7 +26,7 @@ public class FormBrigadeTests
         "\"west\":{\"brigade\":{\"sections\":[\"a-inf\",\"a-inf\",\"a-inf\"]}}}}";
 
     private const string Params =
-        "P-BRG-01 = 5\nP-BRG-07 = 7\nP-BRG-05 = 3\nP-BRG-09 = 90\nP-RES-05 = 50\nP-RES-06 = 0\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 1\nP-FOW-03 = hq=3 fob=2 major=2 command=1 supply=1\nP-MAP-02 = minus=1 min=1" +
+        "P-BRG-01 = min=3 max=5\nP-BRG-07 = 7\nP-BRG-05 = 3\nP-BRG-09 = 90\nP-RES-05 = 50\nP-RES-06 = 0\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 1\nP-FOW-03 = hq=3 fob=2 major=2 command=1 supply=1\nP-MAP-02 = minus=1 min=1" +
         "\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-03 = sp=5 cp=1 cpStep=1\nP-MAP-14 = 1\nP-TAG-01 = 4\nP-UPK-01 = 0\nP-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2\nP-UPK-03 = min=0.10 max=0.20";
 
     private static GameState NewGame(ulong seed = 7, OfficerSetup? officers = null, string parameters = Params)
@@ -91,7 +91,7 @@ public class FormBrigadeTests
     [Fact]
     public void BRG_035_the_upper_limit_follows_p_brg_01()
     {
-        var game = NewGame(parameters: Params.Replace("P-BRG-01 = 5", "P-BRG-01 = 4"));
+        var game = NewGame(parameters: Params.Replace("P-BRG-01 = min=3 max=5", "P-BRG-01 = min=3 max=4"));
         AssertRejected(game, new RollBrigadeCommand("west", "hq-west", 5), "BRG-035");
         Accept(game, new RollBrigadeCommand("west", "hq-west", 4));
     }
