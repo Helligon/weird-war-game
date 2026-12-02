@@ -24,7 +24,7 @@ public class UpkeepTests
         "\"setup\":{\"east\":{\"brigade\":{\"sections\":[\"infantry\",\"infantry\",\"infantry\"]}}," +
         "\"west\":{\"brigade\":{\"sections\":[\"infantry\",\"infantry\",\"infantry\"]}}}}";
 
-    private const string Upkeep = "P-UPK-01 = 0\nP-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2\nP-UPK-03 = min=0.10 max=0.20";
+    private const string Upkeep = "P-UPK-01 = 0\nP-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2\nP-UPK-03 = min=0.10 max=0.20\nP-OFF-04 = 3";
     private static string Params(string fob = "fob=2", string upkeep = Upkeep)
         => "P-BRG-01 = min=3 max=5\nP-BRG-07 = 7\nP-BRG-05 = 3\nP-BRG-09 = 90\nP-RES-05 = 50\nP-RES-06 = 0\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 3\nP-FOW-03 = hq=3 " + fob +
            " major=2 command=1 supply=1\nP-MAP-02 = minus=1 min=1\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-03 = sp=5 cp=1 cpStep=1\nP-MAP-14 = 1\nP-TAG-01 = 4\n" + upkeep;
@@ -63,7 +63,7 @@ public class UpkeepTests
     [Fact]
     public void P_UPK_01_the_inside_amount_comes_from_the_data()
     {
-        var game = NewGame(Params(upkeep: "P-UPK-01 = 2\nP-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2\nP-UPK-03 = min=0.10 max=0.20"));
+        var game = NewGame(Params(upkeep: "P-UPK-01 = 2\nP-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2\nP-UPK-03 = min=0.10 max=0.20\nP-OFF-04 = 3"));
         var b = WestInf(game, 0, 2);
 
         EndTurn(game);
@@ -98,7 +98,7 @@ public class UpkeepTests
     [Fact]
     public void P_UPK_02_the_amounts_come_from_the_data_not_the_code()
     {
-        var game = NewGame(Params(upkeep: "P-UPK-01 = 0\nP-UPK-02 = infantry=4 artillery=6 heavy=3 support=1 strange=4 combined=2\nP-UPK-03 = min=0.10 max=0.20"));
+        var game = NewGame(Params(upkeep: "P-UPK-01 = 0\nP-UPK-02 = infantry=4 artillery=6 heavy=3 support=1 strange=4 combined=2\nP-UPK-03 = min=0.10 max=0.20\nP-OFF-04 = 3"));
         var inf = WestInf(game, 5, 5);
         var gun = Add(game, "west", 4, 10, At(6, 5), "gun", "gun", "gun");
 
@@ -114,7 +114,7 @@ public class UpkeepTests
         Assert.Throws<ParameterFormatException>(() => NewGame(Params(upkeep: "P-UPK-01 = 0\nP-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4")));
         Assert.Throws<ParameterFormatException>(() => NewGame(Params(upkeep: "P-UPK-01 = 0\nP-UPK-02 = infantry=1 artillery=2")));
         Assert.Throws<MissingParameterException>(() => NewGame(Params(upkeep: "P-UPK-01 = 0")));
-        Assert.Throws<MissingParameterException>(() => NewGame(Params(upkeep: "P-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2\nP-UPK-03 = min=0.10 max=0.20")));
+        Assert.Throws<MissingParameterException>(() => NewGame(Params(upkeep: "P-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2\nP-UPK-03 = min=0.10 max=0.20\nP-OFF-04 = 3")));
         Assert.Throws<ParameterFormatException>(() => NewGame(Params(upkeep: "P-UPK-01 = 0\nP-UPK-02 = infantry=1 artillery=-2 heavy=3 support=1 strange=4 combined=2")));
     }
 
@@ -318,7 +318,7 @@ public class UpkeepTests
         EndTurn(game);
 
         Assert.Contains("brigade=3 faction=west sp=39 sections=infantry:10,infantry:10,infantry:10 at=5,5\n", game.CanonicalText());
-        Assert.Equal("aa587c15585a8bc08bd768b11c5a5ab5ed07b42edede8fd73b8c07369a344081", game.ComputeHash());
+        Assert.Equal("023b1930cb1db7e7bf6b9493809fe6152b2b3fbd9dc9f36182e0584b6aa7743d", game.ComputeHash());
     }
 
     [Fact]
@@ -356,7 +356,7 @@ public class UpkeepTests
     [Fact]
     public void UPK_012_projected_total_equals_the_SP_the_End_phase_takes_when_P_UPK_01_is_2()
     {
-        var game = NewGame(Params(upkeep: "P-UPK-01 = 2\nP-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2\nP-UPK-03 = min=0.10 max=0.20"));
+        var game = NewGame(Params(upkeep: "P-UPK-01 = 2\nP-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2\nP-UPK-03 = min=0.10 max=0.20\nP-OFF-04 = 3"));
         var inside = WestInf(game, 0, 2);
         var outside = Add(game, "west", 4, 10, At(5, 5), "infantry", "gun");
         var hq = game.Brigades.Single(b => b.Id == 2);

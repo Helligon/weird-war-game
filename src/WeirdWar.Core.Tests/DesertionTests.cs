@@ -28,7 +28,7 @@ public class DesertionTests
         "\"setup\":{\"east\":{\"brigade\":{\"sections\":[\"inf\",\"inf\",\"inf\"]}}," +
         "\"west\":{\"brigade\":{\"sections\":[\"inf\",\"inf\",\"inf\"]}}}}";
 
-    private const string Upkeep = "P-UPK-01 = 0\nP-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2\nP-UPK-03 = min=0.10 max=0.20";
+    private const string Upkeep = "P-UPK-01 = 0\nP-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2\nP-UPK-03 = min=0.10 max=0.20\nP-OFF-04 = 3";
     private static string Params(string upkeep = Upkeep, string startingSp = "90")
         => "P-BRG-01 = min=3 max=5\nP-BRG-07 = 7\nP-BRG-05 = 3\nP-BRG-09 = " + startingSp + "\nP-RES-05 = 50\nP-RES-06 = 0\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 3\nP-FOW-03 = hq=3 fob=2" +
            " major=2 command=1 supply=1\nP-MAP-02 = minus=1 min=1\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-03 = sp=5 cp=1 cpStep=1\nP-MAP-14 = 1\nP-TAG-01 = 4\n" + upkeep;
@@ -91,7 +91,7 @@ public class DesertionTests
     [Fact]
     public void UPK_004_a_brigade_that_cannot_pay_suffers_desertion()
     {
-        var game = NewGame(Params("P-UPK-01 = 0\nP-UPK-02 = infantry=3 artillery=2 heavy=3 support=1 strange=4 combined=2\nP-UPK-03 = min=0.10 max=0.20"));
+        var game = NewGame(Params("P-UPK-01 = 0\nP-UPK-02 = infantry=3 artillery=2 heavy=3 support=1 strange=4 combined=2\nP-UPK-03 = min=0.10 max=0.20\nP-OFF-04 = 3"));
         var b = Add(game, "west", 3, 1, At(5, 5), ("big", 20), ("big", 20), ("big", 20)); // owes 3, has 1
 
         EndTurn(game);
@@ -260,7 +260,7 @@ public class DesertionTests
         EndTurn(game);
 
         Assert.Contains("brigade=3 faction=west sp=0 sections=big:17,big:17,big:16 at=5,5\n", game.CanonicalText());
-        Assert.Equal("06c213c5a392aa3daa1baa45239ab27c64e60c0989aefc81b85b44ac54cb2f63", game.ComputeHash());
+        Assert.Equal("fe313340da33ff37951d4aa7b931c04bff714414bca7fb493c7a0f031931db74", game.ComputeHash());
     }
 
     [Fact]

@@ -81,6 +81,7 @@ namespace WeirdWar.Core.Simulation
             BrigadeTitles = new BrigadeTitles(sectionTypes, parameters);
             UpkeepRules = new UpkeepRules(parameters);
             FobRules = new FobRules(parameters);
+            OfficerRules = new OfficerRules(parameters);
             _parametersDigest = parameters.Digest();
             foreach (var id in officers == null ? new List<string>() : officers.Unlocked.Keys.Concat(officers.Starting.Keys).ToList())
                 if (!map.Factions.Contains(id)) throw new ArgumentException("The officer setup names \"" + id + "\", which is not a Faction on the map");
@@ -194,6 +195,9 @@ namespace WeirdWar.Core.Simulation
         /// <summary>Upkeep outside territory (P-UPK-01, P-UPK-02), built once at game start, or null when there is no map. Fixed for a game; not hashed (its parameters are in the digest).</summary>
         public UpkeepRules? UpkeepRules { get; }
 
+        /// <summary>The officer cooldown after a wipe-out (P-OFF-04). Null for a state without a campaign.</summary>
+        public OfficerRules? OfficerRules { get; }
+
         /// <summary>The FOB upgrade cost (P-MAP-03), built once at game start, or null when there is no map. Fixed for a game; not hashed (its parameter is in the digest).</summary>
         public FobRules? FobRules { get; }
 
@@ -238,16 +242,18 @@ namespace WeirdWar.Core.Simulation
         /// <summary>
         /// Removes one Section from a Brigade (the shared step for transfers and desertion). A Brigade left with 0 Sections
         /// is disbanded (BRG-023): it leaves <see cref="Brigades"/>, so its hex is free, and any pending battle that
-        /// names it is cancelled (BIN-012), which frees the other Brigade. A named officer returns to the roster; a Generic Officer does not (BRG-023, OFF-022). After forming there is no minimum size (BRG-020).
+        /// names it is cancelled (BIN-012), which frees the other Brigade. When the player chose this, a named officer returns to the roster straight away; a Generic Officer does not (BRG-023, OFF-022).
+        /// With <paramref name="wipedOut"/> (desertion took the last Section, UPK-004) the Brigade is wiped out instead: a named officer is wounded and returns after the P-OFF-04 cooldown (OFF-014, OFF-017). After forming there is no minimum size (BRG-020).
         /// May only be called from inside a command's Apply (DLV-013).
         /// </summary>
-        internal void RemoveSectionFromBrigade(Brigade brigade, int sectionIndex)
+        internal void RemoveSectionFromBrigade(Brigade brigade, int sectionIndex, bool wipedOut = false)
         {
             brigade.RemoveSection(sectionIndex);
             if (brigade.Sections.Count == 0)
             {
                 _brigades.Remove(brigade);
-                Officers.Return(brigade.Faction, brigade.OfficerId);
+                if (wipedOut) Officers.Wound(brigade.Faction, brigade.OfficerId, OfficerRules!.WipeOutCooldown);
+                else Officers.Return(brigade.Faction, brigade.OfficerId);
                 _battles.RemoveAll(b => b.AttackerId == brigade.Id || b.DefenderId == brigade.Id);
             }
         }
