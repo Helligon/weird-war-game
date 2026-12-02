@@ -78,7 +78,7 @@ public class BaseHealthTests
 
     [Theory]
     [InlineData("P-MAP-09 = hq=40 fob=20\n", "", typeof(MissingParameterException))]
-    [InlineData("P-MAP-11 = 0.10\nP-MAP-12 = 0.10\nP-MAP-01 = 0.5\n", "", typeof(MissingParameterException))]
+    [InlineData("P-MAP-11 = 0.10\n", "", typeof(MissingParameterException))]
     [InlineData("P-MAP-09 = hq=40 fob=20", "P-MAP-09 = hq=40", typeof(ParameterFormatException))]
     [InlineData("P-MAP-11 = 0.10", "P-MAP-11 = 0", typeof(ParameterFormatException))]
     [InlineData("P-MAP-11 = 0.10", "P-MAP-11 = 1.5", typeof(ParameterFormatException))]

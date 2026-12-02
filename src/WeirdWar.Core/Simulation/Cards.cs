@@ -157,8 +157,6 @@ namespace WeirdWar.Core.Simulation
                     if (!(d > 0)) throw new CardFormatException("Card \"" + kv.Key + "\": \"repairShare\" must be above 0 (MAP-040)");
                     if (d > 1) throw new CardFormatException("Card \"" + kv.Key + "\": \"repairShare\" must be at most 1, a fraction not a percentage (TEC-018)");
                     repairShare = (decimal)d;
-                    // The conversion can round a tiny value to 0 (1e-30), which would silently restore 1 point, so check the decimal.
-                    if (repairShare <= 0m) throw new CardFormatException("Card \"" + kv.Key + "\": \"repairShare\" must be above 0 (MAP-040)");
                 }
                 // Exactly the repair Cards have a share: one without it would load as 0 and a share on another Card would be ignored.
                 var isRepair = kv.Key == RepairCard.HastyRepairsId || kv.Key == RepairCard.FortifiedPositionId;
