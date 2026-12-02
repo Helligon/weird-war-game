@@ -42,6 +42,9 @@ namespace WeirdWar.Core.Simulation
                 // Only the Brigade that started the capture completes it (TRN-009); another Brigade of the Faction does not.
                 if (state.Brigades.Any(b => b.Id == starter && b.Faction == faction && b.Position.Equals(l.Position)))
                 {
+                    // CRD-024 (DEC-130): a sabotaged location captured before its owner's next Income phase stops being paused
+                    // the moment it changes owner, so the new owner is paid for it normally. This is the only place an owner changes.
+                    if (l.Owner != faction) l.IncomePaused = false;
                     l.Owner = faction;
                     // BRG-039: a roll made at a location its Faction no longer owns is dropped, so no Faction is stuck with one.
                     foreach (var other in state.Factions)
