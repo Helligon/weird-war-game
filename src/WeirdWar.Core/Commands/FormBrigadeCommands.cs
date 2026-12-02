@@ -128,6 +128,7 @@ namespace WeirdWar.Core.Commands
             if (roll == null) return Issuer + " has no rolled Brigade to re-roll (BRG-037)";
             var bad = roll.CheckHeld(_held);
             if (bad != null) return bad;
+            if (_held.Length == roll.SectionTypeIds.Count) return "A re-roll must leave at least one Section to replace; holding all " + _held.Length + " is refused (BRG-037)";
             if (state.InSetup) return null; // BRG-002, BRG-038: free in setup
             var cost = state.BrigadeRules.RerollCp(roll.RerollCount);
             if (faction.Cp < cost) return "The re-roll costs " + cost + " CP and " + Issuer + " has " + faction.Cp + " (BRG-003)";
@@ -180,6 +181,7 @@ namespace WeirdWar.Core.Commands
         public ConfirmBrigadeCommand(string? faction, string? officer = null)
         {
             Issuer = faction ?? "";
+            GivenOfficer = officer;
             Officer = officer ?? Simulation.Officer.Generic;
         }
 
@@ -189,6 +191,9 @@ namespace WeirdWar.Core.Commands
 
         /// <summary>The officer who will lead the Brigade: <see cref="Simulation.Officer.Generic"/> or an available named officer.</summary>
         public string Officer { get; }
+
+        /// <summary>The officer the command names, or null when none is given. Null is not the same as an explicit generic (BRG-038, DEC-128).</summary>
+        public string? GivenOfficer { get; }
 
         public string? Validate(GameState state)
         {
@@ -203,8 +208,8 @@ namespace WeirdWar.Core.Commands
             {
                 // BRG-038, OFF-022: the starting Brigade is free; its officer is the one picked, or named here, else a Generic Officer.
                 if (faction.StartConfirmed) return Issuer + " has already confirmed its starting Brigade (BRG-038)";
-                if (Officer != Simulation.Officer.Generic && faction.StartOfficer != null && faction.StartOfficer != Officer)
-                    return "The officer \"" + Officer + "\" differs from the one picked, \"" + faction.StartOfficer + "\" (BRG-038)";
+                if (GivenOfficer != null && faction.StartOfficer != null && faction.StartOfficer != GivenOfficer)
+                    return "The officer \"" + Officer + "\" differs from the one picked, \"" + faction.StartOfficer + "\", a conflict (BRG-038)";
                 var leader = SetupOfficer(faction);
                 if (!state.Officers.IsAvailable(Issuer, leader)) return "The officer \"" + leader + "\" is not unlocked or not available to " + Issuer + " (OFF-022, BRG-001)";
                 return null;
@@ -217,7 +222,7 @@ namespace WeirdWar.Core.Commands
 
         /// <summary>The starting officer in setup: a named one given here, else the one picked, else a Generic Officer (OFF-022).</summary>
         private string SetupOfficer(FactionState faction)
-            => Officer != Simulation.Officer.Generic ? Officer : faction.StartOfficer ?? Simulation.Officer.Generic;
+            => faction.StartOfficer ?? Officer;
 
         public void Apply(GameState state)
         {
@@ -244,7 +249,7 @@ namespace WeirdWar.Core.Commands
         private static int Cost(GameState state, PendingRoll roll) => roll.SectionTypeIds.Sum(id => state.SectionTypes!.Get(id).SpCost);
 
         public Dictionary<string, object?> ToJson() => CommandRegistry.WithIssuer(
-            new Dictionary<string, object?> { ["officer"] = Officer }, Issuer);
+            GivenOfficer == null ? new Dictionary<string, object?>() : new Dictionary<string, object?> { ["officer"] = GivenOfficer }, Issuer);
 
         public static ConfirmBrigadeCommand FromJson(IReadOnlyDictionary<string, object?> json)
         {
@@ -254,8 +259,8 @@ namespace WeirdWar.Core.Commands
             return new ConfirmBrigadeCommand(CommandRegistry.OptionalIssuer(json), officer);
         }
 
-        public bool Equals(ConfirmBrigadeCommand? other) => other != null && other.Issuer == Issuer && other.Officer == Officer;
+        public bool Equals(ConfirmBrigadeCommand? other) => other != null && other.Issuer == Issuer && other.GivenOfficer == GivenOfficer;
         public override bool Equals(object? obj) => Equals(obj as ConfirmBrigadeCommand);
-        public override int GetHashCode() => HashCode.Combine(Issuer, Officer);
+        public override int GetHashCode() => HashCode.Combine(Issuer, GivenOfficer);
     }
 }

@@ -409,11 +409,88 @@ public class StartSetupTests
         Accept(game, new ConfirmBrigadeCommand("west"));
 
         Assert.Equal("infantry,artillery,infantry", Roll(game, "east"));
-        Assert.Equal("e44f88fd155dea9687e9b5c8ed1ae63f420f0737dba17e16851a8ffa46d2d1fa", game.ComputeHash());
+        Assert.Equal("4945960325c9b808947edd2be2560da3c5f46f11f666f42a67c00ab6e65ed828", game.ComputeHash());
 
         Accept(game, new ConfirmBrigadeCommand("east"));
 
-        Assert.Equal("8a6a3e90e7874cce85e6ee2aa1c7ad6fce9162be4e4f0311c990ff3d625d6534", game.ComputeHash());
+        Assert.Equal("99c5e001520e97d1fef9d008dccab574feb7806d745a982b2ec26af6b345619a", game.ComputeHash());
+    }
+
+    [Fact]
+    public void BRG_038_an_explicit_generic_at_confirm_after_a_named_pick_is_a_conflict_and_changes_nothing()
+    {
+        var game = NewGame(Unlocked("foch"));
+        Accept(game, new PickOfficerCommand("west", "foch"));
+        Accept(game, RollAt("west"));
+
+        AssertRejected(game, new ConfirmBrigadeCommand("west", Officer.Generic), "conflict");
+        Assert.False(Faction(game, "west").StartConfirmed);
+        Assert.NotNull(Faction(game, "west").PendingRoll);
+        Assert.Empty(game.Brigades);
+        Accept(game, new ConfirmBrigadeCommand("west", "foch"));
+        Assert.Equal("foch", game.Brigades.Single().OfficerId);
+    }
+
+    [Fact]
+    public void BRG_038_a_named_officer_at_confirm_with_no_pick_is_accepted_and_leads()
+    {
+        var game = NewGame(Unlocked("foch"));
+        Accept(game, RollAt("west"));
+        Accept(game, new ConfirmBrigadeCommand("west", "foch"));
+
+        Assert.Equal("foch", game.Brigades.Single().OfficerId);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void OFF_022_no_officer_and_an_explicit_generic_at_confirm_with_no_pick_both_give_a_generic_officer(bool explicitGeneric)
+    {
+        var game = NewGame(Unlocked("foch"));
+        Accept(game, RollAt("west"));
+        Accept(game, new ConfirmBrigadeCommand("west", explicitGeneric ? Officer.Generic : null));
+
+        Assert.Equal(Officer.Generic, game.Brigades.Single().OfficerId);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void OFF_022_a_named_pick_leads_whether_the_confirm_names_it_or_names_no_officer(bool named)
+    {
+        var game = NewGame(Unlocked("foch"));
+        Accept(game, new PickOfficerCommand("west", "foch"));
+        Accept(game, RollAt("west"));
+        Accept(game, new ConfirmBrigadeCommand("west", named ? "foch" : null));
+
+        Assert.Equal("foch", game.Brigades.Single().OfficerId);
+    }
+
+    [Fact]
+    public void BRG_038_no_officer_is_omitted_from_the_confirm_json_and_differs_from_an_explicit_generic()
+    {
+        var registry = CommandRegistry.CreateDefault();
+        var none = new ConfirmBrigadeCommand("west");
+        var generic = new ConfirmBrigadeCommand("west", Officer.Generic);
+
+        Assert.Equal("{\"faction\":\"west\",\"type\":\"confirmBrigade\"}", registry.WriteCommand(none));
+        Assert.Equal("{\"faction\":\"west\",\"officer\":\"generic\",\"type\":\"confirmBrigade\"}", registry.WriteCommand(generic));
+        Assert.NotEqual(none, generic);
+        Assert.Equal(none, registry.ReadCommand(registry.WriteCommand(none)));
+        Assert.Equal(generic, registry.ReadCommand(registry.WriteCommand(generic)));
+    }
+
+    [Fact]
+    public void BRG_037_a_free_setup_re_roll_that_holds_every_section_is_rejected_and_replaces_nothing()
+    {
+        var game = NewGame();
+        Accept(game, RollAt("west"));
+        var before = Roll(game, "west");
+
+        AssertRejected(game, new RerollBrigadeCommand("west", new[] { 0, 1, 2 }), "BRG-037");
+        Assert.Equal(before, Roll(game, "west"));
+        Accept(game, new RerollBrigadeCommand("west", new[] { 0, 1 }));
+        Accept(game, new RerollBrigadeCommand("west", new int[0]));
     }
 
     private static GameState PlayAll(OfficerSetup? officers)
