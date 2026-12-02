@@ -104,6 +104,54 @@ public class LimpMoveTests
     }
 
     [Fact]
+    public void TRN_039_a_brigade_with_exactly_0_sp_ordered_to_move_2_hexes_is_rejected()
+    {
+        var game = NewGame();
+        var hash = game.ComputeHash();
+
+        Assert.False(Move(game, At(0, 1), At(0, 2)).Accepted);
+        Assert.Equal(hash, game.ComputeHash());
+    }
+
+    [Fact]
+    public void TRN_039_a_brigade_that_spends_its_last_sp_moving_may_limp_one_more_hex_the_same_turn_but_only_once()
+    {
+        var game = NewGame();
+        West(game).SP = 3; // one hex costs 3
+        Assert.True(Move(game, At(0, 1)).Accepted);
+        Assert.Equal(0, West(game).SP);
+
+        Assert.True(Move(game, At(0, 2)).Accepted);
+        Assert.Equal(At(0, 2), West(game).Position);
+        Assert.Equal(0, West(game).SP);
+
+        var hash = game.ComputeHash();
+        var again = Move(game, At(0, 3));
+        Assert.False(again.Accepted);
+        Assert.Contains("already used its limp move", again.Reason);
+        Assert.Equal(hash, game.ComputeHash());
+    }
+
+    [Fact]
+    public void TRN_039_a_log_with_a_limp_replays_to_the_same_hash_when_p_brg_09_is_0()
+    {
+        var zero = Params.Replace("P-BRG-09 = 90", "P-BRG-09 = 0");
+        var game = StartedGame.New(7, MapImporter.Parse(MapJson("[[1,0]]", "\"infantry\",\"infantry\",\"infantry\"")), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(zero));
+        Assert.Equal(0, West(game).SP);
+        Assert.True(Move(game, At(0, 1)).Accepted); // the limp
+        Assert.True(game.ApplyCommand(new EndTurnCommand("west")).Accepted);
+
+        var registry = CommandRegistry.CreateDefault();
+        var run = registry.ReadLog(registry.WriteLog(7, game.Log));
+        var replayed = StartedGame.Replay(run.Seed, run.Log, MapImporter.Parse(MapJson("[[1,0]]", "\"infantry\",\"infantry\",\"infantry\"")), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(zero));
+
+        Assert.Equal(game.ComputeHash(), replayed.ComputeHash());
+        Assert.Equal(At(0, 1), West(replayed).Position);
+        Assert.Contains("limp", game.CanonicalText().ToLowerInvariant());
+        Assert.Equal(game.CanonicalText(), replayed.CanonicalText());
+    }
+
+    [Fact]
     public void TRN_039_a_limp_move_that_ends_next_to_an_enemy_makes_contact_and_starts_a_battle_TRN_008()
     {
         var game = NewGame();

@@ -477,7 +477,7 @@ namespace WeirdWar.Core.Simulation
         /// <summary>
         /// FOW-009, FOW-010: every Faction records the current owner and type of each location in its visible hexes, and
         /// leaves the others as last seen. Runs at game start and after every accepted command, so after the start-of-turn
-        /// income and capture that EndTurn runs. Brigades are not remembered (FOW-003).
+        /// income and capture that EndTurn runs. Enemy Brigades are not remembered here, except the numbered labels and identified Sections (FOW-018, FOW-019).
         /// </summary>
         private void UpdateKnowledge()
         {
@@ -498,6 +498,14 @@ namespace WeirdWar.Core.Simulation
             var visible = new HashSet<HexCoord>(FogOfWar.SightHexes(this, faction));
             foreach (var l in Locations)
                 if (visible.Contains(l.Position)) f.Remember(l.Id, l.Owner, l.Type);
+            // FOW-018: number each enemy Brigade in sight not yet labelled; lower id first when several appear at once.
+            // A Brigade shown by a Recon reveal (FOW-005, FOW-012) is shown with a label, so it is numbered from everything in view, reveals included.
+            var inView = new HashSet<HexCoord>(FogOfWar.VisibleHexes(this, faction));
+            foreach (var b in Brigades.Where(b => b.Faction != faction && inView.Contains(b.Position)).OrderBy(b => b.Id))
+                f.Label(b.Id, b.Faction);
+            // FOW-017, FOW-019: keep the Sections of each enemy Brigade within sight of one of this Faction's Brigades.
+            foreach (var b in Brigades.Where(b => b.Faction != faction && FogOfWar.IsIdentified(this, faction, b)).OrderBy(b => b.Id))
+                f.Identify(b);
         }
 
         /// <summary>
@@ -612,6 +620,15 @@ namespace WeirdWar.Core.Simulation
                 foreach (var l in Locations)
                     if (f.KnownLocations.TryGetValue(l.Id, out var k))
                         sb.Append("known=").Append(f.Id).Append(' ').Append(l.Id).Append(" owner=").Append(k.Owner ?? "-").Append(" type=").Append(k.Type.ToString()).Append('\n');
+            // FOW-018: each viewer's enemy labels, viewers by Faction order then Brigade id. Integers and text only (TEC-019).
+            foreach (var f in Factions)
+                foreach (var kv in f.EnemyLabels.OrderBy(x => x.Key))
+                    sb.Append("label=").Append(f.Id).Append(' ').Append(kv.Key.ToString(CultureInfo.InvariantCulture)).Append(' ').Append(kv.Value.Faction).Append(' ').Append(kv.Value.Number.ToString(CultureInfo.InvariantCulture)).Append('\n');
+            // FOW-019: the last-seen Sections of each identified enemy Brigade. Integers and text only (TEC-019).
+            foreach (var f in Factions)
+                foreach (var kv in f.IdentifiedBrigades.OrderBy(x => x.Key))
+                    sb.Append("identified=").Append(f.Id).Append(' ').Append(kv.Key.ToString(CultureInfo.InvariantCulture)).Append(" sections=")
+                      .Append(string.Join(",", kv.Value.Select(s => s.TypeId + ":" + s.Health.ToString(CultureInfo.InvariantCulture)))).Append('\n');
             if (Map != null) sb.Append("nextbrigade=").Append(_nextBrigadeId.ToString(CultureInfo.InvariantCulture)).Append('\n');
             foreach (var b in Brigades)
             {

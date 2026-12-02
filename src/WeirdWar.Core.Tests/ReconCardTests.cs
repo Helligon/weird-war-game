@@ -116,7 +116,7 @@ public class ReconCardTests
         var shown = g.FogOfWar.ViewFor(g, f.Id).EnemyBrigades;
         Assert.Equal(2, shown.Count);
         Assert.All(shown, b => { Assert.Equal(enemy, b.Faction); Assert.Equal(2, b.SectionCount); });
-        Assert.Equal(new[] { onCentre.Position, onNeighbour.Position }.OrderBy(h => h.Q).ThenBy(h => h.R), shown.Select(b => b.Position).OrderBy(h => h.Q).ThenBy(h => h.R));
+        Assert.Equal(new[] { onCentre.Position, onNeighbour.Position }.OrderBy(h => h.Q).ThenBy(h => h.R), shown.Select(b => b.Position!.Value).OrderBy(h => h.Q).ThenBy(h => h.R));
         Assert.DoesNotContain(shown, b => b.Position.Equals(outside.Position));
     }
 
@@ -125,13 +125,19 @@ public class ReconCardTests
     {
         var (g, f, enemy) = Setup();
         AddEnemy(g, enemy, Mid);
-        Assert.True(Play(g, Target(Mid)).Accepted);
-        // The view type carries nothing but Faction, hex and Section count today (the label and identified level are other Stories).
-        Assert.Equal(new[] { "Faction", "Position", "SectionCount" }, typeof(ViewEnemyBrigade).GetProperties().Select(p => p.Name).OrderBy(n => n, StringComparer.Ordinal));
-        // It is shown exactly as a Brigade in view of an own location would be.
-        var viaRecon = g.FogOfWar!.ViewFor(g, f.Id).EnemyBrigades.Single();
         var own = g.Locations.Single(l => l.Id == "hq-" + f.Id);
         var near = AddEnemy(g, enemy, own.Position.Neighbours().First(g.Map!.Contains));
+        Assert.True(Play(g, Target(Mid)).Accepted);
+        // A Recon hex gives the spotted level: Faction, hex, Section count and label. No Sections, title or name, never SP or id.
+        var spotted = g.FogOfWar!.ViewFor(g, f.Id).EnemyBrigades.Single(b => b.Position!.Value.Equals(Mid));
+        Assert.Null(spotted.Sections);
+        Assert.Null(spotted.Title);
+        Assert.Null(spotted.Name);
+        Assert.False(spotted.InIdentifyingRange);
+        Assert.False(spotted.IsEnemy);
+        Assert.DoesNotContain(typeof(ViewEnemyBrigade).GetProperties(), p => p.Name == "SP" || p.Name == "Id");
+        // It shows the same Faction and count as a Brigade in view of an own location.
+        var viaRecon = spotted;
         var viaSight = g.FogOfWar.ViewFor(g, f.Id).EnemyBrigades.Single(b => b.Position.Equals(near.Position));
         Assert.Equal((viaSight.Faction, viaSight.SectionCount), (viaRecon.Faction, viaRecon.SectionCount));
     }

@@ -788,9 +788,49 @@ public class FormBrigadeTests
         Accept(game, new RollBrigadeCommand("west", "hq-west", 3));
         Assert.Contains("roll=west at=hq-west sections=a-inf,c-sup,d-art\n", game.CanonicalText());
 
-        Reroll(game, 0, 1, 2);
+        Reroll(game, 0, 1);
 
-        Assert.Contains("roll=west at=hq-west sections=a-inf,c-sup,d-art rerolls=1\n", game.CanonicalText());
+        Assert.Contains("roll=west at=hq-west sections=a-inf,c-sup,", game.CanonicalText()); // 0 and 1 held; 2 may change
+        Assert.Contains(" rerolls=1\n", game.CanonicalText());
+    }
+
+    [Fact]
+    public void BRG_037_a_re_roll_in_play_that_holds_every_section_is_rejected_with_no_cp_charged()
+    {
+        var game = RichGame();
+        Accept(game, new RollBrigadeCommand("west", "hq-west", 3));
+        var cp = Faction(game, "west").Cp;
+        var sections = string.Join(",", Faction(game, "west").PendingRoll!.SectionTypeIds);
+
+        AssertRejected(game, new RerollBrigadeCommand("west", new[] { 0, 1, 2 }), "BRG-037");
+        Assert.Equal(cp, Faction(game, "west").Cp);
+        Assert.Equal(sections, string.Join(",", Faction(game, "west").PendingRoll!.SectionTypeIds));
+        Assert.Equal(0, Faction(game, "west").PendingRoll!.RerollCount);
+        Reroll(game, 0, 1);
+        Reroll(game);
+        Assert.Equal(2, Faction(game, "west").PendingRoll!.RerollCount);
+    }
+
+    [Fact]
+    public void BRG_003_step_0_fails_at_game_start_naming_p_brg_03_and_brg_003()
+    {
+        var ex = Assert.Throws<ParameterFormatException>(() => NewGame(parameters: Params.Replace("P-BRG-03 = base=1 step=1", "P-BRG-03 = base=1 step=0")));
+        Assert.Contains("P-BRG-03", ex.Message);
+        Assert.Contains("BRG-003", ex.Message);
+    }
+
+    [Fact]
+    public void BRG_003_step_1_loads_and_each_re_roll_costs_one_cp_more_than_the_last()
+    {
+        var game = RichGame("base=1 step=1");
+        Accept(game, new RollBrigadeCommand("west", "hq-west", 3));
+        var cp = Faction(game, "west").Cp;
+        Reroll(game, 0);
+        Assert.Equal(cp - 1, Faction(game, "west").Cp);
+        Reroll(game, 0);
+        Assert.Equal(cp - 1 - 2, Faction(game, "west").Cp);
+        Reroll(game, 0);
+        Assert.Equal(cp - 1 - 2 - 3, Faction(game, "west").Cp);
     }
 
     [Fact]
