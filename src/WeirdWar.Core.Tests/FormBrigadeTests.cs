@@ -97,6 +97,78 @@ public class FormBrigadeTests
     }
 
     [Fact]
+    public void BRG_035_the_lower_limit_follows_the_min_key_of_p_brg_01()
+    {
+        var game = NewGame(parameters: Params.Replace("P-BRG-01 = min=3 max=5", "P-BRG-01 = min=4 max=5"));
+        AssertRejected(game, new RollBrigadeCommand("west", "hq-west", 3), "4 to 5");
+        Accept(game, new RollBrigadeCommand("west", "hq-west", 4));
+    }
+
+    [Theory]
+    [InlineData("P-BRG-01 = 5")]
+    [InlineData("P-BRG-01 = max=5 min=3")]
+    [InlineData("P-BRG-01 = min=3")]
+    [InlineData("P-BRG-01 = min=x max=5")]
+    [InlineData("P-BRG-01 = min=0 max=5")]
+    [InlineData("P-BRG-01 = min=4 max=3")]
+    public void DLV_014_a_malformed_p_brg_01_fails_at_game_start(string line)
+    {
+        Assert.Throws<ParameterFormatException>(() => NewGame(parameters: Params.Replace("P-BRG-01 = min=3 max=5", line)));
+    }
+
+    [Fact]
+    public void DLV_014_a_missing_p_brg_01_fails_at_game_start()
+    {
+        Assert.Throws<MissingParameterException>(() => NewGame(parameters: Params.Replace("P-BRG-01 = min=3 max=5\n", "")));
+    }
+
+    [Fact]
+    public void BRG_039_a_roll_at_an_fob_the_faction_loses_is_dropped_and_a_new_roll_then_works()
+    {
+        var game = Seven();
+        var fob = Loc(game, "supply-1");
+        fob.Owner = "west";
+        fob.Upgraded = true;
+        Accept(game, new RollBrigadeCommand("west", "supply-1", 3));
+        var withRoll = game.ComputeHash();
+        Assert.Contains("roll=west at=supply-1", game.CanonicalText());
+
+        // East's Brigade started a capture of the FOB on its last turn and is still there; it completes when east's turn starts.
+        game.AddBrigade(new Brigade(game.TakeBrigadeId(), "east", 0, At(4, 3), new List<Section> { new Section("a-inf", 10) }));
+        fob.Capturing = "east";
+        fob.CapturingBrigade = game.Brigades.Last().Id;
+        Accept(game, new EndTurnCommand("west"));
+
+        Assert.Equal("east", fob.Owner);
+        Assert.Null(Faction(game, "west").PendingRoll);
+        Assert.DoesNotContain("roll=", game.CanonicalText());
+        Assert.NotEqual(withRoll, game.ComputeHash());
+        Accept(game, new EndTurnCommand("east"));
+
+        Assert.Equal("west", game.ActiveFaction);
+        AssertRejected(game, new ConfirmBrigadeCommand("west"), "no rolled Brigade");
+        AssertRejected(game, new RollBrigadeCommand("west", "supply-1", 3), "not owned");
+        Accept(game, new RollBrigadeCommand("west", "hq-west", 3));
+        Accept(game, new ConfirmBrigadeCommand("west"));
+        Assert.Equal(4, game.Brigades.Count);
+    }
+
+    [Fact]
+    public void BRG_039_a_capture_that_does_not_change_the_roll_location_leaves_the_roll_alone()
+    {
+        var game = Seven();
+        Accept(game, new RollBrigadeCommand("west", "hq-west", 3));
+        var fob = Loc(game, "supply-2");
+        game.AddBrigade(new Brigade(game.TakeBrigadeId(), "east", 0, At(6, 3), new List<Section> { new Section("a-inf", 10) }));
+        fob.Capturing = "east";
+        fob.CapturingBrigade = game.Brigades.Last().Id;
+        Accept(game, new EndTurnCommand("west"));
+
+        Assert.Equal("east", fob.Owner);
+        Assert.NotNull(Faction(game, "west").PendingRoll);
+    }
+
+    [Fact]
     public void BRG_037_a_roll_is_in_the_state_and_hash_and_creates_no_brigade_and_spends_no_sp()
     {
         var game = Seven();
