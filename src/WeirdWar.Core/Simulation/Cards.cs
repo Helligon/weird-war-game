@@ -73,6 +73,7 @@ namespace WeirdWar.Core.Simulation
             [FieldDepotCard.CardId] = new FieldDepotCard(),
             [ForcedMarchCard.CardId] = new ForcedMarchCard(),
             [GainSpCard.CardId] = new GainSpCard(),
+            [NewFobCard.CardId] = new NewFobCard(),
             [ResupplyCard.CardId] = new ResupplyCard(),
         };
 
