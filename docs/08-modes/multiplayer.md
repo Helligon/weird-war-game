@@ -5,7 +5,7 @@ status: decided
 phase: unassigned
 tags: [modes, multiplayer]
 related: ["[[battle-initiation]]", "[[officers]]", "[[commands]]"]
-updated: 2026-11-27
+updated: 2026-12-03
 ---
 
 # Multiplayer
@@ -42,7 +42,7 @@ The long-term goal is to play against other humans and against bots with adjusta
 - Q-MUL-04 (answered → MUL-013): Single session for now; asynchronous play later.
 - Q-MUL-05 (answered → MUL-015): A deterministic, command-driven battle is viable; build production battles that way. The network model is decided later (Q-MUL-10).
 - Q-MUL-06: What number type should battle state use when it is hashed or compared across machines: integers, fixed-point, or floats on one simulating machine (in the spirit of TEC-019)? To answer before production battle work.
-- Q-MUL-07: Should the command log header be self-contained, with the seed, the map and the data version in it? To answer before production battle work.
+- Q-MUL-07 (answered → CMP-014): A save is the game definition plus the command log, rebuilt by replaying it. The log header holds the seed, the map and the data version.
 - Q-MUL-08: Should the command log carry a per-step (or periodic) state hash, so a silent divergence is found?
 - Q-MUL-09: Should a battle hash be checked across platforms (Mac and Linux CI), as Spike 1 did for the campaign?
 - Q-MUL-10: Which network model sits on top of the deterministic battle: a server that runs the simulation while clients send commands, or lockstep? Decided later.

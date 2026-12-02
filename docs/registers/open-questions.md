@@ -74,6 +74,7 @@ Generated from the **Open questions** sections of every feature note. The note i
 | Q-UPK-02 | [[upkeep-and-desertion]] | It can destroy a Section. | answered → UPK-010 |
 | Q-UPK-03 | [[upkeep-and-desertion]] | Every turn at 0 SP. | answered → UPK-010 |
 | Q-UPK-05 | [[upkeep-and-desertion]] | Only outside your territory. | answered → UPK-011 |
+| Q-BRG-17 | [[brigades]] | Leftover points go one each, to the most damaged Sections first when healing and the least damaged first when damaging; ties by Section order; no random draw. | answered → BRG-041 |
 | Q-BRG-16 | [[brigades]] | Alex wants to return to Brigade creation to add features, such as pre-made special Brigades that cost more than a standard Brigade. | open |
 | Q-BRG-01 | [[brigades]] | Forming rules. | answered → BRG-025 to BRG-029 |
 | Q-BRG-02 | [[brigades]] | Sections can move between Brigades. | answered → BRG-016 |
@@ -194,6 +195,7 @@ Generated from the **Open questions** sections of every feature note. The note i
 | Q-CMP-02 | [[campaign-mode]] | The HQ always wins; per-map objectives; Onslaught scenarios. | answered → CMP-008, CMP-009 |
 | Q-CMP-04 | [[campaign-mode]] | Cards, capturing STs, upgrading STs, counter-Brigades. | answered → CMP-013 |
 | Q-CMP-06 | [[campaign-mode]] | The only upgrade is to an FOB; Garrison Sections can be placed on STs. | answered → MAP-046 to MAP-049 |
+| Q-CMP-07 | [[campaign-mode]] | The header holds the seed, a reference to the map (name and digest) and the data version. The map file is separate and not in the log. | answered → CMP-014 |
 | Q-CMP-03 | [[campaign-mode]] | Save any time on the map, in both modes. | answered → CMP-010 |
 | Q-CMP-05 | [[campaign-mode]] | Yes, explained when the box is ticked. | answered → CMP-011, CMP-012 |
 | Q-MUL-01 | [[multiplayer]] | One player hosts; spike first. | answered → MUL-011 |
@@ -202,7 +204,7 @@ Generated from the **Open questions** sections of every feature note. The note i
 | Q-MUL-04 | [[multiplayer]] | Single session for now; asynchronous play later. | answered → MUL-013 |
 | Q-MUL-05 | [[multiplayer]] | A deterministic, command-driven battle is viable; build production battles that way. The network model is decided later (Q-MUL-10). | answered → MUL-015 |
 | Q-MUL-06 | [[multiplayer]] | What number type should battle state use when it is hashed or compared across machines: integers, fixed-point, or floats on one simulating machine (in the spirit of TEC-019)? To answer before production battle work. | open |
-| Q-MUL-07 | [[multiplayer]] | Should the command log header be self-contained, with the seed, the map and the data version in it? To answer before production battle work. | open |
+| Q-MUL-07 | [[multiplayer]] | A save is the game definition plus the command log, rebuilt by replaying it. The log header holds the seed, the map and the data version. | answered → CMP-014 |
 | Q-MUL-08 | [[multiplayer]] | Should the command log carry a per-step (or periodic) state hash, so a silent divergence is found? | open |
 | Q-MUL-09 | [[multiplayer]] | Should a battle hash be checked across platforms (Mac and Linux CI), as Spike 1 did for the campaign? | open |
 | Q-MUL-10 | [[multiplayer]] | Which network model sits on top of the deterministic battle: a server that runs the simulation while clients send commands, or lockstep? Decided later. | open |

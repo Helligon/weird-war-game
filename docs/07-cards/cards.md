@@ -52,7 +52,7 @@ Cards are one-off effects played on the campaign map by paying CP. They work lik
 |---|---|---|---|---|
 | Gain SP | Adds a fixed amount of SP (P-RES-07) to the reserve (RES-007) | CP | Core | decided |
 | Resupply | Resupplies a Brigade **anywhere**, ignoring the usual need to be near a Supply ST, HQ or FOB. Works like the resupply command (CRD-021) | CP | Core | decided |
-| Heal Brigade | Heals a Brigade anywhere by 50% of its **maximum** health (not above full) | CP | Core | decided |
+| Heal Brigade | Heals a Brigade anywhere by 50% of its **maximum** health (not above full), spread across its Sections (BRG-041) | CP | Core | decided |
 | Field depot | Places a full Supply ST (earns SP, resupply point, capturable) where a Brigade stands (placement: CRD-023). **Single use: removed from the deck after playing** | CP | Core | decided |
 | New FOB | Places an FOB on or next to one of your Brigades and within your territory (no ST needed; placement: CRD-023, MAP-011). **Single use: removed from the deck after playing** | CP (standard) | Core | decided |
 | Random small Brigade | A small random Brigade, no re-rolls | CP | Core | decided |
