@@ -24,7 +24,7 @@ public class BridgeTests
         "\"east\":{\"brigade\":{\"sections\":[\"infantry\",\"infantry\",\"infantry\"]}}," +
         "\"west\":{\"brigade\":{\"sections\":[\"infantry\",\"infantry\",\"infantry\"]}}}}";
 
-    private const string Params = "P-BRG-01 = min=3 max=5\nP-BRG-07 = 7\nP-BRG-03 = base=1 step=1\nP-TAG-01 = 4\nP-UPK-01 = 0\nP-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2\nP-UPK-03 = min=0.10 max=0.20\nP-OFF-04 = 3\nP-BRG-06 = 1\nP-BRG-05 = 3\nP-BRG-09 = 90\nP-RES-05 = 50\nP-RES-06 = 0\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 1\nP-FOW-03 = hq=3 fob=2 major=2 command=1 supply=1\nP-MAP-02 = minus=1 min=1\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-09 = hq=40 fob=20\nP-MAP-11 = 0.10\nP-MAP-03 = sp=5 cp=1 cpStep=1\nP-MAP-14 = 1";
+    private const string Params = "P-BRG-01 = min=3 max=5\nP-BRG-07 = 7\nP-BRG-03 = base=1 step=1\nP-TAG-01 = 4\nP-UPK-01 = 0\nP-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2\nP-UPK-03 = min=0.10 max=0.20\nP-OFF-04 = 3\nP-BRG-06 = 1\nP-BRG-05 = 3\nP-BRG-09 = 90\nP-RES-05 = 50\nP-RES-06 = 0\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 1\nP-FOW-03 = hq=3 fob=2 major=2 command=1 supply=1\nP-MAP-02 = minus=1 min=1\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-09 = hq=40 fob=20\nP-MAP-11 = 0.10\nP-MAP-12 = 0.10\nP-MAP-03 = sp=5 cp=1 cpStep=1\nP-MAP-14 = 1";
 
     /// <summary>Test-only command standing in for the Bridgelayer Card (CD1-152): builds a bridge through the internal state method.</summary>
     private sealed class BuildBridgeCommand : ICommand
@@ -247,11 +247,11 @@ public class BridgeTests
     {
         // Pinned values computed independently in Python (scratchpad pin206.py), not from this code.
         var fileOnly = NewGame();
-        Assert.Equal("11121e7c24ba1ccffb5c3569f8b5e546bd1d11f6a824fa499f2c7265aa18e840", fileOnly.ComputeHash());
+        Assert.Equal("67c94265212ce7046d4f9f2cec1318a5295fdc6414dcb8e009fde2fb15fd25f2", fileOnly.ComputeHash());
 
         var built = NewGame();
         Assert.True(built.ApplyCommand(new BuildBridgeCommand(At(0, 7))).Accepted);
-        Assert.Equal("5789f2e4b151e8d3277c9894571e63214d8a379265ae9d084cc970dad6485e7b", built.ComputeHash());
+        Assert.Equal("c5f0dee81eab3b0c03c1b4e80e6379399d1f869dc3d159d6b60c3922bbc50e4a", built.ComputeHash());
     }
 
     // ---- MAP-054: contact and battle
