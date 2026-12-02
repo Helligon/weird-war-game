@@ -119,8 +119,11 @@ public class NewFobCardTests
     public void CRD_023_the_card_cannot_use_an_enemy_brigade_or_a_bad_target()
     {
         var (g, f, b, enemy) = Setup();
+        enemy.Position = At(7, 4); // next to the target, so only the ownership check can reject it
         var hash = g.ComputeHash();
+        Assert.Equal(1, enemy.Position.DistanceTo(At(6, 4)));
         AssertRejected(g, f, Play(g, enemy.Id + " 6,4"), hash);
+        Assert.Contains("belongs to", Play(g, enemy.Id + " 6,4").Reason);
         AssertRejected(g, f, Play(g, b.Id + " 6"), hash);
         AssertRejected(g, f, Play(g, ""), hash);
     }
@@ -144,6 +147,20 @@ public class NewFobCardTests
         Assert.True(Play(g, b.Id + " 6,3").Accepted);
         Assert.Equal(4, f.Cp);
         Assert.Equal(3, f.FobUpgrades); // a placed FOB is not an upgrade
+    }
+
+    [Fact]
+    public void MAP_010_a_card_placed_fob_cannot_be_captured_by_an_enemy_brigade_standing_on_it()
+    {
+        var (g, _, b, enemy) = Setup();
+        Assert.True(Play(g, b.Id + " 6,3").Accepted);
+        enemy.Position = At(6, 3);
+        TurnPhases.EndOfTurn(g, "west");
+        var fob = g.Locations.Single(l => l.Id == "fob-6-3");
+        Assert.Null(fob.Capturing);
+        Assert.Equal("east", fob.Owner);
+        TurnPhases.StartOfTurn(g, "west");
+        Assert.Equal("east", fob.Owner);
     }
 
     [Fact]
