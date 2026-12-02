@@ -94,14 +94,14 @@ namespace WeirdWar.Core.Simulation
                 var known = self.IdentifiedBrigades.TryGetValue(id, out var kept);
                 if (!inView && !self.EnemyLabels.ContainsKey(id)) continue; // FOW-003: never seen, not listed
                 var label = self.EnemyLabels[id];
-                // FOW-020: out of view it stays at the hex where it was last seen, even if it has moved since.
-                HexCoord? at = inView ? b!.Position : self.LastKnownHexes[id];
+                // FOW-020: out of view it stays at the hex where it was last seen, until that hex is seen empty (DEC-132: then no hex).
+                HexCoord? at = inView ? b!.Position : self.LastKnownHexes.TryGetValue(id, out var lk) ? lk : (HexCoord?)null;
                 if (inRange) kept = b!.Sections.Select(s => new ViewSection(s.TypeId, s.Health)).ToList(); // FOW-017: now, not as last kept
                 else if (!known)
                 {
                     // FOW-012: in view, spotted shows the Section count. FOW-019: out of view, a never-identified Brigade shows its label
                     // only (plus the hex), so no count (none is kept) and nothing read from the live Brigade.
-                    enemy.Add(new ViewEnemyBrigade(label.Faction, at, inView ? b!.Sections.Count : 0, label.ToString(), false, null, null));
+                    enemy.Add(new ViewEnemyBrigade(label.Faction, at, inView ? b!.Sections.Count : (int?)null, label.ToString(), false, null, null));
                     continue;
                 }
                 var title = state.BrigadeTitles!.TitleOf(kept!.Select(s => s.TypeId).ToList());

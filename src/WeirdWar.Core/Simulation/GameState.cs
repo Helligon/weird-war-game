@@ -377,6 +377,11 @@ namespace WeirdWar.Core.Simulation
             // FOW-020: remember the hex of every enemy Brigade in sight, replacing the old one.
             foreach (var b in Brigades.Where(b => b.Faction != faction && visible.Contains(b.Position)))
                 f.SeenAt(b.Id, b.Position);
+            // FOW-020 (DEC-132): a remembered hex the viewer can see now, with the Brigade not on it (moved, disbanded or destroyed), is cleared.
+            // The label and last-seen values stay.
+            foreach (var kv in f.LastKnownHexes.ToList())
+                if (visible.Contains(kv.Value) && !Brigades.Any(b => b.Id == kv.Key && b.Position.Equals(kv.Value)))
+                    f.ForgetHex(kv.Key);
             // FOW-017, FOW-019: keep the Sections of each enemy Brigade within sight of one of this Faction's Brigades.
             foreach (var b in Brigades.Where(b => b.Faction != faction && FogOfWar.IsIdentified(this, faction, b)).OrderBy(b => b.Id))
                 f.Identify(b);
