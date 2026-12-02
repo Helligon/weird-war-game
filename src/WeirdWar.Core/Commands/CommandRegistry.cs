@@ -97,11 +97,12 @@ namespace WeirdWar.Core.Commands
             });
         }
 
+        /// <summary>Reads the seed and the entries of a log or a save. It does not read or check a save's map reference, data version or unlocked officers: <see cref="LoadSave"/> does.</summary>
         public LoggedRun ReadLog(string json)
         {
             if (!(Json.Parse(json) is Dictionary<string, object?> d)) throw new JsonException("A command log must be a JSON object");
             if (!(Require(d, "format") is string format) || format != LogFormat && format != SaveFormat)
-                throw new JsonException("Unsupported log format (expected '" + LogFormat + "')");
+                throw new JsonException("Unsupported format (expected '" + LogFormat + "' or '" + SaveFormat + "')");
             if (!(Require(d, "seed") is string seedText)
                 || !ulong.TryParse(seedText, NumberStyles.None, CultureInfo.InvariantCulture, out var seed))
                 throw new JsonException("Field 'seed' must be a decimal string");

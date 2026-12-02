@@ -167,4 +167,43 @@ public class SaveTests
         var replayed = GameState.Replay(7, game.Log, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(Params), Unlocked(), Cards());
         Assert.Equal(registry.WriteSave(game, "front.json"), registry.WriteSave(replayed, "front.json"));
     }
+
+    // Derived independently in Python (scratchpad sv260.py), which first reproduces the digests above and in CardTests.PinnedText.
+    private const string PinnedSave =
+        "{\"dataVersion\":\"" + DataVersionWithCards + "\",\"entries\":[" +
+        "{\"command\":{\"faction\":\"west\",\"officer\":\"foch\",\"type\":\"pickOfficer\"},\"step\":0}," +
+        "{\"command\":{\"faction\":\"east\",\"officer\":\"generic\",\"type\":\"pickOfficer\"},\"step\":1}," +
+        "{\"command\":{\"count\":3,\"faction\":\"west\",\"location\":\"hq-west\",\"type\":\"rollBrigade\"},\"step\":2}]," +
+        "\"format\":\"weirdwar.save.v1\",\"map\":{\"digest\":\"" + MapDigest + "\",\"name\":\"front.json\"}," +
+        "\"seed\":\"7\",\"unlockedOfficers\":{\"west\":[\"foch\",\"haig\"]}}";
+
+    [Fact]
+    public void CMP_014_the_save_text_is_exactly_the_pinned_text_with_sorted_keys_and_no_embedded_map()
+    {
+        var game = new GameState(7, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(Params), Unlocked(), Cards());
+        Assert.True(game.ApplyCommand(new PickOfficerCommand("west", "foch")).Accepted);
+        Assert.True(game.ApplyCommand(new PickOfficerCommand("east", Officer.Generic)).Accepted);
+        Assert.True(game.ApplyCommand(new RollBrigadeCommand("west", "hq-west", 3)).Accepted);
+
+        Assert.Equal(PinnedSave, CommandRegistry.CreateDefault().WriteSave(game, "front.json"));
+    }
+
+    [Fact]
+    public void BRG_038_a_later_change_to_the_callers_officer_lists_does_not_change_the_saved_unlocked_officers()
+    {
+        var west = new List<string> { "foch", "haig" };
+        var setup = new OfficerSetup(new Dictionary<string, IReadOnlyList<string>> { ["west"] = west });
+        var game = new GameState(7, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(Params), setup, Cards());
+        var before = CommandRegistry.CreateDefault().WriteSave(game, "front.json");
+        west.Add("joffre");
+        Assert.Equal(before, CommandRegistry.CreateDefault().WriteSave(game, "front.json"));
+    }
+
+    [Fact]
+    public void CMP_014_ReadLog_names_both_formats_it_accepts()
+    {
+        var e = Assert.Throws<JsonException>(() => CommandRegistry.CreateDefault().ReadLog("{\"format\":\"x\",\"seed\":\"1\",\"entries\":[]}"));
+        Assert.Contains(CommandRegistry.LogFormat, e.Message);
+        Assert.Contains(CommandRegistry.SaveFormat, e.Message);
+    }
 }
