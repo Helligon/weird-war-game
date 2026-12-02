@@ -374,6 +374,14 @@ namespace WeirdWar.Core.Simulation
             // FOW-018: number each enemy Brigade in sight not yet labelled; lower id first when several appear at once.
             foreach (var b in Brigades.Where(b => b.Faction != faction && visible.Contains(b.Position)).OrderBy(b => b.Id))
                 f.Label(b.Id, b.Faction);
+            // FOW-020: remember the hex of every enemy Brigade in sight, replacing the old one.
+            foreach (var b in Brigades.Where(b => b.Faction != faction && visible.Contains(b.Position)))
+                f.SeenAt(b.Id, b.Position);
+            // FOW-020 (DEC-132): a remembered hex the viewer can see now, with the Brigade not on it (moved, disbanded or destroyed), is cleared.
+            // The label and last-seen values stay.
+            foreach (var kv in f.LastKnownHexes.ToList())
+                if (visible.Contains(kv.Value) && !Brigades.Any(b => b.Id == kv.Key && b.Position.Equals(kv.Value)))
+                    f.ForgetHex(kv.Key);
             // FOW-017, FOW-019: keep the Sections of each enemy Brigade within sight of one of this Faction's Brigades.
             foreach (var b in Brigades.Where(b => b.Faction != faction && FogOfWar.IsIdentified(this, faction, b)).OrderBy(b => b.Id))
                 f.Identify(b);
@@ -469,6 +477,14 @@ namespace WeirdWar.Core.Simulation
             foreach (var f in Factions)
                 foreach (var kv in f.EnemyLabels.OrderBy(x => x.Key))
                     sb.Append("label=").Append(f.Id).Append(' ').Append(kv.Key.ToString(CultureInfo.InvariantCulture)).Append(' ').Append(kv.Value.Faction).Append(' ').Append(kv.Value.Number.ToString(CultureInfo.InvariantCulture)).Append('\n');
+            // FOW-020: the hex each viewer last saw each labelled enemy Brigade at. Written only once set. Integers only (TEC-019).
+            foreach (var f in Factions)
+                foreach (var kv in f.LastKnownHexes.OrderBy(x => x.Key))
+                {
+                    var (hc, hr) = kv.Value.ToOffset();
+                    sb.Append("lastknown=").Append(f.Id).Append(' ').Append(kv.Key.ToString(CultureInfo.InvariantCulture)).Append(' ')
+                      .Append(hc.ToString(CultureInfo.InvariantCulture)).Append(',').Append(hr.ToString(CultureInfo.InvariantCulture)).Append('\n');
+                }
             // FOW-019: the last-seen Sections of each identified enemy Brigade. Integers and text only (TEC-019).
             foreach (var f in Factions)
                 foreach (var kv in f.IdentifiedBrigades.OrderBy(x => x.Key))
