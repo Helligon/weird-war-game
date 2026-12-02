@@ -27,13 +27,13 @@ public class SaveTests
     private const string DataVersionWithCards = "2dc31c60b556bfb5bc2fd740cf549131379600b4ddc126dd64f7f3ae139718df";
     private const string DataVersionNoCards = "23ee10cd124c45515090eae8bb5549bfbc14b24f1d1adb4b0eb26286d48b0ada";
 
-    internal static OfficerSetup Unlocked() => new OfficerSetup(new Dictionary<string, IReadOnlyList<string>> { ["west"] = new[] { "foch", "haig" } });
+    internal static OfficerSetup Unlocked(bool ironOfficers = false) => new OfficerSetup(new Dictionary<string, IReadOnlyList<string>> { ["west"] = new[] { "foch", "haig" } }, ironOfficers);
 
     internal static CardTable Cards() => CardTable.Load(Path.Combine(AppContext.BaseDirectory, "data", "test-cards.json"));
 
-    internal static GameState Played(bool withCards = true)
+    internal static GameState Played(bool withCards = true, bool ironOfficers = false)
     {
-        var game = new GameState(7, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(Params), Unlocked(), withCards ? Cards() : null);
+        var game = new GameState(7, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(Params), Unlocked(ironOfficers), withCards ? Cards() : null);
         Assert.True(game.ApplyCommand(new PickOfficerCommand("west", "foch")).Accepted);
         Assert.True(game.ApplyCommand(new PickOfficerCommand("east", Officer.Generic)).Accepted);
         foreach (var f in new[] { "west", "east" })
@@ -194,13 +194,13 @@ public class SaveTests
         Assert.Equal(registry.WriteSave(game, "front.json"), registry.WriteSave(replayed, "front.json"));
     }
 
-    // Derived independently in Python (scratchpad sv260.py), which first reproduces the digests above and in CardTests.PinnedText.
+    // Derived independently in Python (scratchpad sv261.py, from sv260.py with the Iron Officers flag added), which first reproduces the old SV1-260 pin and the digests above and in CardTests.PinnedText.
     private const string PinnedSave =
         "{\"dataVersion\":\"" + DataVersionWithCards + "\",\"entries\":[" +
         "{\"command\":{\"faction\":\"west\",\"officer\":\"foch\",\"type\":\"pickOfficer\"},\"step\":0}," +
         "{\"command\":{\"faction\":\"east\",\"officer\":\"generic\",\"type\":\"pickOfficer\"},\"step\":1}," +
         "{\"command\":{\"count\":3,\"faction\":\"west\",\"location\":\"hq-west\",\"type\":\"rollBrigade\"},\"step\":2}]," +
-        "\"format\":\"weirdwar.save.v1\",\"map\":{\"digest\":\"" + MapDigest + "\",\"name\":\"front.json\"}," +
+        "\"format\":\"weirdwar.save.v1\",\"ironOfficers\":false,\"map\":{\"digest\":\"" + MapDigest + "\",\"name\":\"front.json\"}," +
         "\"seed\":\"7\",\"unlockedOfficers\":{\"west\":[\"foch\",\"haig\"]}}";
 
     [Fact]
@@ -212,6 +212,18 @@ public class SaveTests
         Assert.True(game.ApplyCommand(new RollBrigadeCommand("west", "hq-west", 3)).Accepted);
 
         Assert.Equal(PinnedSave, CommandRegistry.CreateDefault().WriteSave(game, "front.json"));
+    }
+
+    [Fact]
+    public void CMP_011_the_save_text_with_Iron_Officers_on_is_the_pinned_text_with_the_flag_true()
+    {
+        // Derived independently in Python (sv261.py): the same text with "ironOfficers":true.
+        var game = new GameState(7, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(Params), Unlocked(true), Cards());
+        Assert.True(game.ApplyCommand(new PickOfficerCommand("west", "foch")).Accepted);
+        Assert.True(game.ApplyCommand(new PickOfficerCommand("east", Officer.Generic)).Accepted);
+        Assert.True(game.ApplyCommand(new RollBrigadeCommand("west", "hq-west", 3)).Accepted);
+
+        Assert.Equal(PinnedSave.Replace("\"ironOfficers\":false", "\"ironOfficers\":true"), CommandRegistry.CreateDefault().WriteSave(game, "front.json"));
     }
 
     [Fact]

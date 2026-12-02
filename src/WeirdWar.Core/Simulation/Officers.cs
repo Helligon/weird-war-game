@@ -32,13 +32,20 @@ namespace WeirdWar.Core.Simulation
     /// </summary>
     public sealed class OfficerSetup
     {
-        public OfficerSetup(IReadOnlyDictionary<string, IReadOnlyList<string>> unlocked)
+        public OfficerSetup(IReadOnlyDictionary<string, IReadOnlyList<string>> unlocked, bool ironOfficers = false)
         {
+            IronOfficers = ironOfficers;
             Unlocked = unlocked ?? throw new ArgumentNullException(nameof(unlocked));
             foreach (var list in unlocked.Values) foreach (var id in list) Officer.CheckId(id);
         }
 
         public IReadOnlyDictionary<string, IReadOnlyList<string>> Unlocked { get; }
+
+        /// <summary>
+        /// The Iron Officers setting (CMP-003, OFF-009), off by default. Interim (Q-92 open): it is part of the game definition kept in a save's header
+        /// (CMP-014), not of the state hash and not a log entry. Permadeath itself is not built.
+        /// </summary>
+        public bool IronOfficers { get; }
     }
 
     /// <summary>
