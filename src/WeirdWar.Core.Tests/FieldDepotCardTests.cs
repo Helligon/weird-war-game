@@ -230,6 +230,10 @@ public class FieldDepotCardTests
         var (g, f, b, _) = Setup();
         f.Reserve = 50;
         b.SP = g.Supply!.CapacityOf(b) - 10;
+        var before = g.ComputeHash();
+        var early = g.ApplyCommand(new DistributeSpCommand(f.Id, b.Id, 5));
+        Assert.False(early.Accepted); // no owned location in reach until the depot exists
+        Assert.Equal(before, g.ComputeHash());
         Assert.True(Play(g, b.Id + " 5,3").Accepted);
         Assert.True(g.ApplyCommand(new DistributeSpCommand(f.Id, b.Id, 5)).Accepted);
     }
