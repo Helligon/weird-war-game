@@ -39,6 +39,13 @@ namespace WeirdWar.Core.Simulation
             return gain < 1 ? 1 : gain;
         }
 
+        /// <summary>Health a repair Card restores: its share of the maximum, rounded up, at least 1 (MAP-040; the rounding is the Feature's interim).</summary>
+        public int RepairAmount(LocationType type, decimal share)
+        {
+            var amount = (int)Math.Ceiling(share * MaxHealth(type));
+            return amount < 1 ? 1 : amount;
+        }
+
         /// <summary>Recovers one base, never above its maximum (MAP-038).</summary>
         internal void Recover(LocationState l)
         {
