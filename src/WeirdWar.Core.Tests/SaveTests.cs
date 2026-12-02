@@ -131,15 +131,28 @@ public class SaveTests
     public void DLV_013_a_rejected_command_is_not_in_the_saved_log()
     {
         var game = Played();
+        var logBefore = game.Log.Count;
         var before = game.ComputeHash();
         var rejected = game.ApplyCommand(new RollBrigadeCommand("west", "hq-west", 3));
         Assert.False(rejected.Accepted);
         Assert.Equal(before, game.ComputeHash());
 
         var entries = (List<object?>)Parse(CommandRegistry.CreateDefault().WriteSave(game, "front.json"))["entries"]!;
-        Assert.Equal(game.Log.Count, entries.Count);
-        Assert.True(entries.Count > 9);
-        Assert.Equal(game.Log.Count, entries.Count);
+        Assert.True(logBefore > 9);
+        Assert.Equal(logBefore, entries.Count);
+    }
+
+    [Fact]
+    public void CMP_014_TEC_008_the_header_holds_the_state_hash_of_the_game_when_it_was_saved()
+    {
+        var game = Played();
+        var registry = CommandRegistry.CreateDefault();
+        var hash = (string)Parse(registry.WriteSave(game, "front.json"))["stateHash"]!;
+        Assert.Equal(game.ComputeHash(), hash);
+        Assert.Matches("^[0-9a-f]{64}$", hash);
+
+        Assert.True(game.ApplyCommand(new EndTurnCommand(game.ActiveFaction!)).Accepted);
+        Assert.NotEqual(hash, (string)Parse(registry.WriteSave(game, "front.json"))["stateHash"]!);
     }
 
     [Fact]
@@ -194,14 +207,28 @@ public class SaveTests
         Assert.Equal(registry.WriteSave(game, "front.json"), registry.WriteSave(replayed, "front.json"));
     }
 
-    // Derived independently in Python (scratchpad sv261.py, from sv260.py with the Iron Officers flag added), which first reproduces the old SV1-260 pin and the digests above and in CardTests.PinnedText.
+    // SV1-267: the state hash after the three commands below. Derived independently in Python (scratchpad sv267.py), which first reproduces the old
+    // pin and the digests above, then builds the canonical state text (seeded random, deck shuffle, chained log digest) and hashes it. It is not read back from C#.
+    // The Iron Officers flag is not in the state text (OFF-009 interim), so the flag-on save holds the same value.
+    private const string PinnedStateHash = "f2a76c05dd1f571a8023f50386dd81e0005c7591c6bfc9022d2b73eff9a3c18a";
+
+    // Derived independently in Python (scratchpad sv267.py, from sv261.py with the state hash added), which first reproduces the old pin without it.
     private const string PinnedSave =
         "{\"dataVersion\":\"" + DataVersionWithCards + "\",\"entries\":[" +
         "{\"command\":{\"faction\":\"west\",\"officer\":\"foch\",\"type\":\"pickOfficer\"},\"step\":0}," +
         "{\"command\":{\"faction\":\"east\",\"officer\":\"generic\",\"type\":\"pickOfficer\"},\"step\":1}," +
         "{\"command\":{\"count\":3,\"faction\":\"west\",\"location\":\"hq-west\",\"type\":\"rollBrigade\"},\"step\":2}]," +
         "\"format\":\"weirdwar.save.v1\",\"ironOfficers\":false,\"map\":{\"digest\":\"" + MapDigest + "\",\"name\":\"front.json\"}," +
-        "\"seed\":\"7\",\"unlockedOfficers\":{\"west\":[\"foch\",\"haig\"]}}";
+        "\"seed\":\"7\",\"stateHash\":\"" + PinnedStateHash + "\",\"unlockedOfficers\":{\"west\":[\"foch\",\"haig\"]}}";
+
+    // The same text with the flag true, written out in full from sv267.py (not PinnedSave.Replace).
+    private const string PinnedSaveIronOn =
+        "{\"dataVersion\":\"2dc31c60b556bfb5bc2fd740cf549131379600b4ddc126dd64f7f3ae139718df\",\"entries\":[" +
+        "{\"command\":{\"faction\":\"west\",\"officer\":\"foch\",\"type\":\"pickOfficer\"},\"step\":0}," +
+        "{\"command\":{\"faction\":\"east\",\"officer\":\"generic\",\"type\":\"pickOfficer\"},\"step\":1}," +
+        "{\"command\":{\"count\":3,\"faction\":\"west\",\"location\":\"hq-west\",\"type\":\"rollBrigade\"},\"step\":2}]," +
+        "\"format\":\"weirdwar.save.v1\",\"ironOfficers\":true,\"map\":{\"digest\":\"9e42203dc85df636af50dbd2072184e378bafb5e4b3c8c8c1f089dcb0262202b\",\"name\":\"front.json\"}," +
+        "\"seed\":\"7\",\"stateHash\":\"f2a76c05dd1f571a8023f50386dd81e0005c7591c6bfc9022d2b73eff9a3c18a\",\"unlockedOfficers\":{\"west\":[\"foch\",\"haig\"]}}";
 
     [Fact]
     public void CMP_014_the_save_text_is_exactly_the_pinned_text_with_sorted_keys_and_no_embedded_map()
@@ -215,15 +242,15 @@ public class SaveTests
     }
 
     [Fact]
-    public void CMP_011_the_save_text_with_Iron_Officers_on_is_the_pinned_text_with_the_flag_true()
+    public void CMP_011_the_save_text_with_Iron_Officers_on_is_its_own_pinned_text_with_the_flag_true_and_the_same_state_hash()
     {
-        // Derived independently in Python (sv261.py): the same text with "ironOfficers":true.
+        // Derived independently in Python (sv267.py): the same text with "ironOfficers":true.
         var game = new GameState(7, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(Params), Unlocked(true), Cards());
         Assert.True(game.ApplyCommand(new PickOfficerCommand("west", "foch")).Accepted);
         Assert.True(game.ApplyCommand(new PickOfficerCommand("east", Officer.Generic)).Accepted);
         Assert.True(game.ApplyCommand(new RollBrigadeCommand("west", "hq-west", 3)).Accepted);
 
-        Assert.Equal(PinnedSave.Replace("\"ironOfficers\":false", "\"ironOfficers\":true"), CommandRegistry.CreateDefault().WriteSave(game, "front.json"));
+        Assert.Equal(PinnedSaveIronOn, CommandRegistry.CreateDefault().WriteSave(game, "front.json"));
     }
 
     [Fact]
