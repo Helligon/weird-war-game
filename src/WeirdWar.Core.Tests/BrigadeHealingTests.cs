@@ -71,13 +71,31 @@ public class BrigadeHealingTests
     }
 
     [Fact]
-    public void MAP_039_a_brigade_on_its_own_fob_heals_including_an_fob_made_off_an_st()
+    public void MAP_039_a_brigade_on_its_own_fob_heals_including_an_FOB_made_by_upgrading_an_ST()
     {
         var (g, b) = Next(Params, 4, 4, 4);                // 10% of 30 = 3
-        var fob = MakeFob(g, b.Faction, "supply-1");
+        var fob = MakeFob(g, b.Faction, "supply-1");   // MakeFob upgrades the ST (MAP-009)
         b.Position = fob.Position;
         EndTurn(g);
         Assert.Equal(new[] { 5, 5, 5 }, Healths(b));
+    }
+
+    [Fact]
+    public void MAP_039_TRN_005_an_enemy_brigade_on_the_active_factions_own_HQ_or_FOB_does_not_heal_at_that_factions_turn_start()
+    {
+        foreach (var onFob in new[] { false, true })
+        {
+            var (g, own) = Next(Params, 5, 5, 5);               // own: the Faction whose turn begins next
+            var enemy = Of(g, Other(own.Faction));
+            SetHealths(enemy, 5, 5, 5);
+            var spot = onFob ? MakeFob(g, own.Faction, "supply-1") : Loc(g, "hq-" + own.Faction);
+            own.Position = HexCoord.FromOffset(4, 3);           // its own Brigade is elsewhere, so the enemy is alone on the base
+            enemy.Position = spot.Position;
+            EndTurn(g);
+            Assert.Equal(own.Faction, g.ActiveFaction);
+            Assert.Equal(new[] { 5, 5, 5 }, Healths(enemy));
+            Assert.Equal(new[] { 5, 5, 5 }, Healths(own));
+        }
     }
 
     [Fact]
@@ -157,6 +175,7 @@ public class BrigadeHealingTests
     [Theory]
     [InlineData("0.30", new[] { 7, 7, 7 }, new[] { 10, 10, 10 })]     // 9 = 3 each
     [InlineData("0.13", new[] { 5, 7, 9 }, new[] { 7, 8, 10 })]       // 4: 1 each, the leftover to the most damaged (damage 5)
+    [InlineData("0.13", new[] { 7, 5, 9 }, new[] { 8, 7, 10 })]       // 4: 1 each gives 8,6,10; the leftover goes to the most damaged (the second), not the first
     [InlineData("0.13", new[] { 7, 7, 7 }, new[] { 9, 8, 8 })]        // tie: the leftover to the earlier Section
     [InlineData("0.30", new[] { 9, 5, 5 }, new[] { 10, 9, 9 })]       // 9, share 3: the first takes 1, the unused 2 pass to the other two
     [InlineData("0.30", new[] { 8, 10, 9 }, new[] { 10, 10, 10 })]    // more than the total damage: all full, none above
