@@ -49,6 +49,9 @@ public class BridgelayerCardTests
 
     private static CommandResult Play(GameState g, string target) => g.ApplyCommand(new PlayCardCommand("east", "bridgelayer", target));
 
+    /// <summary>Plays Bridgelayer on a hex "col,row" naming the east Brigade as the one it is next to.</summary>
+    private static CommandResult PlayAt(GameState g, string hex) => Play(g, g.Brigades.First(x => x.Faction == "east").Id + " " + hex);
+
     private static void AssertRejected(GameState g, FactionState f, CommandResult r, string hash)
     {
         Assert.False(r.Accepted);
@@ -65,7 +68,7 @@ public class BridgelayerCardTests
         Assert.False(g.ApplyCommand(cross).Accepted);
         Assert.Equal(At(6, 5), b.Position);
 
-        var r = Play(g, "6,4");
+        var r = PlayAt(g, "6,4");
 
         Assert.True(r.Accepted, r.Reason);
         Assert.True(g.HasBridge(At(6, 4)));
@@ -80,8 +83,8 @@ public class BridgelayerCardTests
     {
         var (g, f, _) = Setup();
         var hash = g.ComputeHash();
-        AssertRejected(g, f, Play(g, "2,4"), hash);   // land on three sides, none opposite
-        AssertRejected(g, f, Play(g, "12,0"), hash);  // partly off the map
+        AssertRejected(g, f, PlayAt(g, "2,4"), hash);   // land on three sides, none opposite
+        AssertRejected(g, f, PlayAt(g, "12,0"), hash);  // partly off the map
         Assert.False(g.HasBridge(At(2, 4)));
     }
 
@@ -90,8 +93,8 @@ public class BridgelayerCardTests
     {
         var (g, f, _) = Setup();
         var hash = g.ComputeHash();
-        AssertRejected(g, f, Play(g, "6,7"), hash);    // N is an unbridged river
-        AssertRejected(g, f, Play(g, "10,7"), hash);   // N is a bridged river
+        AssertRejected(g, f, PlayAt(g, "6,7"), hash);    // N is an unbridged river
+        AssertRejected(g, f, PlayAt(g, "10,7"), hash);   // N is a bridged river
     }
 
     [Theory]
@@ -103,7 +106,7 @@ public class BridgelayerCardTests
     {
         var (g, f, _) = Setup();
         var hash = g.ComputeHash();
-        AssertRejected(g, f, Play(g, hex), hash);
+        AssertRejected(g, f, PlayAt(g, hex), hash);
     }
 
     [Fact]
@@ -112,20 +115,23 @@ public class BridgelayerCardTests
         var (g, f, _) = Setup();
         Assert.True(g.HasBridge(At(9, 4)));
         var hash = g.ComputeHash();
-        AssertRejected(g, f, Play(g, "9,4"), hash);
-        Assert.True(Play(g, "6,4").Accepted);
+        AssertRejected(g, f, PlayAt(g, "9,4"), hash);
+        Assert.True(PlayAt(g, "6,4").Accepted);
         f._hand.Add("bridgelayer");
         hash = g.ComputeHash();
-        AssertRejected(g, f, Play(g, "6,4"), hash);   // the one this Card made
+        AssertRejected(g, f, PlayAt(g, "6,4"), hash);   // the one this Card made
     }
 
     [Theory]
     [InlineData("")]
     [InlineData("6")]
-    [InlineData("6,4,1")]
-    [InlineData("a,4")]
-    [InlineData("-6,4")]
-    [InlineData("1 6,4")]
+    [InlineData("6,4")]       // the old format, no Brigade
+    [InlineData("1 6,4,1")]
+    [InlineData("1 a,4")]
+    [InlineData("1 -6,4")]
+    [InlineData("99 6,4")]    // no such Brigade
+    [InlineData("x 6,4")]
+    [InlineData("1 6,4 5")]
     public void CRD_019_a_bad_target_is_rejected_and_nothing_changes(string target)
     {
         var (g, f, _) = Setup();
@@ -138,7 +144,7 @@ public class BridgelayerCardTests
     {
         var (g, _, _) = Setup();
         var before = g.Bridges.ToList();
-        Assert.True(Play(g, "6,4").Accepted);
+        Assert.True(PlayAt(g, "6,4").Accepted);
         Assert.Equal(before.Count + 1, g.Bridges.Count);
         Assert.Equal(new[] { At(6, 4) }, g.Bridges.Except(before).ToArray());
     }
@@ -149,7 +155,7 @@ public class BridgelayerCardTests
         var (g, _, _) = Setup();
         var locations = g.Locations.Select(l => l.Id).ToList();
         var income = g.IncomeRules!.Calculate(g, "east");
-        Assert.True(Play(g, "6,4").Accepted);
+        Assert.True(PlayAt(g, "6,4").Accepted);
         Assert.Equal(locations, g.Locations.Select(l => l.Id).ToList());
         Assert.DoesNotContain(g.Locations, l => l.Position == At(6, 4));
         var after = g.IncomeRules!.Calculate(g, "east");
@@ -162,7 +168,7 @@ public class BridgelayerCardTests
     {
         var (g, _, _) = Setup();
         Assert.Null(g.TerrainCostFactor(At(6, 4)));
-        Assert.True(Play(g, "6,4").Accepted);
+        Assert.True(PlayAt(g, "6,4").Accepted);
         Assert.Equal(g.TerrainCostFactor(At(6, 3)), g.TerrainCostFactor(At(6, 4)));
         Assert.Equal(1, g.TerrainCostFactor(At(6, 4)));
     }
@@ -172,7 +178,7 @@ public class BridgelayerCardTests
     {
         var (g, f, _) = Setup(cp: 0);
         var hash = g.ComputeHash();
-        AssertRejected(g, f, Play(g, "6,4"), hash);
+        AssertRejected(g, f, PlayAt(g, "6,4"), hash);
         Assert.False(g.HasBridge(At(6, 4)));
     }
 
@@ -189,12 +195,74 @@ public class BridgelayerCardTests
     {
         var registry = CommandRegistry.CreateDefault();
         var (g, _, _) = Setup();
-        Assert.True(Play(g, "6,4").Accepted);
+        Assert.True(PlayAt(g, "6,4").Accepted);
         var run = registry.ReadLog(registry.WriteLog(7, g.Log));
-        Assert.Contains(run.Log.Entries, e => e.Command is PlayCardCommand p && p.Target == "6,4");
+        Assert.Contains(run.Log.Entries, e => e.Command is PlayCardCommand p && p.Target.EndsWith(" 6,4"));
         var (g2, _, _) = Setup();
         foreach (var e in run.Log.Entries) Assert.True(g2.ApplyCommand(e.Command).Accepted);
         Assert.Equal(g.ComputeHash(), g2.ComputeHash());
         Assert.True(g2.HasBridge(At(6, 4)));
+    }
+
+    [Fact]
+    public void CRD_019_a_river_hex_on_or_next_to_an_own_brigade_is_accepted()
+    {
+        var (g, _, b) = Setup();
+        b.Position = At(6, 4);   // standing on the river hex
+        Assert.True(PlayAt(g, "6,4").Accepted);
+        var (g2, _, b2) = Setup();
+        b2.Position = At(6, 3);  // next to it
+        Assert.True(PlayAt(g2, "6,4").Accepted);
+        Assert.True(g2.HasBridge(At(6, 4)));
+    }
+
+    [Fact]
+    public void CRD_019_a_river_hex_two_or_more_hexes_from_the_named_brigade_is_rejected_and_nothing_changes()
+    {
+        var (g, f, b) = Setup();
+        b.Position = At(6, 6);
+        var hash = g.ComputeHash();
+        AssertRejected(g, f, PlayAt(g, "6,4"), hash);
+        Assert.False(g.HasBridge(At(6, 4)));
+    }
+
+    [Fact]
+    public void CRD_019_a_river_hex_next_to_only_an_enemy_brigade_is_rejected_and_nothing_changes()
+    {
+        var (g, f, b) = Setup();
+        var enemy = g.Brigades.First(x => x.Faction == "west");
+        enemy.Position = At(6, 5);   // next to the river hex
+        b.Position = At(6, 9);       // far from it
+        var hash = g.ComputeHash();
+        AssertRejected(g, f, PlayAt(g, "6,4"), hash);
+        AssertRejected(g, f, Play(g, enemy.Id + " 6,4"), hash);   // naming the enemy Brigade does not help
+    }
+
+    [Fact]
+    public void MAP_057_a_bridge_placed_by_the_card_records_its_builder_and_a_map_bridge_has_none()
+    {
+        var (g, _, _) = Setup();
+        Assert.True(PlayAt(g, "6,4").Accepted);
+        Assert.Equal("east", g.BridgeBuilder(At(6, 4)));
+        Assert.Null(g.BridgeBuilder(At(9, 4)));   // from the map
+        Assert.Null(g.BridgeBuilder(At(3, 8)));   // no bridge
+        Assert.Contains("bridge=6,4 builder=east\n", g.CanonicalText());
+        Assert.Contains("bridge=9,4\n", g.CanonicalText());
+    }
+
+    [Fact]
+    public void MAP_057_the_builder_is_in_the_hash_and_is_only_a_name_so_every_faction_may_cross()
+    {
+        var (g, _, _) = Setup();
+        var before = g.ComputeHash();
+        Assert.True(PlayAt(g, "6,4").Accepted);
+        Assert.NotEqual(before, g.ComputeHash());
+        var west = g.Brigades.First(x => x.Faction == "west");
+        west.Position = At(6, 3);
+        g.ActiveFaction = "west";
+        var cross = new MoveBrigadeCommand("west", west.Id, new[] { At(6, 4), At(6, 5) });
+        g.Brigades.First(x => x.Faction == "east").Position = At(6, 9);
+        var moved = g.ApplyCommand(cross);
+        Assert.True(moved.Accepted, moved.Reason);
     }
 }

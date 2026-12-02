@@ -256,7 +256,12 @@ namespace WeirdWar.Core.Simulation
         public IReadOnlyList<HexCoord> Bridges => _bridges;
         private readonly List<HexCoord> _bridges = new List<HexCoord>();
 
+        private readonly Dictionary<HexCoord, string> _bridgeBuilders = new Dictionary<HexCoord, string>();
+
         public bool HasBridge(HexCoord hex) => _bridges.Contains(hex);
+
+        /// <summary>The Faction that built the bridge on this hex (MAP-057), or null for a bridge from the map or no bridge. Name only: every bridge is neutral.</summary>
+        public string? BridgeBuilder(HexCoord hex) => _bridgeBuilders.TryGetValue(hex, out var f) ? f : null;
 
         /// <summary>
         /// Terrain factor for a Brigade entering the hex, or null when impassable (TRN-024): as <see cref="HexMap.TerrainCostFactor"/>,
@@ -280,11 +285,12 @@ namespace WeirdWar.Core.Simulation
         }
 
         /// <summary>Adds a bridge (MAP-054). May only be called from inside a command's Apply after <see cref="CheckBridge"/> passed (DLV-013); throws otherwise.</summary>
-        internal void AddBridge(HexCoord hex)
+        internal void AddBridge(HexCoord hex, string? builder = null)
         {
             var problem = CheckBridge(hex);
             if (problem != null) throw new InvalidOperationException(problem);
             _bridges.Add(hex);
+            if (builder != null) _bridgeBuilders[hex] = builder;
             _bridges.Sort((a, b) => { var (ac, ar) = a.ToOffset(); var (bc, br) = b.ToOffset(); return ac != bc ? ac.CompareTo(bc) : ar.CompareTo(br); });
         }
 
@@ -442,7 +448,10 @@ namespace WeirdWar.Core.Simulation
             foreach (var bridge in _bridges)
             {
                 var (xc, xr) = bridge.ToOffset();
-                sb.Append("bridge=").Append(xc.ToString(CultureInfo.InvariantCulture)).Append(',').Append(xr.ToString(CultureInfo.InvariantCulture)).Append('\n');
+                sb.Append("bridge=").Append(xc.ToString(CultureInfo.InvariantCulture)).Append(',').Append(xr.ToString(CultureInfo.InvariantCulture));
+                // Written only for a bridge a Card built (MAP-057), so a map bridge hashes as before.
+                if (_bridgeBuilders.TryGetValue(bridge, out var builder)) sb.Append(" builder=").Append(builder);
+                sb.Append('\n');
             }
             if (Map != null) sb.Append("nextbrigade=").Append(_nextBrigadeId.ToString(CultureInfo.InvariantCulture)).Append('\n');
             foreach (var b in Brigades)
