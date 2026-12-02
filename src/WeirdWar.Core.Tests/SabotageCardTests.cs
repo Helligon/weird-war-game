@@ -142,8 +142,17 @@ public class SabotageCardTests
     {
         var (g, f, enemy) = Setup();
         var target = kind switch { "own" => "st-" + f.Id, "neutral" => "st-mid", "hq" => "hq-" + enemy, "missing" => "st-nowhere", _ => "" };
+        if (kind == "hq")
+        {
+            // The enemy HQ must be in sight, or FOW-003 would reject it first and the HQ check would never run.
+            var hq = g.Locations.Single(l => l.Id == target).Position;
+            g.Brigades.First(b => b.Faction == f.Id).Position = hq.Neighbours().First(g.Map!.Contains);
+            Assert.Contains(hq, g.FogOfWar!.VisibleHexes(g, f.Id));
+        }
         var hash = g.ComputeHash();
-        Assert.False(Play(g, target).Accepted);
+        var result = Play(g, target);
+        Assert.False(result.Accepted);
+        if (kind == "hq") Assert.Contains("is an HQ", result.Reason);
         Assert.Equal(hash, g.ComputeHash());
         Assert.Equal(5, f.Cp);
         Assert.Contains("sabotage", f.Hand);
