@@ -163,6 +163,95 @@ public class SaveLoadTests
         Assert.IsType<ReplayDivergenceException>(e.InnerException);
     }
 
+    private static string WithHeader(string save, string from, string to)
+    {
+        Assert.Contains(from, save);
+        return save.Replace(from, to);
+    }
+
+    /// <summary>A command that fails inside the replay by throwing, not by returning a reason (a bug in a command, or a hand-made log).</summary>
+    private sealed class ThrowingCommand : ISetupCommand
+    {
+        private readonly bool _argument;
+        public ThrowingCommand(bool argument) { _argument = argument; }
+        public string Type => "explode";
+        public string Issuer => "west";
+        public TurnPhase? RequiredPhase => null;
+        public string? Validate(GameState state) => _argument ? throw new ArgumentException("boom") : throw new InvalidOperationException("boom");
+        public void Apply(GameState state) { }
+        public Dictionary<string, object?> ToJson() => new Dictionary<string, object?> { ["argument"] = _argument };
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void CMP_014_a_command_that_throws_inside_Replay_is_labelled_ReplayDiverged_not_InvalidDefinition(bool argument)
+    {
+        var registry = CommandRegistry.CreateDefault();
+        registry.Register("explode", json => new ThrowingCommand(json.ContainsKey("argument") && (bool)json["argument"]!));
+        var game = new GameState(7, MapImporter.Parse(SaveTests.MapJson), SectionTypeTable.Parse(SaveTests.TypesJson), ParameterTable.Parse(SaveTests.Params), SaveTests.Unlocked(), SaveTests.Cards());
+        var save = registry.WriteSave(game, "front.json").Replace("\"entries\":[]", "\"entries\":[{\"command\":{\"argument\":" + (argument ? "true" : "false") + ",\"type\":\"explode\"},\"step\":0}]");
+        Assert.Contains("explode", save);
+
+        var e = Assert.Throws<SaveLoadException>(() => registry.LoadSave(save, MapImporter.Parse(SaveTests.MapJson), SectionTypeTable.Parse(SaveTests.TypesJson), ParameterTable.Parse(SaveTests.Params), SaveTests.Cards()));
+        Assert.Equal(SaveLoadError.ReplayDiverged, e.Error);
+        Assert.IsAssignableFrom(argument ? typeof(ArgumentException) : typeof(InvalidOperationException), e.InnerException);
+    }
+
+    [Fact]
+    public void CMP_014_a_loaded_game_hashes_to_the_stored_state_hash()
+    {
+        var game = SaveTests.Played();
+        var save = SaveOf(game);
+        Assert.Contains("\"stateHash\":\"" + game.ComputeHash() + "\"", save);
+        Assert.Equal(game.ComputeHash(), Load(save).ComputeHash());
+    }
+
+    [Fact]
+    public void CMP_014_a_save_whose_log_still_replays_to_a_different_game_is_rejected_as_a_hash_mismatch()
+    {
+        // West picks haig (also unlocked) instead of foch: every command is still accepted, but the Brigade has another officer.
+        var game = SaveTests.Played();
+        var save = WithHeader(SaveOf(game), "\"officer\":\"foch\"", "\"officer\":\"haig\"");
+        var run = Registry.ReadLog(save);
+        var replayed = GameState.Replay(run.Seed, run.Log, MapImporter.Parse(SaveTests.MapJson), SectionTypeTable.Parse(SaveTests.TypesJson), ParameterTable.Parse(SaveTests.Params), SaveTests.Unlocked(), SaveTests.Cards());
+        Assert.NotEqual(game.ComputeHash(), replayed.ComputeHash());
+
+        var e = Rejected(() => Load(save), SaveLoadError.HashMismatch);
+        Assert.Null(e.InnerException);
+    }
+
+    [Fact]
+    public void CMP_014_a_save_whose_stored_hash_was_edited_and_log_was_not_is_rejected_as_a_hash_mismatch()
+    {
+        var game = SaveTests.Played();
+        var hash = game.ComputeHash();
+        var flipped = (hash[0] == '0' ? "1" : "0") + hash.Substring(1);
+        Rejected(() => Load(WithHeader(SaveOf(game), hash, flipped)), SaveLoadError.HashMismatch);
+        Rejected(() => Load(WithHeader(SaveOf(game), hash, hash.ToUpperInvariant() + "x")), SaveLoadError.HashMismatch);
+    }
+
+    [Fact]
+    public void CMP_014_a_corrupted_log_is_still_ReplayDiverged_because_the_hash_is_only_compared_after_a_replay()
+    {
+        var game = SaveTests.Played();
+        var hash = game.ComputeHash();
+        var save = WithHeader(SaveOf(game), "\"step\":3}", "\"step\":4}");
+        Assert.Contains(hash, save);
+        Rejected(() => Load(save), SaveLoadError.ReplayDiverged);
+    }
+
+    [Theory]
+    [InlineData("null")]
+    [InlineData("5")]
+    [InlineData("true")]
+    [InlineData("[]")]
+    public void CMP_014_a_save_whose_state_hash_is_not_a_string_is_rejected_as_malformed(string value)
+    {
+        var game = SaveTests.Played();
+        Rejected(() => Load(WithHeader(SaveOf(game), "\"" + game.ComputeHash() + "\"", value)), SaveLoadError.Malformed);
+    }
+
     [Fact]
     public void CMP_014_a_save_with_an_unknown_command_is_malformed()
     {
@@ -186,6 +275,7 @@ public class SaveLoadTests
     [InlineData("seed")]
     [InlineData("map")]
     [InlineData("dataVersion")]
+    [InlineData("stateHash")]
     [InlineData("unlockedOfficers")]
     [InlineData("entries")]
     public void CMP_014_a_save_missing_a_header_field_is_rejected_as_malformed(string field)

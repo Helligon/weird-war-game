@@ -93,6 +93,7 @@ namespace WeirdWar.Core.Commands
                 ["map"] = new Dictionary<string, object?> { ["name"] = mapName, ["digest"] = state.Map.Digest() },
                 ["dataVersion"] = state.DataVersion(),
                 ["ironOfficers"] = state.IronOfficers,
+                ["stateHash"] = state.ComputeHash(),
                 ["unlockedOfficers"] = unlocked,
                 ["entries"] = entries,
             });
