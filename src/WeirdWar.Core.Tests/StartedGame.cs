@@ -26,4 +26,14 @@ internal static class StartedGame
 
     public static GameState Replay(ulong seed, CommandLog log, HexMap map, SectionTypeTable types, ParameterTable parameters, OfficerSetup? officers = null)
         => GameState.Replay(seed, log, map, types, parameters, officers, false);
+
+    /// <summary>As above, with Card data: each Faction gets its deck and starting hand (CRD-003, CRD-004).</summary>
+    public static GameState New(ulong seed, HexMap map, SectionTypeTable types, ParameterTable parameters, CardTable cards)
+        => new GameState(seed, map, types, parameters, null, null, startInSetup: false, cards: cards);
+
+    public static GameState New(ulong seed, HexMap map, SectionTypeTable types, ParameterTable parameters, Action<TurnPhase, string> observer, CardTable cards)
+        => new GameState(seed, map, types, parameters, observer, null, startInSetup: false, cards: cards);
+
+    public static GameState Replay(ulong seed, CommandLog log, HexMap map, SectionTypeTable types, ParameterTable parameters, CardTable cards)
+        => GameState.Replay(seed, log, map, types, parameters, null, false, null, cards);
 }

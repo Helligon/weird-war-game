@@ -28,6 +28,8 @@ namespace WeirdWar.Core.Commands
             r.Register(MoveBrigadeCommand.TypeName, MoveBrigadeCommand.FromJson);
             r.Register(TransferSectionCommand.TypeName, TransferSectionCommand.FromJson);
             r.Register(UpgradeFobCommand.TypeName, UpgradeFobCommand.FromJson);
+            r.Register(PlayCardCommand.TypeName, PlayCardCommand.FromJson);
+            r.Register(DiscardCommand.TypeName, DiscardCommand.FromJson);
             r.Register(RollBrigadeCommand.TypeName, RollBrigadeCommand.FromJson);
             r.Register(RerollBrigadeCommand.TypeName, RerollBrigadeCommand.FromJson);
             r.Register(ConfirmBrigadeCommand.TypeName, ConfirmBrigadeCommand.FromJson);
