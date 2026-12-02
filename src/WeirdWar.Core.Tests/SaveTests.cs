@@ -207,10 +207,10 @@ public class SaveTests
         Assert.Equal(registry.WriteSave(game, "front.json"), registry.WriteSave(replayed, "front.json"));
     }
 
-    // SV1-267: the state hash after the three commands below. Derived independently in Python (scratchpad sv267.py), which first reproduces the old
+    // SV1-267: the state hash after the three commands below. Derived independently in Python (scratchpad sv267.py, re-derived after BS1 in sv283.py), which first reproduces the old
     // pin and the digests above, then builds the canonical state text (seeded random, deck shuffle, chained log digest) and hashes it. It is not read back from C#.
     // The Iron Officers flag is not in the state text (OFF-009 interim), so the flag-on save holds the same value.
-    private const string PinnedStateHash = "f2a76c05dd1f571a8023f50386dd81e0005c7591c6bfc9022d2b73eff9a3c18a";
+    private const string PinnedStateHash = "f209a711221f29cc9c054327d103fd8b685784b7f9aa3bbc27bb0f87fd1020d9";
 
     // Derived independently in Python (scratchpad sv267.py, from sv261.py with the state hash added), which first reproduces the old pin without it.
     private const string PinnedSave =
@@ -223,12 +223,12 @@ public class SaveTests
 
     // The same text with the flag true, written out in full from sv267.py (not PinnedSave.Replace).
     private const string PinnedSaveIronOn =
-        "{\"dataVersion\":\"2dc31c60b556bfb5bc2fd740cf549131379600b4ddc126dd64f7f3ae139718df\",\"entries\":[" +
+        "{\"dataVersion\":\"32d7a1565f0db0b77767c33c495266a69981a984848a2c9d9ea4d435862a29c0\",\"entries\":[" +
         "{\"command\":{\"faction\":\"west\",\"officer\":\"foch\",\"type\":\"pickOfficer\"},\"step\":0}," +
         "{\"command\":{\"faction\":\"east\",\"officer\":\"generic\",\"type\":\"pickOfficer\"},\"step\":1}," +
         "{\"command\":{\"count\":3,\"faction\":\"west\",\"location\":\"hq-west\",\"type\":\"rollBrigade\"},\"step\":2}]," +
         "\"format\":\"weirdwar.save.v1\",\"ironOfficers\":true,\"map\":{\"digest\":\"9e42203dc85df636af50dbd2072184e378bafb5e4b3c8c8c1f089dcb0262202b\",\"name\":\"front.json\"}," +
-        "\"seed\":\"7\",\"stateHash\":\"f2a76c05dd1f571a8023f50386dd81e0005c7591c6bfc9022d2b73eff9a3c18a\",\"unlockedOfficers\":{\"west\":[\"foch\",\"haig\"]}}";
+        "\"seed\":\"7\",\"stateHash\":\"f209a711221f29cc9c054327d103fd8b685784b7f9aa3bbc27bb0f87fd1020d9\",\"unlockedOfficers\":{\"west\":[\"foch\",\"haig\"]}}";
 
     [Fact]
     public void CMP_014_the_save_text_is_exactly_the_pinned_text_with_sorted_keys_and_no_embedded_map()
