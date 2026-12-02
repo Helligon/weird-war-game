@@ -45,13 +45,16 @@ namespace WeirdWar.Core.Simulation
         public IReadOnlyList<ViewSection> Sections { get; }
     }
 
-    /// <summary>An enemy Brigade seen now: only its Faction, hex and Section count (FOW-003, FOW-012). No id, Sections, SP or title.</summary>
+    /// <summary>An enemy Brigade seen now: only its Faction, hex, Section count and label (FOW-003, FOW-012). No id, Sections, SP or title.</summary>
     public sealed class ViewEnemyBrigade
     {
-        internal ViewEnemyBrigade(string faction, HexCoord position, int sectionCount) { Faction = faction; Position = position; SectionCount = sectionCount; }
+        internal ViewEnemyBrigade(string faction, HexCoord position, int sectionCount, string label)
+        { Faction = faction; Position = position; SectionCount = sectionCount; Label = label; }
         public string Faction { get; }
         public HexCoord Position { get; }
         public int SectionCount { get; }
+        /// <summary>"&lt;Faction name&gt; &lt;number&gt;", numbered by this viewer's first sightings (FOW-012, FOW-018).</summary>
+        public string Label { get; }
     }
 
     /// <summary>

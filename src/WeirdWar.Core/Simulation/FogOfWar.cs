@@ -83,7 +83,7 @@ namespace WeirdWar.Core.Simulation
                 .Select(b => new ViewOwnBrigade(b.Id, b.SP, b.Position, b.Sections.Select(s => new ViewSection(s.TypeId, s.Health)).ToList()))
                 .ToList();
             var enemy = state.Brigades.Where(b => b.Faction != faction && visible.Contains(b.Position))
-                .Select(b => new ViewEnemyBrigade(b.Faction, b.Position, b.Sections.Count)).ToList();
+                .Select(b => new ViewEnemyBrigade(b.Faction, b.Position, b.Sections.Count, self.EnemyLabels[b.Id].ToString())).ToList();
 
             return new FactionView(faction, terrain, locations, own, enemy, self.Reserve, self.Cp);
         }

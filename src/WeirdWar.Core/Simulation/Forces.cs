@@ -6,6 +6,16 @@ using WeirdWar.Core.Maps;
 
 namespace WeirdWar.Core.Simulation
 {
+    /// <summary>A viewer's numbered label for one enemy Brigade (FOW-012, FOW-018): the enemy Faction and the number.</summary>
+    public readonly struct EnemyLabel
+    {
+        internal EnemyLabel(string faction, int number) { Faction = faction; Number = number; }
+        public string Faction { get; }
+        public int Number { get; }
+        /// <summary>"&lt;Faction name&gt; &lt;number&gt;", nothing else (FOW-012).</summary>
+        public override string ToString() => Faction + " " + Number.ToString(System.Globalization.CultureInfo.InvariantCulture);
+    }
+
     /// <summary>A Faction in a running game, with its SP reserve and CP (starting values from P-RES-05 and P-RES-06).</summary>
     public sealed class FactionState
     {
@@ -28,6 +38,21 @@ namespace WeirdWar.Core.Simulation
         public IReadOnlyDictionary<string, KnownLocation> KnownLocations => _known;
         private readonly Dictionary<string, KnownLocation> _known = new Dictionary<string, KnownLocation>(StringComparer.Ordinal);
         internal void Remember(string locationId, string? owner, LocationType type) => _known[locationId] = new KnownLocation(owner, type);
+
+        /// <summary>
+        /// The number this Faction gave each enemy Brigade it has seen, by Brigade id (FOW-018). Numbered per enemy Faction in the order
+        /// first seen, fixed once given. Only this Faction's own sight writes here (MUL-014). In the hash.
+        /// </summary>
+        public IReadOnlyDictionary<int, EnemyLabel> EnemyLabels => _labels;
+        private readonly Dictionary<int, EnemyLabel> _labels = new Dictionary<int, EnemyLabel>();
+
+        /// <summary>Gives the Brigade the next number of its Faction unless it already has one (FOW-018).</summary>
+        internal void Label(int brigadeId, string brigadeFaction)
+        {
+            if (_labels.ContainsKey(brigadeId)) return;
+            var next = 1 + _labels.Values.Count(l => l.Faction == brigadeFaction);
+            _labels[brigadeId] = new EnemyLabel(brigadeFaction, next);
+        }
 
         /// <summary>The Brigade being formed: Sections rolled and not yet confirmed (BRG-037), or null. At most one per Faction. In the hash.</summary>
         public PendingRoll? PendingRoll { get; internal set; }

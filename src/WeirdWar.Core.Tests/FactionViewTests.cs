@@ -107,7 +107,7 @@ public class FactionViewTests
     public void FOW_012_a_seen_enemy_brigade_shows_no_sections_no_sp_and_no_title()
     {
         var names = typeof(ViewEnemyBrigade).GetProperties().Select(p => p.Name).OrderBy(n => n, StringComparer.Ordinal).ToArray();
-        Assert.Equal(new[] { "Faction", "Position", "SectionCount" }, names);
+        Assert.Equal(new[] { "Faction", "Label", "Position", "SectionCount" }, names);
 
         var g = NewGame();
         MoveTo(g, "west", Hex(7, 1));
