@@ -74,7 +74,7 @@ Generated from the **Open questions** sections of every feature note. The note i
 | Q-UPK-02 | [[upkeep-and-desertion]] | It can destroy a Section. | answered → UPK-010 |
 | Q-UPK-03 | [[upkeep-and-desertion]] | Every turn at 0 SP. | answered → UPK-010 |
 | Q-UPK-05 | [[upkeep-and-desertion]] | Only outside your territory. | answered → UPK-011 |
-| Q-BRG-17 | [[brigades]] | When an amount of Brigade health does not divide evenly across its Sections (BRG-041), who gets the remainder? UPK-005 does not say, because desertion draws each Section's loss separately, so there is no total to share out. | open |
+| Q-BRG-17 | [[brigades]] | Leftover points go one each, to the most damaged Sections first when healing and the least damaged first when damaging; ties by Section order; no random draw. | answered → BRG-041 |
 | Q-BRG-16 | [[brigades]] | Alex wants to return to Brigade creation to add features, such as pre-made special Brigades that cost more than a standard Brigade. | open |
 | Q-BRG-01 | [[brigades]] | Forming rules. | answered → BRG-025 to BRG-029 |
 | Q-BRG-02 | [[brigades]] | Sections can move between Brigades. | answered → BRG-016 |
@@ -195,7 +195,7 @@ Generated from the **Open questions** sections of every feature note. The note i
 | Q-CMP-02 | [[campaign-mode]] | The HQ always wins; per-map objectives; Onslaught scenarios. | answered → CMP-008, CMP-009 |
 | Q-CMP-04 | [[campaign-mode]] | Cards, capturing STs, upgrading STs, counter-Brigades. | answered → CMP-013 |
 | Q-CMP-06 | [[campaign-mode]] | The only upgrade is to an FOB; Garrison Sections can be placed on STs. | answered → MAP-046 to MAP-049 |
-| Q-CMP-07 | [[campaign-mode]] | BRG-038 puts the map in the game definition and says the game definition MUST NOT be stored in the command log, while CMP-014 puts the map and the data version in the log header. Is the header part of the log, and does the header hold the map itself or only a reference to it? | open |
+| Q-CMP-07 | [[campaign-mode]] | The header holds the seed, a reference to the map (name and digest) and the data version. The map file is separate and not in the log. | answered → CMP-014 |
 | Q-CMP-03 | [[campaign-mode]] | Save any time on the map, in both modes. | answered → CMP-010 |
 | Q-CMP-05 | [[campaign-mode]] | Yes, explained when the box is ticked. | answered → CMP-011, CMP-012 |
 | Q-MUL-01 | [[multiplayer]] | One player hosts; spike first. | answered → MUL-011 |

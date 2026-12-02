@@ -77,7 +77,7 @@ A Brigade is the army piece on the campaign map. You start with a random Brigade
   - Each title MUST have its own bonuses (to be finalised later). A full list of titles is to come later.
 
 ### Spreading health
-- **BRG-041** (`decided`, DEC-133): When a Brigade's health is gained or lost as a whole, the amount MUST be spread evenly across the Brigade's Sections as whole numbers, as desertion does (UPK-005). This covers Brigade healing on a friendly HQ or FOB (MAP-039), the Heal Brigade Card, bombardment damage (BOM-015, BOM-017) and an HQ's or FOB's attack on a Brigade (MAP-036). How a remainder that does not divide evenly is handed out is not yet decided (Q-BRG-17).
+- **BRG-041** (`decided`, DEC-133): When a Brigade's health is gained or lost as a whole, the amount MUST be spread evenly across the Brigade's Sections as whole numbers, as desertion does (UPK-005). This covers Brigade healing on a friendly HQ or FOB (MAP-039), the Heal Brigade Card, bombardment damage (BOM-015, BOM-017) and an HQ's or FOB's attack on a Brigade (MAP-036). When the amount does not divide evenly, the leftover points MUST be handed out one point each: for healing, to the most damaged Sections first; for damage, to the least damaged Sections first. Ties MUST be broken by Section order. There MUST be no random draw.
 
 Note (DEC-130, not a rule): for now a Brigade's name is its title. Real naming is to be designed later: a name chosen by the player, or drawn from a list.
 
@@ -99,7 +99,7 @@ Note (DEC-130, not a rule): for now a Brigade's name is its title. Real naming i
 - [[supply]]: capacity may scale with Brigade size.
 
 ## Open questions
-- Q-BRG-17: When an amount of Brigade health does not divide evenly across its Sections (BRG-041), who gets the remainder? UPK-005 does not say, because desertion draws each Section's loss separately, so there is no total to share out.
+- Q-BRG-17 (answered → BRG-041): Leftover points go one each, to the most damaged Sections first when healing and the least damaged first when damaging; ties by Section order; no random draw.
 - Q-BRG-16: Alex wants to return to Brigade creation to add features, such as pre-made special Brigades that cost more than a standard Brigade.
 - Q-BRG-01 (answered → BRG-025 to BRG-029): Forming rules.
 - Q-BRG-02 (answered → BRG-016): Sections can move between Brigades.
