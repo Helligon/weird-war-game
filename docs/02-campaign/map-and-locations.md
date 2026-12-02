@@ -36,7 +36,7 @@ The campaign is played on fixed, hand-made hex maps (about 50 wide by 30 tall to
 
 ### HQ
 - **MAP-003** (`decided`): Each Faction MUST have exactly one HQ.
-- **MAP-004** (`decided`): A Faction whose HQ is reduced to 0 health MUST lose the game. (DEC-134) If both HQs reach 0 health in one action, the Faction that dealt the damage wins.
+- **MAP-004** (`decided`): A Faction whose HQ is reduced to 0 health MUST lose the game. (DEC-134) If both HQs reach 0 health in one action, the Faction that dealt the damage wins. (DEC-136) If neutral damage (damage with no Faction as its source) takes both HQs to 0 health in one action, the game MUST be a draw: nobody wins.
 - **MAP-032** (`decided`): HQs and FOBs MUST have health points, representing their stationed garrison (P-MAP-09).
 - **MAP-005** (`decided`): HQs and FOBs MUST be fortified. Only heavy weaponry does proper damage to them; other attacks do very little.
 - **MAP-006** (`decided`): HQs and FOBs MUST have a stationed garrison (their health, MAP-032) that fights back by attacking adjacent enemies (MAP-036).
@@ -55,7 +55,7 @@ The campaign is played on fixed, hand-made hex maps (about 50 wide by 30 tall to
 ### Repair and healing
 - **MAP-038** (`decided`): HQs and FOBs MUST recover health over time (P-MAP-11). (DEC-134) The recovery MUST happen at the start of the owner's turn, after captures are resolved (TRN-005). It is a fraction of the base's maximum health, rounded up, and at least 1.
 - **MAP-039** (`decided`): A Brigade on a friendly HQ or FOB hex MUST recover health over time (P-MAP-12). (DEC-133) The healing is spread across the Brigade's Sections (BRG-041). (DEC-134) The healing MUST happen at the start of the owner's turn, after captures are resolved (TRN-005). It is a fraction of the Brigade's maximum health, rounded up, and at least 1.
-- **MAP-040** (`decided`): The **Hasty Repairs** Card MUST restore 25% of an HQ's or FOB's health. The **Fortified Position** Card MUST restore 50%. (DEC-134) The percentage is of the base's maximum health, as for Heal Brigade. The Card MUST NOT be played on a base already at full health.
+- **MAP-040** (`decided`): The **Hasty Repairs** Card MUST restore 25% of an HQ's or FOB's health. The **Fortified Position** Card MUST restore 50%. (DEC-134) The percentage is of the base's maximum health, as for Heal Brigade. The Card MUST NOT be played on a base already at full health. (DEC-136) The repair MUST be rounded up, be at least 1, and never take the base above full health. A repair Card MUST target only the player's own HQ or FOB, never an enemy base.
 
 ### FOBs
 - **MAP-007** (`decided`): A Faction MAY have any number of FOBs. There is no hard limit.
@@ -116,7 +116,7 @@ The campaign is played on fixed, hand-made hex maps (about 50 wide by 30 tall to
 ## Parameters
 | ID | Name | Value | Status |
 |---|---|---|---|
-| P-MAP-01 | FOB-capture bonus | Half of the first FOB upgrade cost (base of P-MAP-03), in SP + CP, rounded up; may need tweaking | decided |
+| P-MAP-01 | FOB-loss bonus | Half of the first FOB upgrade cost (base of P-MAP-03), in SP + CP, rounded up; may need tweaking | decided |
 | P-MAP-02 | Territory radius: sight minus `minus`, at least `min` (per-type format, TEC-017; keys in the order `minus`, `min`) | minus=1 min=1 | decided |
 | P-MAP-03 | Supply ST→FOB upgrade cost. Keys (TEC-017), in this order: `sp` (standard SP cost), `cp` (CP cost of the first upgrade), `cpStep` (CP added for each upgrade the Faction has ever made, at least 1). CP cost = `cp` + `cpStep` × upgrades ever made (MAP-012) | standard SP + rising CP | decided (values open) |
 | P-MAP-04 | Starting map size | ~50×30 hexes (50 wide, 30 tall) | decided |

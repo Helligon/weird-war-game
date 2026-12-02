@@ -5,7 +5,7 @@ status: decided
 phase: unassigned
 tags: [leaders, progression]
 related: ["[[aro-progression]]", "[[officer-veterancy]]", "[[heroes]]", "[[player-character]]", "[[multiplayer]]"]
-updated: 2026-12-02
+updated: 2026-12-03
 ---
 
 # Officers
@@ -27,7 +27,7 @@ Every Brigade is led by an Officer, a separate Unit the player can play as. Offi
 - **OFF-008** (`proposed`): Some bonuses SHOULD affect the campaign map (e.g. "Quartermaster: −10% upkeep", "Forced March: +1 move before going Overextended").
 
 ### Death, wounds and replacement
-- **OFF-009** (`decided`): The campaign MUST have an **Iron Officers** setting: when on, officers and heroes who die in battle are permanently dead and cannot be used for the rest of the game. An ARO who dies loses their progress (ARO-009).
+- **OFF-009** (`decided`): The campaign MUST have an **Iron Officers** setting: when on, officers and heroes who die in battle are permanently dead and cannot be used for the rest of the game. An ARO who dies loses their progress (ARO-009). (DEC-136) Until permadeath is built (OFF-010), the flag is stored in the save header and not in the game state (CMP-014); the Story that builds permadeath moves it into the hash or the data version.
 - **OFF-010** (`decided`): In standard mode (Iron Officers off), **every** officer who falls in battle, AROs included, MUST be **wounded** and out of action for a number of turns (P-OFF-02), then recover.
 - **OFF-011** (`decided`, see OFF-022): If no named officer is available to lead a Brigade, the player MUST be able to pick a **Generic Officer** (basic stats, no bonuses) **or** promote a Unit to **ARO** (see [[aro-progression]]).
 
