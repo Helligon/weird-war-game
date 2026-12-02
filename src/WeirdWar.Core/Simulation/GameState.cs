@@ -494,16 +494,15 @@ namespace WeirdWar.Core.Simulation
         {
             if (Map == null || FogOfWar == null) return;
             var f = Factions.First(x => x.Id == faction);
-            // FOW-009: only the Faction's own sight is remembered. A Recon reveal (FOW-005) is shown while it lasts and writes nothing here (Q-75, open).
-            var visible = new HashSet<HexCoord>(FogOfWar.SightHexes(this, faction));
+            // FOW-009, FOW-005, FOW-008 (DEC-130): what the Faction sees is remembered, a Recon reveal included, so it is kept after the reveal ends.
+            var visible = new HashSet<HexCoord>(FogOfWar.VisibleHexes(this, faction));
             foreach (var l in Locations)
                 if (visible.Contains(l.Position)) f.Remember(l.Id, l.Owner, l.Type);
             // FOW-018: number each enemy Brigade in sight not yet labelled; lower id first when several appear at once.
-            // A Brigade shown by a Recon reveal (FOW-005, FOW-012) is shown with a label, so it is numbered from everything in view, reveals included.
-            var inView = new HashSet<HexCoord>(FogOfWar.VisibleHexes(this, faction));
-            foreach (var b in Brigades.Where(b => b.Faction != faction && inView.Contains(b.Position)).OrderBy(b => b.Id))
+            // A Brigade shown by a Recon reveal (FOW-005, FOW-012) is numbered like any other, and Recon never identifies it (FOW-017 below).
+            foreach (var b in Brigades.Where(b => b.Faction != faction && visible.Contains(b.Position)).OrderBy(b => b.Id))
                 f.Label(b.Id, b.Faction);
-            // FOW-020: remember the hex of every enemy Brigade in sight, replacing the old one.
+            // FOW-020, FOW-008: remember the hex of every enemy Brigade in view (sight or Recon), replacing the old one.
             foreach (var b in Brigades.Where(b => b.Faction != faction && visible.Contains(b.Position)))
                 f.SeenAt(b.Id, b.Position);
             // FOW-020 (DEC-132): a remembered hex the viewer can see now, with the Brigade not on it (moved, disbanded or destroyed), is cleared.

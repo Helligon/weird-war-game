@@ -47,8 +47,8 @@ namespace WeirdWar.Core.Simulation
         }
 
         /// <summary>
-        /// The hexes in a Faction's own sight only (FOW-004, FOW-006, FOW-007): <see cref="VisibleHexes"/> without Recon reveals. This is what
-        /// the Faction remembers (FOW-009), so a reveal leaves no record once it ends.
+        /// The hexes in a Faction's own sight only (FOW-004, FOW-006, FOW-007): <see cref="VisibleHexes"/> without Recon reveals.
+        /// What the Faction remembers (FOW-009) comes from <see cref="VisibleHexes"/>, so a reveal is kept after it ends (FOW-008, DEC-130).
         /// </summary>
         internal IReadOnlyList<HexCoord> SightHexes(GameState state, string faction)
         {
