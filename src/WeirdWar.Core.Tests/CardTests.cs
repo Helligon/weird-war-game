@@ -84,13 +84,13 @@ public class CardTests
     }
 
     [Fact]
-    public void CRD_011_CRD_007_the_shipped_card_data_loads_with_Bridgelayer_Draw_2_Extra_Section_Field_depot_Gain_SP_New_FOB_Resupply_Sabotage_and_Forced_march_and_a_game_on_it_deals_it()
+    public void CRD_011_CRD_007_the_shipped_card_data_loads_with_Bridgelayer_Draw_2_Extra_Section_Field_depot_Gain_SP_New_FOB_Recon_Resupply_Sabotage_and_Forced_march_and_a_game_on_it_deals_it()
     {
         var cards = CardTable.LoadShipped();
-        Assert.Equal(new[] { "bridgelayer", "draw2", "extraSection", "fieldDepot", "forcedMarch", "gainSp", "newFob", "resupply", "sabotage" }, cards.All.Select(c => c.Id));
-        // CRD-026: with P-CRD-01 = 5 and P-TRN-01 = 1 the second player's 6 Cards are dealt from the shipped deck of 10.
+        Assert.Equal(new[] { "bridgelayer", "draw2", "extraSection", "fieldDepot", "forcedMarch", "gainSp", "newFob", "recon", "resupply", "sabotage" }, cards.All.Select(c => c.Id));
+        // CRD-026: with P-CRD-01 = 5 and P-TRN-01 = 1 the second player's 6 Cards are dealt from the shipped deck of 11.
         var game = NewGame(7, ShippedCardParams(hand: 5, extra: 1), cards);
-        Assert.All(game.Factions, f => Assert.Equal(10, f.Deck.Count + f.Hand.Count));
+        Assert.All(game.Factions, f => Assert.Equal(11, f.Deck.Count + f.Hand.Count));
     }
 
     private static CardTable Deck(int copies)
@@ -124,12 +124,12 @@ public class CardTests
     }
 
     [Fact]
-    public void CRD_026_the_shipped_card_data_deals_the_decided_starting_hands_from_the_9_Card_deck()
+    public void CRD_026_the_shipped_card_data_deals_the_decided_starting_hands_from_the_11_Card_deck()
     {
-        // The shipped deck is 9 Cards (Forced march made it 6, Field depot 7, New FOB 8, Bridgelayer 9), so it covers the second player's 6 (P-CRD-01 + P-TRN-01).
+        // The shipped deck is 11 Cards (Forced march made it 6, Field depot 7, New FOB 8, Bridgelayer 9, Sabotage 10, Recon 11), so it covers the second player's 6 (P-CRD-01 + P-TRN-01).
         // The failing case is still covered by the one-Card-short test above.
         var game = NewGame(7, ShippedCardParams(), CardTable.LoadShipped());
-        Assert.All(game.Factions, f => Assert.Equal(10, f.Deck.Count + f.Hand.Count));
+        Assert.All(game.Factions, f => Assert.Equal(11, f.Deck.Count + f.Hand.Count));
     }
 
     [Fact]
@@ -462,6 +462,16 @@ public class CardTests
         Assert.Equal(game.ComputeHash(), replayed.ComputeHash());
         Assert.Equal(game.Factions.Select(f => string.Join(",", f.Hand) + "|" + string.Join(",", f.Discard)),
                      replayed.Factions.Select(f => string.Join(",", f.Hand) + "|" + string.Join(",", f.Discard)));
+    }
+
+    [Fact]
+    public void FOW_008_a_Recon_reveal_adds_one_recon_line_before_the_turn_line_and_the_hash_is_pinned()
+    {
+        // Pinned value computed independently in Python (scratchpad pin153.py) from PinnedText with the line inserted, not from this code.
+        var game = NewGame(7);
+        game.AddReconReveal("west", HexCoord.FromOffset(3, 1));
+        Assert.Equal(PinnedText.Replace("turn=1 active=west", "recon=west at=3,1 until=2\nturn=1 active=west"), game.CanonicalText());
+        Assert.Equal("f2e167f88842f4dc832df6116a57310cf95174d37fb39c05ec6b972fd8b517ce", game.ComputeHash());
     }
 
     private const string PinnedText =

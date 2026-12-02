@@ -6,7 +6,7 @@ using WeirdWar.Core.Maps;
 namespace WeirdWar.Core.Simulation
 {
     /// <summary>
-    /// Fog of war queries (FOW-004, FOW-006, FOW-007). Read-only: it changes no state and nothing here is hashed (MUL-014, TEC-008).
+    /// Fog of war queries (FOW-004, FOW-005, FOW-006, FOW-007). Read-only: it changes no state and nothing here is hashed (MUL-014, TEC-008).
     /// Built once at game start from the Section type data.
     /// </summary>
     public sealed class FogOfWar
@@ -32,9 +32,25 @@ namespace WeirdWar.Core.Simulation
         /// The on-map hexes a Faction can see (FOW-004, FOW-006, FOW-007), each once, sorted by (Q, R). Sources are its own
         /// Brigades (their sight, centred on the Brigade) and the locations it owns (P-FOW-03, centred on the location).
         /// Sight is plain hex distance: terrain does not block it. Other Factions' sources add nothing (FOW-003).
+        /// The Faction's own Recon reveals (FOW-005) add the chosen hex and its neighbours while they last.
         /// Derived from the state on every call; it changes nothing and stores nothing (MUL-014, TEC-008).
         /// </summary>
         public IReadOnlyList<HexCoord> VisibleHexes(GameState state, string faction)
+        {
+            var seen = new HashSet<HexCoord>(SightHexes(state, faction));
+            // FOW-005, FOW-008: the hexes of the Faction's own Recon reveals count as in view while they last. (the same set, so a Brigade there shows as for any in-view hex).
+            foreach (var r in state.ReconReveals)
+                if (r.Faction == faction) AddArea(state.Map!, seen, r.Centre, 1);
+            var result = seen.ToList();
+            result.Sort((a, b) => a.Q != b.Q ? a.Q.CompareTo(b.Q) : a.R.CompareTo(b.R));
+            return result;
+        }
+
+        /// <summary>
+        /// The hexes in a Faction's own sight only (FOW-004, FOW-006, FOW-007): <see cref="VisibleHexes"/> without Recon reveals. This is what
+        /// the Faction remembers (FOW-009), so a reveal leaves no record once it ends.
+        /// </summary>
+        internal IReadOnlyList<HexCoord> SightHexes(GameState state, string faction)
         {
             if (state == null) throw new ArgumentNullException(nameof(state));
             if (faction == null) throw new ArgumentNullException(nameof(faction));

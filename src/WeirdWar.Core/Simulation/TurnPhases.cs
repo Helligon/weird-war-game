@@ -95,6 +95,8 @@ namespace WeirdWar.Core.Simulation
 
         internal static void EndOfTurn(GameState state, string faction)
         {
+            // FOW-008: a Recon reveal ends with the turn it lasts to, which is the enemy's next turn.
+            state.EndReconReveals(state.TurnNumber);
             // TRN-009: a Brigade that ends its owner's turn on an ST it does not own starts a capture. A capture started
             // this turn is not resolved this turn: it waits for the start of the Faction's next turn. HQs are not STs.
             foreach (var l in state.Locations)

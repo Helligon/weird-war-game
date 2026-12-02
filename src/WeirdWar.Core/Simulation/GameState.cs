@@ -242,6 +242,18 @@ namespace WeirdWar.Core.Simulation
         /// <summary>Count of Faction turns started, from 1 for the first player's turn. 0 without a campaign.</summary>
         public int TurnNumber { get; internal set; }
 
+        private readonly List<ReconReveal> _reconReveals = new List<ReconReveal>();
+
+        /// <summary>The Recon reveals that still last (FOW-005, FOW-008), in the order they were played. In the hash while any last.</summary>
+        public IReadOnlyList<ReconReveal> ReconReveals => _reconReveals;
+
+        /// <summary>Starts a Recon reveal for <paramref name="faction"/> (FOW-005). It lasts for the rest of this turn and the next (FOW-008, P-FOW-02). Call only from inside a command's Apply (DLV-013).</summary>
+        internal void AddReconReveal(string faction, HexCoord centre) =>
+            _reconReveals.Add(new ReconReveal(faction, centre, TurnNumber + ReconReveal.ExtraTurns));
+
+        /// <summary>Ends the Recon reveals that last no longer than <paramref name="turn"/> (FOW-008). Called as a turn ends, before the turn number moves on.</summary>
+        internal void EndReconReveals(int turn) => _reconReveals.RemoveAll(r => r.UntilTurn <= turn);
+
         /// <summary>
         /// The phase of the active Faction's turn (TRN-005). Between commands it is always Actions: start of turn and
         /// income run inside the command that begins the turn, because they need no player choice.
@@ -482,7 +494,8 @@ namespace WeirdWar.Core.Simulation
         {
             if (Map == null || FogOfWar == null) return;
             var f = Factions.First(x => x.Id == faction);
-            var visible = new HashSet<HexCoord>(FogOfWar.VisibleHexes(this, faction));
+            // FOW-009: only the Faction's own sight is remembered. A Recon reveal (FOW-005) is shown while it lasts and writes nothing here (Q-75, open).
+            var visible = new HashSet<HexCoord>(FogOfWar.SightHexes(this, faction));
             foreach (var l in Locations)
                 if (visible.Contains(l.Position)) f.Remember(l.Id, l.Owner, l.Type);
         }
@@ -638,6 +651,13 @@ namespace WeirdWar.Core.Simulation
             // Written only while a battle is pending, so a game with none hashes as before (TRN-008).
             foreach (var battle in Battles)
                 sb.Append("battle=").Append(battle.AttackerId.ToString(CultureInfo.InvariantCulture)).Append(',').Append(battle.DefenderId.ToString(CultureInfo.InvariantCulture)).Append('\n');
+            // Written only while a Recon reveal lasts (FOW-005, FOW-008), so a game with none hashes as before. Insertion order is the play order.
+            foreach (var r in _reconReveals)
+            {
+                var (rc, rr) = r.Centre.ToOffset();
+                sb.Append("recon=").Append(r.Faction).Append(" at=").Append(rc.ToString(CultureInfo.InvariantCulture)).Append(',').Append(rr.ToString(CultureInfo.InvariantCulture))
+                  .Append(" until=").Append(r.UntilTurn.ToString(CultureInfo.InvariantCulture)).Append('\n');
+            }
             if (ActiveFaction != null)
                 sb.Append("turn=").Append(TurnNumber.ToString(CultureInfo.InvariantCulture)).Append(" active=").Append(ActiveFaction)
                   .Append(" phase=").Append(Phase.ToString()).Append('\n');
