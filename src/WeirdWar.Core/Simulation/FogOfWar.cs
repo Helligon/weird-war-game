@@ -82,11 +82,29 @@ namespace WeirdWar.Core.Simulation
             var own = state.Brigades.Where(b => b.Faction == faction)
                 .Select(b => new ViewOwnBrigade(b.Id, b.SP, b.Position, b.Sections.Select(s => new ViewSection(s.TypeId, s.Health)).ToList()))
                 .ToList();
-            var enemy = state.Brigades.Where(b => b.Faction != faction && visible.Contains(b.Position))
-                .Select(b => new ViewEnemyBrigade(b.Faction, b.Position, b.Sections.Count, self.EnemyLabels[b.Id].ToString())).ToList();
+            var enemy = new List<ViewEnemyBrigade>();
+            foreach (var b in state.Brigades.Where(b => b.Faction != faction))
+            {
+                var inView = visible.Contains(b.Position);
+                var inRange = IsIdentified(state, faction, b);
+                var known = self.IdentifiedBrigades.TryGetValue(b.Id, out var kept);
+                if (!inView && !known) continue;
+                HexCoord? at = inView ? b.Position : (HexCoord?)null;
+                if (inRange) kept = b.Sections.Select(s => new ViewSection(s.TypeId, s.Health)).ToList(); // FOW-017: now, not as last kept
+                else if (!known) { enemy.Add(new ViewEnemyBrigade(b.Faction, at, b.Sections.Count, self.EnemyLabels[b.Id].ToString(), false, null, null)); continue; } // FOW-012
+                var title = state.BrigadeTitles!.TitleOf(kept!.Select(s => s.TypeId).ToList());
+                enemy.Add(new ViewEnemyBrigade(b.Faction, at, kept!.Count, self.EnemyLabels[b.Id].ToString(), inRange, kept, title));
+            }
 
             return new FactionView(faction, terrain, locations, own, enemy, self.Reserve, self.Cp);
         }
+
+        /// <summary>
+        /// FOW-017, FOW-006: true when the enemy Brigade is within the sight of one of the Faction's own Brigades (hex distance at most
+        /// that Brigade's best Section sight). Locations and Cards never identify. Derived, nothing stored.
+        /// </summary>
+        public bool IsIdentified(GameState state, string faction, Brigade enemy) =>
+            enemy.Faction != faction && state.Brigades.Any(b => b.Faction == faction && b.Position.DistanceTo(enemy.Position) <= BrigadeSight(b));
 
         private static void AddArea(HexMap map, HashSet<HexCoord> seen, HexCoord centre, int radius)
         {
