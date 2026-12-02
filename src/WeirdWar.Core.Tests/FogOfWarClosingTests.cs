@@ -250,6 +250,7 @@ public class FogOfWarClosingTests
             "view.OwnBrigades[0].Id=" + west.Id, "view.OwnBrigades[0].Position=" + west.Position, "view.OwnBrigades[0].SP=" + west.SP,
             "view.Reserve=" + self.Reserve,
             "view.Winner=null",           // MAP-004, MUL-014: the end is public
+            "view.IsDraw=False",          // CMP-008, DEC-136: so is a draw
         };
         // What is left is terrain (one entry per hex) and the three own Sections, and nothing else.
         var rest = lines.Where(l => !expected.Contains(l) && !l.StartsWith("view.Terrain[") && !l.StartsWith("view.OwnBrigades[0].Sections[")).ToList();
@@ -266,7 +267,7 @@ public class FogOfWarClosingTests
     {
         var allowed = new Dictionary<Type, string[]>
         {
-            [typeof(FactionView)] = new[] { "Cp", "EnemyBrigades", "Faction", "Locations", "OwnBrigades", "Reserve", "Terrain", "Winner" },
+            [typeof(FactionView)] = new[] { "Cp", "EnemyBrigades", "Faction", "IsDraw", "Locations", "OwnBrigades", "Reserve", "Terrain", "Winner" },
             [typeof(ViewHex)] = new[] { "Position", "Terrain" },
             [typeof(ViewLocation)] = new[] { "Id", "InSightNow", "Owner", "Position", "Type" },
             [typeof(ViewOwnBrigade)] = new[] { "Id", "Position", "SP", "Sections" },

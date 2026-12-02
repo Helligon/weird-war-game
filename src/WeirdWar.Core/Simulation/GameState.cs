@@ -302,8 +302,18 @@ namespace WeirdWar.Core.Simulation
         /// </summary>
         public string? Winner { get; internal set; }
 
-        /// <summary>True once an HQ has fallen (MAP-004).</summary>
-        public bool IsGameOver => Winner != null;
+        /// <summary>
+        /// True when neutral damage (no Faction as its source) took both HQs to 0 in one action: nobody wins (MAP-004, CMP-008, TRN-009,
+        /// DEC-136). <see cref="Winner"/> stays null. Hashed only in a draw, so a game that is not drawn hashes as before (TEC-008).
+        /// Interim representation (BS1-268).
+        /// </summary>
+        public bool IsDraw { get; internal set; }
+
+        /// <summary>The log length when neutral damage decided <see cref="Winner"/>, or -1: tells "one action" from a later one. Derived, not hashed.</summary>
+        internal int NeutralWinnerAtLog { get; set; } = -1;
+
+        /// <summary>True once an HQ has fallen (MAP-004), or the game is a draw.</summary>
+        public bool IsGameOver => Winner != null || IsDraw;
 
         /// <summary>Test seam: called as each phase is entered. Not part of the state and not hashed.</summary>
         internal Action<TurnPhase, string>? PhaseObserver { get; set; }
@@ -571,6 +581,7 @@ namespace WeirdWar.Core.Simulation
         {
             // MAP-004 (interim, BS1 Feature): once an HQ has fallen no command is accepted, whoever sends it.
             if (Winner != null) return "The game is over; " + Winner + " won (MAP-004)";
+            if (IsDraw) return "The game is over; it is a draw (MAP-004, DEC-136)";
             // Keyed on the map, not on ActiveFaction: every campaign state has a map, so clearing ActiveFaction later
             // (e.g. at game over) must not switch the gate off.
             if (Map == null) return null;
@@ -744,6 +755,7 @@ namespace WeirdWar.Core.Simulation
             }
             // Written only once the game is over (MAP-004), so a game still on hashes as before.
             if (Winner != null) sb.Append("winner=").Append(Winner).Append('\n');
+            if (IsDraw) sb.Append("draw\n");
             if (ActiveFaction != null)
                 sb.Append("turn=").Append(TurnNumber.ToString(CultureInfo.InvariantCulture)).Append(" active=").Append(ActiveFaction)
                   .Append(" phase=").Append(Phase.ToString()).Append('\n');
