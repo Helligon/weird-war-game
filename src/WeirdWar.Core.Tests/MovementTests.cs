@@ -11,8 +11,8 @@ public class MovementTests
     // Seed 7 gives west the first turn (see TurnTests). Every Section here costs 1 SP per hex, so a Brigade costs 3 per hex.
     private const string TypesJson =
         "{\"version\":1,\"sectionTypes\":{" +
-        "\"infantry\":{\"health\":10,\"sight\":1,\"capacityContribution\":35,\"consumptionPerHex\":1}," +
-        "\"thrall\":{\"health\":10,\"sight\":1,\"capacityContribution\":35,\"consumptionPerHex\":1,\"slow\":true}}}";
+        "\"infantry\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":10,\"health\":10,\"sight\":1,\"capacityContribution\":35,\"consumptionPerHex\":1}," +
+        "\"thrall\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":10,\"health\":10,\"sight\":1,\"capacityContribution\":35,\"consumptionPerHex\":1,\"slow\":true}}}";
 
     private static string MapJson(string westSections = "\"infantry\",\"infantry\",\"infantry\"") =>
         "{\"version\":1,\"width\":4,\"height\":10," +
@@ -24,12 +24,12 @@ public class MovementTests
         "\"east\":{\"brigade\":{\"sections\":[\"infantry\",\"infantry\",\"infantry\"]}}," +
         "\"west\":{\"brigade\":{\"sections\":[" + westSections + "]}}}}";
 
-    private const string Params = "P-BRG-05 = 3\nP-BRG-09 = 90\nP-RES-05 = 50\nP-RES-06 = 0\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 1\nP-FOW-03 = hq=3 fob=2 major=2 command=1 supply=1\nP-MAP-02 = minus=1 min=1\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1";
+    private const string Params = "P-BRG-01 = min=3 max=5\nP-BRG-07 = 7\nP-BRG-03 = base=1 step=1\nP-BRG-05 = 3\nP-BRG-09 = 90\nP-RES-05 = 50\nP-RES-06 = 0\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 1\nP-FOW-03 = hq=3 fob=2 major=2 command=1 supply=1\nP-MAP-02 = minus=1 min=1\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-03 = sp=5 cp=1 cpStep=1\nP-MAP-14 = 1\nP-TAG-01 = 4\nP-UPK-01 = 0\nP-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2\nP-UPK-03 = min=0.10 max=0.20\nP-OFF-04 = 3";
 
     private static GameState NewGame(string westSections = "infantry,infantry,infantry", string parameters = Params)
     {
         var quoted = string.Join(",", westSections.Split(',').Select(t => "\"" + t + "\""));
-        var game = new GameState(7, MapImporter.Parse(MapJson(quoted)), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(parameters));
+        var game = StartedGame.New(7, MapImporter.Parse(MapJson(quoted)), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(parameters));
         Assert.Equal("west", game.ActiveFaction);
         return game;
     }
@@ -101,17 +101,17 @@ public class MovementTests
     // ---- SUP-015
 
     [Fact]
-    public void SUP_015_a_brigade_with_zero_sp_cannot_move_even_with_a_full_reserve()
+    public void SUP_015_a_brigade_with_zero_sp_cannot_move_past_the_limp_hex_even_with_a_full_reserve()
     {
         var game = NewGame();
         West(game).SP = 0;
         var reserve = game.Factions.Single(f => f.Id == "west").Reserve;
         var hash = game.ComputeHash();
 
-        var result = Move(game, 1);
+        var result = Move(game, 2); // TRN-039 allows 1 hex at 0 SP; the reserve never pays for more
 
         Assert.False(result.Accepted);
-        Assert.Contains("SUP-015", result.Reason);
+        Assert.Contains("TRN-039", result.Reason);
         Assert.Equal(reserve, game.Factions.Single(f => f.Id == "west").Reserve);
         Assert.Equal(0, West(game).SP);
         Assert.Equal(hash, game.ComputeHash());
@@ -209,7 +209,7 @@ public class MovementTests
         var game = NewGame();
         West(game).SP = 6;
         Assert.True(Move(game, 2).Accepted);
-        Assert.False(Move(game, 1, 2).Accepted); // 0 SP
+        Assert.False(Move(game, 2, 2).Accepted); // 0 SP: only the 1 hex limp move (TRN-039) is open
 
         West(game).SP += 9; // stands in for a distribution (CC1-74), which is not built yet
         Assert.True(Move(game, 3, 2).Accepted);
@@ -528,7 +528,7 @@ public class MovementTests
     [InlineData("\"slow\":null")]
     public void TAG_010_a_slow_value_that_is_not_true_or_false_is_rejected(string slow)
     {
-        var json = "{\"version\":1,\"sectionTypes\":{\"x\":{\"health\":1,\"sight\":1,\"capacityContribution\":1,\"consumptionPerHex\":1," + slow + "}}}";
+        var json = "{\"version\":1,\"sectionTypes\":{\"x\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":1,\"health\":1,\"sight\":1,\"capacityContribution\":1,\"consumptionPerHex\":1," + slow + "}}}";
 
         Assert.Throws<SectionTypeFormatException>(() => SectionTypeTable.Parse(json));
     }
@@ -575,7 +575,7 @@ public class MovementTests
     [Fact]
     public void SUP_005_a_section_type_that_costs_no_sp_to_move_is_rejected_by_the_data_loader()
     {
-        var json = "{\"version\":1,\"sectionTypes\":{\"x\":{\"health\":1,\"sight\":1,\"capacityContribution\":1,\"consumptionPerHex\":0}}}";
+        var json = "{\"version\":1,\"sectionTypes\":{\"x\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":1,\"health\":1,\"sight\":1,\"capacityContribution\":1,\"consumptionPerHex\":0}}}";
 
         var e = Assert.Throws<SectionTypeFormatException>(() => SectionTypeTable.Parse(json));
         Assert.Contains("SUP-005", e.Message);
@@ -584,7 +584,7 @@ public class MovementTests
     [Fact]
     public void SUP_005_a_section_type_with_a_capacity_contribution_of_zero_is_rejected_naming_type_and_field()
     {
-        var json = "{\"version\":1,\"sectionTypes\":{\"x\":{\"health\":1,\"sight\":1,\"capacityContribution\":0,\"consumptionPerHex\":1}}}";
+        var json = "{\"version\":1,\"sectionTypes\":{\"x\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":1,\"health\":1,\"sight\":1,\"capacityContribution\":0,\"consumptionPerHex\":1}}}";
 
         var e = Assert.Throws<SectionTypeFormatException>(() => SectionTypeTable.Parse(json));
         Assert.Contains("\"x\"", e.Message);
@@ -594,7 +594,7 @@ public class MovementTests
     [Fact]
     public void SUP_005_a_section_type_with_a_capacity_contribution_of_one_loads()
     {
-        var json = "{\"version\":1,\"sectionTypes\":{\"x\":{\"health\":1,\"sight\":1,\"capacityContribution\":1,\"consumptionPerHex\":1}}}";
+        var json = "{\"version\":1,\"sectionTypes\":{\"x\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":1,\"health\":1,\"sight\":1,\"capacityContribution\":1,\"consumptionPerHex\":1}}}";
 
         Assert.Equal(1, SectionTypeTable.Parse(json).Get("x").CapacityContribution);
     }
@@ -643,7 +643,7 @@ public class MovementTests
         var registry = CommandRegistry.CreateDefault();
 
         var run = registry.ReadLog(registry.WriteLog(7, game.Log));
-        var replayed = GameState.Replay(run.Seed, run.Log, MapImporter.Parse(MapJson("\"thrall\",\"thrall\",\"thrall\"")), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(Params));
+        var replayed = StartedGame.Replay(run.Seed, run.Log, MapImporter.Parse(MapJson("\"thrall\",\"thrall\",\"thrall\"")), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(Params));
 
         Assert.Equal(game.ComputeHash(), replayed.ComputeHash());
         Assert.Equal(2, West(replayed).HexesMovedIn(replayed.TurnNumber));
@@ -681,7 +681,7 @@ public class MovementTests
         var game = NewGame();
         Assert.True(Move(game, 2).Accepted);
 
-        Assert.Equal("a430beb08dfb119fe82fb75b687e823617f688a18b766be1d0124fc74f110427", game.ComputeHash());
+        Assert.Equal("5d7901f32477b4124c74822224bbf513cab077c729bdd2a95c28df598f1b8aad", game.ComputeHash());
     }
 
     // ---- Carried from the PR 98 review

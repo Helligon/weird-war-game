@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Linq;
 using WeirdWar.Core.Maps;
 
 namespace WeirdWar.Core.Simulation
@@ -15,6 +16,73 @@ namespace WeirdWar.Core.Simulation
 
         /// <summary>Command Points held by the player (RES-005). Spending them on Cards is a later Feature.</summary>
         public int Cp { get; internal set; }
+
+        /// <summary>How many Supply STs this Faction has upgraded to FOBs; the next upgrade costs more CP (MAP-012, MAP-025). In the hash.</summary>
+        public int FobUpgrades { get; internal set; }
+
+        /// <summary>The Brigade being formed: Sections rolled and not yet confirmed (BRG-037), or null. At most one per Faction. In the hash.</summary>
+        public PendingRoll? PendingRoll { get; internal set; }
+
+        /// <summary>The officer picked to lead the starting Brigade during setup (BRG-038), or null before the pick. In the hash during setup.</summary>
+        public string? StartOfficer { get; internal set; }
+
+        /// <summary>True once the Faction has confirmed its starting Brigade (BRG-038). In the hash during setup.</summary>
+        public bool StartConfirmed { get; internal set; }
+    }
+
+    /// <summary>
+    /// A Brigade that has been rolled and not yet confirmed (BRG-037): where it will form and its rolled Section types, in order.
+    /// Nothing is paid or created yet. A re-roll (BRG-003) replaces entries through <see cref="Replace"/>.
+    /// </summary>
+    public sealed class PendingRoll
+    {
+        private readonly List<string> _sectionTypeIds;
+
+        internal PendingRoll(string locationId, List<string> sectionTypeIds)
+        {
+            LocationId = locationId;
+            _sectionTypeIds = sectionTypeIds;
+            SectionTypeIds = new ReadOnlyCollection<string>(sectionTypeIds);
+        }
+
+        /// <summary>The HQ or FOB the Brigade forms at.</summary>
+        public string LocationId { get; }
+
+        /// <summary>The rolled Section types, one per Section.</summary>
+        public IReadOnlyList<string> SectionTypeIds { get; }
+
+        /// <summary>How many re-rolls this roll has had, free or paid (BRG-003). A new roll starts at 0. In the hash once above 0.</summary>
+        public int RerollCount { get; internal set; }
+
+        /// <summary>Puts a newly drawn type in place of the one at <paramref name="index"/>. For re-rolls.</summary>
+        internal void Replace(int index, string typeId) => _sectionTypeIds[index] = typeId;
+
+        /// <summary>
+        /// Why <paramref name="held"/> is not a legal set of held Sections (BRG-037), or null: every index must name a rolled Section
+        /// and none may repeat. Shared by every re-roll command (the free starting re-roll, BRG-002, and the CP re-roll, BRG-003).
+        /// </summary>
+        internal string? CheckHeld(IReadOnlyList<int> held)
+        {
+            var seen = new HashSet<int>();
+            foreach (var i in held)
+            {
+                if (i < 0 || i >= _sectionTypeIds.Count) return "There is no rolled Section " + i + "; the roll has " + _sectionTypeIds.Count + " (BRG-037)";
+                if (!seen.Add(i)) return "Section " + i + " is held twice (BRG-037)";
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// Replaces every Section that is not held (BRG-037), in index order, each with one seeded draw from the standard roster.
+        /// Held Sections are unchanged. Call only after <see cref="CheckHeld"/> and from inside a command's Apply (DLV-013).
+        /// </summary>
+        internal void Reroll(GameState state, IReadOnlyList<int> held)
+        {
+            var open = new List<int>();
+            for (var i = 0; i < _sectionTypeIds.Count; i++) if (!held.Contains(i)) open.Add(i);
+            var drawn = state.DrawSectionTypes(open.Count);
+            for (var k = 0; k < open.Count; k++) Replace(open[k], drawn[k]);
+        }
     }
 
     /// <summary>A location in a running game with its current owner (MAP-021: only HQs start owned).</summary>
@@ -23,7 +91,10 @@ namespace WeirdWar.Core.Simulation
         internal LocationState(Location location, string? owner) { Location = location; Owner = owner; }
         public Location Location { get; }
         public string Id => Location.Id;
-        public LocationType Type => Location.Type;
+        public LocationType Type => Upgraded ? LocationType.Fob : Location.Type;
+
+        /// <summary>True once a Supply ST here has been upgraded to an FOB (MAP-012). In the hash.</summary>
+        public bool Upgraded { get; internal set; }
         public HexCoord Position => Location.Position;
 
         /// <summary>Faction id of the owner, or null when neutral.</summary>
@@ -53,12 +124,13 @@ namespace WeirdWar.Core.Simulation
         public int Health { get; internal set; }
     }
 
-    /// <summary>A Brigade: a list of Sections plus its own SP (BRG-018). Officers and titles come later.</summary>
+    /// <summary>A Brigade: a list of Sections plus its own SP (BRG-018). Its officer is <see cref="OfficerId"/>.</summary>
     public sealed class Brigade
     {
-        internal Brigade(int id, string faction, int sp, HexCoord position, List<Section> sections)
+        internal Brigade(int id, string faction, int sp, HexCoord position, List<Section> sections, string officerId = Officer.Generic)
         {
             Id = id;
+            OfficerId = officerId;
             Faction = faction;
             SP = sp;
             Position = position;
@@ -68,6 +140,9 @@ namespace WeirdWar.Core.Simulation
 
         public int Id { get; }
         public string Faction { get; }
+
+        /// <summary>The one officer who leads the Brigade (OFF-001): <see cref="Officer.Generic"/> or a named officer. Never changes while the Brigade stands (OFF-015). In the hash when named.</summary>
+        public string OfficerId { get; }
 
         /// <summary>The Brigade's SP. Sections never hold SP (BRG-018).</summary>
         public int SP { get; internal set; }
@@ -84,13 +159,19 @@ namespace WeirdWar.Core.Simulation
         /// <summary>The <see cref="GameState.TurnNumber"/> that <see cref="MovedHexes"/> counts. 0 if the Brigade has never moved.</summary>
         internal int MovedTurn { get; set; }
 
+        /// <summary>The <see cref="GameState.TurnNumber"/> on which the Brigade last used its 0 SP limp move (TRN-039). 0 if never.</summary>
+        internal int LimpTurn { get; set; }
+
         /// <summary>Hexes this Brigade has moved so far in the turn numbered <paramref name="turn"/> (0 if it has not moved that turn).</summary>
         public int HexesMovedIn(int turn) => MovedTurn == turn ? MovedHexes : 0;
 
         private readonly List<Section> _sections;
 
-        /// <summary>Internal seam for the BRG-019 overflow tests: Section transfers (a later Feature) will need a mutator like this.</summary>
+        /// <summary>Removes a Section. Go through <see cref="GameState.RemoveSectionFromBrigade"/>, so an empty Brigade is disbanded.</summary>
         internal void RemoveSection(int index) => _sections.RemoveAt(index);
+
+        /// <summary>Adds a Section at the end (BRG-016). The size limit is checked by the command (BRG-021).</summary>
+        internal void AddSection(Section section) => _sections.Add(section);
 
         /// <summary>Read-only view: Sections change only through commands (DLV-013).</summary>
         public IReadOnlyList<Section> Sections { get; }

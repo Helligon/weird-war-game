@@ -10,8 +10,8 @@ public class ContactTests
     // Every Section costs 1 SP per hex, so a Brigade costs 3 per hex.
     private const string TypesJson =
         "{\"version\":1,\"sectionTypes\":{" +
-        "\"infantry\":{\"health\":10,\"sight\":1,\"capacityContribution\":35,\"consumptionPerHex\":1}," +
-        "\"thrall\":{\"health\":10,\"sight\":1,\"capacityContribution\":35,\"consumptionPerHex\":1,\"slow\":true}}}";
+        "\"infantry\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":10,\"health\":10,\"sight\":1,\"capacityContribution\":35,\"consumptionPerHex\":1}," +
+        "\"thrall\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":10,\"health\":10,\"sight\":1,\"capacityContribution\":35,\"consumptionPerHex\":1,\"slow\":true}}}";
 
     private static string MapJson(string westSections) =>
         "{\"version\":1,\"width\":4,\"height\":10," +
@@ -23,14 +23,14 @@ public class ContactTests
         "\"east\":{\"brigade\":{\"sections\":[\"infantry\",\"infantry\",\"infantry\"]}}," +
         "\"west\":{\"brigade\":{\"sections\":[" + westSections + "]}}}}";
 
-    private const string Params = "P-BRG-05 = 3\nP-BRG-09 = 90\nP-RES-05 = 50\nP-RES-06 = 0\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 1\nP-FOW-03 = hq=3 fob=2 major=2 command=1 supply=1\nP-MAP-02 = minus=1 min=1\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1";
+    private const string Params = "P-BRG-01 = min=3 max=5\nP-BRG-07 = 7\nP-BRG-03 = base=1 step=1\nP-BRG-05 = 3\nP-BRG-09 = 90\nP-RES-05 = 50\nP-RES-06 = 0\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 1\nP-FOW-03 = hq=3 fob=2 major=2 command=1 supply=1\nP-MAP-02 = minus=1 min=1\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-03 = sp=5 cp=1 cpStep=1\nP-MAP-14 = 1\nP-TAG-01 = 4\nP-UPK-01 = 0\nP-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2\nP-UPK-03 = min=0.10 max=0.20\nP-OFF-04 = 3";
 
     private static ParameterTable Table(string parameters = Params) => ParameterTable.Parse(parameters);
 
     private static GameState NewGame(string west = "infantry,infantry,infantry", string parameters = Params)
     {
         var quoted = string.Join(",", west.Split(',').Select(t => "\"" + t + "\""));
-        var game = new GameState(7, MapImporter.Parse(MapJson(quoted)), SectionTypeTable.Parse(TypesJson), Table(parameters));
+        var game = StartedGame.New(7, MapImporter.Parse(MapJson(quoted)), SectionTypeTable.Parse(TypesJson), Table(parameters));
         Assert.Equal("west", game.ActiveFaction);
         return game;
     }
@@ -390,7 +390,7 @@ public class ContactTests
         }
 
         var first = Run();
-        var replayed = GameState.Replay(first.Seed, first.Log, MapImporter.Parse(MapJson("\"infantry\",\"infantry\",\"infantry\"")), SectionTypeTable.Parse(TypesJson), Table());
+        var replayed = StartedGame.Replay(first.Seed, first.Log, MapImporter.Parse(MapJson("\"infantry\",\"infantry\",\"infantry\"")), SectionTypeTable.Parse(TypesJson), Table());
 
         var battle = Assert.Single(first.Battles);
         Assert.Equal((East(first).Id, West(first).Id), (battle.AttackerId, battle.DefenderId));
@@ -407,6 +407,152 @@ public class ContactTests
         Assert.True(MoveDown(game, 2).Accepted);
 
         Assert.Contains("brigade=2 faction=west sp=84 sections=infantry:10,infantry:10,infantry:10 at=0,2 moved=1:2\nbattle=2,1\nturn=1", game.CanonicalText());
-        Assert.Equal("c9a5010688dae7e994fbaf76a6827edc0f39f61b483a44c858046945b7932ad2", game.ComputeHash());
+        Assert.Equal("89d5278a1af7985ac65e95fc2b257e0153182ee767003c7127e5f880c46222a1", game.ComputeHash());
     }
+
+    // ---- BIN-012: a disbanded Brigade cancels its pending battle
+
+    private static void Disband(GameState game, Brigade b)
+    {
+        while (game.Brigades.Contains(b)) game.RemoveSectionFromBrigade(b, 0);
+    }
+
+    [Fact]
+    public void BIN_012_a_pending_battle_is_cancelled_when_its_defender_disbands()
+    {
+        var game = EastAt(1);
+        Assert.True(Move(game, At(0, 1)).Accepted);
+        Assert.Single(game.Battles);
+
+        Disband(game, East(game));
+
+        Assert.Empty(game.Battles);
+    }
+
+    [Fact]
+    public void BIN_012_a_pending_battle_is_cancelled_when_its_attacker_disbands()
+    {
+        var game = EastAt(1);
+        Assert.True(Move(game, At(0, 1)).Accepted);
+
+        Disband(game, West(game));
+
+        Assert.Empty(game.Battles);
+    }
+
+    [Fact]
+    public void BIN_012_the_other_brigade_is_free_to_move_again_once_the_battle_is_cancelled()
+    {
+        var game = EastAt(1);
+        Assert.True(Move(game, At(0, 1)).Accepted);
+        var hash = game.ComputeHash();
+        var blocked = Move(game, At(0, 1));
+        Assert.False(blocked.Accepted); // TRN-037 while the battle stands
+        Assert.Equal(hash, game.ComputeHash());
+
+        Disband(game, East(game));
+        var result = MoveDown(game, 1);
+
+        Assert.True(result.Accepted, result.Reason);
+        Assert.Equal(At(0, 1), West(game).Position);
+    }
+
+    [Fact]
+    public void BIN_012_a_brigade_outside_the_battle_disbanding_leaves_the_battle_standing()
+    {
+        var game = EastAt(1);
+        AddFriend(game, 2);
+        Assert.True(Move(game, At(0, 1)).Accepted);
+        var friend = game.Brigades.Single(b => b.Id == 3);
+
+        Disband(game, friend);
+
+        var battle = Assert.Single(game.Battles);
+        Assert.Equal((West(game).Id, East(game).Id), (battle.AttackerId, battle.DefenderId));
+    }
+
+    [Fact]
+    public void BIN_012_desertion_that_disbands_a_brigade_in_a_pending_battle_cancels_the_battle()
+    {
+        GameState Run()
+        {
+            var g = EastAt(1, parameters: Params.Replace("min=0.10 max=0.20", "min=1 max=1"));
+            Assert.True(Move(g, At(0, 1)).Accepted);
+            Assert.Single(g.Battles);
+            East(g).SP = 0; // set directly, as the position is: nothing here drains the defender's SP
+            Assert.True(g.ApplyCommand(new EndTurnCommand("west")).Accepted);
+            Assert.Single(g.Battles); // west's End phase touches only west
+            Assert.True(g.ApplyCommand(new EndTurnCommand("east")).Accepted); // east's End phase: 0 SP, every Section deserts
+            return g;
+        }
+        var game = Run();
+
+        Assert.DoesNotContain(game.Brigades, b => b.Faction == "east");
+        Assert.Empty(game.Battles);
+        Assert.Equal(game.ComputeHash(), Run().ComputeHash()); // TEC-008
+    }
+
+    [Fact]
+    public void BIN_012_a_brigade_that_loses_some_but_not_all_sections_to_desertion_keeps_its_battle()
+    {
+        var game = EastAt(1, parameters: Params.Replace("min=0.10 max=0.20", "min=0.5 max=0.5")); // every Section loses 5 health, whatever the draw
+        Assert.True(Move(game, At(0, 1)).Accepted);
+        var east = East(game);
+        east.SP = 0;
+        east.Sections[0].Health = 5;
+        east.Sections[1].Health = 5;
+        Assert.True(game.ApplyCommand(new EndTurnCommand("west")).Accepted);
+
+        Assert.True(game.ApplyCommand(new EndTurnCommand("east")).Accepted);
+
+        var left = Assert.Single(East(game).Sections); // two Sections deserted, the third lost 5 health
+        Assert.Equal(5, left.Health);
+        var battle = Assert.Single(game.Battles);
+        Assert.Equal((West(game).Id, East(game).Id), (battle.AttackerId, battle.DefenderId));
+    }
+
+    [Fact]
+    public void TEC_008_a_desertion_that_cancels_a_battle_replays_from_the_command_log_to_the_same_hash()
+    {
+        // West walks 4 hexes (12 SP) and ends its turn; east attacks by command and walks m hexes. Both start with SP = 3m + 2.
+        // Outside territory each Brigade pays 2 upkeep (P-UPK-02 infantry=2): west keeps SP, east is left at 0 and, with every Section
+        // losing its full health (P-UPK-03 min=max=1), all three desert and the Brigade is disbanded, so the battle is cancelled.
+        var impassable = new[] { At(1, 0), At(0, 6), At(2, 2) };
+        GameState Run()
+        {
+            var game = NewGame(parameters: Parameters);
+            Assert.True(MoveDown(game, 4).Accepted);
+            Assert.True(game.ApplyCommand(new EndTurnCommand("west")).Accepted);
+            var target = West(game).Position;
+            var at = East(game).Position;
+            var path = new List<HexCoord>();
+            while (at.DistanceTo(target) > 1)
+            {
+                at = at.Neighbours().Where(n => n.ToOffset().Column >= 0 && n.ToOffset().Column < 4 && n.ToOffset().Row >= 0 && n.ToOffset().Row < 10 && !impassable.Contains(n))
+                    .OrderBy(n => n.DistanceTo(target)).First();
+                path.Add(at);
+            }
+            Assert.Equal(HexCount, path.Count);
+            Assert.True(game.ApplyCommand(new MoveBrigadeCommand("east", East(game).Id, path)).Accepted);
+            Assert.Single(game.Battles);
+            Assert.Equal(2, East(game).SP);
+            Assert.True(game.ApplyCommand(new EndTurnCommand("east")).Accepted);
+            return game;
+        }
+
+        var first = Run();
+        var replayed = StartedGame.Replay(first.Seed, first.Log, MapImporter.Parse(MapJson("\"infantry\",\"infantry\",\"infantry\"")), SectionTypeTable.Parse(TypesJson), Table(Parameters));
+
+        Assert.DoesNotContain(first.Brigades, b => b.Faction == "east");
+        Assert.True(West(first).SP > 0);
+        Assert.Empty(first.Battles);
+        Assert.Empty(replayed.Battles);
+        Assert.Equal(first.ComputeHash(), replayed.ComputeHash());
+        Assert.Equal(first.ComputeHash(), Run().ComputeHash());
+    }
+
+    private const int HexCount = 6;
+    private static readonly string Parameters = Params.Replace("P-BRG-09 = 90", "P-BRG-09 = " + (3 * HexCount + 2))
+        .Replace("infantry=1 artillery", "infantry=2 artillery").Replace("min=0.10 max=0.20", "min=1 max=1");
 }
+

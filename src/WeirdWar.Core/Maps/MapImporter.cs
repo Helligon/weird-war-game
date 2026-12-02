@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using WeirdWar.Core.Serialization;
+using WeirdWar.Core.Simulation;
 
 namespace WeirdWar.Core.Maps
 {
@@ -21,11 +22,15 @@ namespace WeirdWar.Core.Maps
         /// </summary>
         public const int MaxSide = 1000;
 
-        /// <summary>BRG-021: 5 Sections is the hard maximum per Brigade.</summary>
-        public const int MaxSectionsPerBrigade = 5;
+        /// <summary>BRG-021: the hard maximum of Sections per Brigade, read from P-BRG-01 (DLV-014). A missing or bad value throws.</summary>
+        public static int MaxSectionsPerBrigade(ParameterTable parameters) => BrigadeRules.ReadSections(parameters).Max;
 
-        public static HexMap Parse(string json)
+        /// <summary>Parses a map against the shipped parameter file (Data/parameters.txt). Tests only: game code passes its own <see cref="ParameterTable"/> (DLV-014).</summary>
+        internal static HexMap Parse(string json) => Parse(json, ParameterTable.LoadShipped());
+
+        public static HexMap Parse(string json, ParameterTable parameters)
         {
+            var maxSections = MaxSectionsPerBrigade(parameters);
             object? root;
             try { root = Json.Parse(json); }
             catch (JsonException e) { throw new MapFormatException("Map is not valid JSON: " + e.Message); }
@@ -86,7 +91,7 @@ namespace WeirdWar.Core.Maps
 
             var factions = ReadFactions(obj);
             var locations = ReadLocations(obj, width, height, cells, factions);
-            var setup = ReadSetup(obj, factions);
+            var setup = ReadSetup(obj, factions, maxSections);
             return new HexMap(width, height, cells, factions, locations, setup);
         }
 
@@ -169,7 +174,7 @@ namespace WeirdWar.Core.Maps
             return result;
         }
 
-        private static List<FactionSetup> ReadSetup(Dictionary<string, object?> obj, List<string> factions)
+        private static List<FactionSetup> ReadSetup(Dictionary<string, object?> obj, List<string> factions, int maxSections)
         {
             var result = new List<FactionSetup>();
             var hasSetup = obj.TryGetValue("setup", out var v);
@@ -195,8 +200,8 @@ namespace WeirdWar.Core.Maps
                     if (key != "sections")
                         throw new MapFormatException("In " + where + " brigade: unknown key \"" + key + "\" (expected sections)");
                 var sections = b.TryGetValue("sections", out var sv) ? sv as List<object?> : null;
-                if (sections == null || sections.Count == 0 || sections.Count > MaxSectionsPerBrigade)
-                    throw new MapFormatException("In " + where + " brigade: \"sections\" must be a list of 1 to " + MaxSectionsPerBrigade + " Section type ids (BRG-021)");
+                if (sections == null || sections.Count == 0 || sections.Count > maxSections)
+                    throw new MapFormatException("In " + where + " brigade: \"sections\" must be a list of 1 to " + maxSections + " Section type ids (BRG-021)");
                 var ids = new List<string>();
                 foreach (var item in sections)
                 {
