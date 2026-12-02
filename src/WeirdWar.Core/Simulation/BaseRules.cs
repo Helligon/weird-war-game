@@ -42,12 +42,11 @@ namespace WeirdWar.Core.Simulation
             return gain < 1 ? 1 : gain;
         }
 
-        /// <summary>Health a repair Card restores: its share of the maximum, rounded up, at least 1 (MAP-040; the rounding is the Feature's interim).</summary>
-        public int RepairAmount(LocationType type, decimal share)
-        {
-            var amount = (int)Math.Ceiling(share * MaxHealth(type));
-            return amount < 1 ? 1 : amount;
-        }
+        /// <summary>
+        /// Health a repair Card restores: its share of the maximum, rounded up (MAP-040; the rounding is the Feature's interim). It is
+        /// at least 1 without a clamp, because a Card's share is above 0 (checked when Cards load) and a base's maximum is at least 1.
+        /// </summary>
+        public int RepairAmount(LocationType type, decimal share) => (int)Math.Ceiling(share * MaxHealth(type));
 
         /// <summary>The FOB-loss bonus for one amount of the first FOB upgrade cost: P-MAP-01 of it, rounded up (MAP-009). Interim: may need tweaking.</summary>
         public int Bonus(int firstUpgradeCost) => (int)Math.Ceiling(_bonus * firstUpgradeCost);

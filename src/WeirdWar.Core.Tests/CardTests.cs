@@ -126,7 +126,7 @@ public class CardTests
     [Fact]
     public void CRD_026_the_shipped_card_data_deals_the_decided_starting_hands_from_the_13_Card_deck()
     {
-        // The shipped deck is 11 Cards (Forced march made it 6, Field depot 7, New FOB 8, Bridgelayer 9, Sabotage 10, Recon 11, Hasty Repairs 12, Fortified Position 13), so it covers the second player's 6 (P-CRD-01 + P-TRN-01).
+        // The shipped deck is 13 Cards (Forced march made it 6, Field depot 7, New FOB 8, Bridgelayer 9, Sabotage 10, Recon 11, Hasty Repairs 12, Fortified Position 13), so it covers the second player's 6 (P-CRD-01 + P-TRN-01).
         // The failing case is still covered by the one-Card-short test above.
         var game = NewGame(7, ShippedCardParams(), CardTable.LoadShipped());
         Assert.All(game.Factions, f => Assert.Equal(13, f.Deck.Count + f.Hand.Count));

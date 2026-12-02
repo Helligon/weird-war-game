@@ -385,4 +385,26 @@ public class LevelledFobTests
         Assert.DoesNotContain("health=", text);
         Assert.NotEqual(o, f);
     }
+
+    // CRD-024 (DEC-130), TRN-009: carried from the review of the capture-ends-the-pause Story. A capture mark that resolves without the
+    // capture completing must leave the pause alone: only a change of owner ends it.
+    [Fact]
+    public void CRD_024_TRN_009_a_capture_that_does_not_complete_leaves_a_sabotaged_location_paused()
+    {
+        var g = NewGame();
+        var a = g.ActiveFaction!;
+        var b = Other(a);
+        EndTurn(g);                                      // a ends; b is active, so b's own Income phase has passed
+        var st = Loc(g, "supply-1");
+        st.Owner = b;
+        st.IncomePaused = true;                          // forced: Sabotage by a, which is how a pause on b's ST arises
+        var starter = g.Brigades.First(x => x.Faction == a);
+        st.Capturing = a; st.CapturingBrigade = starter.Id;
+        starter.Position = Loc(g, "supply-2").Position;  // the Brigade has left, so the capture will not complete
+        EndTurn(g);                                      // b ends; a's turn begins and the mark resolves
+        Assert.Null(st.Capturing);
+        Assert.Equal(b, st.Owner);
+        Assert.True(st.IncomePaused);
+        Assert.Contains(" paused", g.CanonicalText());
+    }
 }

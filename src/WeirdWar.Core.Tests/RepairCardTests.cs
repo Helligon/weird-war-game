@@ -135,7 +135,7 @@ public class RepairCardTests
     }
 
     [Fact]
-    public void MAP_040_interim_a_share_below_1_restores_at_least_1()
+    public void MAP_040_interim_a_share_below_1_point_rounds_up_to_1()
     {
         var (g, f, _, fob) = Setup(40, 1, Params.Replace("P-MAP-09 = hq=40 fob=20", "P-MAP-09 = hq=40 fob=3"));   // 25% of 3 = 0.75
         Assert.True(Play(g, "hastyRepairs", fob.Id).Accepted);
@@ -251,6 +251,19 @@ public class RepairCardTests
     {
         var e = Assert.Throws<CardFormatException>(() => CardTable.Parse(
             "{\"version\":1,\"cards\":{\"x\":{\"name\":\"X\",\"pool\":\"Core\",\"cpCost\":1,\"copies\":1,\"repairShare\":" + value + "}}}"));
+        Assert.Contains("repairShare", e.Message);
+        Assert.Contains(mentions, e.Message);
+    }
+
+    [Theory]
+    [InlineData("hastyRepairs", "", "needs a")]
+    [InlineData("fortifiedPosition", "", "needs a")]
+    [InlineData("x", ",\"repairShare\":0.25", "only for the repair Cards")]
+    [InlineData("hastyRepairs", ",\"repairShare\":1e-30", "above 0")]
+    public void MAP_040_TEC_018_exactly_the_repair_Cards_need_a_share_above_0_checked_after_the_decimal_conversion(string id, string share, string mentions)
+    {
+        var e = Assert.Throws<CardFormatException>(() => CardTable.Parse(
+            "{\"version\":1,\"cards\":{\"" + id + "\":{\"name\":\"X\",\"pool\":\"Core\",\"cpCost\":1,\"copies\":1" + share + "}}}"));
         Assert.Contains("repairShare", e.Message);
         Assert.Contains(mentions, e.Message);
     }
