@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 
 namespace WeirdWar.Core.Simulation
 {
@@ -31,13 +33,19 @@ namespace WeirdWar.Core.Simulation
         public BrigadeTitle TitleOf(Brigade brigade)
         {
             if (brigade == null) throw new ArgumentNullException(nameof(brigade));
-            var total = brigade.Sections.Count;
+            return TitleOf(brigade.Sections.Select(s => s.TypeId).ToList());
+        }
+
+        /// <summary>The title of a set of Sections given by type id (BRG-030). Used for last-seen Sections too (FOW-019).</summary>
+        public BrigadeTitle TitleOf(IReadOnlyList<string> sectionTypeIds)
+        {
+            var total = sectionTypeIds.Count;
             if (total == 0) return BrigadeTitle.None;
             var counts = new int[Enum.GetValues(typeof(SectionClass)).Length];
             var strange = 0;
-            foreach (var s in brigade.Sections)
+            foreach (var id in sectionTypeIds)
             {
-                var type = _types.Get(s.TypeId);
+                var type = _types.Get(id);
                 counts[(int)type.Class]++;
                 if (type.Strange) strange++;
             }
