@@ -8,6 +8,7 @@
   "cards": {
     "draw2": { "name": "Draw 2", "pool": "Core", "cpCost": 1, "copies": 2 },
     "extraSection": { "name": "Extra Section", "pool": "Core", "cpCost": 1, "copies": 1 },
+    "fieldDepot": { "name": "Field depot", "pool": "Core", "cpCost": 1, "copies": 1, "singleUse": true },
     "forcedMarch": { "name": "Forced march", "pool": "Core", "cpCost": 1, "copies": 1 },
     "gainSp": { "name": "Gain SP", "pool": "Core", "cpCost": 2, "copies": 1 },
     "resupply": { "name": "Resupply", "pool": "Core", "cpCost": 1, "copies": 1 }
