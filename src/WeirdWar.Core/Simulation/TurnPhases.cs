@@ -22,7 +22,7 @@ namespace WeirdWar.Core.Simulation
     /// (see <see cref="GameState"/> and EndTurnCommand). They take the Faction whose turn it is and change the state
     /// directly: they run only inside a command's Apply, so DLV-013 holds.
     /// A later Story adds its rule by adding a call inside the matching method, and nothing else:
-    ///   StartOfTurn: resolve captures (TRN-009, CC1-75).
+    ///   StartOfTurn: resolve captures (TRN-009, CC1-75), then HQ and FOB recovery (MAP-038).
     ///   Income: SP to the reserve (CC1-70). Resupply (CC1-74) is a player action, so it is a command in Actions.
     ///   Draw: the active Faction draws P-CRD-02 Cards (CD1-140).
     ///   EndOfTurn: may record capture candidates (TRN-009: ending your own turn on the ST, CC1-75), then upkeep (UPK-008), then desertion (UPK-004); rot is a later Feature.
@@ -48,6 +48,9 @@ namespace WeirdWar.Core.Simulation
                         if (other.PendingRoll != null && other.PendingRoll.LocationId == l.Id && other.Id != faction) other.PendingRoll = null;
                 }
             }
+            // MAP-038, TRN-005: after captures, each HQ and FOB the Faction owns recovers. Only the Faction whose turn begins recovers.
+            foreach (var l in state.Locations)
+                if (l.Owner == faction) state.BaseRules!.Recover(l);
         }
 
         internal static void Income(GameState state, string faction)
