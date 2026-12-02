@@ -17,13 +17,13 @@ public class DiscardTests
         "\"setup\":{\"east\":{\"brigade\":{\"sections\":[\"infantry\",\"infantry\",\"infantry\"]}}," +
         "\"west\":{\"brigade\":{\"sections\":[\"infantry\",\"infantry\",\"infantry\"]}}}}";
 
-    private const string BaseParams = "P-BRG-01 = 5\nP-BRG-06 = 1\nP-BRG-05 = 3\nP-BRG-09 = 90\nP-RES-05 = 5\nP-RES-06 = 0\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 1\nP-FOW-03 = hq=3 fob=2 major=2 command=1 supply=1\nP-MAP-02 = minus=1 min=1\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-03 = sp=5 cp=1 cpStep=1\nP-MAP-14 = 1\nP-CRD-01 = 5\nP-TRN-01 = 1\nP-CRD-02 = 1\n";
+    private const string BaseParams = "P-BRG-01 = min=3 max=5\nP-BRG-07 = 7\nP-BRG-03 = base=1 step=1\nP-TAG-01 = 4\nP-UPK-01 = 0\nP-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2\nP-UPK-03 = min=0.10 max=0.20\nP-OFF-04 = 3\nP-BRG-06 = 1\nP-BRG-05 = 3\nP-BRG-09 = 90\nP-RES-05 = 5\nP-RES-06 = 0\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 1\nP-FOW-03 = hq=3 fob=2 major=2 command=1 supply=1\nP-MAP-02 = minus=1 min=1\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-03 = sp=5 cp=1 cpStep=1\nP-MAP-14 = 1\nP-CRD-01 = 5\nP-TRN-01 = 1\nP-CRD-02 = 1\n";
 
     private static ParameterTable Params(int limit = 8) => ParameterTable.Parse(BaseParams + "P-CRD-03 = " + limit);
 
     private static CardTable TestCards() => CardTable.Load(Path.Combine(AppContext.BaseDirectory, "data", "test-cards.json"));
 
-    private static GameState NewGame(int limit = 8) => new GameState(7, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), Params(limit), TestCards());
+    private static GameState NewGame(int limit = 8) => StartedGame.New(7, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), Params(limit), TestCards());
 
     private static FactionState Active(GameState g) => g.Factions.Single(f => f.Id == g.ActiveFaction);
 
@@ -167,7 +167,7 @@ public class DiscardTests
     {
         var text = string.Join("\n", BaseParams.Split('\n').Where(l => l.Length > 0));
         Assert.Throws<MissingParameterException>(() =>
-            new GameState(7, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(text), TestCards()));
+            StartedGame.New(7, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(text), TestCards()));
     }
 
     [Fact]
@@ -202,7 +202,7 @@ public class DiscardTests
         Assert.True(End(g).Accepted);
 
         var run = registry.ReadLog(registry.WriteLog(7, g.Log));
-        var replayed = GameState.Replay(run.Seed, run.Log, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), Params(5), TestCards());
+        var replayed = StartedGame.Replay(run.Seed, run.Log, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), Params(5), TestCards());
         Assert.Equal(g.ComputeHash(), replayed.ComputeHash());
         Assert.Equal(g.Factions.Select(x => string.Join(",", x.Discard)), replayed.Factions.Select(x => string.Join(",", x.Discard)));
     }

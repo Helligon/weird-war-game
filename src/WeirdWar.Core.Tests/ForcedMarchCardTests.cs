@@ -25,7 +25,7 @@ public class ForcedMarchCardTests
         "\"alpha\":{\"name\":\"Alpha\",\"pool\":\"Core\",\"cpCost\":1,\"copies\":9}}}";
 
     private static string Params(int distance = 3) =>
-        "P-BRG-01 = 5\nP-BRG-06 = 1\nP-BRG-05 = 3\nP-BRG-09 = 90\nP-RES-05 = 50\nP-RES-06 = 0\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 3\n" +
+        "P-BRG-01 = min=3 max=5\nP-BRG-07 = 7\nP-BRG-03 = base=1 step=1\nP-TAG-01 = 4\nP-UPK-01 = 0\nP-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2\nP-UPK-03 = min=0.10 max=0.20\nP-OFF-04 = 3\nP-BRG-06 = 1\nP-BRG-05 = 3\nP-BRG-09 = 90\nP-RES-05 = 50\nP-RES-06 = 0\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 3\n" +
         "P-FOW-03 = hq=3 fob=2 major=2 command=1 supply=1\nP-MAP-02 = minus=1 min=1\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-03 = sp=5 cp=1 cpStep=1\nP-MAP-14 = 1\n" +
         "P-CRD-01 = 5\nP-TRN-01 = 1\nP-CRD-02 = 1\nP-CRD-03 = 8\nP-CRD-06 = " + distance;
 
@@ -34,7 +34,7 @@ public class ForcedMarchCardTests
     // The active Faction's Brigade stands at offset (5,3), far from the enemy at its HQ. The mountain is at (5,2).
     private static (GameState g, FactionState f, Brigade b, Brigade enemy) Setup(int distance = 3, string section = "infantry", int cp = 5, bool rivers = false)
     {
-        var g = new GameState(7, MapImporter.Parse(MapJson(section, rivers)), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(Params(distance)), CardTable.Parse(CardsJson));
+        var g = StartedGame.New(7, MapImporter.Parse(MapJson(section, rivers)), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(Params(distance)), CardTable.Parse(CardsJson));
         var f = g.Factions.Single(x => x.Id == g.ActiveFaction);
         f._hand.Clear();
         f._hand.AddRange(new[] { "forcedMarch", "alpha" });

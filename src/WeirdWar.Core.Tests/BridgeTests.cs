@@ -24,7 +24,7 @@ public class BridgeTests
         "\"east\":{\"brigade\":{\"sections\":[\"infantry\",\"infantry\",\"infantry\"]}}," +
         "\"west\":{\"brigade\":{\"sections\":[\"infantry\",\"infantry\",\"infantry\"]}}}}";
 
-    private const string Params = "P-BRG-01 = 5\nP-BRG-06 = 1\nP-BRG-05 = 3\nP-BRG-09 = 90\nP-RES-05 = 50\nP-RES-06 = 0\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 1\nP-FOW-03 = hq=3 fob=2 major=2 command=1 supply=1\nP-MAP-02 = minus=1 min=1\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-03 = sp=5 cp=1 cpStep=1\nP-MAP-14 = 1";
+    private const string Params = "P-BRG-01 = min=3 max=5\nP-BRG-07 = 7\nP-BRG-03 = base=1 step=1\nP-TAG-01 = 4\nP-UPK-01 = 0\nP-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2\nP-UPK-03 = min=0.10 max=0.20\nP-OFF-04 = 3\nP-BRG-06 = 1\nP-BRG-05 = 3\nP-BRG-09 = 90\nP-RES-05 = 50\nP-RES-06 = 0\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 1\nP-FOW-03 = hq=3 fob=2 major=2 command=1 supply=1\nP-MAP-02 = minus=1 min=1\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-03 = sp=5 cp=1 cpStep=1\nP-MAP-14 = 1";
 
     /// <summary>Test-only command standing in for the Bridgelayer Card (CD1-152): builds a bridge through the internal state method.</summary>
     private sealed class BuildBridgeCommand : ICommand
@@ -46,7 +46,7 @@ public class BridgeTests
     }
 
     private static GameState NewGame(string? bridges = "[[0,3]]") =>
-        new GameState(7, MapImporter.Parse(MapJson(bridges)), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(Params));
+        StartedGame.New(7, MapImporter.Parse(MapJson(bridges)), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(Params));
 
     private static Brigade West(GameState g) => g.Brigades.First(b => b.Faction == "west");
     private static Brigade East(GameState g) => g.Brigades.First(b => b.Faction == "east");
@@ -216,11 +216,11 @@ public class BridgeTests
         var map = MapImporter.Parse(MapJson());
         var types = SectionTypeTable.Parse(TypesJson);
         var parameters = ParameterTable.Parse(Params);
-        var game = new GameState(7, map, types, parameters);
+        var game = StartedGame.New(7, map, types, parameters);
         Assert.True(game.ApplyCommand(new BuildBridgeCommand(At(0, 7))).Accepted);
         Assert.True(Move(game, At(0, 1), At(0, 2), At(0, 3)).Accepted);
 
-        var replayed = GameState.Replay(7, game.Log, map, types, parameters);
+        var replayed = StartedGame.Replay(7, game.Log, map, types, parameters);
 
         Assert.Equal(game.ComputeHash(), replayed.ComputeHash());
         Assert.True(replayed.HasBridge(At(0, 7)));
@@ -247,11 +247,11 @@ public class BridgeTests
     {
         // Pinned values computed independently in Python (scratchpad pin206.py), not from this code.
         var fileOnly = NewGame();
-        Assert.Equal("9f3f1985f441f96eb953d9345ded51a8e7e1a11b976aa334381fd638012a9344", fileOnly.ComputeHash());
+        Assert.Equal("4a2f8bd5f1cec322ec608ff3c7966042a355a08b79f2a344829bd5cbc6af025d", fileOnly.ComputeHash());
 
         var built = NewGame();
         Assert.True(built.ApplyCommand(new BuildBridgeCommand(At(0, 7))).Accepted);
-        Assert.Equal("5a1565763615fde9a6f6f39960c1f7f4deeda6e607be56fea0aa69b684d88c41", built.ComputeHash());
+        Assert.Equal("8a89fa401efcb0a095df47e2c58c565fef3b12044fe35719a722e2a6aee94440", built.ComputeHash());
     }
 
     // ---- MAP-054: contact and battle

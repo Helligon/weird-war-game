@@ -23,12 +23,12 @@ public class GainSpTests
         "\"alpha\":{\"name\":\"Alpha\",\"pool\":\"Core\",\"cpCost\":1,\"copies\":9}}}";
 
     private static string Params(int sp = 10)
-        => "P-BRG-01 = 5\nP-BRG-06 = 1\nP-BRG-05 = 3\nP-BRG-09 = 90\nP-RES-05 = 50\nP-RES-06 = 0\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 3\n" +
+        => "P-BRG-01 = min=3 max=5\nP-BRG-07 = 7\nP-BRG-03 = base=1 step=1\nP-TAG-01 = 4\nP-UPK-01 = 0\nP-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2\nP-UPK-03 = min=0.10 max=0.20\nP-OFF-04 = 3\nP-BRG-06 = 1\nP-BRG-05 = 3\nP-BRG-09 = 90\nP-RES-05 = 50\nP-RES-06 = 0\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 3\n" +
            "P-FOW-03 = hq=3 fob=2 major=2 command=1 supply=1\nP-MAP-02 = minus=1 min=1\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-03 = sp=5 cp=1 cpStep=1\nP-MAP-14 = 1\n" +
            "P-CRD-01 = 5\nP-TRN-01 = 1\nP-CRD-02 = 1\nP-CRD-03 = 8\nP-RES-07 = " + sp;
 
     private static GameState NewGame(int sp = 10)
-        => new GameState(7, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(Params(sp)), CardTable.Parse(CardsJson));
+        => StartedGame.New(7, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(Params(sp)), CardTable.Parse(CardsJson));
 
     private static FactionState Active(GameState g) => g.Factions.Single(f => f.Id == g.ActiveFaction);
 
@@ -107,7 +107,7 @@ public class GainSpTests
     public void RES_007_P_RES_07_a_missing_parameter_fails_at_game_start()
     {
         var text = Params().Replace("\nP-RES-07 = 10", "");
-        Assert.Throws<MissingParameterException>(() => new GameState(7, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(text), CardTable.Parse(CardsJson)));
+        Assert.Throws<MissingParameterException>(() => StartedGame.New(7, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(text), CardTable.Parse(CardsJson)));
     }
 
     [Fact]
@@ -123,7 +123,7 @@ public class GainSpTests
     [Fact]
     public void RES_007_P_RES_07_a_game_with_the_shipped_data_plays_the_card()
     {
-        var g = new GameState(7, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(File.ReadAllText(Path.Combine(Path.GetDirectoryName(typeof(ParameterTable).Assembly.Location)!, "Data", "parameters.txt")).Replace("P-CRD-01 = 5", "P-CRD-01 = 1")), CardTable.LoadShipped());
+        var g = StartedGame.New(7, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(File.ReadAllText(Path.Combine(Path.GetDirectoryName(typeof(ParameterTable).Assembly.Location)!, "Data", "parameters.txt")).Replace("P-CRD-01 = 5", "P-CRD-01 = 1")), CardTable.LoadShipped());
         var f = Active(g);
         f._hand.Clear(); f._hand.Add("gainSp");
         f.Cp = 9;
@@ -141,7 +141,7 @@ public class GainSpTests
         ulong seed;
         for (seed = 1; seed < 500; seed++)
         {
-            g = new GameState(seed, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(Params()), CardTable.Parse(CardsJson));
+            g = StartedGame.New(seed, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(Params()), CardTable.Parse(CardsJson));
             g.ApplyCommand(new EndTurnCommand(g.ActiveFaction));
             g.ApplyCommand(new EndTurnCommand(g.ActiveFaction));
             if (Active(g).Hand.Contains("gainSp") && Active(g).Cp >= 2) break;
@@ -150,7 +150,7 @@ public class GainSpTests
         Assert.Contains("gainSp", f.Hand);
         Assert.True(Play(g).Accepted);
         var run = registry.ReadLog(registry.WriteLog(seed, g.Log));
-        var replayed = GameState.Replay(seed, run.Log, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(Params()), CardTable.Parse(CardsJson));
+        var replayed = StartedGame.Replay(seed, run.Log, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(Params()), CardTable.Parse(CardsJson));
         Assert.Equal(g.ComputeHash(), replayed.ComputeHash());
     }
 }

@@ -5,7 +5,7 @@ status: decided
 phase: unassigned
 tags: [tooling]
 related: ["[[map-and-locations]]"]
-updated: 2026-12-01
+updated: 2026-12-02
 ---
 
 # Map editor
@@ -24,8 +24,9 @@ A very simple, internal map editor that Alex uses to build the campaign maps. It
   - Save and load to a data file the game reads.
 - **MED-004** (`decided`): The editor MUST be a separate tool for now, and MUST export maps as JSON (or a similarly simple format) that the game imports.
 - **MED-006** (`decided`, DEC-103): Until the editor is designed (MED-003), agents MAY define the map JSON format the core imports. It MUST be minimal and documented next to the code. Passable terrain is a single "open" type with equal movement cost, plus the impassable types the rules name (mountains, sea, river); terrain costs (SUP-011, TRN-025, TRN-026) are added once decided.
-- **MED-007** (`decided`, DEC-104, revised by DEC-122): The map importer MUST reject a location placed on impassable terrain, and MUST reject two locations placed on the same hex. No HQ or ST MAY stand on a river hex, bridged or not.
+- **MED-007** (`decided`, DEC-104, revised by DEC-122 and DEC-124): The map importer MUST reject a location placed on impassable terrain, and MUST reject two locations placed on the same hex. No location (HQ, ST or FOB), including one placed by a Card (CRD-023), MAY stand on a river hex, bridged or not.
 - **MED-008** (`decided`, DEC-122): A bridge placed on a non-river hex MUST be an error when the map loads.
+- **MED-009** (`decided`, DEC-127): The `setup` block of the map file (the starting-Section list) is **deprecated**. Starting Sections are rolled through the setup commands (BRG-038, BRG-001). The block will be removed once tests no longer use it (MED-006).
 - **MED-005** (`decided`): The editor MUST be a map editor only for now. Campaign events are to be added later.
 
 ## Open questions

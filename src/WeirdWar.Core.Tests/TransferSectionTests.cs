@@ -23,11 +23,11 @@ public class TransferSectionTests
         "\"west\":{\"brigade\":{\"sections\":[\"infantry\",\"infantry\",\"infantry\"]}}}}";
 
     private static string Params(int maxSections = 5)
-        => "P-BRG-01 = " + maxSections + "\nP-BRG-06 = 1\nP-BRG-05 = 3\nP-BRG-09 = 90\nP-RES-05 = 50\nP-RES-06 = 0\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 3\n" +
-           "P-FOW-03 = hq=3 fob=2 major=2 command=1 supply=1\nP-MAP-02 = minus=1 min=1\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-03 = sp=5 cp=1 cpStep=1\nP-MAP-14 = 1";
+        => "P-BRG-01 = min=3 max=" + maxSections + "\nP-BRG-06 = 1\nP-BRG-07 = 7\nP-BRG-03 = base=1 step=1\nP-BRG-05 = 3\nP-BRG-09 = 90\nP-RES-05 = 50\nP-RES-06 = 0\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 3\n" +
+           "P-FOW-03 = hq=3 fob=2 major=2 command=1 supply=1\nP-MAP-02 = minus=1 min=1\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-03 = sp=5 cp=1 cpStep=1\nP-MAP-14 = 1\nP-TAG-01 = 4\nP-UPK-01 = 0\nP-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2\nP-UPK-03 = min=0.10 max=0.20\nP-OFF-04 = 3";
 
     private static GameState NewGame(int maxSections = 5)
-        => new GameState(7, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(Params(maxSections)));
+        => StartedGame.New(7, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(Params(maxSections)));
 
     private static HexCoord At(int c, int r) => HexCoord.FromOffset(c, r);
 
@@ -264,4 +264,85 @@ public class TransferSectionTests
         Assert.Contains("sections=infantry:10,infantry:10,infantry:10,heavy:7 ", game.CanonicalText());
         Assert.Contains("sections=infantry:10 ", game.CanonicalText());
     }
+
+    // ---- BIN-013, BRG-017: no Sections in or out of a Brigade in a pending battle
+
+    /// <summary>Two west Brigades side by side, and an east Brigade next to the first that has a battle pending with it (the attacker is the east Brigade).</summary>
+    private static (Brigade Fighting, Brigade Friend, Brigade Enemy) InBattle(GameState game)
+    {
+        var fighting = Add(game, "west", 40, At(3, 3), Inf(3));
+        var friend = Add(game, "west", 40, At(4, 4), Inf(3));
+        var enemy = Add(game, "east", 40, At(2, 3), Inf(3));
+        Assert.Equal(1, fighting.Position.DistanceTo(friend.Position));
+        game.StartBattle(enemy.Id, fighting.Id);
+        return (fighting, friend, enemy);
+    }
+
+    [Fact]
+    public void BIN_013_a_brigade_in_a_pending_battle_cannot_give_sections()
+    {
+        var game = NewGame();
+        var (fighting, friend, _) = InBattle(game);
+        var command = new TransferSectionCommand("west", fighting.Id, 0, friend.Id);
+
+        Assert.Contains("BIN-013", command.Validate(game));
+        AssertRejected(game, command);
+    }
+
+    [Fact]
+    public void BIN_013_a_brigade_in_a_pending_battle_cannot_receive_sections()
+    {
+        var game = NewGame();
+        var (fighting, friend, _) = InBattle(game);
+        var command = new TransferSectionCommand("west", friend.Id, 0, fighting.Id);
+
+        Assert.Contains("BIN-013", command.Validate(game));
+        AssertRejected(game, command);
+    }
+
+    [Fact]
+    public void BIN_013_a_brigade_that_is_the_attacker_in_a_pending_battle_can_neither_give_nor_receive_sections()
+    {
+        var game = NewGame();
+        var fighting = Add(game, "west", 40, At(3, 3), Inf(3));
+        var friend = Add(game, "west", 40, At(4, 4), Inf(3));
+        var enemy = Add(game, "east", 40, At(2, 3), Inf(3));
+        game.StartBattle(fighting.Id, enemy.Id); // the west Brigade attacks
+        var give = new TransferSectionCommand("west", fighting.Id, 0, friend.Id);
+        var receive = new TransferSectionCommand("west", friend.Id, 0, fighting.Id);
+
+        Assert.Contains("BIN-013", give.Validate(game));
+        AssertRejected(game, give);
+        Assert.Contains("BIN-013", receive.Validate(game));
+        AssertRejected(game, receive);
+    }
+
+    [Fact]
+    public void BRG_017_with_neither_brigade_in_a_pending_battle_the_transfer_is_accepted_and_free()
+    {
+        var game = NewGame();
+        var (fighting, friend, _) = InBattle(game);
+        var other = Add(game, "west", 40, At(4, 3), Inf(3)); // next to friend, not in the battle
+
+        Assert.True(game.ApplyCommand(new TransferSectionCommand("west", friend.Id, 0, other.Id)).Accepted);
+
+        Assert.Equal(40, friend.SP);
+        Assert.Equal(40, other.SP);
+        Assert.Single(game.Battles); // the battle is untouched
+    }
+
+    [Fact]
+    public void BIN_012_once_the_battle_is_cancelled_the_brigade_can_give_and_receive_again()
+    {
+        var game = NewGame();
+        var (fighting, friend, enemy) = InBattle(game);
+        Assert.False(game.ApplyCommand(new TransferSectionCommand("west", fighting.Id, 0, friend.Id)).Accepted);
+
+        while (game.Brigades.Contains(enemy)) game.RemoveSectionFromBrigade(enemy, 0); // BIN-012: the battle is cancelled
+        Assert.Empty(game.Battles);
+
+        Assert.True(game.ApplyCommand(new TransferSectionCommand("west", fighting.Id, 0, friend.Id)).Accepted);
+        Assert.True(game.ApplyCommand(new TransferSectionCommand("west", friend.Id, 0, fighting.Id)).Accepted);
+    }
 }
+

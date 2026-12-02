@@ -24,10 +24,10 @@ public class FobTests
         "\"west\":{\"brigade\":{\"sections\":[\"infantry\",\"infantry\",\"infantry\"]}}}}";
 
     // Base SP 5, Supply ST bonus 3, FOB income 7, FOB sight 4 (radius 3), upgrade 5 SP and CP 2, 5, 8, ...: each amount has its own value.
-    private const string Params = "P-BRG-01 = 5\nP-BRG-06 = 1\nP-BRG-05 = 3\nP-BRG-09 = 90\nP-RES-05 = 5\nP-RES-06 = 0\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 3\nP-FOW-03 = hq=3 fob=4 major=2 command=1 supply=1\nP-MAP-02 = minus=1 min=1\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-03 = sp=5 cp=2 cpStep=3\nP-MAP-14 = 7";
+    private const string Params = "P-BRG-01 = min=3 max=5\nP-BRG-06 = 1\nP-BRG-07 = 7\nP-BRG-03 = base=1 step=1\nP-BRG-05 = 3\nP-BRG-09 = 90\nP-RES-05 = 5\nP-RES-06 = 0\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 3\nP-FOW-03 = hq=3 fob=4 major=2 command=1 supply=1\nP-MAP-02 = minus=1 min=1\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-03 = sp=5 cp=2 cpStep=3\nP-MAP-14 = 7\nP-TAG-01 = 4\nP-UPK-01 = 0\nP-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2\nP-UPK-03 = min=0.10 max=0.20\nP-OFF-04 = 3";
 
     private static GameState NewGame(string parameters = Params)
-        => new GameState(7, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(parameters));
+        => StartedGame.New(7, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(parameters));
 
     private static FactionState Faction(GameState g, string id) => g.Factions.Single(f => f.Id == id);
     private static LocationState Loc(GameState g, string id) => g.Locations.Single(l => l.Id == id);
@@ -286,6 +286,32 @@ public class FobTests
     }
 
     [Fact]
+    public void SUP_027_an_enemy_brigade_on_an_owned_fob_blocks_resupply_from_it()
+    {
+        var (game, f) = Setup();
+        Disown(game, "supply-2", "supply-3");
+        Assert.True(game.ApplyCommand(new UpgradeFobCommand(f, "supply-1")).Accepted);
+        var onFob = Add(game, f, 20, At(2, 1)); // standing on the FOB itself
+        var enemy = Add(game, Other(f), 50, At(2, 1));
+
+        AssertRejected(game, new DistributeSpCommand(f, onFob.Id, 10));
+
+        enemy.Position = At(2, 2); // next to the FOB, not on it: no block
+        Assert.True(game.ApplyCommand(new DistributeSpCommand(f, onFob.Id, 10)).Accepted);
+    }
+
+    [Fact]
+    public void SUP_027_with_no_enemy_on_the_fob_resupply_from_it_works()
+    {
+        var (game, f) = Setup();
+        Disown(game, "supply-2", "supply-3");
+        var near = Add(game, f, 20, At(3, 1)); // next to supply-1, the FOB
+        Assert.True(game.ApplyCommand(new UpgradeFobCommand(f, "supply-1")).Accepted);
+
+        Assert.True(game.ApplyCommand(new DistributeSpCommand(f, near.Id, 10)).Accepted);
+    }
+
+    [Fact]
     public void MAP_027_an_owned_fob_claims_radius_sight_minus_one_and_an_unowned_one_claims_nothing()
     {
         var (game, f) = Setup();
@@ -309,7 +335,7 @@ public class FobTests
     [Fact]
     public void P_FOW_03_the_shipped_data_gives_an_fob_territory_radius_1()
     {
-        var game = new GameState(7, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.LoadShipped());
+        var game = StartedGame.New(7, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.LoadShipped());
         Assert.Equal(1, game.Territory!.RadiusOf(LocationType.Fob));
     }
 
@@ -424,7 +450,7 @@ public class FobTests
         Assert.True(game.ApplyCommand(new UpgradeFobCommand(f, st)).Accepted, "upgrade");
 
         var run = registry.ReadLog(registry.WriteLog(7, game.Log));
-        var replayed = GameState.Replay(run.Seed, run.Log, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(Params));
+        var replayed = StartedGame.Replay(run.Seed, run.Log, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(Params));
 
         Assert.Equal(game.ComputeHash(), replayed.ComputeHash());
         Assert.Equal(LocationType.Fob, Loc(replayed, st).Type);

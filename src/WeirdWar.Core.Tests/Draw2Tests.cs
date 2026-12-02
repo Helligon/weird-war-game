@@ -17,14 +17,14 @@ public class Draw2Tests
         "\"setup\":{\"east\":{\"brigade\":{\"sections\":[\"infantry\",\"infantry\",\"infantry\"]}}," +
         "\"west\":{\"brigade\":{\"sections\":[\"infantry\",\"infantry\",\"infantry\"]}}}}";
 
-    private const string ParamText = "P-BRG-01 = 5\nP-BRG-06 = 1\nP-BRG-05 = 3\nP-BRG-09 = 90\nP-RES-05 = 5\nP-RES-06 = 0\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 1\nP-FOW-03 = hq=3 fob=2 major=2 command=1 supply=1\nP-MAP-02 = minus=1 min=1\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-03 = sp=5 cp=1 cpStep=1\nP-MAP-14 = 1\nP-CRD-01 = 5\nP-TRN-01 = 1\nP-CRD-02 = 1\nP-CRD-03 = 8";
+    private const string ParamText = "P-BRG-01 = min=3 max=5\nP-BRG-07 = 7\nP-BRG-03 = base=1 step=1\nP-TAG-01 = 4\nP-UPK-01 = 0\nP-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2\nP-UPK-03 = min=0.10 max=0.20\nP-OFF-04 = 3\nP-BRG-06 = 1\nP-BRG-05 = 3\nP-BRG-09 = 90\nP-RES-05 = 5\nP-RES-06 = 0\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 1\nP-FOW-03 = hq=3 fob=2 major=2 command=1 supply=1\nP-MAP-02 = minus=1 min=1\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-03 = sp=5 cp=1 cpStep=1\nP-MAP-14 = 1\nP-CRD-01 = 5\nP-TRN-01 = 1\nP-CRD-02 = 1\nP-CRD-03 = 8";
 
     private const string CardsJson =
         "{\"version\":1,\"cards\":{" +
         "\"draw2\":{\"name\":\"Draw 2\",\"pool\":\"Core\",\"cpCost\":1,\"copies\":2}," +
         "\"alpha\":{\"name\":\"Alpha\",\"pool\":\"Core\",\"cpCost\":1,\"copies\":8}}}";
 
-    private static GameState NewGame() => new GameState(7, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(ParamText), CardTable.Parse(CardsJson));
+    private static GameState NewGame() => StartedGame.New(7, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(ParamText), CardTable.Parse(CardsJson));
 
     private static FactionState Active(GameState g) => g.Factions.Single(f => f.Id == g.ActiveFaction);
 
@@ -150,7 +150,7 @@ public class Draw2Tests
 
     private static string RunDraw2(ulong seed)
     {
-        var g = new GameState(seed, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(ParamText), CardTable.Parse(CardsJson));
+        var g = StartedGame.New(seed, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(ParamText), CardTable.Parse(CardsJson));
         g.ApplyCommand(new EndTurnCommand(g.ActiveFaction));
         g.ApplyCommand(new EndTurnCommand(g.ActiveFaction));
         var f = Active(g);
@@ -177,7 +177,7 @@ public class Draw2Tests
         ulong seed;
         for (seed = 1; seed < 200; seed++)
         {
-            g = new GameState(seed, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(ParamText), CardTable.Parse(CardsJson));
+            g = StartedGame.New(seed, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(ParamText), CardTable.Parse(CardsJson));
             g.ApplyCommand(new EndTurnCommand(g.ActiveFaction));
             g.ApplyCommand(new EndTurnCommand(g.ActiveFaction));
             if (Active(g).Hand.Contains("draw2") && Active(g).Cp >= 1) break;
@@ -187,7 +187,7 @@ public class Draw2Tests
         Assert.True(g.ApplyCommand(new PlayCardCommand(f.Id, "draw2")).Accepted);
         Assert.Contains(g.Log.Entries, e => e.Command is PlayCardCommand);
         var run = registry.ReadLog(registry.WriteLog(seed, g.Log));
-        var replayed = GameState.Replay(seed, run.Log, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(ParamText), CardTable.Parse(CardsJson));
+        var replayed = StartedGame.Replay(seed, run.Log, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(ParamText), CardTable.Parse(CardsJson));
         Assert.Equal(g.ComputeHash(), replayed.ComputeHash());
     }
 }

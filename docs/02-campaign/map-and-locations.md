@@ -5,7 +5,7 @@ status: decided
 phase: unassigned
 tags: [campaign, map]
 related: ["[[supply]]", "[[upkeep-and-desertion]]", "[[brigades]]", "[[battle-maps]]", "[[fog-of-war]]", "[[resources]]", "[[map-editor]]"]
-updated: 2026-12-01
+updated: 2026-12-02
 ---
 
 # Map and locations
@@ -63,11 +63,11 @@ The campaign is played on fixed, hand-made hex maps (about 50 wide by 30 tall to
 - **MAP-009** (`decided`): When a Faction loses an FOB, the Faction that destroyed it MUST receive SP and CP worth about half the cost of building one (P-MAP-01).
 - **MAP-034** (`proposed`): The FOB bonus SHOULD be paid at the moment the FOB is levelled (health reaches 0).
 - **MAP-010** (`decided`): An FOB reduced to 0 health MUST become a **Levelled FOB**: a neutral Supply ST that can then be captured as normal. FOBs MUST NOT be captured directly.
-- **MAP-011** (`decided`): The New FOB Card MUST place an FOB on any hex within the player's territory; no ST is needed. It costs a standard (non-rising) CP amount and MUST be removed from the deck after use (see [[cards]]).
+- **MAP-011** (`decided`, revised by DEC-124): The New FOB Card MUST place an FOB on a hex within the player's territory **and** on or next to one of the player's own Brigades (CRD-023); no ST is needed. It costs a standard (non-rising) CP amount and MUST be removed from the deck after use (see [[cards]]).
 - **MAP-012** (`decided`, revised by DEC-119): An owned Supply ST MAY be upgraded into an FOB for a standard SP cost plus a CP cost. The CP cost MUST rise in a straight line: a base CP cost plus a fixed step times the number of upgrades the Faction has ever made (P-MAP-03). The FOB is ready immediately, and no Brigade is needed on the hex.
-- **MAP-025** (`decided`): The rising CP cost MUST be what limits the number of FOBs.
+- **MAP-025** (`decided`): The rising CP cost MUST be what limits the number of FOBs built **by upgrading** (MAP-012). FOBs placed by the New FOB Card (MAP-011) MUST be limited by the number of Card copies (DEC-125).
 - **MAP-055** (`decided`, DEC-119): Upgrading an ST to an FOB MUST clear any capture in progress on it, because FOBs cannot be captured (MAP-010).
-- **MAP-056** (`decided`, DEC-122): A bridged river hex MUST cost the same to enter as an open hex.
+- **MAP-056** (`decided`, DEC-122, revised by DEC-126): A bridged river hex MUST cost the same to enter as an open hex. One bridge spans one river hex, so a river two hexes wide cannot be bridged by the Bridgelayer Card (CRD-019).
 - **MAP-026** (`decided`): In the campaign, capturing certain FOBs MAY free imprisoned officers, who join the player's collection.
 - **MAP-041** (`decided`): **Any** levelled FOB MUST become a neutral Supply ST, including one placed off an ST by the New FOB Card. A badly placed FOB can end up helping the enemy.
 - **MAP-014** (`decided`): A destroyed FOB MUST be called a **Levelled FOB** (working name).
@@ -89,7 +89,7 @@ The campaign is played on fixed, hand-made hex maps (about 50 wide by 30 tall to
 - **MAP-030** (`decided`): A Brigade defending a Major ST MUST get a larger morale and defence bonus than at other STs (P-MAP-08).
 
 ### Territory
-- **MAP-016** (`decided`, revised by DEC-104): A Faction's territory MUST be the hexes around the locations it owns, **including each location's own hex**. Every hex MUST count, including sea, mountain and river; only the map edge limits it. To be revisited when upkeep uses territory.
+- **MAP-016** (`decided`, revised by DEC-104 and DEC-127): A Faction's territory MUST be the hexes around the locations it owns, **including each location's own hex**. Every hex MUST count, including sea, mountain and river; only the map edge limits it. The one exception is a bridge hex (MAP-059). To be revisited when upkeep uses territory.
 - **MAP-027** (`decided`, revised by DEC-104): Each owned location MUST claim territory in a radius equal to its sight radius minus 1, with a minimum of 1 (P-MAP-02), counted from the location's own hex (MAP-016):
 
 | Location | Sight (P-FOW-03) | Territory radius |
@@ -109,6 +109,9 @@ The campaign is played on fixed, hand-made hex maps (about 50 wide by 30 tall to
 
 ### Terrain features
 - **MAP-054** (`decided`, DEC-114): A bridge MUST be a terrain feature, not a location. A bridge MUST make the river hex it sits on passable to ground Brigades (TRN-024). A bridge MUST NOT count as an HQ, ST or FOB, so MED-007 does not apply to it. A bridge MAY be part of a map (MED-003) or be placed by the Bridgelayer Card (CRD-019).
+- **MAP-057** (`decided`, DEC-126, revised by DEC-127): Every bridge MUST be neutral ground: any Faction MAY use it, and no garrison can be installed on it. A bridge built by the Bridgelayer Card MUST also be named after the Faction that built it; the name has no other effect (MAP-054, MAP-052). (DEC-127) The name is part of the map feature, like a location's owner, so an enemy who spots the bridge under fog MUST see the builder's name (FOW-009).
+- **MAP-058** (`decided`, DEC-127): A bridge MUST NOT be destroyable for now. This MAY be raised again with demolition Cards or engineers.
+- **MAP-059** (`decided`, DEC-127): A bridge hex MUST NEVER be part of any Faction's territory, even inside it (MAP-016, MAP-027). It MUST NOT count for upkeep (UPK-003) or for placing locations (MAP-011, CRD-023).
 
 ## Parameters
 | ID | Name | Value | Status |

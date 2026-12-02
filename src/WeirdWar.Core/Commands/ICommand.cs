@@ -41,3 +41,19 @@ namespace WeirdWar.Core.Commands
         Dictionary<string, object?> ToJson();
     }
 }
+
+namespace WeirdWar.Core.Commands
+{
+    /// <summary>
+    /// Marks a command that may run in the setup phase (BRG-038). While <see cref="GameState.InSetup"/> only these are accepted,
+    /// from any Faction and in any turn phase. The forming commands (BRG-037) are among them: the same commands form the starting Brigade.
+    /// </summary>
+    public interface ISetupCommand : ICommand
+    {
+    }
+
+    /// <summary>A setup command that exists only in the setup phase (pick officer, BRG-038): rejected once the game has left setup.</summary>
+    public interface ISetupOnlyCommand : ISetupCommand
+    {
+    }
+}

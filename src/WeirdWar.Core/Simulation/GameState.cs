@@ -43,18 +43,20 @@ namespace WeirdWar.Core.Simulation
         }
 
         /// <summary>
-        /// Starts a new game on a map (MAP-021): each Faction has only its HQ (owned) and its starting Brigade, every
-        /// ST is neutral (MAP-015) and there are no FOBs. With <paramref name="cards"/> each Faction gets its deck and starting
-        /// hand (CRD-003, CRD-004, CRD-016, CRD-018); without it the state has no Cards. Throws <see cref="MapFormatException"/> when the map has no
-        /// Factions or the setup names a Section type that is not in <paramref name="sectionTypes"/>.
+        /// Starts a new game on a map (MAP-021) in the setup phase (BRG-038): each Faction has only its HQ (owned), no Brigade yet,
+        /// every ST is neutral (MAP-015) and there are no FOBs. The starting Brigade is rolled and confirmed through the setup
+        /// commands. With <paramref name="cards"/> each Faction gets its deck and starting hand (CRD-003, CRD-004, CRD-016, CRD-018);
+        /// without it the state has no Cards. The named officers each Faction has unlocked are in <paramref name="officers"/> (OFF-003); who
+        /// leads the starting Brigade is picked in the setup phase (BRG-038, OFF-022). Throws <see cref="MapFormatException"/> when the map
+        /// has no Factions, and <see cref="ParameterFormatException"/> when P-BRG-05 is below 1 or above the P-BRG-01 maximum (BRG-021).
         /// </summary>
-        public GameState(ulong seed, HexMap map, SectionTypeTable sectionTypes, ParameterTable parameters, CardTable? cards = null)
-            : this(seed, map, sectionTypes, parameters, null, cards)
+        public GameState(ulong seed, HexMap map, SectionTypeTable sectionTypes, ParameterTable parameters, OfficerSetup? officers = null, CardTable? cards = null)
+            : this(seed, map, sectionTypes, parameters, null, officers, true, null, cards)
         {
         }
 
         /// <summary>As the public constructor, with a phase observer attached before the first turn begins (tests only).</summary>
-        internal GameState(ulong seed, HexMap map, SectionTypeTable sectionTypes, ParameterTable parameters, Action<TurnPhase, string>? phaseObserver, CardTable? cards = null) : this(seed)
+        internal GameState(ulong seed, HexMap map, SectionTypeTable sectionTypes, ParameterTable parameters, Action<TurnPhase, string>? phaseObserver, OfficerSetup? officers = null, bool startInSetup = true, IReadOnlyDictionary<string, string>? seamLeaders = null, CardTable? cards = null) : this(seed)
         {
             PhaseObserver = phaseObserver;
             if (map == null) throw new ArgumentNullException(nameof(map));
@@ -65,6 +67,10 @@ namespace WeirdWar.Core.Simulation
             var startingReserve = StartingValue(parameters, "P-RES-05");
             var startingCp = StartingValue(parameters, "P-RES-06");
             var startingBrigadeSp = StartingValue(parameters, "P-BRG-09");
+            if (startingSize < 1) throw new ParameterFormatException("P-BRG-05 = " + startingSize + " must be at least 1 (BRG-001).");
+            StartingSections = startingSize;
+            StartingBrigadeSp = startingBrigadeSp;
+            InSetup = startInSetup;
             if (map.Factions.Count == 0) throw new MapFormatException("The map has no Factions, so a game cannot start on it");
             IncomeRules = new IncomeRules(parameters);
             Map = map;
@@ -72,17 +78,37 @@ namespace WeirdWar.Core.Simulation
             Supply = new Supply(sectionTypes, parameters);
             MovementRules = new MovementRules(parameters);
             Territory = new TerritoryRules(parameters);
+            LocationSight = new LocationSight(parameters);
+            FogOfWar = new FogOfWar(sectionTypes);
             BrigadeRules = new BrigadeRules(parameters);
+            // BRG-021: a rolled starting Brigade must fit the size limit (the test seam checks each map setup list below).
+            if (InSetup && startingSize > BrigadeRules.MaxSections)
+                throw new ParameterFormatException("P-BRG-05 = " + startingSize + " is more than the P-BRG-01 maximum of " + BrigadeRules.MaxSections + " (BRG-021).");
+            BrigadeTitles = new BrigadeTitles(sectionTypes, parameters);
+            UpkeepRules = new UpkeepRules(parameters);
             FobRules = new FobRules(parameters);
+            OfficerRules = new OfficerRules(parameters);
             _parametersDigest = parameters.Digest();
+            foreach (var id in officers == null ? new List<string>() : officers.Unlocked.Keys.ToList())
+                if (!map.Factions.Contains(id)) throw new ArgumentException("The officer setup names \"" + id + "\", which is not a Faction on the map");
             var factions = new List<FactionState>();
             var brigades = new List<Brigade>();
             foreach (var setup in map.Setup)
             {
                 factions.Add(new FactionState(setup.FactionId, startingReserve, startingCp));
+                // BRG-038: in a real game the starting Brigade is rolled and confirmed through the setup commands, so the map's Sections
+                // are used only by the test seam (startInSetup: false), which starts every Faction with its Brigade already formed.
+                if (officers != null && officers.Unlocked.TryGetValue(setup.FactionId, out var unlocked))
+                    foreach (var id in unlocked) Officers.Return(setup.FactionId, id);
+                if (InSetup) continue;
+                // DEPRECATED (BRG-038, MED-009): the map's setup Sections are read only here, by the test seam. A real game rolls them.
                 if (setup.SectionTypeIds.Count != startingSize)
                     throw new MapFormatException("Setup for \"" + setup.FactionId + "\" has " + setup.SectionTypeIds.Count
                         + " Sections; the starting Brigade has " + startingSize + " (P-BRG-05)");
+                // BRG-021: the map may have been parsed against other parameters, so the game checks again.
+                if (setup.SectionTypeIds.Count > BrigadeRules.MaxSections)
+                    throw new MapFormatException("Setup for \"" + setup.FactionId + "\" has " + setup.SectionTypeIds.Count
+                        + " Sections; a Brigade holds at most " + BrigadeRules.MaxSections + " (BRG-021, P-BRG-01)");
                 var sections = new List<Section>();
                 foreach (var typeId in setup.SectionTypeIds)
                 {
@@ -91,7 +117,14 @@ namespace WeirdWar.Core.Simulation
                     sections.Add(new Section(typeId, type.Health));
                 }
                 var hq = map.Locations.Single(l => l.Type == LocationType.Hq && l.Faction == setup.FactionId);
-                brigades.Add(new Brigade(brigades.Count + 1, setup.FactionId, startingBrigadeSp, hq.Position, sections));
+                var leader = Officer.Generic;
+                if (seamLeaders != null && seamLeaders.TryGetValue(setup.FactionId, out var chosen))
+                {
+                    if (!Officers.IsAvailable(setup.FactionId, chosen)) throw new ArgumentException("The leader \"" + chosen + "\" of \"" + setup.FactionId + "\" is not unlocked");
+                    Officers.Take(setup.FactionId, chosen);
+                    leader = chosen;
+                }
+                brigades.Add(new Brigade(brigades.Count + 1, setup.FactionId, startingBrigadeSp, hq.Position, sections, leader));
             }
             var locations = new List<LocationState>();
             foreach (var l in map.Locations) locations.Add(new LocationState(l, l.Type == LocationType.Hq ? l.Faction : null));
@@ -105,7 +138,10 @@ namespace WeirdWar.Core.Simulation
             ActiveFaction = factions[Random.NextInt(factions.Count)].Id;
             if (cards != null) DealStartingHands(cards, parameters, factions);
             TurnNumber = 1;
-            TurnPhases.BeginTurn(this, ActiveFaction);
+            // BRG-038: turn 1 (start of turn, income) begins only once every Faction has confirmed its starting Brigade.
+            if (InSetup) Phase = TurnPhase.StartOfTurn;
+            else TurnPhases.BeginTurn(this, ActiveFaction);
+            UpdateKnowledge();
         }
 
         /// <summary>
@@ -180,7 +216,22 @@ namespace WeirdWar.Core.Simulation
 
         private readonly string _parametersDigest = "none";
 
+        /// <summary>Sections in a Faction's starting Brigade (P-BRG-05, BRG-001). Fixed for a game; not hashed (its parameter is in the digest).</summary>
+        internal int StartingSections { get; }
+
+        /// <summary>SP of a Faction's starting Brigade (P-BRG-09). Fixed for a game; not hashed (its parameter is in the digest).</summary>
+        internal int StartingBrigadeSp { get; }
+
+        /// <summary>
+        /// True from the start of a new campaign until every Faction has confirmed its starting Brigade (BRG-038). While true only
+        /// the setup commands are accepted, from any Faction; see <see cref="ISetupCommand"/>. In the hash while true.
+        /// </summary>
+        public bool InSetup { get; internal set; }
+
         public ulong Seed { get; }
+
+        /// <summary>The named officers each Faction has available to lead a Brigade (OFF-001, BRG-007, OFF-022). In the hash.</summary>
+        public OfficerRoster Officers { get; } = new OfficerRoster();
 
         /// <summary>
         /// The Faction whose turn it is (TRN-006, TRN-007), or null for a state without a map (no campaign, no turns).
@@ -226,8 +277,23 @@ namespace WeirdWar.Core.Simulation
         /// <summary>Territory radii (MAP-016, MAP-027), built once at game start, or null when there is no map. Fixed for a game; not hashed (its parameters are in the digest).</summary>
         public TerritoryRules? Territory { get; }
 
+        /// <summary>Sight from owned locations (FOW-007, P-FOW-03), built once at game start, or null when there is no map. Fixed for a game; not hashed (its parameter is in the digest).</summary>
+        public LocationSight? LocationSight { get; }
+
+        /// <summary>Fog of war queries (FOW-004), built once at game start, or null when there is no map. Fixed for a game; not hashed.</summary>
+        public FogOfWar? FogOfWar { get; }
+
         /// <summary>Brigade size limit (P-BRG-01, BRG-021), built once at game start, or null when there is no map. Fixed for a game; not hashed (its parameter is in the digest).</summary>
         public BrigadeRules? BrigadeRules { get; }
+
+        /// <summary>Brigade titles (BRG-030, P-TAG-01), built once at game start, or null when there is no map. Fixed for a game; not hashed (its parameter is in the digest).</summary>
+        public BrigadeTitles? BrigadeTitles { get; }
+
+        /// <summary>Upkeep outside territory (P-UPK-01, P-UPK-02), built once at game start, or null when there is no map. Fixed for a game; not hashed (its parameters are in the digest).</summary>
+        public UpkeepRules? UpkeepRules { get; }
+
+        /// <summary>The officer cooldown after a wipe-out (P-OFF-04). Null for a state without a campaign.</summary>
+        public OfficerRules? OfficerRules { get; }
 
         /// <summary>The FOB upgrade cost (P-MAP-03), built once at game start, or null when there is no map. Fixed for a game; not hashed (its parameter is in the digest).</summary>
         public FobRules? FobRules { get; }
@@ -309,16 +375,49 @@ namespace WeirdWar.Core.Simulation
         internal void AddBrigade(Brigade brigade) => _brigades.Add(brigade);
 
         /// <summary>
+        /// Draws <paramref name="count"/> Section types at random from the standard roster (BRG-031, BRG-027): every type in the table,
+        /// in id order, each draw one <see cref="SeededRandom.NextInt"/>. May only be called from inside a command's Apply (DLV-013).
+        /// </summary>
+        internal List<string> DrawSectionTypes(int count)
+        {
+            var roster = SectionTypes!.All.Select(t => t.Id).ToList();
+            var drawn = new List<string>();
+            for (var i = 0; i < count; i++) drawn.Add(roster[Random.NextInt(roster.Count)]);
+            return drawn;
+        }
+
+        /// <summary>
+        /// When every Faction has confirmed its starting Brigade the setup phase ends and turn 1 begins (BRG-038, TRN-005): the first
+        /// player's start of turn and income run now, not at game creation. Call only from inside a command's Apply (DLV-013).
+        /// </summary>
+        internal void LeaveSetupIfDone()
+        {
+            if (!Factions.All(f => f.StartConfirmed)) return;
+            foreach (var f in Factions) { f.StartConfirmed = false; f.StartOfficer = null; }
+            InSetup = false;
+            TurnPhases.BeginTurn(this, ActiveFaction!);
+        }
+
+        /// <summary>Takes an available officer to lead a new Brigade (BRG-007); a Generic Officer is not taken from anywhere (OFF-011). Check <see cref="OfficerRoster.IsAvailable"/> first, and call only from inside a command's Apply (DLV-013).</summary>
+        internal void TakeOfficer(string faction, string officerId) => Officers.Take(faction, officerId);
+
+        /// <summary>
         /// Removes one Section from a Brigade (the shared step for transfers and desertion). A Brigade left with 0 Sections
-        /// is disbanded (BRG-023): it leaves <see cref="Brigades"/>, so its hex is free. Nothing else is touched: a pending
-        /// battle that names the Brigade stays as it is, because no rule says what happens to it. The officer's return to
-        /// the roster is a later Story. After forming there is no minimum size (BRG-020).
+        /// is disbanded (BRG-023): it leaves <see cref="Brigades"/>, so its hex is free, and any pending battle that
+        /// names it is cancelled (BIN-012), which frees the other Brigade. When the player chose this, a named officer returns to the roster straight away; a Generic Officer does not (BRG-023, OFF-022).
+        /// With <paramref name="wipedOut"/> (desertion took the last Section, UPK-004) the Brigade is wiped out instead: a named officer is wounded and returns after the P-OFF-04 cooldown (OFF-014, OFF-017). After forming there is no minimum size (BRG-020).
         /// May only be called from inside a command's Apply (DLV-013).
         /// </summary>
-        internal void RemoveSectionFromBrigade(Brigade brigade, int sectionIndex)
+        internal void RemoveSectionFromBrigade(Brigade brigade, int sectionIndex, bool wipedOut = false)
         {
             brigade.RemoveSection(sectionIndex);
-            if (brigade.Sections.Count == 0) _brigades.Remove(brigade);
+            if (brigade.Sections.Count == 0)
+            {
+                _brigades.Remove(brigade);
+                if (wipedOut) Officers.Wound(brigade.Faction, brigade.OfficerId, OfficerRules!.WipeOutCooldown);
+                else Officers.Return(brigade.Faction, brigade.OfficerId);
+                _battles.RemoveAll(b => b.AttackerId == brigade.Id || b.DefenderId == brigade.Id);
+            }
         }
 
         /// <summary>
@@ -357,9 +456,35 @@ namespace WeirdWar.Core.Simulation
             if (reason != null) return CommandResult.Reject(reason);
             var canonical = Encoding.UTF8.GetBytes(CommandJson.Canonical(command));
             command.Apply(this);
+            UpdateKnowledge();
             Log.Append(command);
             LogDigest = Sha256(LogDigest, canonical);
             return CommandResult.Accept();
+        }
+
+        /// <summary>
+        /// FOW-009, FOW-010: every Faction records the current owner and type of each location in its visible hexes, and
+        /// leaves the others as last seen. Runs at game start and after every accepted command, so after the start-of-turn
+        /// income and capture that EndTurn runs. Brigades are not remembered (FOW-003).
+        /// </summary>
+        private void UpdateKnowledge()
+        {
+            if (Map == null || FogOfWar == null) return;
+            foreach (var f in Factions) UpdateKnowledge(f.Id);
+        }
+
+        /// <summary>
+        /// FOW-013: one Faction records what it sees now. A moving Brigade calls this for its own Faction after each hex it
+        /// enters, so a location seen on the way is remembered although the move ends out of sight. Only that Faction's record
+        /// changes (MUL-014). Called from Apply only, so a rejected move spots nothing.
+        /// </summary>
+        internal void UpdateKnowledge(string faction)
+        {
+            if (Map == null || FogOfWar == null) return;
+            var f = Factions.First(x => x.Id == faction);
+            var visible = new HashSet<HexCoord>(FogOfWar.VisibleHexes(this, faction));
+            foreach (var l in Locations)
+                if (visible.Contains(l.Position)) f.Remember(l.Id, l.Owner, l.Type);
         }
 
         /// <summary>
@@ -371,6 +496,15 @@ namespace WeirdWar.Core.Simulation
             // Keyed on the map, not on ActiveFaction: every campaign state has a map, so clearing ActiveFaction later
             // (e.g. at game over) must not switch the gate off.
             if (Map == null) return null;
+            // BRG-038: during setup only the setup commands run, and each Faction sets up on its own, so there is no turn to wait for.
+            var isSetup = command is ISetupCommand;
+            if (InSetup)
+            {
+                if (!isSetup) return "The game is in the setup phase; every Faction must confirm its starting Brigade first (BRG-038)";
+                if (!Factions.Any(f => f.Id == command.Issuer)) return "There is no Faction " + command.Issuer;
+                return null;
+            }
+            if (command is ISetupOnlyCommand) return "The setup phase is over (BRG-038)";
             if (command.Issuer != ActiveFaction)
                 return "It is not " + (command.Issuer.Length == 0 ? "an unnamed Faction" : command.Issuer) + "'s turn; the active Faction is " + ActiveFaction;
             if (command.RequiredPhase != null && command.RequiredPhase != Phase)
@@ -389,9 +523,13 @@ namespace WeirdWar.Core.Simulation
         /// Rebuilds a state from a seed and a log. Throws <see cref="ReplayDivergenceException"/> if an entry
         /// is out of order (step is not its position) or a command is rejected.
         /// </summary>
-        public static GameState Replay(ulong seed, CommandLog log, HexMap? map = null, SectionTypeTable? sectionTypes = null, ParameterTable? parameters = null, CardTable? cards = null)
+        public static GameState Replay(ulong seed, CommandLog log, HexMap? map = null, SectionTypeTable? sectionTypes = null, ParameterTable? parameters = null, OfficerSetup? officers = null, CardTable? cards = null)
+            => Replay(seed, log, map, sectionTypes, parameters, officers, true, null, cards);
+
+        /// <summary>As the public Replay; <paramref name="startInSetup"/> false is the test seam.</summary>
+        internal static GameState Replay(ulong seed, CommandLog log, HexMap? map, SectionTypeTable? sectionTypes, ParameterTable? parameters, OfficerSetup? officers, bool startInSetup, IReadOnlyDictionary<string, string>? seamLeaders = null, CardTable? cards = null)
         {
-            var state = map == null ? new GameState(seed) : new GameState(seed, map, sectionTypes ?? throw new ArgumentNullException(nameof(sectionTypes)), parameters ?? throw new ArgumentNullException(nameof(parameters)), cards);
+            var state = map == null ? new GameState(seed) : new GameState(seed, map, sectionTypes ?? throw new ArgumentNullException(nameof(sectionTypes)), parameters ?? throw new ArgumentNullException(nameof(parameters)), null, officers, startInSetup, seamLeaders, cards);
             for (int i = 0; i < log.Entries.Count; i++)
             {
                 var entry = log.Entries[i];
@@ -453,6 +591,12 @@ namespace WeirdWar.Core.Simulation
                 if (_bridgeBuilders.TryGetValue(bridge, out var builder)) sb.Append(" builder=").Append(builder);
                 sb.Append('\n');
             }
+            Officers.AppendCanonical(sb);
+            // FOW-009: what each Faction has spotted, Factions by id then locations by id. Integers and text only (TEC-019).
+            foreach (var f in Factions)
+                foreach (var l in Locations)
+                    if (f.KnownLocations.TryGetValue(l.Id, out var k))
+                        sb.Append("known=").Append(f.Id).Append(' ').Append(l.Id).Append(" owner=").Append(k.Owner ?? "-").Append(" type=").Append(k.Type.ToString()).Append('\n');
             if (Map != null) sb.Append("nextbrigade=").Append(_nextBrigadeId.ToString(CultureInfo.InvariantCulture)).Append('\n');
             foreach (var b in Brigades)
             {
@@ -463,6 +607,8 @@ namespace WeirdWar.Core.Simulation
                     if (i > 0) sb.Append(',');
                     sb.Append(b.Sections[i].TypeId).Append(':').Append(b.Sections[i].Health.ToString(CultureInfo.InvariantCulture));
                 }
+                // Written only for a named officer, so a game with Generic Officers hashes as before.
+                if (b.OfficerId != Officer.Generic) sb.Append(" officer=").Append(b.OfficerId);
                 var (bc, br) = b.Position.ToOffset();
                 sb.Append(" at=").Append(bc.ToString(CultureInfo.InvariantCulture)).Append(',').Append(br.ToString(CultureInfo.InvariantCulture));
                 // Written only once a Card has raised the Brigade's maximum, so a game with none hashes as before (BRG-022).
@@ -470,7 +616,22 @@ namespace WeirdWar.Core.Simulation
                 // Written only once the Brigade has moved, so a game with no moves hashes as before (SUP-024 Slow cap).
                 if (b.MovedHexes > 0)
                     sb.Append(" moved=").Append(b.MovedTurn.ToString(CultureInfo.InvariantCulture)).Append(':').Append(b.MovedHexes.ToString(CultureInfo.InvariantCulture));
+                // Written only once the Brigade has limped (TRN-039), so a game with no limp hashes as before.
+                if (b.LimpTurn > 0) sb.Append(" limp=").Append(b.LimpTurn.ToString(CultureInfo.InvariantCulture));
                 sb.Append('\n');
+            }
+            // Written only while a Brigade is rolled and not confirmed (BRG-037), so a game with none hashes as before; the re-roll count only once above 0 (BRG-003).
+            foreach (var f in Factions)
+                if (f.PendingRoll != null)
+                    sb.Append("roll=").Append(f.Id).Append(" at=").Append(f.PendingRoll.LocationId).Append(" sections=").Append(string.Join(",", f.PendingRoll.SectionTypeIds))
+                        .Append(f.PendingRoll.RerollCount > 0 ? " rerolls=" + f.PendingRoll.RerollCount.ToString(CultureInfo.InvariantCulture) : "").Append('\n');
+            // Written only during the setup phase (BRG-038), so a started game hashes as before.
+            if (InSetup)
+            {
+                sb.Append("setup=open\n");
+                foreach (var f in Factions)
+                    if (f.StartOfficer != null || f.StartConfirmed)
+                        sb.Append("setupfaction=").Append(f.Id).Append(" officer=").Append(f.StartOfficer ?? "-").Append(f.StartConfirmed ? " confirmed" : "").Append('\n');
             }
             // Written only while a battle is pending, so a game with none hashes as before (TRN-008).
             foreach (var battle in Battles)

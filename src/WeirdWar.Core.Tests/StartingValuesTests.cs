@@ -17,12 +17,12 @@ public class StartingValuesTests
            "{\"id\":\"hq-west\",\"type\":\"hq\",\"at\":[0,2],\"faction\":\"west\"}],\"setup\":" + setup + "}";
 
     private static string Params(string reserve = "5", string cp = "0", string sp = "90")
-        => "P-BRG-01 = 5\nP-BRG-06 = 1\nP-BRG-05 = 3\nP-BRG-09 = " + sp + "\nP-RES-05 = " + reserve + "\nP-RES-06 = " + cp +
+        => "P-BRG-01 = min=3 max=5\nP-BRG-06 = 1\nP-BRG-07 = 7\nP-BRG-03 = base=1 step=1\nP-BRG-05 = 3\nP-BRG-09 = " + sp + "\nP-RES-05 = " + reserve + "\nP-RES-06 = " + cp +
            "\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 1\nP-FOW-03 = hq=3 fob=2 major=2 command=1 supply=1\nP-MAP-02 = minus=1 min=1" +
-           "\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-03 = sp=5 cp=1 cpStep=1\nP-MAP-14 = 1";
+           "\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-03 = sp=5 cp=1 cpStep=1\nP-MAP-14 = 1\nP-TAG-01 = 4\nP-UPK-01 = 0\nP-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2\nP-UPK-03 = min=0.10 max=0.20\nP-OFF-04 = 3";
 
     private static GameState NewGame(string parameters, string? map = null)
-        => new GameState(7, MapImporter.Parse(map ?? MapJson()), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(parameters));
+        => StartedGame.New(7, MapImporter.Parse(map ?? MapJson()), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(parameters));
 
     /// <summary>The Faction that is not paid yet on turn 1 shows the bare starting values (TRN-001).</summary>
     private static FactionState Waiting(GameState g) => g.Factions.Single(f => f.Id != g.ActiveFaction);
@@ -126,7 +126,7 @@ public class StartingValuesTests
     {
         var game = NewGame(Params());
         Assert.True(game.ApplyCommand(new EndTurnCommand(game.ActiveFaction!)).Accepted);
-        var replayed = GameState.Replay(game.Seed, game.Log, MapImporter.Parse(MapJson()), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(Params()));
+        var replayed = StartedGame.Replay(game.Seed, game.Log, MapImporter.Parse(MapJson()), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(Params()));
 
         Assert.Equal(game.ComputeHash(), replayed.ComputeHash());
         Assert.NotEqual(NewGame(Params()).ComputeHash(), NewGame(Params(reserve: "8")).ComputeHash());

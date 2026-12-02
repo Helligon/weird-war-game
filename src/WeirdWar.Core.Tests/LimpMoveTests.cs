@@ -1,0 +1,185 @@
+using WeirdWar.Core.Commands;
+using WeirdWar.Core.Maps;
+using WeirdWar.Core.Simulation;
+
+namespace WeirdWar.Core.Tests;
+
+/// <summary>TRN-039 (DEC-127): the 0 SP limp move. Same 4 x 10 map as MovementTests; west starts at (0,0) and a hex costs a Brigade 3 SP.</summary>
+public class LimpMoveTests
+{
+    private const string TypesJson =
+        "{\"version\":1,\"sectionTypes\":{" +
+        "\"infantry\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":10,\"health\":10,\"sight\":1,\"capacityContribution\":35,\"consumptionPerHex\":1}," +
+        "\"thrall\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":10,\"health\":10,\"sight\":1,\"capacityContribution\":35,\"consumptionPerHex\":1,\"slow\":true}}}";
+
+    private static string MapJson(string mountains, string west) =>
+        "{\"version\":1,\"width\":4,\"height\":10," +
+        "\"terrain\":{\"mountain\":" + mountains + ",\"sea\":[[0,6]],\"river\":[[2,2]]}," +
+        "\"factions\":[\"east\",\"west\"]," +
+        "\"locations\":[{\"id\":\"hq-east\",\"type\":\"hq\",\"at\":[3,9],\"faction\":\"east\"}," +
+        "{\"id\":\"hq-west\",\"type\":\"hq\",\"at\":[0,0],\"faction\":\"west\"}]," +
+        "\"setup\":{" +
+        "\"east\":{\"brigade\":{\"sections\":[\"infantry\",\"infantry\",\"infantry\"]}}," +
+        "\"west\":{\"brigade\":{\"sections\":[" + west + "]}}}}";
+
+    private const string Params = "P-BRG-06 = 1\nP-BRG-01 = min=3 max=5\nP-BRG-07 = 7\nP-BRG-03 = base=1 step=1\nP-BRG-05 = 3\nP-BRG-09 = 90\nP-RES-05 = 50\nP-RES-06 = 0\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 1\nP-FOW-03 = hq=3 fob=2 major=2 command=1 supply=1\nP-MAP-02 = minus=1 min=1\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-03 = sp=5 cp=1 cpStep=1\nP-MAP-14 = 1\nP-TAG-01 = 4\nP-UPK-01 = 0\nP-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2\nP-UPK-03 = min=0.10 max=0.20\nP-OFF-04 = 3";
+
+    /// <summary>West with 0 SP at (0,0). <paramref name="mountains"/> is a JSON list of hexes; the default is the MovementTests map.</summary>
+    private static GameState NewGame(string west = "infantry", string mountains = "[[1,0]]")
+    {
+        var quoted = string.Join(",", Enumerable.Repeat("\"" + west + "\"", 3));
+        var game = StartedGame.New(7, MapImporter.Parse(MapJson(mountains, quoted)), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(Params));
+        Assert.Equal("west", game.ActiveFaction);
+        West(game).SP = 0;
+        return game;
+    }
+
+    private static Brigade West(GameState game) => game.Brigades.First(b => b.Faction == "west");
+    private static Brigade East(GameState game) => game.Brigades.First(b => b.Faction == "east");
+    private static HexCoord At(int c, int r) => HexCoord.FromOffset(c, r);
+    private static CommandResult Move(GameState game, params HexCoord[] path) => game.ApplyCommand(new MoveBrigadeCommand("west", West(game).Id, path));
+
+    private static void EndBothTurns(GameState game)
+    {
+        Assert.True(game.ApplyCommand(new EndTurnCommand("west")).Accepted);
+        Assert.True(game.ApplyCommand(new EndTurnCommand("east")).Accepted);
+    }
+
+    [Fact]
+    public void TRN_039_a_brigade_with_0_sp_may_move_one_hex_to_a_passable_hex_for_free()
+    {
+        var game = NewGame();
+
+        Assert.True(Move(game, At(0, 1)).Accepted);
+
+        Assert.Equal(At(0, 1), West(game).Position);
+        Assert.Equal(0, West(game).SP);
+        Assert.Empty(game.Battles);
+    }
+
+    [Fact]
+    public void TRN_039_a_brigade_with_0_sp_and_no_passable_hex_next_to_it_is_rejected_and_nothing_changes()
+    {
+        var game = NewGame(mountains: "[[1,0],[0,1]]"); // both neighbours of (0,0) are mountain
+        var hash = game.ComputeHash();
+
+        var result = Move(game, At(0, 1));
+        Assert.False(result.Accepted);
+        Assert.Contains("impassable", result.Reason);
+        Assert.False(Move(game, At(1, 0)).Accepted);
+
+        Assert.Equal(At(0, 0), West(game).Position);
+        Assert.Equal(hash, game.ComputeHash());
+    }
+
+    [Fact]
+    public void TRN_039_the_limp_move_may_be_used_once_per_turn_and_again_the_next_turn()
+    {
+        var game = NewGame();
+        Assert.True(Move(game, At(0, 1)).Accepted);
+        var hash = game.ComputeHash();
+
+        var again = Move(game, At(0, 2));
+        Assert.False(again.Accepted);
+        Assert.Contains("already used its limp move", again.Reason);
+        Assert.Equal(At(0, 1), West(game).Position);
+        Assert.Equal(hash, game.ComputeHash());
+
+        EndBothTurns(game);
+        Assert.True(Move(game, At(0, 2)).Accepted);
+        Assert.Equal(At(0, 2), West(game).Position);
+    }
+
+    [Fact]
+    public void TRN_039_a_limp_move_is_one_hex_so_a_longer_path_is_rejected_and_nothing_changes()
+    {
+        var game = NewGame();
+        var hash = game.ComputeHash();
+
+        var result = Move(game, At(0, 1), At(0, 2));
+
+        Assert.False(result.Accepted);
+        Assert.Contains("limp 1 hex", result.Reason);
+        Assert.Equal(hash, game.ComputeHash());
+    }
+
+    [Fact]
+    public void TRN_039_a_limp_move_that_ends_next_to_an_enemy_makes_contact_and_starts_a_battle_TRN_008()
+    {
+        var game = NewGame();
+        East(game).Position = At(0, 2);
+
+        Assert.True(Move(game, At(0, 1)).Accepted);
+
+        Assert.Equal(At(0, 1), West(game).Position);
+        var battle = Assert.Single(game.Battles);
+        Assert.Equal((West(game).Id, East(game).Id), (battle.AttackerId, battle.DefenderId));
+    }
+
+    [Fact]
+    public void TRN_036_a_brigade_with_0_sp_cannot_attack_so_the_limp_move_does_not_let_it()
+    {
+        var game = NewGame();
+        East(game).Position = At(0, 1);
+        var hash = game.ComputeHash();
+
+        var result = Move(game, At(0, 1));
+
+        Assert.False(result.Accepted);
+        Assert.Contains("TRN-036", result.Reason);
+        Assert.Empty(game.Battles);
+        Assert.Equal(hash, game.ComputeHash());
+        // The refused attack did not use up the limp move.
+        East(game).Position = At(3, 9);
+        Assert.True(Move(game, At(0, 1)).Accepted);
+    }
+
+    [Fact]
+    public void P_SUP_10_the_limp_hex_counts_toward_the_slow_cap()
+    {
+        var game = NewGame("thrall");
+        West(game).MovedTurn = game.TurnNumber;
+        West(game).MovedHexes = 1; // cap is 2
+
+        Assert.True(Move(game, At(0, 1)).Accepted);
+        Assert.Equal(2, West(game).HexesMovedIn(game.TurnNumber));
+
+        var capped = NewGame("thrall");
+        West(capped).MovedTurn = capped.TurnNumber;
+        West(capped).MovedHexes = 2;
+        var hash = capped.ComputeHash();
+
+        var result = Move(capped, At(0, 1));
+        Assert.False(result.Accepted);
+        Assert.Contains("P-SUP-10", result.Reason);
+        Assert.Equal(hash, capped.ComputeHash());
+    }
+
+    [Fact]
+    public void TRN_039_the_limp_move_applies_only_at_exactly_0_sp_not_when_the_next_hex_is_unaffordable()
+    {
+        var game = NewGame();
+        West(game).SP = 1; // a hex costs 3
+        var hash = game.ComputeHash();
+
+        var result = Move(game, At(0, 1));
+
+        Assert.False(result.Accepted);
+        Assert.Contains("SUP-006", result.Reason);
+        Assert.Equal(1, West(game).SP);
+        Assert.Equal(hash, game.ComputeHash());
+    }
+
+    [Fact]
+    public void TEC_008_the_hash_after_a_limp_move_is_pinned_and_includes_the_limp_turn()
+    {
+        // Pinned value computed independently in Python (pin207.py) from the canonical text format, not from this code.
+        var game = NewGame();
+        var before = game.ComputeHash();
+        Assert.True(Move(game, At(0, 1)).Accepted);
+
+        Assert.Contains(" limp=1", game.CanonicalText());
+        Assert.NotEqual(before, game.ComputeHash());
+        Assert.Equal("758498794de9aead170f2daad5e0ee9f51b7fce302179c63d7004db3ce929ce6", game.ComputeHash());
+    }
+}

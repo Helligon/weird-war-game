@@ -5,7 +5,7 @@ status: decided
 phase: unassigned
 tags: [cards]
 related: ["[[resources]]", "[[supply]]", "[[brigades]]", "[[map-and-locations]]", "[[fog-of-war]]", "[[heroes]]"]
-updated: 2026-12-01
+updated: 2026-12-02
 ---
 
 # Cards
@@ -18,9 +18,9 @@ Cards are one-off effects played on the campaign map by paying CP. They work lik
 - **CRD-003** (`decided`): Cards MUST use a deck-and-hand model.
 - **CRD-004** (`decided`): Each player MUST start the game with 5 Cards in hand (P-CRD-01).
 - **CRD-005** (`decided`): Each player MUST draw 1 Card per turn (P-CRD-02).
-- **CRD-006** (`decided`): The hand limit MUST be 8 (P-CRD-03). Whenever a hand reaches 9 or more Cards, the player MUST discard down to 8.
+- **CRD-006** (`decided`): The hand limit MUST be 8 (P-CRD-03). Whenever a hand holds more than P-CRD-03 Cards, the player MUST discard down to P-CRD-03, first thing in the Actions phase (TRN-005, CRD-020, DEC-126).
 - **CRD-007** (`decided`): A "Draw 2" Card MUST exist.
-- **CRD-014** (`decided`): A player with a full hand MUST still draw, then discard down to 8.
+- **CRD-014** (`decided`): A player with a full hand MUST still draw, then discard down to P-CRD-03 at the start of the Actions phase (CRD-006, TRN-005, DEC-126).
 - **CRD-015** (`decided`, revised by DEC-121): When the deck is empty at a draw, the discard pile MUST be shuffled back in to form a new deck. The reshuffle MUST happen at the next draw, not the moment the deck empties.
 - **CRD-016** (`decided`): In the campaign, the player's deck MUST contain every Card they have unlocked (this may change).
 - **CRD-018** (`decided`): The player who goes second MUST start with 1 extra Card (TRN-033).
@@ -32,11 +32,11 @@ Cards are one-off effects played on the campaign map by paying CP. They work lik
 - **CRD-009** (`decided`): There MUST be no limit on Cards played per turn and no cooldowns. Rarity comes from the number of copies in the deck and from CP cost.
 - **CRD-010** (`decided`): A Card MAY have play conditions, e.g. "only on a Brigade on a Supply ST/HQ/FOB" or "only on a Brigade that has been in battle this turn".
 
-- **CRD-019** (`decided`, DEC-114, revised by DEC-121): The **Bridgelayer** Card MUST place a bridge (MAP-054) on a single river hex. "A passable land hex on each side" MUST mean two neighbours on opposite sides of the river hex that are both passable land. A hex that already has a bridge MUST be rejected.
-- **CRD-020** (`decided`, DEC-121): When a hand holds more than P-CRD-03 Cards, the owner MUST pick which Cards to discard. Every other command MUST be rejected until the hand holds P-CRD-03 or fewer Cards (CRD-006, CRD-014).
+- **CRD-019** (`decided`, DEC-114, revised by DEC-121 and DEC-126): The **Bridgelayer** Card MUST place a bridge (MAP-054) on a single river hex. The chosen river hex MUST be on or next to one of the player's own Brigades, which means it is visible. "A passable land hex on each side" MUST mean two neighbours on opposite sides of the river hex that are both passable land. A hex that already has a bridge MUST be rejected. One bridge spans one river hex. A river neighbour, bridged or not, MUST NOT count as passable land, so the Card cannot bridge a river that is two hexes wide (MAP-056). The bridge's owner is set by MAP-057.
+- **CRD-020** (`decided`, DEC-121, revised by DEC-126): When a hand holds more than P-CRD-03 Cards, the owner MUST pick which Cards to discard. Every other command MUST be rejected until the hand holds P-CRD-03 or fewer Cards (CRD-006, CRD-014). Each discard command MUST remove exactly one Card. A discard when the hand holds P-CRD-03 or fewer Cards MUST be rejected.
 - **CRD-021** (`decided`, DEC-121): The Resupply Card MUST work like the resupply command (SUP-028): it moves the smallest of the amount asked, the Brigade's room and the reserve. It has no range limit, and an adjacent enemy MUST NOT block it.
-- **CRD-022** (`decided`, DEC-121): The Forced March Card MUST be one move of up to P-CRD-06 hexes, played all at once. A path that would make contact MUST be rejected. These hexes MUST NOT count toward the Slow cap (P-SUP-10).
-- **CRD-023** (`decided`, DEC-121): The Field depot and New FOB Cards MUST be placed on or next to one of the player's own Brigades. The hex MUST be passable, with no location and no enemy Brigade on it.
+- **CRD-022** (`decided`, DEC-121, revised by DEC-126): The Forced March Card MUST be one move of up to P-CRD-06 hexes, on top of normal movement and free of SP, played all at once. A path that would make contact MUST be rejected. These hexes MUST NOT count toward the Slow cap (P-SUP-10).
+- **CRD-023** (`decided`, DEC-121, revised by DEC-124): The Field depot and New FOB Cards MUST be placed on or next to one of the player's own Brigades. The hex MUST be passable, with no location and no enemy Brigade on it, and MUST NOT be a river hex, bridged or not (MED-007). The New FOB also has to be within the player's territory (MAP-011).
 - **CRD-024** (`decided`, DEC-121): For the Sabotage Card, "one turn" MUST last until the owner's next Income phase. The player MUST be able to see the target (FOW-003). The target MAY be an ST **or an FOB**.
 - **CRD-025** (`decided`, DEC-121): A played Card MUST go to the discard pile after its effect has run, not before.
 - **CRD-026** (`decided`, DEC-121): If the deck cannot deal every Faction's starting hand (CRD-004, CRD-018), that MUST be an error at game start.
@@ -54,7 +54,7 @@ Cards are one-off effects played on the campaign map by paying CP. They work lik
 | Resupply | Resupplies a Brigade **anywhere**, ignoring the usual need to be near a Supply ST, HQ or FOB. Works like the resupply command (CRD-021) | CP | Core | decided |
 | Heal Brigade | Heals a Brigade anywhere by 50% of its **maximum** health (not above full) | CP | Core | decided |
 | Field depot | Places a full Supply ST (earns SP, resupply point, capturable) where a Brigade stands (placement: CRD-023). **Single use: removed from the deck after playing** | CP | Core | decided |
-| New FOB | Places an FOB on any hex within your territory (no ST needed; placement: CRD-023). **Single use: removed from the deck after playing** | CP (standard) | Core | decided |
+| New FOB | Places an FOB on or next to one of your Brigades and within your territory (no ST needed; placement: CRD-023, MAP-011). **Single use: removed from the deck after playing** | CP (standard) | Core | decided |
 | Random small Brigade | A small random Brigade, no re-rolls | CP | Core | decided |
 | Extra Section | +1 to a Brigade's Section cap, permanent, +1 at most in total (BRG-022) | CP | Core | decided |
 | Starting Brigade boost | Improves the starting Brigade | CP | Core | decided |
@@ -70,7 +70,7 @@ Cards are one-off effects played on the campaign map by paying CP. They work lik
 | Continuous Shelling | Reloads an Artillery Brigade, an HQ or a Bomber Squadron (deferred with air units), letting it fire again. The extra shot still costs SP | CP | Core | decided |
 | Free re-rolls | Gives a number of free re-rolls when forming a Brigade (P-BRG-08) | CP | Core | decided |
 | Call In The Big Guns | Form a Brigade by **choosing** its Sections (working title) | CP | Core | decided |
-| Bridgelayer | Places a bridge (MAP-054) on a single river hex that has passable land on opposite sides (CRD-019) | CP | – | decided |
+| Bridgelayer | Places a bridge (MAP-054) on a single river hex that has passable land on opposite sides (CRD-019) | CP | Core | decided |
 | Named Brigade Cards | Call in a special named Brigade with its own bonuses: Barnum's Brigade, Haig's Heroes, Australian Light Brigade, Helsing's Hunters, 5th Kaiservolk, Grand Duke's Guard, The Red Baron, Billy's Crack Shots, Angels of Mannequin Hill (working titles) | CP | Faction-specific? | decided |
 | Turn enemies | Converts routed enemy infantry into Thralls | CP | Central Powers | proposed |
 | Seconded Section | Calls in a Section from the other Entente Faction | CP | Entente | proposed |
@@ -86,7 +86,7 @@ Cards are one-off effects played on the campaign map by paying CP. They work lik
 | P-CRD-05 | Multiplayer deck maximum | – | open |
 | P-CRD-06 | Forced march distance | 3 hexes | decided |
 | P-CRD-07 | Rousing Speech morale bonus | – | open |
-| P-CRD-08 | CP cost and copies per Card | – | open |
+| P-CRD-08 | CP cost and copies per Card. Note (DEC-126): Alex aims for about 30 Cards in a final deck, duplicates included. This is an aim, not a decided value. | – | open |
 
 ## Edge cases
 - With three or more Factions, only the second Faction gets the extra starting Card (TRN-033). Revisit this when games with 3 or more Factions are designed (DEC-121). This is a note, not a rule.

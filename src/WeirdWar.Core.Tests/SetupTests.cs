@@ -30,12 +30,12 @@ public class SetupTests
         => "{\"version\":1,\"width\":6,\"height\":4,\"terrain\":{\"mountain\":[[1,1]]},\"factions\":" + factions +
            ",\"locations\":[" + locations + "],\"setup\":" + setup + "}";
 
-    private static ParameterTable Params() => ParameterTable.Parse("P-BRG-01 = 5\nP-BRG-06 = 1\nP-BRG-05 = 3\nP-BRG-09 = 90\nP-RES-05 = 5\nP-RES-06 = 0\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 1\nP-FOW-03 = hq=3 fob=2 major=2 command=1 supply=1\nP-MAP-02 = minus=1 min=1\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-03 = sp=5 cp=1 cpStep=1\nP-MAP-14 = 1");
+    private static ParameterTable Params() => ParameterTable.Parse("P-BRG-01 = min=3 max=5\nP-BRG-06 = 1\nP-BRG-07 = 7\nP-BRG-03 = base=1 step=1\nP-BRG-05 = 3\nP-BRG-09 = 90\nP-RES-05 = 5\nP-RES-06 = 0\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 1\nP-FOW-03 = hq=3 fob=2 major=2 command=1 supply=1\nP-MAP-02 = minus=1 min=1\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-03 = sp=5 cp=1 cpStep=1\nP-MAP-14 = 1\nP-TAG-01 = 4\nP-UPK-01 = 0\nP-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2\nP-UPK-03 = min=0.10 max=0.20\nP-OFF-04 = 3");
 
     private static SectionTypeTable Types() => SectionTypeTable.Parse(TypesJson);
 
     private static GameState NewGame(ulong seed = 7, string? json = null)
-        => new GameState(seed, MapImporter.Parse(json ?? MapJson()), Types(), Params());
+        => StartedGame.New(seed, MapImporter.Parse(json ?? MapJson()), Types(), Params());
 
     private static string ImportError(string json) => Assert.Throws<MapFormatException>(() => MapImporter.Parse(json)).Message;
 
@@ -216,7 +216,7 @@ public class SetupTests
         var map = MapImporter.Parse("{\"version\":1,\"width\":2,\"height\":2}");
 
         Assert.Empty(map.Factions);
-        Assert.Throws<MapFormatException>(() => new GameState(1, map, Types(), Params()));
+        Assert.Throws<MapFormatException>(() => StartedGame.New(1, map, Types(), Params()));
     }
 
     [Fact]
@@ -247,9 +247,9 @@ public class SetupTests
         Assert.Equal(3, shipped.GetInt("P-BRG-05"));
         Assert.False(shipped.IsPlaceholder("P-BRG-05"));
         // A different value in the table changes what the game accepts.
-        var two = ParameterTable.Parse("P-BRG-01 = 5\nP-BRG-06 = 1\nP-BRG-05 = 2\nP-BRG-09 = 90\nP-RES-05 = 5\nP-RES-06 = 0\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 1\nP-FOW-03 = hq=3 fob=2 major=2 command=1 supply=1\nP-MAP-02 = minus=1 min=1\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-03 = sp=5 cp=1 cpStep=1\nP-MAP-14 = 1");
+        var two = ParameterTable.Parse("P-BRG-01 = min=3 max=5\nP-BRG-06 = 1\nP-BRG-07 = 7\nP-BRG-03 = base=1 step=1\nP-BRG-05 = 2\nP-BRG-09 = 90\nP-RES-05 = 5\nP-RES-06 = 0\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 1\nP-FOW-03 = hq=3 fob=2 major=2 command=1 supply=1\nP-MAP-02 = minus=1 min=1\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-03 = sp=5 cp=1 cpStep=1\nP-MAP-14 = 1\nP-TAG-01 = 4\nP-UPK-01 = 0\nP-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2\nP-UPK-03 = min=0.10 max=0.20\nP-OFF-04 = 3");
         var json = MapJson(setup: SetupBlock.Replace("[\"infantry\",\"infantry\",\"artillery\"]", "[\"infantry\",\"infantry\"]").Replace("[\"infantry\",\"infantry\",\"recon\"]", "[\"infantry\",\"recon\"]"));
-        Assert.Equal(2, new GameState(1, MapImporter.Parse(json), Types(), two).Brigades[0].Sections.Count);
+        Assert.Equal(2, StartedGame.New(1, MapImporter.Parse(json), Types(), two).Brigades[0].Sections.Count);
     }
 
     [Fact]
@@ -270,7 +270,7 @@ public class SetupTests
         var types = SectionTypeTable.LoadShipped();
         foreach (var name in new[] { "sample-20x12.json", "sample-50x30.json" })
         {
-            var game = new GameState(1, MapImporter.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "data", "maps", name))), types, ParameterTable.LoadShipped());
+            var game = StartedGame.New(1, MapImporter.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "data", "maps", name))), types, ParameterTable.LoadShipped());
             foreach (var b in game.Brigades)
                 Assert.True(b.SP <= b.Sections.Sum(s => types.Get(s.TypeId).CapacityContribution), name + " Brigade " + b.Id);
         }
@@ -386,18 +386,22 @@ public class SetupTests
         Assert.Equal(
             "weirdwar.state.v1\nseed=7\nrandom=11400714819323198492\ntally=0\n" +
             "map=" + PinnedMapDigest + "\n" +
-            "parameters=dcdb26835a969a80e65994af31006ebecb6b1e640006322466313c671f331b07\n" +
+            "parameters=93f7efe559f8a0d6eb704392103674fb1853592c7152c0057d8c6783c69e8749\n" +
             "sectiontypes=112c78174a1ff84d08284198c7614f21d3328cd78a677dbe6351db8ccd9c563b\n" +
             "faction=east reserve=5 cp=0\nfaction=west reserve=10 cp=2\n" +
             "location=command-1 owner=-\nlocation=hq-east owner=east\nlocation=hq-west owner=west\n" +
             "location=major-1 owner=-\nlocation=supply-1 owner=-\n" +
+            "known=east command-1 owner=- type=Command\nknown=east hq-east owner=east type=Hq\n" +
+            "known=east major-1 owner=- type=Major\nknown=east supply-1 owner=- type=Supply\n" +
+            "known=west command-1 owner=- type=Command\nknown=west hq-west owner=west type=Hq\n" +
+            "known=west major-1 owner=- type=Major\nknown=west supply-1 owner=- type=Supply\n" +
             "nextbrigade=3\n" +
             "brigade=1 faction=east sp=90 sections=infantry:10,infantry:10,artillery:6 at=5,1\n" +
             "brigade=2 faction=west sp=90 sections=infantry:10,infantry:10,recon:4 at=0,2\n" +
             "turn=1 active=west phase=Actions\n" +
             "log=0\ndigest=" + new string('0', 64) + "\n",
             game.CanonicalText());
-        Assert.Equal("a4504bffa7637ecd9e23a005c3f271ab12c64267bb4475524c47b07ed2f762f9", game.ComputeHash());
+        Assert.Equal("ad5a25bde4d4a8d318c924a3d3cb8bad86a21aab7f9711cfd5b9ca6f6e1035c9", game.ComputeHash());
     }
 
     [Fact]
@@ -406,7 +410,7 @@ public class SetupTests
         var game = NewGame();
         Assert.True(game.ApplyCommand(new AddToTallyCommand(5, "west")).Accepted);
 
-        Assert.Equal("5895f111565d504af2902cfcee4f22a821c0df365ae6732c6f0d37afc5ced20a", game.ComputeHash());
+        Assert.Equal("70fcfab0ec83f3c1988236a11ac28b35c21bf10b55bd83a75e2176c53dff0918", game.ComputeHash());
     }
 
     [Fact]
@@ -417,7 +421,7 @@ public class SetupTests
         Assert.True(game.ApplyCommand(new EndTurnCommand("west")).Accepted);
 
         Assert.Contains("turn=2 active=east phase=Actions\n", game.CanonicalText());
-        Assert.Equal("687888245fa6e78973d7597bf2a278dbdf9707b7116af8c755614e9c2c387db2", game.ComputeHash());
+        Assert.Equal("b662f72148e191351f64e120a8efb91e01c5bc2cdecad433044a1e78c36b74a5", game.ComputeHash());
     }
 
     [Fact]
@@ -439,7 +443,7 @@ public class SetupTests
     {
         var baseline = NewGame().ComputeHash();
         var otherMap = NewGame(json: MapJson().Replace("[[1,1]]", "[[2,2]]")).ComputeHash();
-        var otherTypes = new GameState(7, MapImporter.Parse(MapJson()), SectionTypeTable.Parse(TypesJson.Replace("\"health\":10", "\"health\":11")), Params()).ComputeHash();
+        var otherTypes = StartedGame.New(7, MapImporter.Parse(MapJson()), SectionTypeTable.Parse(TypesJson.Replace("\"health\":10", "\"health\":11")), Params()).ComputeHash();
 
         Assert.NotEqual(baseline, otherMap);
         Assert.NotEqual(baseline, otherTypes);
@@ -463,7 +467,7 @@ public class SetupTests
         Assert.True(game.ApplyCommand(new RollIntoTallyCommand(6, game.ActiveFaction)).Accepted);
         var map = MapImporter.Parse(MapJson());
 
-        var replayed = GameState.Replay(7, game.Log, map, Types(), Params());
+        var replayed = StartedGame.Replay(7, game.Log, map, Types(), Params());
 
         Assert.Equal(game.ComputeHash(), replayed.ComputeHash());
     }
@@ -476,7 +480,7 @@ public class SetupTests
     public void MAP_021_sample_maps_start_a_game_with_the_shipped_section_types(string name)
     {
         var text = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "data", "maps", name));
-        var game = new GameState(1, MapImporter.Parse(text), SectionTypeTable.LoadShipped(), ParameterTable.LoadShipped());
+        var game = StartedGame.New(1, MapImporter.Parse(text), SectionTypeTable.LoadShipped(), ParameterTable.LoadShipped());
 
         Assert.Equal(2, game.Brigades.Count);
         Assert.Equal(2, game.Locations.Count(l => l.Owner != null));
@@ -493,7 +497,7 @@ public class SetupTests
         var start = doc.IndexOf("```json\n", StringComparison.Ordinal) + "```json\n".Length;
         var example = doc.Substring(start, doc.IndexOf("```", start, StringComparison.Ordinal) - start);
 
-        var game = new GameState(1, MapImporter.Parse(example), SectionTypeTable.LoadShipped(), ParameterTable.LoadShipped());
+        var game = StartedGame.New(1, MapImporter.Parse(example), SectionTypeTable.LoadShipped(), ParameterTable.LoadShipped());
 
         Assert.Equal(5, game.Locations.Count);
         Assert.Equal(2, game.Brigades.Count);

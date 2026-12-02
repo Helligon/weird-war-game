@@ -5,7 +5,7 @@ using WeirdWar.Core.Maps;
 namespace WeirdWar.Core.Simulation
 {
     /// <summary>
-    /// The phases of one Faction's turn that CC1 builds (TRN-005). Timers, upkeep and the undead rot
+    /// The phases of one Faction's turn that CC1 builds (TRN-005). Timers and the undead rot
     /// check are not built yet; their Stories add a phase or a step in the hook below.
     /// </summary>
     public enum TurnPhase
@@ -25,7 +25,7 @@ namespace WeirdWar.Core.Simulation
     ///   StartOfTurn: resolve captures (TRN-009, CC1-75).
     ///   Income: SP to the reserve (CC1-70). Resupply (CC1-74) is a player action, so it is a command in Actions.
     ///   Draw: the active Faction draws P-CRD-02 Cards (CD1-140).
-    ///   EndOfTurn: may record capture candidates (TRN-009: ending your own turn on the ST, CC1-75); upkeep and rot are later Features.
+    ///   EndOfTurn: may record capture candidates (TRN-009: ending your own turn on the ST, CC1-75), then upkeep (UPK-008), then desertion (UPK-004); rot is a later Feature.
     /// </summary>
     internal static class TurnPhases
     {
@@ -40,7 +40,13 @@ namespace WeirdWar.Core.Simulation
                 l.Capturing = null;
                 l.CapturingBrigade = null;
                 // Only the Brigade that started the capture completes it (TRN-009); another Brigade of the Faction does not.
-                if (state.Brigades.Any(b => b.Id == starter && b.Faction == faction && b.Position.Equals(l.Position))) l.Owner = faction;
+                if (state.Brigades.Any(b => b.Id == starter && b.Faction == faction && b.Position.Equals(l.Position)))
+                {
+                    l.Owner = faction;
+                    // BRG-039: a roll made at a location its Faction no longer owns is dropped, so no Faction is stuck with one.
+                    foreach (var other in state.Factions)
+                        if (other.PendingRoll != null && other.PendingRoll.LocationId == l.Id && other.Id != faction) other.PendingRoll = null;
+                }
             }
         }
 
@@ -98,6 +104,12 @@ namespace WeirdWar.Core.Simulation
                 l.Capturing = faction;
                 l.CapturingBrigade = starter.Id;
             }
+            // UPK-008, TRN-005: after the capture marks, the Faction's Brigades outside its territory pay upkeep from their own SP.
+            state.UpkeepRules!.Apply(state, faction);
+            // OFF-017: a turn of this Faction has passed, so its wounded officers count down. Before desertion, so an officer wounded below starts the full cooldown.
+            state.Officers.EndTurn(faction);
+            // UPK-004, UPK-009, UPK-010: then each Brigade of the Faction left at 0 SP suffers desertion.
+            state.UpkeepRules.Desert(state, faction);
         }
 
         /// <summary>Runs the start-of-turn, income and draw phases for <paramref name="faction"/>, then rests in Actions.</summary>

@@ -9,10 +9,17 @@ P-SUP-08 = 1      # Resupply range around an owned Supply ST or HQ, hexes: the s
 P-SUP-03 = 0.30   # placeholder (proposed): standard march cost, fraction of capacity; design-target tests only
 P-SUP-04 = 0.20   # placeholder (proposed): battle SP cost, fraction of capacity; design-target tests only (CC1 battles cost no SP)
 P-SUP-10 = 2     # placeholder (open): Slow hexes-per-turn cap, total across split moves
-P-BRG-01 = 5   # Most Sections in one Brigade, also through transfers (decided)
+P-BRG-01 = min=3 max=5   # Sections per Brigade: formed with min to max, and max is the most it may hold, also through transfers (decided)
+P-TAG-01 = 4   # Sections for a Strange Brigade (decided)
+P-UPK-01 = 0   # Upkeep inside territory (decided)
+P-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2   # placeholder (open): upkeep outside territory per title; infantry and artillery are decided examples, the rest are placeholders
+P-UPK-03 = min=0.10 max=0.20   # placeholder (open): desertion health loss, share of a Section's maximum health, whole numbers drawn evenly from ceil(min x max health) to ceil(max x max health)
+P-OFF-04 = 3   # Roster cooldown after a Brigade is wiped out (value decided); counting it in the owning Faction's turns is a reading, not a decision
+P-BRG-03 = base=1 step=1   # placeholder (open): CP cost of a re-roll while forming a Brigade during play, the first re-roll costs base and each later one adds step; free in setup
 P-BRG-06 = 1   # Bonus Section cap a Card or officer adds to one Brigade (decided)
 P-BRG-05 = 3   # Starting Brigade size, Sections (decided)
 P-BRG-09 = 90  # Starting SP of each Faction's starting Brigade (decided)
+P-BRG-07 = 10  # placeholder (open): starting SP of a newly formed Brigade, "small" (BRG-025); not taken from the reserve
 P-RES-05 = 5   # Starting SP reserve (decided)
 P-RES-06 = 0   # Starting CP (decided)
 P-RES-01 = 5      # placeholder (open): base SP income per turn

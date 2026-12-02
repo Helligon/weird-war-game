@@ -39,9 +39,10 @@ namespace WeirdWar.Core.Maps
 
     /// <summary>
     /// Starting setup of one Faction, read from the map file (MAP-021): the Sections of its starting Brigade. They are
-    /// named, not rolled (BRG-001's random roll is not built yet). The starting reserve, CP and Brigade SP are not
+    /// named, not rolled: a real game rolls them through the setup commands (BRG-001, BRG-038). The starting reserve, CP and Brigade SP are not
     /// here: they come from P-RES-05, P-RES-06 and P-BRG-09 (RES-013, BRG-036).
     /// </summary>
+    // DEPRECATED (BRG-038, MED-009): a real game rolls the starting Brigade in the setup phase. This block is read only by the test seam, and goes once tests no longer use it.
     public sealed class FactionSetup
     {
         internal FactionSetup(string factionId, IReadOnlyList<string> sectionTypeIds)

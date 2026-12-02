@@ -23,12 +23,12 @@ public class ExtraSectionTests
         "\"alpha\":{\"name\":\"Alpha\",\"pool\":\"Core\",\"cpCost\":1,\"copies\":9}}}";
 
     private static string Params(int bonus = 1)
-        => "P-BRG-01 = 5\nP-BRG-06 = " + bonus + "\nP-BRG-05 = 3\nP-BRG-09 = 90\nP-RES-05 = 50\nP-RES-06 = 0\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 3\n" +
+        => "P-BRG-01 = min=3 max=5\nP-BRG-07 = 7\nP-BRG-03 = base=1 step=1\nP-TAG-01 = 4\nP-UPK-01 = 0\nP-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2\nP-UPK-03 = min=0.10 max=0.20\nP-OFF-04 = 3\nP-BRG-06 = " + bonus + "\nP-BRG-05 = 3\nP-BRG-09 = 90\nP-RES-05 = 50\nP-RES-06 = 0\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 3\n" +
            "P-FOW-03 = hq=3 fob=2 major=2 command=1 supply=1\nP-MAP-02 = minus=1 min=1\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-03 = sp=5 cp=1 cpStep=1\nP-MAP-14 = 1\n" +
            "P-CRD-01 = 5\nP-TRN-01 = 1\nP-CRD-02 = 1\nP-CRD-03 = 8";
 
     private static GameState NewGame(ulong seed = 7, int bonus = 1)
-        => new GameState(seed, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(Params(bonus)), CardTable.Parse(CardsJson));
+        => StartedGame.New(seed, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(Params(bonus)), CardTable.Parse(CardsJson));
 
     private static FactionState Active(GameState g) => g.Factions.Single(f => f.Id == g.ActiveFaction);
 
@@ -114,7 +114,7 @@ public class ExtraSectionTests
     public void P_BRG_06_a_missing_or_zero_parameter_fails_at_game_start()
     {
         var without = Params().Replace("P-BRG-06 = 1\n", "");
-        Assert.ThrowsAny<Exception>(() => new GameState(7, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(without), CardTable.Parse(CardsJson)));
+        Assert.ThrowsAny<Exception>(() => StartedGame.New(7, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(without), CardTable.Parse(CardsJson)));
         Assert.ThrowsAny<Exception>(() => NewGame(7, 0));
     }
 
@@ -187,7 +187,7 @@ public class ExtraSectionTests
         Assert.True(Play(g, mine.Id).Accepted);
         var run = registry.ReadLog(registry.WriteLog(seed, g.Log));
         Assert.Contains(run.Log.Entries, e => e.Command is PlayCardCommand p && p.Target == mine.Id.ToString());
-        var replayed = GameState.Replay(seed, run.Log, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(Params()), CardTable.Parse(CardsJson));
+        var replayed = StartedGame.Replay(seed, run.Log, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(Params()), CardTable.Parse(CardsJson));
         Assert.Equal(g.ComputeHash(), replayed.ComputeHash());
         Assert.Equal(1, replayed.Brigades.Single(b => b.Id == mine.Id).SectionBonus);
     }
