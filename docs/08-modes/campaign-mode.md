@@ -5,7 +5,7 @@ status: decided
 phase: unassigned
 tags: [modes]
 related: ["[[ai-opponents]]", "[[officers]]", "[[battle-initiation]]"]
-updated: 2026-11-21
+updated: 2026-12-03
 ---
 
 # Campaign mode
@@ -26,6 +26,7 @@ A single-player campaign against AI Factions, similar to other strategy games.
 - **CMP-011** (`decided`): In Iron Officers mode, there MUST be a single save slot that is always overwritten, so a dead officer can't be undone by loading an older save.
 - **CMP-012** (`decided`): The Iron Officers option MUST clearly explain, when ticked, that it means permadeath **and** a single overwritten save.
 - **CMP-013** (`decided`): In Onslaught and similar scenarios, defences MUST come from Cards (e.g. Dig in, Fortified Position, Hasty Repairs), capturing STs, upgrading STs so they can defend themselves, and fielding Brigades that counter the incoming enemy.
+- **CMP-014** (`decided`, DEC-133): A save MUST be the game definition plus the command log, and loading it MUST rebuild the game by replaying the log (BRG-038, DLV-013). The log header MUST hold the seed, the map and the data version. This applies to CMP-010 and CMP-011.
 - **CMP-005** (`decided`): Pausing in the tactical view MUST be enabled (CMD-002).
 
 ## Open questions
@@ -33,5 +34,6 @@ A single-player campaign against AI Factions, similar to other strategy games.
 - Q-CMP-02 (answered → CMP-008, CMP-009): The HQ always wins; per-map objectives; Onslaught scenarios.
 - Q-CMP-04 (answered → CMP-013): Cards, capturing STs, upgrading STs, counter-Brigades.
 - Q-CMP-06 (answered → MAP-046 to MAP-049): The only upgrade is to an FOB; Garrison Sections can be placed on STs.
+- Q-CMP-07: BRG-038 puts the map in the game definition and says the game definition MUST NOT be stored in the command log, while CMP-014 puts the map and the data version in the log header. Is the header part of the log, and does the header hold the map itself or only a reference to it?
 - Q-CMP-03 (answered → CMP-010): Save any time on the map, in both modes.
 - Q-CMP-05 (answered → CMP-011, CMP-012): Yes, explained when the box is ticked.
