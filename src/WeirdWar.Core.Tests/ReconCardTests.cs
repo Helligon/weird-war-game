@@ -162,16 +162,22 @@ public class ReconCardTests
     public void FOW_005_the_reveal_is_the_players_only_the_opponents_view_is_unchanged()
     {
         var (g, f, enemy) = Setup();
-        g.Locations.Single(l => l.Id == "far-" + enemy).Owner = enemy;
-        AddEnemy(g, enemy, Mid);
+        // Hexes the opponent cannot see: the middle of the map with the player's Brigade on it, and the player's own far ST.
+        var far = g.Locations.Single(l => l.Id == "far-" + f.Id);
+        far.Owner = f.Id;
+        AddEnemy(g, f.Id, Mid);
+        var hidden = Area(Mid).Concat(Area(far.Position)).Where(g.Map!.Contains).ToList();
         var sightBefore = g.FogOfWar!.VisibleHexes(g, enemy).ToList();
-        var viewBefore = g.FogOfWar.ViewFor(g, enemy);
+        Assert.All(hidden, h => Assert.DoesNotContain(h, sightBefore));
         Assert.True(Play(g, Target(Mid)).Accepted);
-        Assert.True(Play(g, Target(g.Locations.Single(l => l.Id == "far-" + enemy).Position)).Accepted);
-        Assert.Equal(sightBefore, g.FogOfWar.VisibleHexes(g, enemy));
-        var viewAfter = g.FogOfWar.ViewFor(g, enemy);
-        Assert.Equal(viewBefore.Locations.Select(l => (l.Id, l.InSightNow)), viewAfter.Locations.Select(l => (l.Id, l.InSightNow)));
-        Assert.Equal(viewBefore.EnemyBrigades.Count, viewAfter.EnemyBrigades.Count);
+        Assert.True(Play(g, Target(far.Position)).Accepted);
+        Assert.Contains(Mid, g.FogOfWar.VisibleHexes(g, f.Id));
+        var sightAfter = g.FogOfWar.VisibleHexes(g, enemy);
+        Assert.Equal(sightBefore, sightAfter);
+        Assert.All(hidden, h => Assert.DoesNotContain(h, sightAfter));
+        var view = g.FogOfWar.ViewFor(g, enemy);
+        Assert.DoesNotContain(view.Locations, l => l.Id == far.Id);
+        Assert.Empty(view.EnemyBrigades);
     }
 
     [Fact]
