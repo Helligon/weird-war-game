@@ -117,7 +117,7 @@ namespace WeirdWar.Core.Simulation
                 enemy.Add(new ViewEnemyBrigade(label.Faction, at, kept!.Count, label.ToString(), inRange, kept, title));
             }
 
-            return new FactionView(faction, terrain, locations, own, enemy, self.Reserve, self.Cp);
+            return new FactionView(faction, terrain, locations, own, enemy, self.Reserve, self.Cp, state.Winner);
         }
 
         /// <summary>
