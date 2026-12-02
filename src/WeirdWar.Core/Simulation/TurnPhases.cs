@@ -38,7 +38,13 @@ namespace WeirdWar.Core.Simulation
                 l.Capturing = null;
                 l.CapturingBrigade = null;
                 // Only the Brigade that started the capture completes it (TRN-009); another Brigade of the Faction does not.
-                if (state.Brigades.Any(b => b.Id == starter && b.Faction == faction && b.Position.Equals(l.Position))) l.Owner = faction;
+                if (state.Brigades.Any(b => b.Id == starter && b.Faction == faction && b.Position.Equals(l.Position)))
+                {
+                    l.Owner = faction;
+                    // BRG-039: a roll made at a location its Faction no longer owns is dropped, so no Faction is stuck with one.
+                    foreach (var other in state.Factions)
+                        if (other.PendingRoll != null && other.PendingRoll.LocationId == l.Id && other.Id != faction) other.PendingRoll = null;
+                }
             }
         }
 
