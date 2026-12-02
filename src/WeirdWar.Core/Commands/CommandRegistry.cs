@@ -15,6 +15,9 @@ namespace WeirdWar.Core.Commands
         /// <summary>Format tag written into every log. Bump it when the log layout changes.</summary>
         public const string LogFormat = "weirdwar.log.v1";
 
+        /// <summary>Format tag of a save (CMP-014): the log plus the map reference, the data version and the unlocked officers.</summary>
+        public const string SaveFormat = "weirdwar.save.v1";
+
         private readonly Dictionary<string, Func<IReadOnlyDictionary<string, object?>, ICommand>> _readers =
             new Dictionary<string, Func<IReadOnlyDictionary<string, object?>, ICommand>>(StringComparer.Ordinal);
 
@@ -66,10 +69,38 @@ namespace WeirdWar.Core.Commands
             });
         }
 
+        /// <summary>
+        /// CMP-014: writes a save as text. The header holds the seed, the map reference (the caller's name for the map and its digest) and the
+        /// data version; then the unlocked officers (game definition, not a log entry) and the accepted commands. The map and the data
+        /// files are not embedded. The text is canonical (sorted keys, invariant culture, whole numbers and ids only; TEC-008, TEC-018, TEC-019).
+        /// </summary>
+        public string WriteSave(GameState state, string mapName)
+        {
+            if (state == null) throw new ArgumentNullException(nameof(state));
+            if (string.IsNullOrEmpty(mapName)) throw new ArgumentException("A save needs the name of its map", nameof(mapName));
+            if (state.Map == null) throw new ArgumentException("A game with no map cannot be saved", nameof(state));
+            var entries = new List<object?>();
+            foreach (var e in state.Log.Entries)
+                entries.Add(new Dictionary<string, object?> { ["step"] = (long)e.Step, ["command"] = CommandJson.ToValue(e.Command) });
+            var unlocked = new Dictionary<string, object?>();
+            if (state.OfficerSetup != null)
+                foreach (var kv in state.OfficerSetup.Unlocked)
+                    unlocked[kv.Key] = new List<object?>(kv.Value);
+            return Json.Write(new Dictionary<string, object?>
+            {
+                ["format"] = SaveFormat,
+                ["seed"] = state.Seed.ToString(CultureInfo.InvariantCulture),
+                ["map"] = new Dictionary<string, object?> { ["name"] = mapName, ["digest"] = state.Map.Digest() },
+                ["dataVersion"] = state.DataVersion(),
+                ["unlockedOfficers"] = unlocked,
+                ["entries"] = entries,
+            });
+        }
+
         public LoggedRun ReadLog(string json)
         {
             if (!(Json.Parse(json) is Dictionary<string, object?> d)) throw new JsonException("A command log must be a JSON object");
-            if (!(Require(d, "format") is string format) || format != LogFormat)
+            if (!(Require(d, "format") is string format) || format != LogFormat && format != SaveFormat)
                 throw new JsonException("Unsupported log format (expected '" + LogFormat + "')");
             if (!(Require(d, "seed") is string seedText)
                 || !ulong.TryParse(seedText, NumberStyles.None, CultureInfo.InvariantCulture, out var seed))

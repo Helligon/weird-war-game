@@ -1,0 +1,170 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
+using WeirdWar.Core.Commands;
+using WeirdWar.Core.Maps;
+using WeirdWar.Core.Serialization;
+using WeirdWar.Core.Simulation;
+
+namespace WeirdWar.Core.Tests;
+
+/// <summary>SV1-259: writing a save, the game definition plus the command log (CMP-014, BRG-038, DLV-013, TEC-008, TEC-018, TEC-019).</summary>
+public class SaveTests
+{
+    private const string TypesJson =
+        "{\"version\":1,\"sectionTypes\":{\"infantry\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":10,\"health\":10,\"sight\":1,\"capacityContribution\":35,\"consumptionPerHex\":1}}}";
+
+    private const string MapJson =
+        "{\"version\":1,\"width\":6,\"height\":4,\"factions\":[\"east\",\"west\"],\"locations\":[" +
+        "{\"id\":\"hq-east\",\"type\":\"hq\",\"at\":[5,1],\"faction\":\"east\"}," +
+        "{\"id\":\"hq-west\",\"type\":\"hq\",\"at\":[0,2],\"faction\":\"west\"}]," +
+        "\"setup\":{\"east\":{\"brigade\":{\"sections\":[\"infantry\",\"infantry\",\"infantry\"]}}," +
+        "\"west\":{\"brigade\":{\"sections\":[\"infantry\",\"infantry\",\"infantry\"]}}}}";
+
+    private const string Params = "P-BRG-01 = min=3 max=5\nP-BRG-07 = 7\nP-BRG-03 = base=1 step=1\nP-TAG-01 = 4\nP-UPK-01 = 0\nP-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2\nP-UPK-03 = min=0.10 max=0.20\nP-OFF-04 = 3\nP-BRG-06 = 1\nP-BRG-05 = 3\nP-BRG-09 = 90\nP-RES-05 = 5\nP-RES-06 = 0\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 1\nP-FOW-03 = hq=3 fob=2 major=2 command=1 supply=1\nP-MAP-02 = minus=1 min=1\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-03 = sp=5 cp=1 cpStep=1\nP-MAP-14 = 1\nP-CRD-01 = 5\nP-TRN-01 = 1\nP-CRD-02 = 1\nP-CRD-03 = 8";
+
+    // Derived independently in Python (scratchpad sv259.py), which first reproduces the digests pinned in CardTests.PinnedText.
+    private const string MapDigest = "9e42203dc85df636af50dbd2072184e378bafb5e4b3c8c8c1f089dcb0262202b";
+    private const string DataVersionWithCards = "2dc31c60b556bfb5bc2fd740cf549131379600b4ddc126dd64f7f3ae139718df";
+    private const string DataVersionNoCards = "23ee10cd124c45515090eae8bb5549bfbc14b24f1d1adb4b0eb26286d48b0ada";
+
+    private static OfficerSetup Unlocked() => new OfficerSetup(new Dictionary<string, IReadOnlyList<string>> { ["west"] = new[] { "foch", "haig" } });
+
+    private static CardTable Cards() => CardTable.Load(Path.Combine(AppContext.BaseDirectory, "data", "test-cards.json"));
+
+    private static GameState Played(bool withCards = true)
+    {
+        var game = new GameState(7, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(Params), Unlocked(), withCards ? Cards() : null);
+        Assert.True(game.ApplyCommand(new PickOfficerCommand("west", "foch")).Accepted);
+        Assert.True(game.ApplyCommand(new PickOfficerCommand("east", Officer.Generic)).Accepted);
+        foreach (var f in new[] { "west", "east" })
+        {
+            Assert.True(game.ApplyCommand(new RollBrigadeCommand(f, "hq-" + f, 3)).Accepted);
+            Assert.True(game.ApplyCommand(new RerollBrigadeCommand(f)).Accepted);
+            Assert.True(game.ApplyCommand(new ConfirmBrigadeCommand(f)).Accepted);
+        }
+        Assert.True(game.ApplyCommand(new EndTurnCommand(game.ActiveFaction)).Accepted);
+        return game;
+    }
+
+    private static Dictionary<string, object?> Parse(string save) => (Dictionary<string, object?>)Json.Parse(save)!;
+
+    [Fact]
+    public void CMP_014_the_header_holds_the_seed_the_map_name_and_digest_and_the_data_version()
+    {
+        var save = Parse(CommandRegistry.CreateDefault().WriteSave(Played(), "front.json"));
+
+        Assert.Equal("weirdwar.save.v1", save["format"]);
+        Assert.Equal("7", save["seed"]);
+        var map = (Dictionary<string, object?>)save["map"]!;
+        Assert.Equal("front.json", map["name"]);
+        Assert.Equal(MapDigest, map["digest"]);
+        Assert.Equal(DataVersionWithCards, save["dataVersion"]);
+    }
+
+    [Fact]
+    public void CMP_014_a_game_without_Cards_has_another_data_version()
+    {
+        var save = Parse(CommandRegistry.CreateDefault().WriteSave(Played(false), "front.json"));
+        Assert.Equal(DataVersionNoCards, save["dataVersion"]);
+    }
+
+    [Fact]
+    public void CMP_014_the_map_digest_in_the_header_equals_the_digest_of_the_map()
+    {
+        var game = Played();
+        var map = (Dictionary<string, object?>)Parse(CommandRegistry.CreateDefault().WriteSave(game, "front.json"))["map"]!;
+        Assert.Equal(game.Map!.Digest(), map["digest"]);
+    }
+
+    [Fact]
+    public void CMP_014_the_save_holds_the_log_and_the_unlocked_officers_but_not_the_map_or_the_parameter_values()
+    {
+        var game = Played();
+        var text = CommandRegistry.CreateDefault().WriteSave(game, "front.json");
+        var save = Parse(text);
+
+        var unlocked = (Dictionary<string, object?>)save["unlockedOfficers"]!;
+        Assert.Equal(new object?[] { "foch", "haig" }, ((List<object?>)unlocked["west"]!).ToArray());
+        Assert.Equal(game.Log.Count, ((List<object?>)save["entries"]!).Count);
+        foreach (var absent in new[] { "locations", "\"width\"", "\"setup\"", "P-SUP-01", "P-BRG-09", "0.75", "capacityContribution" })
+            Assert.DoesNotContain(absent, text);
+    }
+
+    [Fact]
+    public void BRG_038_the_accepted_setup_commands_are_in_the_log_and_the_unlocked_officers_are_not_a_log_entry()
+    {
+        var game = Played();
+        var entries = (List<object?>)Parse(CommandRegistry.CreateDefault().WriteSave(game, "front.json"))["entries"]!;
+
+        var types = entries.Select(e => (string)((Dictionary<string, object?>)((Dictionary<string, object?>)e!)["command"]!)["type"]!).ToList();
+        Assert.Equal(new[] { "pickOfficer", "pickOfficer", "rollBrigade", "rerollBrigade", "confirmBrigade", "rollBrigade", "rerollBrigade", "confirmBrigade", "endTurn" }, types);
+        Assert.DoesNotContain("foch", types);
+        Assert.Equal(game.Log.Count, entries.Count);
+    }
+
+    [Fact]
+    public void DLV_013_a_rejected_command_is_not_in_the_saved_log()
+    {
+        var game = Played();
+        var before = game.ComputeHash();
+        var rejected = game.ApplyCommand(new RollBrigadeCommand("west", "hq-west", 3));
+        Assert.False(rejected.Accepted);
+        Assert.Equal(before, game.ComputeHash());
+
+        var entries = (List<object?>)Parse(CommandRegistry.CreateDefault().WriteSave(game, "front.json"))["entries"]!;
+        Assert.Equal(9, entries.Count);
+        Assert.Equal(game.Log.Count, entries.Count);
+    }
+
+    [Fact]
+    public void CMP_014_two_games_with_the_same_inputs_save_to_identical_text_whatever_the_culture()
+    {
+        var registry = CommandRegistry.CreateDefault();
+        var first = registry.WriteSave(Played(), "front.json");
+        var old = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = new CultureInfo("de-DE");
+            Assert.Equal(first, registry.WriteSave(Played(), "front.json"));
+        }
+        finally { CultureInfo.CurrentCulture = old; }
+        Assert.Equal(first, registry.WriteSave(Played(), "front.json"));
+    }
+
+    [Fact]
+    public void TEC_019_the_save_holds_no_floating_point_numbers_and_no_percentages()
+    {
+        // The parameters hold 0.75, 0.25, 0.10 and 0.20, but they are not copied into the save (CMP-014).
+        var text = CommandRegistry.CreateDefault().WriteSave(Played(), "front.json");
+        // The 64-digit hex digests may hold an "e" between digits, so they are taken out first.
+        var withoutDigests = Regex.Replace(text, "[0-9a-f]{64}", "");
+        Assert.DoesNotMatch(new Regex(@"\d\.\d|\d[eE][-+]?\d|%"), withoutDigests);
+    }
+
+    [Fact]
+    public void CMP_014_reading_a_save_back_with_ReadLog_gives_the_same_seed_and_entries()
+    {
+        var registry = CommandRegistry.CreateDefault();
+        var game = Played();
+        var run = registry.ReadLog(registry.WriteSave(game, "front.json"));
+
+        Assert.Equal(7UL, run.Seed);
+        Assert.Equal(game.Log.Count, run.Log.Count);
+        for (var i = 0; i < game.Log.Count; i++)
+        {
+            Assert.Equal(game.Log.Entries[i].Step, run.Log.Entries[i].Step);
+            Assert.Equal(registry.WriteCommand(game.Log.Entries[i].Command), registry.WriteCommand(run.Log.Entries[i].Command));
+        }
+        var replayed = GameState.Replay(run.Seed, run.Log, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(Params), Unlocked(), Cards());
+        Assert.Equal(game.ComputeHash(), replayed.ComputeHash());
+    }
+
+    [Fact]
+    public void CMP_014_a_replayed_game_saves_the_same_text_as_the_original()
+    {
+        var registry = CommandRegistry.CreateDefault();
+        var game = Played();
+        var replayed = GameState.Replay(7, game.Log, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(Params), Unlocked(), Cards());
+        Assert.Equal(registry.WriteSave(game, "front.json"), registry.WriteSave(replayed, "front.json"));
+    }
+}
