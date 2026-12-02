@@ -117,12 +117,13 @@ public class ResupplyCardTests
     [InlineData("")]
     [InlineData("abc")]
     [InlineData("1")]
-    [InlineData("1 0")]
-    [InlineData("1 -3")]
+    [InlineData("{0} 0")]   // {0} is the active Faction's own Brigade, so only the amount check can reject these
+    [InlineData("{0} -3")]
     [InlineData("99 5")]
     public void CRD_021_a_bad_target_is_rejected_and_the_state_is_unchanged(string target)
     {
-        var (g, f, _) = Setup();
+        var (g, f, b) = Setup();
+        target = target.Replace("{0}", b.Id.ToString());
         var hash = g.ComputeHash();
         Assert.False(g.ApplyCommand(new PlayCardCommand(f.Id, "resupply", target)).Accepted);
         Assert.Equal(hash, g.ComputeHash());
