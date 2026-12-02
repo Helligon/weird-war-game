@@ -25,11 +25,17 @@ The campaign map has fog of war. Terrain is always visible; STs and enemy Brigad
 - **FOW-009** (`decided`, see FOW-013, FOW-014): Once spotted, an ST, FOB or HQ MUST stay shown on the map with its last-known owner.
 - **FOW-010** (`decided`): FOBs and enemy HQs MUST be hidden by fog of war, like STs.
 - **FOW-011** (`decided`): Real-time battles MUST NOT have fog of war.
-- **FOW-012** (`decided`, DEC-120, revised by DEC-127): A seen enemy Brigade MUST show its Faction, its hex and its Section count. It MUST NOT show its Sections, SP or title. It MUST also show a label that stays the same from turn to turn, for example "Enemy 1". The label MUST reveal nothing else.
+- **FOW-012** (`decided`, DEC-120, revised by DEC-127, DEC-129): An enemy Brigade that is **spotted** MUST show its Faction, its hex, its Section count and a label. A Brigade is spotted when it is in view of any of the viewing Faction's own locations (HQ, ST, FOB, depot) or revealed by a Card such as Recon, but is not within the sight range of one of the viewer's Brigades. The label MUST be "<Faction name> <number>", for example "Central Powers 2". A spotted Brigade MUST NOT show its Sections, SP or title, and the label MUST reveal nothing else. (DEC-129 replaces the 2026-12-01 decision that a seen enemy Brigade never shows its Sections or title: that now holds for the spotted level only.)
+- **FOW-017** (`decided`, DEC-129): An enemy Brigade within the sight range of one of the viewer's own Brigades is **identified**. The viewer MUST see its Sections, its title and its normal Brigade name, marked as an enemy. Its SP MUST stay hidden. The sight range is the same as for spotting a hex: the best sight value among the viewing Brigade's Sections (FOW-006).
+- **FOW-018** (`decided`, DEC-129): Labels MUST be numbered per Faction, in the order the viewing Faction first saw each of that Faction's Brigades. A label MUST be fixed for each Brigade for each viewing Faction, and the viewer MUST remember it, even after the Brigade is identified and its normal name is shown. Each Brigade belongs to one Faction.
+- **FOW-019** (`decided`, DEC-129): After a Brigade has been identified, the viewer MUST keep the last values it saw (name, Sections, Section count). They MUST be updated only when the Brigade is back within identifying range (FOW-017). Out of that range the Brigade MUST show these last-seen values. A Brigade that was never identified MUST show its label only.
 - **FOW-013** (`decided`, DEC-120): A Brigade MUST spot locations in **every hex along its path** while it moves, not only where its move ends.
 - **FOW-014** (`decided`, DEC-120): A remembered location (FOW-009) MUST keep its **type** as well as its owner, so an upgrade made out of sight stays hidden.
 - **FOW-015** (`decided`, DEC-120): The reserve and CP of other Factions MUST be hidden unless a Card reveals them.
 - **FOW-016** (`decided`, DEC-120): A pending battle MUST be seen by both Factions in it, and by no one else.
+
+> [!note] Later
+> Certain Sections may later raise a Brigade's sight range. This is a note, not a rule.
 
 ## Parameters
 | ID | Name | Value | Status |
