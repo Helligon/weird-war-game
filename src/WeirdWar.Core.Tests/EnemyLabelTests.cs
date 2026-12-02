@@ -102,6 +102,9 @@ public class EnemyLabelTests
 
         Assert.Equal("east 1", Label(g, "west", 5));
         Assert.Equal("east 2", Label(g, "west", 3));
+        // The hash lists a viewer's labels by Brigade id, not by the order they were given.
+        var lines = g.CanonicalText().Split('\n').Where(l => l.StartsWith("label=west ")).ToArray();
+        Assert.Equal(new[] { "label=west 3 east 2", "label=west 5 east 1" }, lines);
         Assert.Equal("west 1", Label(g, "east", 4));
     }
 
@@ -137,7 +140,7 @@ public class EnemyLabelTests
     }
 
     [Fact]
-    public void FOW_018_the_label_is_in_the_hash_and_a_replay_keeps_it()
+    public void FOW_018_the_label_is_in_the_hash_and_is_fixed_once_given()
     {
         var a = NewGame();
         var b = NewGame();
@@ -150,6 +153,47 @@ public class EnemyLabelTests
         // A label given once is not changed by a later sighting.
         Fac(b, "west").Label(3, "east");
         Assert.Contains("label=west 3 east 1\n", b.CanonicalText());
+    }
+
+    [Fact]
+    public void FOW_018_each_enemy_faction_is_numbered_from_1_on_its_own_for_one_viewer()
+    {
+        // A map holds two Factions, so a third is given labels directly on the viewer's record.
+        var g = NewGame();
+        var west = Fac(g, "west");
+        west.Label(3, "east");
+        west.Label(4, "north");
+        west.Label(5, "east");
+
+        Assert.Equal("east 1", Label(g, "west", 3));
+        Assert.Equal("north 1", Label(g, "west", 4));
+        Assert.Equal("east 2", Label(g, "west", 5));
+    }
+
+    // HQs 2 hexes apart: each Brigade starts in the other's HQ sight, so labels exist from the start.
+    private const string CloseMap =
+        "{\"version\":1,\"width\":12,\"height\":8,\"terrain\":{},\"factions\":[\"east\",\"west\"],\"locations\":[" +
+        "{\"id\":\"hq-east\",\"type\":\"hq\",\"at\":[7,4],\"faction\":\"east\"}," +
+        "{\"id\":\"hq-west\",\"type\":\"hq\",\"at\":[5,4],\"faction\":\"west\"}]," +
+        "\"setup\":{\"east\":{\"brigade\":{\"sections\":[\"a\",\"a\",\"a\"]}},\"west\":{\"brigade\":{\"sections\":[\"a\",\"a\",\"a\"]}}}}";
+
+    [Fact]
+    public void FOW_018_TEC_008_a_replay_through_real_commands_keeps_every_label_and_the_hash()
+    {
+        var g = StartedGame.New(7, MapImporter.Parse(CloseMap), SectionTypeTable.Parse(Types), ParameterTable.Parse(Params));
+        var own = g.Brigades.Single(b => b.Faction == g.ActiveFaction);
+        var target = own.Position.Neighbours().OrderBy(n => n.DistanceTo(Hex(0, 0))).First();
+        Do(g, new MoveBrigadeCommand(own.Faction, own.Id, new List<HexCoord> { target }));
+        EndTurn(g);
+        Assert.Equal("west 1", Label(g, "east", g.Brigades.Single(b => b.Faction == "west").Id));
+        Assert.Equal("east 1", Label(g, "west", g.Brigades.Single(b => b.Faction == "east").Id));
+
+        var replayed = StartedGame.Replay(7, g.Log, MapImporter.Parse(CloseMap), SectionTypeTable.Parse(Types), ParameterTable.Parse(Params));
+
+        Assert.Equal(g.CanonicalText(), replayed.CanonicalText());
+        Assert.Equal(g.ComputeHash(), replayed.ComputeHash());
+        foreach (var f in g.Factions)
+            Assert.Equal(f.EnemyLabels.OrderBy(k => k.Key).Select(k => k.Key + "=" + k.Value), Fac(replayed, f.Id).EnemyLabels.OrderBy(k => k.Key).Select(k => k.Key + "=" + k.Value));
     }
 
     [Fact]
