@@ -82,6 +82,8 @@ namespace WeirdWar.Core.Simulation
             Supply = new Supply(sectionTypes, parameters);
             MovementRules = new MovementRules(parameters);
             Territory = new TerritoryRules(parameters);
+            LocationSight = new LocationSight(parameters);
+            FogOfWar = new FogOfWar(sectionTypes);
             BrigadeRules = new BrigadeRules(parameters);
             // BRG-021: a rolled starting Brigade must fit the size limit (the test seam checks each map setup list below).
             if (InSetup && startingSize > BrigadeRules.MaxSections)
@@ -141,6 +143,7 @@ namespace WeirdWar.Core.Simulation
             // BRG-038: turn 1 (start of turn, income) begins only once every Faction has confirmed its starting Brigade.
             if (InSetup) Phase = TurnPhase.StartOfTurn;
             else TurnPhases.BeginTurn(this, ActiveFaction);
+            UpdateKnowledge();
         }
 
         private static int StartingValue(ParameterTable parameters, string id)
@@ -212,6 +215,12 @@ namespace WeirdWar.Core.Simulation
 
         /// <summary>Territory radii (MAP-016, MAP-027), built once at game start, or null when there is no map. Fixed for a game; not hashed (its parameters are in the digest).</summary>
         public TerritoryRules? Territory { get; }
+
+        /// <summary>Sight from owned locations (FOW-007, P-FOW-03), built once at game start, or null when there is no map. Fixed for a game; not hashed (its parameter is in the digest).</summary>
+        public LocationSight? LocationSight { get; }
+
+        /// <summary>Fog of war queries (FOW-004), built once at game start, or null when there is no map. Fixed for a game; not hashed.</summary>
+        public FogOfWar? FogOfWar { get; }
 
         /// <summary>Brigade size limit (P-BRG-01, BRG-021), built once at game start, or null when there is no map. Fixed for a game; not hashed (its parameter is in the digest).</summary>
         public BrigadeRules? BrigadeRules { get; }
@@ -333,9 +342,35 @@ namespace WeirdWar.Core.Simulation
             if (reason != null) return CommandResult.Reject(reason);
             var canonical = Encoding.UTF8.GetBytes(CommandJson.Canonical(command));
             command.Apply(this);
+            UpdateKnowledge();
             Log.Append(command);
             LogDigest = Sha256(LogDigest, canonical);
             return CommandResult.Accept();
+        }
+
+        /// <summary>
+        /// FOW-009, FOW-010: every Faction records the current owner and type of each location in its visible hexes, and
+        /// leaves the others as last seen. Runs at game start and after every accepted command, so after the start-of-turn
+        /// income and capture that EndTurn runs. Brigades are not remembered (FOW-003).
+        /// </summary>
+        private void UpdateKnowledge()
+        {
+            if (Map == null || FogOfWar == null) return;
+            foreach (var f in Factions) UpdateKnowledge(f.Id);
+        }
+
+        /// <summary>
+        /// FOW-013: one Faction records what it sees now. A moving Brigade calls this for its own Faction after each hex it
+        /// enters, so a location seen on the way is remembered although the move ends out of sight. Only that Faction's record
+        /// changes (MUL-014). Called from Apply only, so a rejected move spots nothing.
+        /// </summary>
+        internal void UpdateKnowledge(string faction)
+        {
+            if (Map == null || FogOfWar == null) return;
+            var f = Factions.First(x => x.Id == faction);
+            var visible = new HashSet<HexCoord>(FogOfWar.VisibleHexes(this, faction));
+            foreach (var l in Locations)
+                if (visible.Contains(l.Position)) f.Remember(l.Id, l.Owner, l.Type);
         }
 
         /// <summary>
@@ -419,6 +454,11 @@ namespace WeirdWar.Core.Simulation
                 sb.Append('\n');
             }
             Officers.AppendCanonical(sb);
+            // FOW-009: what each Faction has spotted, Factions by id then locations by id. Integers and text only (TEC-019).
+            foreach (var f in Factions)
+                foreach (var l in Locations)
+                    if (f.KnownLocations.TryGetValue(l.Id, out var k))
+                        sb.Append("known=").Append(f.Id).Append(' ').Append(l.Id).Append(" owner=").Append(k.Owner ?? "-").Append(" type=").Append(k.Type.ToString()).Append('\n');
             if (Map != null) sb.Append("nextbrigade=").Append(_nextBrigadeId.ToString(CultureInfo.InvariantCulture)).Append('\n');
             foreach (var b in Brigades)
             {

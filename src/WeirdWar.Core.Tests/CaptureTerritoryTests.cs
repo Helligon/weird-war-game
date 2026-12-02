@@ -438,7 +438,7 @@ public class CaptureTerritoryTests
         var game = WestEndsTurnOnSupply();
 
         Assert.Contains("location=supply-1 owner=- capturing=west brigade=2\n", game.CanonicalText());
-        Assert.Equal("5b281a18bb754ce894348eb0655a43df439dfaac87b709bad722e1f1ad6acc21", game.ComputeHash());
+        Assert.Equal("5a3eb8aef3131c8319b36e38d059d6d966f68c1ad38d84553570554fc95ee375", game.ComputeHash());
     }
 
     [Fact]

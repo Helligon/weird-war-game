@@ -402,18 +402,18 @@ public class StartSetupTests
     {
         // Computed independently in Python from the canonical text format and SplitMix64, not from this code.
         var game = NewGame();
-        Assert.Equal("ede2b1befa868b071235f4afa9c6a53e5d72884f510e3ec52139503ed570964d", game.ComputeHash());
+        Assert.Equal("0fbc7e6d678b07bcdbfd8446b3940c327d21a38305990dc4c2e6d584ff5337f1", game.ComputeHash());
         Accept(game, new PickOfficerCommand("west", Officer.Generic));
         Accept(game, RollAt("west"));
         Accept(game, RollAt("east"));
         Accept(game, new ConfirmBrigadeCommand("west"));
 
         Assert.Equal("infantry,artillery,infantry", Roll(game, "east"));
-        Assert.Equal("e44f88fd155dea9687e9b5c8ed1ae63f420f0737dba17e16851a8ffa46d2d1fa", game.ComputeHash());
+        Assert.Equal("ca6d7f82650805056f7d5f51e7993d8e5f8175dc605dc4ba96689f38fd7d388f", game.ComputeHash());
 
         Accept(game, new ConfirmBrigadeCommand("east"));
 
-        Assert.Equal("8a6a3e90e7874cce85e6ee2aa1c7ad6fce9162be4e4f0311c990ff3d625d6534", game.ComputeHash());
+        Assert.Equal("63b166045a4121376ba28ac52e54084ff788ab2d559f17567109ac28da0d17f1", game.ComputeHash());
     }
 
     private static GameState PlayAll(OfficerSetup? officers)

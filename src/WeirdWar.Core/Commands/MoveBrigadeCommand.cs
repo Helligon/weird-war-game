@@ -10,7 +10,7 @@ namespace WeirdWar.Core.Commands
     /// <summary>
     /// Moves one of the issuer's Brigades along a path of adjacent hexes (TRN-002, SUP-005, RES-004). The path lists
     /// the hexes entered, in order, not the start hex. Validation covers the whole path, so a rejected move changes
-    /// nothing. Apply then takes the SP hex by hex (TRN-029) and counts the hexes moved this turn (SUP-024).
+    /// nothing. Apply then takes the SP hex by hex (TRN-029), spots locations from each hex entered (FOW-013) and counts the hexes moved this turn (SUP-024).
     ///
     /// Rules: SP is the limit (SUP-005); the SP comes only from the Brigade, never the reserve (SUP-015), and the Brigade stops on the last
     /// hex it can pay for (SUP-005, SUP-006; a move that cannot pay for the first hex is rejected). A Brigade with a Slow Section
@@ -181,6 +181,7 @@ namespace WeirdWar.Core.Commands
                 b.SP -= step.Cost;
                 b.Position = step.Hex;
                 b.MovedHexes++;
+                state.UpdateKnowledge(b.Faction); // FOW-013: spot from every hex entered, not only the last
             }
             // TRN-036: an attack from an adjacent hex costs P-TRN-02 and walks nothing.
             b.SP -= w.AttackCost;
