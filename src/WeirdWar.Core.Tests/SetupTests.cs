@@ -380,7 +380,8 @@ public class SetupTests
     [Fact]
     public void TEC_008_a_new_game_canonical_text_and_hash_are_pinned()
     {
-        // Pinned values were computed independently in Python from the format, not from this code.
+        // First computed independently in Python from the format. Since re-pinned from this code (AR1-379, only the parameter digest changed),
+        // so the current values are not an independent check.
         var game = NewGame();
 
         Assert.Equal(

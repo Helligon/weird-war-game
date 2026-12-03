@@ -76,13 +76,14 @@ public class BrigadeBombardEffectsTests
     public void BOM_014_BOM_030_MAP_029_a_Brigade_on_an_ST_takes_less_and_on_a_Major_ST_less_still(int column, int row, int lost) =>
         Assert.Equal(lost, Lost(At(column, row)));
 
-    [Fact]
-    public void BOM_030_the_reductions_multiply_on_the_whole_shot_and_are_rounded_down_once()
+    [Theory]
+    [InlineData(3, 3)]  // two guns of 3: 6 x 0.75 x 0.75 = 3.375, so 3. Rounding each gun on its own would give 2.
+    [InlineData(9, 10)] // two guns of 9: 18 x 0.75 x 0.75 = 10.125, so 10
+    public void BOM_030_the_reductions_multiply_on_the_whole_shot_and_are_rounded_down_once(int perGun, int lost)
     {
-        // Two guns of 3: 6 x 0.75 x 0.75 = 3.375, so 3. Rounding each gun on its own would give 2.
         var text = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Data", "parameters.txt"));
         Assert.Contains("fieldgun=4", text);
-        Assert.Equal(3, Lost(At(3, 2), parameters: ParameterTable.Parse(text.Replace("fieldgun=4", "fieldgun=3"))));
+        Assert.Equal(lost, Lost(At(3, 2), parameters: ParameterTable.Parse(text.Replace("fieldgun=4", "fieldgun=" + perGun))));
     }
 
     [Theory]

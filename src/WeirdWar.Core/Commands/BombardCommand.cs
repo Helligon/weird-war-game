@@ -16,7 +16,8 @@ namespace WeirdWar.Core.Commands
     /// (BOM-012, P-BOM-04). It resolves at once: no battle and no return fire (BOM-002, BOM-020). A Brigade's shot does P-BOM-02
     /// fieldgun damage per surviving gun Section (BOM-032). An enemy Brigade in the hex loses health (BOM-014, BOM-017, BOM-028, BRG-041)
     /// and base morale (BOM-015, BOM-027). An enemy HQ or FOB there loses the full damage (BOM-016, BOM-025) in the same bombardment as the
-    /// Brigade on it (BOM-019, BOM-026). Once a turn and ending movement (BOM-011, BOM-023) are not applied to Brigades yet.
+    /// Brigade on it (BOM-019, BOM-026). A Brigade
+    /// bombards once a turn (BOM-023), which ends its movement for the turn (BOM-011), and not after fighting a battle in it (BOM-033).
     /// </summary>
     public sealed class BombardCommand : ICommand, IEquatable<BombardCommand>
     {
@@ -62,6 +63,8 @@ namespace WeirdWar.Core.Commands
                 var shooter = state.Brigades.FirstOrDefault(b => b.Id == BrigadeId);
                 if (shooter == null || shooter.Faction != Issuer) return "There is no Brigade " + BrigadeId; // FOW-021
                 if (Guns(shooter) == 0) return "Brigade " + BrigadeId + " has no field gun Section (BOM-008, P-BOM-01)";
+                if (shooter.HasBombardedIn(state.TurnNumber)) return "Brigade " + BrigadeId + " has already bombarded this turn (BOM-023)";
+                if (shooter.HasFoughtIn(state.TurnNumber)) return "Brigade " + BrigadeId + " has fought a battle this turn and cannot bombard (BOM-033)";
                 (from, range, cost) = (shooter.Position, rules.FieldGunRange, rules.FieldGunSpCost);
                 rangeRule = "BOM-003, BOM-009";
             }
@@ -107,6 +110,7 @@ namespace WeirdWar.Core.Commands
             {
                 var shooter = state.Brigades.Single(b => b.Id == BrigadeId);
                 shooter.SP -= rules.FieldGunSpCost;
+                shooter.BombardedTurn = state.TurnNumber; // BOM-011, BOM-023
                 shot = Guns(shooter) * rules.FieldGunDamage;
             }
 

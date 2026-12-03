@@ -233,6 +233,7 @@ public class SaveTests
         "\"seed\":\"7\",\"stateHash\":\"" + PinnedStateHash + "\",\"unlockedOfficers\":{\"west\":[\"foch\",\"haig\"]}}";
 
     // The same text with the flag true, written out in full from sv267.py (not PinnedSave.Replace).
+    // Re-pinned from the code in AR1-379 (only the parameter digest changed), so the current value is not an independent check.
     private const string PinnedSaveIronOn =
         "{\"dataVersion\":\"a54b39a4f7aa566a11a3be852b48c296277bd34025cb3dfd19fac4b732fa593c\",\"entries\":[" +
         "{\"command\":{\"faction\":\"west\",\"officer\":\"foch\",\"type\":\"pickOfficer\"},\"step\":0}," +

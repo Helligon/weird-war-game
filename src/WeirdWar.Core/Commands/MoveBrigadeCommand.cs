@@ -80,6 +80,7 @@ namespace WeirdWar.Core.Commands
             if (mover == null || mover.Faction != Issuer) return "There is no Brigade " + BrigadeId; // FOW-021
             w.Brigade = mover;
             if (mover.HasFoughtIn(state.TurnNumber)) return "Brigade " + mover.Id + " has fought a battle this turn and cannot move again (TRN-031)";
+            if (mover.HasBombardedIn(state.TurnNumber)) return ForcedMarchCard.Bombarded(mover);
             if (_path.Length == 0) return "A move must enter at least one hex";
 
             var map = state.Map;

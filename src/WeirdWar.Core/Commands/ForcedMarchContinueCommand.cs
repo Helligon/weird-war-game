@@ -40,6 +40,7 @@ namespace WeirdWar.Core.Commands
             if (mover == null || mover.Faction != Issuer) return "There is no Brigade " + BrigadeId; // FOW-021
             if (mover.HasFoughtIn(state.TurnNumber)) return ForcedMarchCard.Fought(mover);
             var left = mover.MarchHexesLeftIn(state.TurnNumber);
+            if (mover.HasBombardedIn(state.TurnNumber)) return ForcedMarchCard.Bombarded(mover);
             if (left == 0) return "Brigade " + BrigadeId + " has no unspent Forced march hexes (CRD-031)";
             if (_path.Length == 0) return "A further order must enter at least one hex";
             if (_path.Length > left) return "Brigade " + BrigadeId + " has " + left + " unspent Forced march hexes and this path has " + _path.Length + " (CRD-031)";
