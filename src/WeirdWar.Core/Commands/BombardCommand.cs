@@ -52,8 +52,8 @@ namespace WeirdWar.Core.Commands
             if (BrigadeId == null)
             {
                 var shooter = state.Locations.FirstOrDefault(l => l.Id == LocationId);
-                if (shooter == null) return "There is no location " + LocationId;
-                if (shooter.Owner != Issuer) return LocationId + " is not owned by " + Issuer;
+                // FOW-023: one reason for a missing location and for one that is not the issuer's.
+                if (shooter == null || shooter.Owner != Issuer) return "There is no location " + LocationId + ", or it is not owned by " + Issuer;
                 if (shooter.Type != LocationType.Hq) return "Only an HQ bombards; " + LocationId + " is " + shooter.Type + " (BOM-003, MAP-045)";
                 if (state.TurnNumber < shooter.BombardReadyTurn) return LocationId + " is still reloading (BOM-012, P-BOM-04)";
                 (from, range, cost) = (shooter.Position, rules.HqRange, rules.HqSpCost);

@@ -15,11 +15,11 @@ namespace WeirdWar.Core.Simulation
         public string? CanPlay(GameState state, FactionState player, string target)
         {
             var l = state.Locations.FirstOrDefault(x => x.Id == target);
-            if (l == null) return "Sabotage needs the id of an enemy ST or FOB as its target";
+            // FOW-023: first, and with one reason for an unseen or missing location, so it tells nothing unseen.
+            if (l == null || state.FogOfWar == null || !state.FogOfWar.VisibleHexes(state, player.Id).Contains(l.Position))
+                return "Sabotage needs the id of an enemy ST or FOB in sight as its target (CRD-024, FOW-003, FOW-023)";
             if (l.Owner == null || l.Owner == player.Id) return "Sabotage needs an enemy location, and " + l.Id + " is not owned by an enemy (CRD-024)";
             if (l.Type == LocationType.Hq) return "Sabotage needs an ST or an FOB, and " + l.Id + " is an HQ (CRD-024)";
-            if (state.FogOfWar == null || !state.FogOfWar.VisibleHexes(state, player.Id).Contains(l.Position))
-                return l.Id + " is outside the sight of " + player.Id + " (CRD-024, FOW-003)";
             return null;
         }
 
