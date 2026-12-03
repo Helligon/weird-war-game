@@ -164,6 +164,7 @@ namespace WeirdWar.Core.Simulation
             _handLimit = StartingValue(parameters, "P-CRD-03");
             if (cards.TryGet(GainSpCard.CardId, out _)) _gainSpAmount = StartingValue(parameters, "P-RES-07");
             if (cards.TryGet(FreeRerollsCard.CardId, out _)) _freeRerolls = StartingValue(parameters, "P-BRG-08");
+                if (cards.TryGet(RousingSpeechCard.CardId, out _)) _rousingSpeechBonus = StartingValue(parameters, "P-CRD-07");
             if (cards.TryGet(ForcedMarchCard.CardId, out _)) _forcedMarchHexes = StartingValue(parameters, "P-CRD-06");
             var second = NextFaction(ActiveFaction!);
             var deckSize = 0;
@@ -212,6 +213,10 @@ namespace WeirdWar.Core.Simulation
         /// <summary>Free re-rolls the Free re-rolls Card gives (BRG-024, P-BRG-08). Read at game start when the Card is in the data; its parameter is in the digest.</summary>
         internal int FreeRerollsPerCard => _freeRerolls;
         private int _freeRerolls;
+
+        /// <summary>Percentage points the Rousing Speech Card adds (CRD-030, P-CRD-07). Read at game start when the Card is in the data; its parameter is in the digest.</summary>
+        internal int RousingSpeechBonus => _rousingSpeechBonus;
+        private int _rousingSpeechBonus;
 
         /// <summary>The most hexes the Forced march Card moves (CRD-022, P-CRD-06). Read at game start when the Card is in the data; its parameter is in the digest.</summary>
         internal int ForcedMarchHexes => _forcedMarchHexes;

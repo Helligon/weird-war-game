@@ -89,6 +89,7 @@ namespace WeirdWar.Core.Simulation
             [RepairCard.HastyRepairsId] = new RepairCard(RepairCard.HastyRepairsId),
             [RepairCard.FortifiedPositionId] = new RepairCard(RepairCard.FortifiedPositionId),
             [ResupplyCard.CardId] = new ResupplyCard(),
+            [RousingSpeechCard.CardId] = new RousingSpeechCard(),
             [SabotageCard.CardId] = new SabotageCard(),
         };
 
