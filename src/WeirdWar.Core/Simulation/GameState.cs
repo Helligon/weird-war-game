@@ -787,6 +787,9 @@ namespace WeirdWar.Core.Simulation
                 // Written only when it is not P-MOR-01 (MOR-002, MOR-015), whose value is in the parameter digest. An integer (TEC-019).
                 if (b.ChangedMorale != null && b.ChangedMorale != BattleRules!.DefaultMorale)
                     sb.Append(" morale=").Append(b.ChangedMorale.Value.ToString(CultureInfo.InvariantCulture));
+                // Written only while a halted Forced march has unspent hexes (CRD-031), so any other game hashes as before.
+                if (b.MarchHexesLeftIn(TurnNumber) > 0)
+                    sb.Append(" march=").Append(b.MarchTurn.ToString(CultureInfo.InvariantCulture)).Append(':').Append(b.MarchHexesLeft.ToString(CultureInfo.InvariantCulture));
                 sb.Append('\n');
             }
             // Written only while a Brigade is rolled and not confirmed (BRG-037), so a game with none hashes as before; the re-roll count only once above 0 (BRG-003).

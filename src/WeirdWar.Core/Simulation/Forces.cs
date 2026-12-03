@@ -261,6 +261,15 @@ namespace WeirdWar.Core.Simulation
         /// <summary>The <see cref="GameState.TurnNumber"/> on which the Brigade last used its 0 SP limp move (TRN-039). 0 if never.</summary>
         internal int LimpTurn { get; set; }
 
+        /// <summary>Forced march hexes left after a halt on the turn <see cref="MarchTurn"/> (CRD-031). Meaningful only when MarchTurn is the current turn.</summary>
+        internal int MarchHexesLeft { get; set; }
+
+        /// <summary>The <see cref="GameState.TurnNumber"/> that <see cref="MarchHexesLeft"/> belongs to. 0 if never halted.</summary>
+        internal int MarchTurn { get; set; }
+
+        /// <summary>Unspent Forced march hexes the Brigade may still use in the turn numbered <paramref name="turn"/> (CRD-031).</summary>
+        public int MarchHexesLeftIn(int turn) => MarchTurn == turn ? MarchHexesLeft : 0;
+
         /// <summary>The <see cref="GameState.TurnNumber"/> on which the Brigade last fought a battle (TRN-031, BIN-018). 0 if never.</summary>
         internal int FoughtTurn { get; set; }
 

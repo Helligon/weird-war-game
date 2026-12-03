@@ -307,4 +307,263 @@ public class UnseenEnemyTests
         Assert.Equal(At(7, 3), b2.Position);
         Assert.Equal(g.ComputeHash(), g2.ComputeHash());
     }
+
+    // ---- CRD-031: the further order with the unspent hexes (BT1-330)
+
+    private static CommandResult Further(GameState g, Brigade b, params (int c, int r)[] path)
+        => g.ApplyCommand(new ForcedMarchContinueCommand(g.ActiveFaction, b.Id, path.Select(p => At(p.c, p.r))));
+
+    private static void EndTurn(GameState g) => Assert.True(g.ApplyCommand(new EndTurnCommand(g.ActiveFaction)).Accepted);
+
+    private static void RejectedUnchanged(GameState g, CommandResult result, string hash, string reason)
+    {
+        Assert.False(result.Accepted);
+        Assert.Contains(reason, result.Reason);
+        Assert.Equal(hash, g.ComputeHash());
+    }
+
+    // The march halts at (6,3) before the unseen enemy at (7,3), with 2 of the 3 hexes unspent.
+    private static (GameState g, FactionState f, Brigade b, Brigade enemy) Halted(string section = "infantry")
+    {
+        var s = Setup(enemyColumn: 7, section: section);
+        Assert.True(March(s.g, s.b, 6, 7, 8).Accepted);
+        Assert.Equal(At(6, 3), s.b.Position);
+        return s;
+    }
+
+    [Fact]
+    public void CRD_031_the_further_order_uses_the_unspent_hexes_with_no_second_card_cp_or_sp()
+    {
+        var (g, f, b, _) = Halted();
+        var (sp, cp, hand, discard) = (b.SP, f.Cp, f.Hand.ToArray(), f.Discard.ToArray());
+
+        var result = Further(g, b, (5, 3), (4, 3));
+
+        Assert.True(result.Accepted, result.Reason);
+        Assert.Equal(At(4, 3), b.Position);
+        Assert.Equal(sp, b.SP);
+        Assert.Equal(cp, f.Cp);
+        Assert.Equal(hand, f.Hand);
+        Assert.Equal(discard, f.Discard);
+        Assert.Empty(g.Battles);
+    }
+
+    [Fact]
+    public void CRD_031_a_further_order_longer_than_the_unspent_hexes_is_rejected()
+    {
+        var (g, _, b, _) = Halted();
+        RejectedUnchanged(g, Further(g, b, (5, 3), (4, 3), (3, 3)), g.ComputeHash(), "2 unspent");
+    }
+
+    [Fact]
+    public void CRD_031_a_further_order_with_no_hexes_is_rejected()
+    {
+        var (g, _, b, _) = Halted();
+        RejectedUnchanged(g, Further(g, b), g.ComputeHash(), "at least one hex");
+    }
+
+    [Fact]
+    public void CRD_031_the_brigade_does_not_move_until_the_player_orders_it()
+    {
+        var (g, _, b, _) = Halted();
+        Assert.True(g.ApplyCommand(new PlayCardCommand(g.ActiveFaction, "alpha")).Accepted);
+        Assert.Equal(At(6, 3), b.Position);
+        Assert.Equal(2, b.MarchHexesLeftIn(g.TurnNumber));
+    }
+
+    [Fact]
+    public void CRD_031_the_further_order_is_accepted_after_other_commands_in_the_same_turn()
+    {
+        var (g, _, b, _) = Halted();
+        Assert.True(g.ApplyCommand(new PlayCardCommand(g.ActiveFaction, "alpha")).Accepted);
+        Assert.True(g.ApplyCommand(new MoveBrigadeCommand(g.ActiveFaction, b.Id, Row(5))).Accepted);
+
+        var result = Further(g, b, (4, 3), (3, 3));
+
+        Assert.True(result.Accepted, result.Reason);
+        Assert.Equal(At(3, 3), b.Position);
+    }
+
+    [Fact]
+    public void CRD_031_the_unspent_hexes_are_gone_once_the_players_turn_ends()
+    {
+        var (g, _, b, _) = Halted();
+        EndTurn(g);
+        Assert.DoesNotContain("march=", g.CanonicalText());
+        EndTurn(g);
+        Assert.Equal(b.Faction, g.ActiveFaction);
+        RejectedUnchanged(g, Further(g, b, (5, 3)), g.ComputeHash(), "no unspent");
+    }
+
+    [Fact]
+    public void CRD_031_P_CRD_06_the_unspent_hexes_count_from_the_cards_distance_not_the_shorter_order()
+    {
+        var (g, _, b, _) = Setup(enemyColumn: 7);
+
+        Assert.True(March(g, b, 6, 7).Accepted); // 2 ordered, 1 walked, P-CRD-06 = 3
+
+        Assert.Equal(2, b.MarchHexesLeftIn(g.TurnNumber));
+    }
+
+    [Fact]
+    public void CRD_031_a_later_halted_march_replaces_the_earlier_unspent_hexes()
+    {
+        var (g, f, b, enemy) = Setup(enemyColumn: 7);
+        f._hand.Add("forcedMarch");
+        Assert.True(March(g, b, 6, 7).Accepted); // 2 unspent
+        var second = new Brigade(4, enemy.Faction, 40, At(3, 3), new List<Section> { new Section("infantry", 10) });
+        g.AddBrigade(second);
+        Assert.True(g.IsHidden(f.Id, second.Position));
+
+        var result = March(g, b, 5, 4, 3); // 2 walked
+
+        Assert.True(result.Accepted, result.Reason);
+        Assert.Equal(At(4, 3), b.Position);
+        Assert.Equal(1, b.MarchHexesLeftIn(g.TurnNumber));
+    }
+
+    [Fact]
+    public void CRD_031_a_march_that_was_not_halted_leaves_no_unspent_hexes()
+    {
+        var (g, _, b, _) = Setup();
+        Assert.True(March(g, b, 6).Accepted);
+        RejectedUnchanged(g, Further(g, b, (5, 3)), g.ComputeHash(), "no unspent");
+    }
+
+    // CRD-031 (DEC-146): exactly one further order, so hexes it leaves over are lost.
+    [Fact]
+    public void CRD_031_one_further_order_that_is_not_halted_ends_the_march()
+    {
+        var (g, _, b, _) = Halted();
+        Assert.True(Further(g, b, (5, 3)).Accepted);
+        RejectedUnchanged(g, Further(g, b, (4, 3)), g.ComputeHash(), "no unspent");
+    }
+
+    [Fact]
+    public void CRD_031_a_further_order_halted_by_another_unseen_enemy_keeps_the_hexes_still_unspent()
+    {
+        var (g, _, b, enemy) = Halted();
+        var second = new Brigade(4, enemy.Faction, 40, At(4, 3), new List<Section> { new Section("infantry", 10) });
+        g.AddBrigade(second);
+        Assert.True(g.IsHidden(g.ActiveFaction!, second.Position));
+
+        var result = Further(g, b, (5, 3), (4, 3));
+
+        Assert.True(result.Accepted, result.Reason);
+        Assert.Equal(At(5, 3), b.Position);
+        Assert.Empty(g.Battles);
+        Assert.Equal(1, b.MarchHexesLeftIn(g.TurnNumber));
+    }
+
+    [Fact]
+    public void CRD_031_CRD_022_a_further_order_may_end_in_an_attack_that_uses_a_hex_and_no_sp()
+    {
+        var (g, _, b, enemy) = Halted();
+        var sp = b.SP;
+
+        var result = Further(g, b, (7, 3));
+
+        Assert.True(result.Accepted, result.Reason);
+        var battle = Assert.Single(g.Battles);
+        Assert.Equal((b.Id, enemy.Id), (battle.AttackerId, battle.DefenderId));
+        Assert.Equal(At(6, 3), b.Position);
+        Assert.Equal(sp, b.SP);
+    }
+
+    [Fact]
+    public void CRD_031_CRD_022_the_attacked_hex_counts_as_one_of_the_unspent_hexes()
+    {
+        var (g, _, b, _) = Setup(); // enemy at 8: halts at 7 with 1 unspent
+        Assert.True(March(g, b, 6, 7, 8).Accepted);
+        Assert.Equal(At(7, 3), b.Position);
+        RejectedUnchanged(g, Further(g, b, (6, 3), (7, 3)), g.ComputeHash(), "1 unspent");
+        Assert.True(Further(g, b, (8, 3)).Accepted);
+        Assert.Single(g.Battles);
+    }
+
+    [Fact]
+    public void CRD_031_CRD_022_the_further_hexes_do_not_count_toward_the_slow_cap()
+    {
+        var (g, _, b, _) = Halted(section: "thrall"); // the march's ordered path is not held to P-SUP-10 = 2
+        var sp = b.SP;
+        var result = Further(g, b, (5, 3), (4, 3));
+        Assert.True(result.Accepted, result.Reason);
+        Assert.Equal(sp, b.SP);
+        Assert.Equal(0, b.HexesMovedIn(g.TurnNumber));
+    }
+
+    [Fact]
+    public void CRD_031_TRN_031_a_brigade_that_has_fought_cannot_use_its_unspent_hexes()
+    {
+        var (g, _, b, _) = Halted();
+        b.FoughtTurn = g.TurnNumber;
+        RejectedUnchanged(g, Further(g, b, (5, 3)), g.ComputeHash(), "TRN-031");
+    }
+
+    [Fact]
+    public void CRD_031_only_the_owner_may_give_the_further_order()
+    {
+        var (g, _, b, enemy) = Halted();
+        RejectedUnchanged(g, g.ApplyCommand(new ForcedMarchContinueCommand(g.ActiveFaction, enemy.Id, Row(8))), g.ComputeHash(), "belongs to");
+    }
+
+    [Theory] // TRN-023, TRN-020: the march's path rules hold for the further order
+    [InlineData(4, "not next to")]
+    [InlineData(5, "TRN-020")]
+    public void CRD_031_the_further_order_follows_the_marchs_path_rules(int column, string reason)
+    {
+        var (g, f, b, _) = Halted();
+        if (column == 5) AddFriend(g, f, 5);
+        RejectedUnchanged(g, Further(g, b, (column, 3)), g.ComputeHash(), reason);
+    }
+
+    // FOW-003: the verdict and the reason are the same with and without an unseen enemy on the further path.
+    [Theory]
+    [InlineData(new[] { 5, 4, 3, 2, 1 })] // too long
+    [InlineData(new[] { 5, 4, 3, 2 })]    // ends on a friendly Brigade (TRN-020)
+    public void CRD_031_FOW_003_a_further_order_is_rejected_the_same_with_and_without_an_unseen_enemy(int[] path)
+    {
+        var reasons = new List<string?>();
+        foreach (var onPath in new[] { true, false })
+        {
+            var (g, f, b, enemy) = Setup(enemyColumn: 7, distance: 5);
+            Assert.True(March(g, b, 6, 7).Accepted); // 4 unspent
+            AddFriend(g, f, 2);
+            var second = new Brigade(4, enemy.Faction, 40, At(4, onPath ? 3 : 7), new List<Section> { new Section("infantry", 10) });
+            g.AddBrigade(second);
+            Assert.True(g.IsHidden(f.Id, second.Position));
+            var hash = g.ComputeHash();
+
+            var result = g.ApplyCommand(new ForcedMarchContinueCommand(g.ActiveFaction, b.Id, Row(path)));
+
+            Assert.False(result.Accepted);
+            Assert.Equal(hash, g.ComputeHash());
+            reasons.Add(result.Reason);
+        }
+        Assert.Equal(reasons[0], reasons[1]);
+    }
+
+    [Fact]
+    public void CRD_031_DLV_013_TEC_008_the_further_order_is_a_command_that_survives_json_and_replays_to_the_same_hash()
+    {
+        var registry = CommandRegistry.CreateDefault();
+        var (g, _, b, _) = Halted();
+        var command = new ForcedMarchContinueCommand(g.ActiveFaction, b.Id, Row(5, 4));
+        Assert.Equal("{\"brigade\":" + b.Id + ",\"faction\":\"" + g.ActiveFaction + "\",\"path\":[[5,3],[4,3]],\"type\":\"continueForcedMarch\"}", registry.WriteCommand(command));
+        Assert.True(g.ApplyCommand(command).Accepted);
+        var run = registry.ReadLog(registry.WriteLog(7, g.Log));
+        var (g2, _, _, _) = Setup(enemyColumn: 7);
+
+        foreach (var e in run.Log.Entries) Assert.True(g2.ApplyCommand(e.Command).Accepted);
+
+        Assert.Equal(g.ComputeHash(), g2.ComputeHash());
+    }
+
+    [Fact]
+    public void CRD_031_TEC_008_the_unspent_hexes_are_part_of_the_pinned_state_hash()
+    {
+        // Computed independently in Python (scratchpad pin330.py): the base code's canonical text after the same march, with " march=1:2" added to the Brigade's line.
+        var (g, _, _, _) = Halted();
+        Assert.Equal("a2597a47324ab46cd9fd0782b197db642d7c848aa03824d1580509874ee84704", g.ComputeHash());
+    }
 }
