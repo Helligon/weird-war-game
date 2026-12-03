@@ -191,6 +191,7 @@ public class UnseenEnemyTests
     [InlineData(false, new[] { 6, 7, 8, 9, 10 }, 9, null, 4)]   // SP runs out on a friendly Brigade (SUP-006, TRN-020)
     public void TRN_041_TRN_020_an_order_is_rejected_the_same_with_and_without_an_unseen_enemy(bool march, int[] path, int friend, int? target, int? hexesOfSp)
     {
+        var reasons = new List<string?>();
         foreach (var enemyColumn in new[] { 7, 11 }) // on the path, and out of the way
         {
             var (g, f, b, enemy) = Setup(enemyColumn, distance: 5);
@@ -204,7 +205,50 @@ public class UnseenEnemyTests
 
             Assert.False(result.Accepted, "enemy at column " + enemyColumn);
             Assert.Equal(hash, g.ComputeHash());
+            reasons.Add(result.Reason);
         }
+        Assert.Equal(reasons[0], reasons[1]);
+    }
+
+    // FOW-003, TRN-008: an unseen enemy on the hex a seen target would be attacked from does not get the order rejected.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TRN_041_TRN_008_an_unseen_enemy_just_before_a_seen_target_gives_the_same_verdict_as_none(bool march)
+    {
+        foreach (var enemyColumn in new[] { 7, 11 })
+        {
+            var (g, f, b, enemy) = Setup(enemyColumn);
+            AddFriend(g, f, 9); // sees the target at 8 but not the hex at 7
+            var target = new Brigade(4, enemy.Faction, 40, At(8, 3), new List<Section> { new Section("infantry", 10) });
+            g.AddBrigade(target);
+            Assert.True(Sees(g, target));
+            Assert.False(Sees(g, enemy));
+
+            var result = march ? March(g, b, 6, 7, 8) : Move(g, b, 6, 7, 8);
+
+            Assert.True(result.Accepted, result.Reason);
+            Assert.Equal(At(enemyColumn == 7 ? 6 : 7, 3), b.Position);
+            Assert.Equal(enemyColumn == 7 ? 0 : 1, g.Battles.Count);
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TRN_041_CRD_031_with_two_unseen_enemies_on_the_path_the_brigade_halts_before_the_first(bool march)
+    {
+        var (g, _, b, enemy) = Setup(enemyColumn: 7, distance: 5);
+        var second = new Brigade(4, enemy.Faction, 40, At(9, 3), new List<Section> { new Section("infantry", 10) });
+        g.AddBrigade(second);
+        Assert.False(Sees(g, enemy));
+        Assert.False(Sees(g, second));
+
+        var result = march ? March(g, b, 6, 7, 8, 9, 10) : Move(g, b, 6, 7, 8, 9, 10);
+
+        Assert.True(result.Accepted, result.Reason);
+        Assert.Equal(At(6, 3), b.Position);
+        Assert.Empty(g.Battles);
     }
 
     // Without the unseen enemy the SP would run out on its hex: that hex counts as empty, so the order stands and halts.
