@@ -528,7 +528,12 @@ namespace WeirdWar.Core.Simulation
         /// <summary>Clears the battle attacked by this Brigade once it is settled. Call only from inside a command's Apply (DLV-013).</summary>
         internal void EndBattle(int attackerId) => _battles.RemoveAll(b => b.AttackerId == attackerId);
         /// <summary>Records the defender's choice or the attacker's answer (BIN-004, BIN-005). Call only from inside a command's Apply (DLV-013).</summary>
-        internal void SetBattleMode(int attackerId, BattleMode mode) => _battles.Single(b => b.AttackerId == attackerId).Mode = mode;
+        internal void SetBattleMode(int attackerId, BattleMode mode)
+        {
+            var battle = _battles.Single(b => b.AttackerId == attackerId);
+            battle.Mode = mode;
+            if (mode == BattleMode.AutoResolveOffered) battle.AutoResolveOffered = true;
+        }
         /// <summary>Records one side's reinforcement choice; null declines. Call only from inside a command's Apply (DLV-013).</summary>
         internal void SettleReinforcement(int attackerId, bool attackerSide, int? brigadeId)
         {
@@ -812,6 +817,8 @@ namespace WeirdWar.Core.Simulation
                     .Append(" supply=").Append(battle.AttackerSupply.ToString()).Append(',').Append(battle.DefenderSupply.ToString());
                 // Written only once the defender has chosen (BIN-005), so an unanswered battle hashes as before.
                 if (battle.Mode != BattleMode.Undecided) sb.Append(" mode=").Append(battle.Mode.ToString());
+                // Written only when the attacker insisted against an offer (FOW-016); the other offer modes already imply it.
+                if (battle.Mode == BattleMode.Fight && battle.AutoResolveOffered) sb.Append(" offered");
                 // Written only once a side has settled its reinforcements (BIN-009, BIN-010), so an unanswered battle hashes as before.
                 if (battle.AttackerReinforcementSettled) AppendReinforcement(sb, " attackerjoin=", battle.AttackerReinforcementId, battle.AttackerReinforcementSupply);
                 if (battle.DefenderReinforcementSettled) AppendReinforcement(sb, " defenderjoin=", battle.DefenderReinforcementId, battle.DefenderReinforcementSupply);
