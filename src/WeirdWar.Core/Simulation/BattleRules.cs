@@ -7,7 +7,8 @@ namespace WeirdWar.Core.Simulation
     ///   P-DEP-02: the most Brigades one side may have in a battle (DEP-005).
     ///   P-BIN-01: the SP a voluntary retreat costs (BIN-005).
     ///   P-MOR-01: the base morale of a Brigade, out of 100 (MOR-002).
-    ///   P-MOR-07: the percentage points a win adds to base morale and a loss takes off (MOR-015).
+    ///   P-MOR-07: the percentage points a win adds to base morale and a loss takes off (MOR-015),
+    ///             also taken off for a voluntary retreat (P-BIN-02, BIN-005).
     /// </summary>
     public sealed class BattleRules
     {

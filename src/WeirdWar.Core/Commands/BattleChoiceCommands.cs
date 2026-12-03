@@ -71,7 +71,8 @@ namespace WeirdWar.Core.Commands
     /// <summary>
     /// The defender's third choice: a voluntary retreat to a hex it picks, for P-BIN-01 SP (BIN-005, TRN-017, TRN-019).
     /// The battle ends unfought, the attacker moves into the vacated hex for no SP (TRN-011) and counts as having fought
-    /// (BIN-016, TRN-031).
+    /// (BIN-016, TRN-031). Only the retreating Brigade's base morale changes: it falls as for a beaten defender
+    /// (P-BIN-02, which is P-MOR-07).
     /// </summary>
     public sealed class RetreatCommand : IBattleResponseCommand, IEquatable<RetreatCommand>
     {
@@ -119,6 +120,7 @@ namespace WeirdWar.Core.Commands
             state.EndBattle(AttackerBrigadeId);
             defender.SP -= state.BattleRules!.RetreatSpCost; // TRN-017: once, however long the line
             Retreat.To(state, defender, To);
+            state.ChangeMorale(defender, -state.BattleRules.MoraleChange); // BIN-005, P-BIN-02; BIN-016: the attacker's is unchanged
             attacker.Position = vacated; // TRN-011: no SP
         }
 
