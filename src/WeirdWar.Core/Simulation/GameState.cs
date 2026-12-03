@@ -680,6 +680,8 @@ namespace WeirdWar.Core.Simulation
                 if (BaseRules != null && l.Health != BaseRules.MaxHealth(l.Type)) sb.Append(" health=").Append(l.Health.ToString(CultureInfo.InvariantCulture));
                 // Written only once the HQ has bombarded (BOM-012), so a game with no bombardment hashes as before.
                 if (l.BombardReadyTurn > 0) sb.Append(" reload=").Append(l.BombardReadyTurn.ToString(CultureInfo.InvariantCulture));
+                // Written only once the base has attacked (MAP-044), so a game with no base attack hashes as before.
+                if (l.AttackedTurn > 0) sb.Append(" attacked=").Append(l.AttackedTurn.ToString(CultureInfo.InvariantCulture));
                 // Written only while a capture is pending (TRN-009), so a game with none hashes as before.
                 if (l.Capturing != null) sb.Append(" capturing=").Append(l.Capturing).Append(" brigade=").Append(l.CapturingBrigade?.ToString(CultureInfo.InvariantCulture) ?? "-");
                 // Written only while Sabotage has paused the income (CRD-024), so a game with none hashes as before.

@@ -177,7 +177,7 @@ public class TurnTests
             .Where(t => typeof(ICommand).IsAssignableFrom(t) && !t.IsAbstract && !t.IsInterface)
             .Select(t => t.Name).OrderBy(n => n).ToArray();
 
-        Assert.Equal(new[] { "AddToTallyCommand", "BombardCommand", "ConfirmBrigadeCommand", "DiscardCommand", "DistributeSpCommand", "EndTurnCommand", "MoveBrigadeCommand", "PickOfficerCommand", "PlayCardCommand", "RerollBrigadeCommand", "RollBrigadeCommand", "RollIntoTallyCommand", "TransferSectionCommand", "UpgradeFobCommand" }, names);
+        Assert.Equal(new[] { "AddToTallyCommand", "BaseAttackCommand", "BombardCommand", "ConfirmBrigadeCommand", "DiscardCommand", "DistributeSpCommand", "EndTurnCommand", "MoveBrigadeCommand", "PickOfficerCommand", "PlayCardCommand", "RerollBrigadeCommand", "RollBrigadeCommand", "RollIntoTallyCommand", "TransferSectionCommand", "UpgradeFobCommand" }, names);
     }
 
     [Fact]
