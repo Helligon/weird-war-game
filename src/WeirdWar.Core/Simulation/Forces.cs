@@ -86,6 +86,9 @@ namespace WeirdWar.Core.Simulation
         /// <summary>The Brigade being formed: Sections rolled and not yet confirmed (BRG-037), or null. At most one per Faction. In the hash.</summary>
         public PendingRoll? PendingRoll { get; internal set; }
 
+        /// <summary>Free re-rolls left from the Free re-rolls Card (BRG-024). Spent one per re-roll, lost at confirm. In the hash while above 0.</summary>
+        public int FreeRerolls { get; internal set; }
+
         /// <summary>The officer picked to lead the starting Brigade during setup (BRG-038), or null before the pick. In the hash during setup.</summary>
         public string? StartOfficer { get; internal set; }
 

@@ -13,6 +13,7 @@
     "fieldDepot": { "name": "Field depot", "pool": "Core", "cpCost": 1, "copies": 1, "singleUse": true },
     "forcedMarch": { "name": "Forced march", "pool": "Core", "cpCost": 1, "copies": 1 },
     "fortifiedPosition": { "name": "Fortified Position", "pool": "Core", "cpCost": 1, "copies": 1, "repairShare": 0.5 },
+    "freeRerolls": { "name": "Free re-rolls", "pool": "Core", "cpCost": 1, "copies": 1 },
     "gainSp": { "name": "Gain SP", "pool": "Core", "cpCost": 2, "copies": 1 },
     "hastyRepairs": { "name": "Hasty Repairs", "pool": "Core", "cpCost": 1, "copies": 1, "repairShare": 0.25 },
     "newFob": { "name": "New FOB", "pool": "Core", "cpCost": 1, "copies": 1, "singleUse": true },
