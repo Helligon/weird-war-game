@@ -17,12 +17,13 @@ A second type of combat besides the standard battle. A bombardment is **one-side
 ### General
 - **BOM-001** (`decided`): There MUST be two types of combat: the **standard battle** ([[battle-initiation]]) and the **bombardment**.
 - **BOM-002** (`decided`): In a bombardment, the target MUST NOT be able to fire back.
-- **BOM-006** (`decided`): A bombardment MUST be calculated instantly on the campaign map, with a short shelling animation over the target hex. No real-time battle is played.
+- **BOM-006** (`decided`): A bombardment MUST be calculated instantly on the campaign map, with a short shelling animation over the target hex. No real-time battle is played. (DEC-152) The animation is left out of the demo and built later.
 - **BOM-007** (`decided`): The target MUST be visible to the attacker, either in line of sight (within the player's sight, [[fog-of-war]]) or revealed by Recon.
 
 ### Who can bombard
 - **BOM-003** (`decided`): Artillery and HQs MUST be able to bombard a target several hexes away (P-BOM-01). FOBs MUST NOT bombard; they can only attack adjacent enemies (MAP-036).
 - **BOM-008** (`decided`): Any Brigade with at least one Artillery Section MAY bombard. Bombardment strength MUST increase with each extra Artillery Section.
+- **BOM-032** (`decided`, DEC-152): Each surviving Artillery Section MUST deal its full bombardment damage, whatever its health. A Brigade's shot MUST cost the same SP (P-BOM-03) however many Artillery Sections it has.
 - **BOM-009** (`decided`): Range MUST depend on artillery type (e.g. mortars 2 hexes, field guns 5) (P-BOM-01). (DEC-151: the field gun's range changed from 3 to 5.)
 
 ### Cost and timing

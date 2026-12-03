@@ -21,7 +21,7 @@ The campaign is played on fixed, hand-made hex maps (about 50 wide by 30 tall to
 - **MAP-020** (`decided`): Maps MUST be made with the in-house map editor ([[map-editor]]).
 
 ### Starting positions
-- **MAP-021** (`decided`): Each side MUST start with only its HQ and its starting Brigade. All STs and FOBs MUST be captured or built.
+- **MAP-021** (`decided`): Each side MUST start with only its HQ and its starting Brigade. All STs and FOBs MUST be captured or built. (DEC-152) A scenario may define other starting Brigades (DEM-007).
 
 ### Strategic Targets
 - **MAP-001** (`decided`): STs MUST be capturable and MUST give income bonuses while held (see [[resources]]).
@@ -55,7 +55,7 @@ The campaign is played on fixed, hand-made hex maps (about 50 wide by 30 tall to
 - **MAP-037** (`decided`): An assault MUST use up the Brigade's turn (no further movement or actions for that Brigade) and MUST cost SP (P-MAP-13).
 
 ### Repair and healing
-- **MAP-038** (`decided`): HQs and FOBs MUST recover health over time (P-MAP-11). (DEC-134) The recovery MUST happen at the start of the owner's turn, after captures are resolved (TRN-005). It is a fraction of the base's maximum health, rounded up, and at least 1.
+- **MAP-038** (`decided`): HQs and FOBs MUST recover health over time (P-MAP-11). (DEC-134) The recovery MUST happen at the start of the owner's turn, after captures are resolved (TRN-005). It is a fraction of the base's maximum health, rounded up, and at least 1. (DEC-152) The demo turns recovery off (DEM-006).
 - **MAP-039** (`decided`): A Brigade on a friendly HQ or FOB hex MUST recover health over time (P-MAP-12). (DEC-133) The healing is spread across the Brigade's Sections (BRG-041). (DEC-134) The healing MUST happen at the start of the owner's turn, after captures are resolved (TRN-005). It is a fraction of the Brigade's maximum health, rounded up, and at least 1.
 - **MAP-040** (`decided`): The **Hasty Repairs** Card MUST restore 25% of an HQ's or FOB's health. The **Fortified Position** Card MUST restore 50%. (DEC-134) The percentage is of the base's maximum health, as for Heal Brigade. The Card MUST NOT be played on a base already at full health. (DEC-136) The repair MUST be rounded up, be at least 1, and never take the base above full health. A repair Card MUST target only the player's own HQ or FOB, never an enemy base.
 
