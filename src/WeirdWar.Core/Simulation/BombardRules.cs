@@ -5,8 +5,8 @@ namespace WeirdWar.Core.Simulation
 {
     /// <summary>
     /// HQ bombardment values, read at game start by parameter ID (DLV-014): P-BOM-03 SP cost (BOM-024), P-BOM-04 cooldown in the
-    /// owner's turns (BOM-012) and P-BOM-06 range in hexes (BOM-003), each a whole number of at least 1. P-BOM-02 is the damage in
-    /// health points (BOM-015). P-BOM-05 is the share of it taken off on an ST (BOM-014), HQ or FOB (BOM-025) and P-MAP-07 the further share taken off on a
+    /// owner's turns (BOM-012) and P-BOM-06 range in hexes (BOM-003), each a whole number of at least 1. P-BOM-02, written "damage=6 morale=10"
+    /// (TEC-017), is the damage in health points and the fall in base morale in percentage points (BOM-015). P-BOM-05 is the share of it taken off on an ST (BOM-014), HQ or FOB (BOM-025) and P-MAP-07 the further share taken off on a
     /// Major ST (MAP-029), both fractions above 0 and below 1 (TEC-018).
     /// </summary>
     public sealed class BombardRules
@@ -17,7 +17,11 @@ namespace WeirdWar.Core.Simulation
             SpCost = AtLeastOne(parameters, "P-BOM-03");
             Cooldown = AtLeastOne(parameters, "P-BOM-04");
             Range = AtLeastOne(parameters, "P-BOM-06");
-            Damage = AtLeastOne(parameters, "P-BOM-02");
+            var effect = parameters.GetKeyedInts("P-BOM-02", "damage", "morale");
+            foreach (var kv in effect)
+                if (kv.Value < 1) throw new ParameterFormatException("P-BOM-02: '" + kv.Key + "' = " + kv.Value + " must be at least 1.");
+            Damage = effect["damage"];
+            MoraleLoss = effect["morale"];
             _stReduction = Share(parameters, "P-BOM-05");
             _majorDefence = Share(parameters, "P-MAP-07");
         }
@@ -28,6 +32,9 @@ namespace WeirdWar.Core.Simulation
         public int Cooldown { get; }
         public int Range { get; }
         public int Damage { get; }
+
+        /// <summary>Percentage points of base morale a bombarded Brigade loses, never reduced by where it stands (BOM-015, BOM-027).</summary>
+        public int MoraleLoss { get; }
 
         /// <summary>
         /// The damage to a Brigade standing on <paramref name="on"/>, or in a hex with no location when null. On a Major ST the two

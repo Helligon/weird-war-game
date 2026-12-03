@@ -12,8 +12,8 @@ namespace WeirdWar.Core.Commands
     /// reveals included (BOM-007), hold nothing of the Faction's own (BOM-029; its own hex is covered, as the HQ stands on it) and
     /// hold an enemy Brigade, HQ or FOB (BOM-013). It costs P-BOM-03 SP from the reserve (BOM-012, BOM-024) and starts the HQ's
     /// cooldown (BOM-012, P-BOM-04). It resolves at once: no battle and no return fire (BOM-002, BOM-020). An enemy Brigade in the
-    /// hex loses health (BOM-014, BOM-015, BOM-017, BRG-041). An enemy HQ or FOB there loses the full P-BOM-02 damage (BOM-016,
-    /// BOM-025) in the same bombardment as the Brigade on it (BOM-019, BOM-026).
+    /// hex loses health (BOM-014, BOM-017, BRG-041) and base morale (BOM-015, BOM-027). An enemy HQ or FOB there loses the full
+    /// P-BOM-02 damage (BOM-016, BOM-025) in the same bombardment as the Brigade on it (BOM-019, BOM-026).
     /// </summary>
     public sealed class BombardCommand : ICommand, IEquatable<BombardCommand>
     {
@@ -69,7 +69,11 @@ namespace WeirdWar.Core.Commands
             // Read before the base is hit, because a levelled FOB changes type (MAP-010).
             var damage = state.BombardRules.DamageOn(location?.Type);
             foreach (var b in state.Brigades.Where(b => b.Faction != Issuer && b.Position.Equals(Target)).ToList())
+            {
                 BaseRules.Damage(state, b, damage);
+                // A Brigade the damage wiped out is gone already, so changing its morale has no effect (BOM-017).
+                state.ChangeMorale(b, -state.BombardRules.MoraleLoss); // BOM-015, BOM-027: not reduced where it stands
+            }
             if (location != null && BaseRules.HasHealth(location.Type))
                 state.BaseRules!.ReduceHealth(state, location, state.BombardRules.Damage, Issuer);
         }
