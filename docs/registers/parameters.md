@@ -76,7 +76,7 @@ Every tunable value in one place, generated from the **Parameters** tables in th
 | P-BOM-02 | Damage and morale effect | – | open | [[bombardment]] |
 | P-BOM-03 | SP cost per bombardment | less than a battle | decided (principle), open (value) | [[bombardment]] |
 | P-BOM-04 | HQ bombardment cooldown | 1 turn | decided | [[bombardment]] |
-| P-BOM-05 | Damage reduction on ST / Major ST | – | open | [[bombardment]] |
+| P-BOM-05 | Damage reduction on ST / Major ST; the ordinary ST share is also used for trenches (BOM-028) | – | open | [[bombardment]] |
 | P-BOM-06 | HQ bombardment range | – | open | [[bombardment]] |
 | P-CMD-01 | Max queued waypoints per Section | 2 | decided | [[commands]] |
 | P-CMD-02 | Max Sections per side in battle | 10 | decided | [[commands]] |

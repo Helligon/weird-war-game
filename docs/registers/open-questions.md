@@ -20,7 +20,7 @@ Generated from the **Open questions** sections of every feature note. The note i
 | Q-FOW-01 | [[fog-of-war]] | The best of its Sections. | answered → FOW-006 |
 | Q-FOW-02 | [[fog-of-war]] | HQ 3, FOB 2, ST 2. | answered → FOW-007 |
 | Q-FOW-09 | [[fog-of-war]] | Sight by location type; Supply and Command STs 1, Major ST 2. | answered → FOW-007 |
-| Q-FOW-10 | [[fog-of-war]] | What does each side see of the reinforcing Brigades named in a battle (BIN-009, BIN-010, FOW-016)? | open |
+| Q-FOW-10 | [[fog-of-war]] | Its hex and that it joined, nothing more. | answered → FOW-016, DEC-143 |
 | Q-FOW-07 | [[fog-of-war]] | 2 hexes. | answered → FOW-007 |
 | Q-FOW-03 | [[fog-of-war]] | This turn and the enemy's next turn. | answered → FOW-008 |
 | Q-FOW-04 | [[fog-of-war]] | It stays, with its last-known owner. | answered → FOW-009 |
@@ -78,7 +78,8 @@ Generated from the **Open questions** sections of every feature note. The note i
 | Q-UPK-05 | [[upkeep-and-desertion]] | Only outside your territory. | answered → UPK-011 |
 | Q-BRG-17 | [[brigades]] | Leftover points go one each, to the most damaged Sections first when healing and the least damaged first when damaging; ties by Section order; no random draw. | answered → BRG-041 |
 | Q-BRG-18 | [[brigades]] | Call In The Big Guns (BRG-032, DEC-139): which Sections make up the core set and each Faction set; are Faction-specific Sections offered before they are unlocked (BRG-027); does this meaning of "standard roster" also apply elsewhere (BRG-001, ROS-001); and which special Brigades have a named officer, and how are they chosen (Q-BRG-16, BRG-033)? (DEC-140: to be decided when Faction Sections are designed.) | open |
-| Q-BRG-19 | [[brigades]] | Random small Brigade (BRG-008, BRG-042). Alex said the draw stays the same until confirmed and that a player who does not like it needs to save up CP to re-roll. BRG-008 says no re-rolls and the SP is paid when the Card is played. Is there a separate confirm step? Can the draw be re-rolled for CP, and at what cost? When are the SP paid, and is the play rejected if the reserve cannot pay? | open |
+| Q-BRG-19 | [[brigades]] | The draw is confirmed or re-rolled for CP at the normal cost; SP is paid at confirm and the confirm is rejected if the reserve cannot pay. | answered → BRG-008, BRG-042, DEC-143 |
+| Q-BRG-20 | [[brigades]] | Random small Brigade (BRG-008): may the player hold Sections on a re-roll (BRG-037)? Do free re-rolls (BRG-024) apply? Does the draw count as the one pending roll (BRG-039)? | open |
 | Q-BRG-16 | [[brigades]] | Alex wants to return to Brigade creation to add features, such as pre-made special Brigades that cost more than a standard Brigade. | open |
 | Q-BRG-01 | [[brigades]] | Forming rules. | answered → BRG-025 to BRG-029 |
 | Q-BRG-02 | [[brigades]] | Sections can move between Brigades. | answered → BRG-016 |
@@ -118,7 +119,7 @@ Generated from the **Open questions** sections of every feature note. The note i
 | Q-BIN-06 | [[battle-initiation]] | No. A battle is settled before anything else happens. | answered → BIN-014 |
 | Q-BIN-08 | [[battle-initiation]] | The Brigade stops before the unseen enemy, and no battle starts. | answered → TRN-041 |
 | Q-BIN-09 | [[battle-initiation]] | No exception for an HQ; the one retreat rule applies everywhere. | answered → TRN-017 |
-| Q-BIN-10 | [[battle-initiation]] | When the defender retreats voluntarily, the attacker counts as having fought (BIN-016). Does that also change the attacker's base morale as a win would (MOR-015)? | open |
+| Q-BIN-10 | [[battle-initiation]] | No; only the retreating side loses morale. | answered → BIN-016, DEC-143 |
 | Q-BIN-07 | [[battle-initiation]] | A disbanded Brigade cancels the pending battle; a Brigade in a pending battle cannot give or receive Sections. | answered → BIN-012, BIN-013 |
 | Q-BIN-02 | [[battle-initiation]] | Defender chooses Fight / Retreat / Offer auto-resolve. | answered → BIN-005, BIN-006 |
 | Q-BIN-03 | [[battle-initiation]] | The defender picks one adjacent friendly Brigade to join. | answered → BIN-009 |
@@ -140,9 +141,9 @@ Generated from the **Open questions** sections of every feature note. The note i
 | Q-BOM-12 | [[bombardment]] | Moot; FOBs don't bombard. | answered → BOM-003 |
 | Q-BOM-13 | [[bombardment]] | Once per turn; Continuous Shelling gives a second, also paid in SP. | answered → BOM-023, BOM-024 |
 | Q-BOM-14 | [[bombardment]] | No. FOBs only attack adjacent enemies. | answered → BOM-003 |
-| Q-BOM-15 | [[bombardment]] | How much do trenches reduce bombardment damage (BOM-028), and does that combine with the ST, HQ or FOB reduction (BOM-014, BOM-025) on the same hex? | open |
-| Q-BOM-16 | [[bombardment]] | For BOM-029, do an own ST with no Brigade on it, or an own Garrison Section (MAP-047), count as "anything of yours"? | open |
-| Q-BOM-17 | [[bombardment]] | Is Continuous Shelling also rejected on an Artillery Brigade that has not yet fired this turn (as BOM-031 does for an HQ)? | open |
+| Q-BOM-15 | [[bombardment]] | The same share as an ordinary ST, not combined with a base or ST reduction. | answered → BOM-028, DEC-143 |
+| Q-BOM-16 | [[bombardment]] | Yes, both count. | answered → BOM-029, DEC-143 |
+| Q-BOM-17 | [[bombardment]] | Yes, rejected with no CP spent, and the player is notified. | answered → BOM-031, DEC-143 |
 | Q-CMD-01 | [[commands]] | No. Single-Section orders only. | answered → CMD-016 |
 | Q-CMD-02 | [[commands]] | Yes. | answered → CMD-018 |
 | Q-CMD-03 | [[commands]] | Yes, at reduced accuracy; Heavy and Artillery can't. | answered → CMD-019 |
@@ -190,7 +191,9 @@ Generated from the **Open questions** sections of every feature note. The note i
 | Q-OFF-04 | [[officers]] | No; Sections move instead. | answered → OFF-015 |
 | Q-CRD-14 | [[cards]] | Dig in: an own Brigade must stand on the target hex; trenches last for good; enemy Brigades defending on the hex get the bonus too (DEC-142); the bonus equals the base defender bonus; cost 1 CP for now; trenches stay when the hex changes owner. The bonus size is the P-MAP-08 placeholder (DEC-139, DEC-140). | answered → CRD-028, DEC-138 |
 | Q-CRD-13 | [[cards]] | What data shape do the faction-only Card pools (CRD-011) take? To be decided when the first Faction Card is built (DEC-121). | open |
-| Q-CRD-15 | [[cards]] | Dig in (CRD-028): does an enemy that has seen trenches still see them once the hex is out of sight, and does the owner always see them? Does "no stacking with a base bonus" also cover Supply, Command and Major STs? Does a reinforcing Brigade (BIN-009, BIN-010) standing in trenches get the bonus? | open |
+| Q-CRD-15 | [[cards]] | Seen trenches are remembered like a location and the owner always sees them; no stacking covers every ST; reinforcements get no bonus. | answered → CRD-028, DEC-143 |
+| Q-CRD-16 | [[cards]] | Forced March after an unseen-enemy halt (CRD-031): how long do the unspent hexes last (must the further order come at once, or any time that turn), and may the further order end in an attack (CRD-022)? | open |
+| Q-CRD-17 | [[cards]] | Dig in (CRD-028): is the "owner" who always sees the trenches the Faction that dug them, even after another Faction takes the hex? | open |
 | Q-CRD-01 | [[cards]] | Deck and hand. | answered → CRD-003 to CRD-006 |
 | Q-CRD-02 | [[cards]] | No limits or cooldowns; rarity comes from copies and CP. | answered → CRD-009 |
 | Q-CRD-03 | [[cards]] | Shared core plus faction Cards. | answered → CRD-011 |
