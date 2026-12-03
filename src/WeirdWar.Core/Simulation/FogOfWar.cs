@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using WeirdWar.Core.Commands;
 using WeirdWar.Core.Maps;
 
 namespace WeirdWar.Core.Simulation
@@ -136,11 +137,19 @@ namespace WeirdWar.Core.Simulation
                 var joinedId = attacking ? battle.DefenderReinforcementId : battle.AttackerReinforcementId;
                 var joinedAt = joinedId == null ? (HexCoord?)null : state.Brigades.Single(b => b.Id == joinedId).Position;
                 battles.Add(new ViewBattle(attacker.Faction, attacker.Position, defender.Faction, defender.Position,
-                    attacking ? attacker.Id : defender.Id, joinedAt));
+                    attacking ? attacker.Id : defender.Id, joinedAt, ChoiceOf(battle), AnswerTo(battle)));
             }
 
             return new FactionView(faction, terrain, locations, own, enemy, self.Reserve, self.Cp, state.Winner, state.IsDraw, battles);
         }
+
+        private static DefenderChoice? ChoiceOf(PendingBattle battle) =>
+            battle.AutoResolveOffered ? DefenderChoice.OfferAutoResolve
+            : battle.Mode == BattleMode.Fight ? DefenderChoice.Fight : (DefenderChoice?)null;
+
+        // An offer that is no longer awaiting its answer was accepted (AutoResolve) or insisted against (Fight).
+        private static bool? AnswerTo(PendingBattle battle) =>
+            !battle.AutoResolveOffered || battle.Mode == BattleMode.AutoResolveOffered ? (bool?)null : battle.Mode == BattleMode.AutoResolve;
 
         /// <summary>
         /// FOW-017, FOW-006: true when the enemy Brigade is within the sight of one of the Faction's own Brigades (hex distance at most

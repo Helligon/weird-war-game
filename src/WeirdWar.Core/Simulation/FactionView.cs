@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using WeirdWar.Core.Commands;
 using WeirdWar.Core.Maps;
 
 namespace WeirdWar.Core.Simulation
@@ -75,8 +76,9 @@ namespace WeirdWar.Core.Simulation
     /// <summary>A pending battle the viewer is in (FOW-016): who attacks whom, where, and which of the viewer's Brigades is in it, and where the other side's reinforcement stands.</summary>
     public sealed class ViewBattle
     {
-        internal ViewBattle(string attackerFaction, HexCoord attackerPosition, string defenderFaction, HexCoord defenderPosition, int ownBrigadeId, HexCoord? enemyReinforcementPosition)
-        { EnemyReinforcementPosition = enemyReinforcementPosition; AttackerFaction = attackerFaction; AttackerPosition = attackerPosition; DefenderFaction = defenderFaction; DefenderPosition = defenderPosition; OwnBrigadeId = ownBrigadeId; }
+        internal ViewBattle(string attackerFaction, HexCoord attackerPosition, string defenderFaction, HexCoord defenderPosition, int ownBrigadeId, HexCoord? enemyReinforcementPosition,
+            DefenderChoice? defenderChoice, bool? attackerAccepted)
+        { DefenderChoice = defenderChoice; AttackerAccepted = attackerAccepted; EnemyReinforcementPosition = enemyReinforcementPosition; AttackerFaction = attackerFaction; AttackerPosition = attackerPosition; DefenderFaction = defenderFaction; DefenderPosition = defenderPosition; OwnBrigadeId = ownBrigadeId; }
         public string AttackerFaction { get; }
         public HexCoord AttackerPosition { get; }
         public string DefenderFaction { get; }
@@ -84,6 +86,10 @@ namespace WeirdWar.Core.Simulation
         public int OwnBrigadeId { get; }
         /// <summary>The hex of the other side's reinforcing Brigade, or null when none has joined. Nothing else of it is given (FOW-016, DEC-143).</summary>
         public HexCoord? EnemyReinforcementPosition { get; }
+        /// <summary>Fight or Offer auto-resolve (BIN-005), or null before the defender has chosen. Both Factions see it (FOW-016, DEC-145).</summary>
+        public DefenderChoice? DefenderChoice { get; }
+        /// <summary>The attacker's answer to an offer (BIN-004): true accepted, false insisted on fighting, null for no answer. Both Factions see it (FOW-016).</summary>
+        public bool? AttackerAccepted { get; }
     }
 
     /// <summary>

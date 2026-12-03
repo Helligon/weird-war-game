@@ -231,4 +231,73 @@ public class BattleChoiceTests
     [InlineData("\"type\":\"answerAutoResolve\",\"attacker\":2,\"answer\":true")]
     public void TEC_019_a_malformed_choice_is_not_read(string fields)
         => Assert.Throws<JsonException>(() => CommandRegistry.CreateDefault().ReadCommand("{\"faction\":\"east\"," + fields + "}"));
+
+    // ---- FOW-016: the battle view shows the defender's choice and the attacker's answer (BT1-345)
+
+    private static void BothSee(GameState game, DefenderChoice? choice, bool? accepted)
+    {
+        var hash = game.ComputeHash();
+        foreach (var faction in new[] { "east", "west" })
+        {
+            var battle = Assert.Single(game.FogOfWar!.ViewFor(game, faction).Battles);
+            Assert.Equal(choice, battle.DefenderChoice);
+            Assert.Equal(accepted, battle.AttackerAccepted);
+        }
+        Assert.Equal(hash, game.ComputeHash()); // TEC-008
+    }
+
+    [Fact]
+    public void FOW_016_before_a_choice_the_view_shows_none()
+        => BothSee(Battle(), null, null);
+
+    [Fact]
+    public void FOW_016_both_factions_see_that_the_defender_chose_fight()
+    {
+        var game = Battle();
+        Accept(game, Fight("east"));
+        BothSee(game, DefenderChoice.Fight, null);
+    }
+
+    [Fact]
+    public void FOW_016_both_factions_see_the_offer_before_it_is_answered()
+    {
+        var game = Battle();
+        Accept(game, Offer("east"));
+        BothSee(game, DefenderChoice.OfferAutoResolve, null);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void FOW_016_both_factions_see_the_attackers_answer(bool accept)
+    {
+        var game = Battle();
+        Accept(game, Offer("east"));
+        Accept(game, NoReinforcement("east"));
+        Accept(game, Answer("west", accept));
+        BothSee(game, DefenderChoice.OfferAutoResolve, accept);
+    }
+
+    [Fact]
+    public void FOW_016_a_faction_not_in_the_battle_sees_nothing_of_the_choices()
+    {
+        var game = Battle();
+        Accept(game, Offer("east"));
+        // A map holds two Factions, so a third viewer is added to the state directly.
+        ((List<FactionState>)game.Factions).Add(new FactionState("north", 0, 0));
+        Assert.Empty(game.FogOfWar!.ViewFor(game, "north").Battles);
+    }
+
+    [Fact]
+    public void FOW_016_TEC_008_that_the_attacker_insisted_is_part_of_the_pinned_state_hash()
+    {
+        // Computed independently in Python (scratchpad pin345.py: the base code's canonical text after the same commands, with " offered" added after the mode).
+        var game = Battle();
+
+        Accept(game, Offer("east"));
+        Accept(game, NoReinforcement("east"));
+        Accept(game, Answer("west", false));
+
+        Assert.Equal("354dc919c34b9f5f14b7c8834b5295e58bc7ac01aedd578c3fddae51ae3d0362", game.ComputeHash());
+    }
 }

@@ -227,8 +227,8 @@ public class ReinforcementTests
 
         Assert.Equal(Get(game, other == "west" ? WestFriend : EastFriend).Position, seen.EnemyReinforcementPosition);
         Assert.Equal(viewer == "west" ? Attacker : Defender, seen.OwnBrigadeId);
-        // FOW-016, DEC-143: the whole of the battle view. No supply state, no enemy Brigade id, nothing else of the reinforcement.
-        Assert.Equal(new[] { "AttackerFaction", "AttackerPosition", "DefenderFaction", "DefenderPosition", "EnemyReinforcementPosition", "OwnBrigadeId" },
+        // FOW-016, DEC-143, DEC-145: the whole of the battle view. No supply state, no enemy Brigade id, nothing else of the reinforcement.
+        Assert.Equal(new[] { "AttackerAccepted", "AttackerFaction", "AttackerPosition", "DefenderChoice", "DefenderFaction", "DefenderPosition", "EnemyReinforcementPosition", "OwnBrigadeId" },
             typeof(ViewBattle).GetProperties().Select(p => p.Name).OrderBy(n => n, StringComparer.Ordinal).ToArray());
         Assert.Equal(hash, game.ComputeHash());
     }
