@@ -33,7 +33,7 @@ The campaign map has fog of war. Terrain is always visible; STs and enemy Brigad
 - **FOW-013** (`decided`, DEC-120): A Brigade MUST spot locations in **every hex along its path** while it moves, not only where its move ends.
 - **FOW-014** (`decided`, DEC-120): A remembered location (FOW-009) MUST keep its **type** as well as its owner, so an upgrade made out of sight stays hidden.
 - **FOW-015** (`decided`, DEC-120): The reserve and CP of other Factions MUST be hidden unless a Card reveals them.
-- **FOW-016** (`decided`, DEC-120, revised by DEC-142 and DEC-143): An unsettled battle (BIN-014) MUST be seen by the two Factions in it, and by no one else. Each MUST see the attacker and defender Factions, both hexes and its own Brigade. Supply states and the enemy Brigade's id MUST be hidden from it in this view of the battle. (DEC-143) Of the other side's reinforcing Brigade (BIN-009, BIN-010), each MUST see its hex and that it joined, and nothing more.
+- **FOW-016** (`decided`, DEC-120, revised by DEC-142, DEC-143 and DEC-145): An unsettled battle (BIN-014) MUST be seen by the two Factions in it, and by no one else. Each MUST see the attacker and defender Factions, both hexes and its own Brigade. Supply states and the enemy Brigade's id MUST be hidden from it in this view of the battle. (DEC-143) Of the other side's reinforcing Brigade (BIN-009, BIN-010), each MUST see its hex and that it joined, and nothing more. (DEC-145) Both Factions in the battle MUST also see the defender's choice when it is Fight or Offer auto-resolve (BIN-005), and the attacker's answer to an offer (BIN-004).
 
 > [!note] Later
 > Certain Sections may later raise a Brigade's sight range. This is a note, not a rule.
