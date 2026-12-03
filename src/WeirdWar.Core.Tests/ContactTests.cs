@@ -276,6 +276,14 @@ public class ContactTests
     }
 
     [Fact]
+    public void TRN_003_the_battle_carries_no_outcome_only_the_two_brigades()
+    {
+        var names = typeof(PendingBattle).GetProperties().Select(p => p.Name).OrderBy(n => n).ToArray();
+
+        Assert.Equal(new[] { "AttackerId", "AttackerReinforcementId", "AttackerReinforcementSettled", "AttackerReinforcementSupply", "AttackerSupply", "DefenderId", "DefenderReinforcementId", "DefenderReinforcementSettled", "DefenderReinforcementSupply", "DefenderSupply" }, names);
+    }
+
+    [Fact]
     public void DLV_014_p_trn_02_changed_in_the_data_changes_the_cost_of_an_attack()
     {
         var game = EastAt(1, parameters: Params.Replace("P-TRN-02 = 1", "P-TRN-02 = 3"));
