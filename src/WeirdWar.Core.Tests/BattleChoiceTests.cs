@@ -119,26 +119,26 @@ public class BattleChoiceTests
         Assert.Empty(game.Battles);
     }
 
-    [Theory]
-    [InlineData("west")]
-    [InlineData("north")]
-    [InlineData("")]
-    public void BIN_005_only_the_defender_may_choose(string faction)
+    [Theory] // FOW-021: a Faction outside the battle is told what an unknown Brigade id would get
+    [InlineData("west", "BIN-005")]
+    [InlineData("north", "no pending battle")]
+    [InlineData("", "no pending battle")]
+    public void BIN_005_only_the_defender_may_choose(string faction, string reason)
     {
-        Rejected(Battle(), Fight(faction), "BIN-005");
-        Rejected(Battle(), Offer(faction), "BIN-005");
+        Rejected(Battle(), Fight(faction), reason);
+        Rejected(Battle(), Offer(faction), reason);
     }
 
-    [Theory]
-    [InlineData("east")]
-    [InlineData("north")]
-    [InlineData("")]
-    public void BIN_004_only_the_attacker_may_answer_an_offer(string faction)
+    [Theory] // FOW-021: a Faction outside the battle is told what an unknown Brigade id would get
+    [InlineData("east", "BIN-004")]
+    [InlineData("north", "no pending battle")]
+    [InlineData("", "no pending battle")]
+    public void BIN_004_only_the_attacker_may_answer_an_offer(string faction, string reason)
     {
         var game = Battle();
         Accept(game, Offer("east"));
-        Rejected(game, Answer(faction, true), "BIN-004");
-        Rejected(game, Answer(faction, false), "BIN-004");
+        Rejected(game, Answer(faction, true), reason);
+        Rejected(game, Answer(faction, false), reason);
     }
 
     [Fact]

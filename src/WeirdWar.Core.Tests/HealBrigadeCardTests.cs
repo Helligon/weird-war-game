@@ -161,7 +161,7 @@ public class HealBrigadeCardTests
         var (g, _) = Ready(1, 1, 1);
         var enemy = g.Brigades.First(x => x.Faction != g.ActiveFaction);
         enemy.Sections[0].Health = 1;
-        Rejected(g, enemy.Id.ToString(), "belongs to");
+        Rejected(g, enemy.Id.ToString(), "needs the id");
         Assert.Equal(1, enemy.Sections[0].Health);
     }
 

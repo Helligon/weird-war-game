@@ -131,7 +131,7 @@ public class NewFobCardTests
         var hash = g.ComputeHash();
         Assert.Equal(1, enemy.Position.DistanceTo(At(6, 4)));
         AssertRejected(g, f, Play(g, enemy.Id + " 6,4"), hash);
-        Assert.Contains("belongs to", Play(g, enemy.Id + " 6,4").Reason);
+        Assert.Equal("There is no Brigade " + enemy.Id, Play(g, enemy.Id + " 6,4").Reason);
         AssertRejected(g, f, Play(g, b.Id + " 6"), hash);
         AssertRejected(g, f, Play(g, ""), hash);
     }
