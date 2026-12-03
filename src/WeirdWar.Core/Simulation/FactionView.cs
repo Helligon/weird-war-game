@@ -72,16 +72,18 @@ namespace WeirdWar.Core.Simulation
         public bool IsEnemy => Sections != null;
     }
 
-    /// <summary>A pending battle the viewer is in (FOW-016): who attacks whom, where, and which of the viewer's Brigades is in it.</summary>
+    /// <summary>A pending battle the viewer is in (FOW-016): who attacks whom, where, and which of the viewer's Brigades is in it, and where the other side's reinforcement stands.</summary>
     public sealed class ViewBattle
     {
-        internal ViewBattle(string attackerFaction, HexCoord attackerPosition, string defenderFaction, HexCoord defenderPosition, int ownBrigadeId)
-        { AttackerFaction = attackerFaction; AttackerPosition = attackerPosition; DefenderFaction = defenderFaction; DefenderPosition = defenderPosition; OwnBrigadeId = ownBrigadeId; }
+        internal ViewBattle(string attackerFaction, HexCoord attackerPosition, string defenderFaction, HexCoord defenderPosition, int ownBrigadeId, HexCoord? enemyReinforcementPosition)
+        { EnemyReinforcementPosition = enemyReinforcementPosition; AttackerFaction = attackerFaction; AttackerPosition = attackerPosition; DefenderFaction = defenderFaction; DefenderPosition = defenderPosition; OwnBrigadeId = ownBrigadeId; }
         public string AttackerFaction { get; }
         public HexCoord AttackerPosition { get; }
         public string DefenderFaction { get; }
         public HexCoord DefenderPosition { get; }
         public int OwnBrigadeId { get; }
+        /// <summary>The hex of the other side's reinforcing Brigade, or null when none has joined. Nothing else of it is given (FOW-016, DEC-143).</summary>
+        public HexCoord? EnemyReinforcementPosition { get; }
     }
 
     /// <summary>
