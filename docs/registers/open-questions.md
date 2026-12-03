@@ -80,7 +80,8 @@ Generated from the **Open questions** sections of every feature note. The note i
 | Q-BRG-18 | [[brigades]] | Call In The Big Guns (BRG-032, DEC-139): which Sections make up the core set and each Faction set; are Faction-specific Sections offered before they are unlocked (BRG-027); does this meaning of "standard roster" also apply elsewhere (BRG-001, ROS-001); and which special Brigades have a named officer, and how are they chosen (Q-BRG-16, BRG-033)? (DEC-140: to be decided when Faction Sections are designed.) | open |
 | Q-BRG-19 | [[brigades]] | The draw is confirmed or re-rolled for CP at the normal cost; SP is paid at confirm and the confirm is rejected if the reserve cannot pay. | answered → BRG-008, BRG-042, DEC-143 |
 | Q-BRG-20 | [[brigades]] | Holds are allowed; free re-rolls do not apply; the draw counts as the one pending roll. | answered → BRG-008, BRG-024, DEC-144 |
-| Q-BRG-21 | [[brigades]] | Free re-rolls are kept until the next confirm (BRG-024). Does confirming a random small Brigade (BRG-008), which cannot use them, count as that confirm and remove them? | open |
+| Q-BRG-21 | [[brigades]] | No. Confirming a random small Brigade does not use up unused free re-rolls. | answered → BRG-024, DEC-146 |
+| Q-BRG-22 | [[brigades]] | After the location of a random small Brigade draw is lost, and before the draw is placed again (BRG-043), does it still count as the one pending roll (BRG-039), blocking another roll? | open |
 | Q-BRG-16 | [[brigades]] | Alex wants to return to Brigade creation to add features, such as pre-made special Brigades that cost more than a standard Brigade. | open |
 | Q-BRG-01 | [[brigades]] | Forming rules. | answered → BRG-025 to BRG-029 |
 | Q-BRG-02 | [[brigades]] | Sections can move between Brigades. | answered → BRG-016 |
@@ -195,8 +196,8 @@ Generated from the **Open questions** sections of every feature note. The note i
 | Q-CRD-15 | [[cards]] | Seen trenches are remembered like a location and the owner always sees them; no stacking covers every ST; reinforcements get no bonus. | answered → CRD-028, DEC-143 |
 | Q-CRD-16 | [[cards]] | Until the end of the player's turn; the further order may end in an attack. | answered → CRD-031, DEC-144 |
 | Q-CRD-17 | [[cards]] | Trenches have no owner; a Faction sees them only when the hex is in its territory or sight range. | answered → CRD-028, DEC-144 |
-| Q-CRD-18 | [[cards]] | Dig in (CRD-028): once a Faction has seen trenches, does it still remember them (FOW-009, DEC-143) when the hex is out of its territory and sight, or do they disappear from its map (DEC-144)? | open |
-| Q-CRD-19 | [[cards]] | Random small Brigade (BRG-008, CRD-025): while its draw is unconfirmed, does the Card count toward the hand limit and can it be discarded (CRD-006, CRD-020)? If the draw is dropped because the location is lost (BRG-039), or the Card is discarded, what happens to the Card, its Sections and the CP paid? | open |
+| Q-CRD-18 | [[cards]] | Seen trenches are remembered like a location, out of territory and sight. | answered → CRD-028, DEC-146 |
+| Q-CRD-19 | [[cards]] | The Card stays in the hand and counts toward the hand limit; it can be discarded, which drops the draw. If the location is lost, the same draw can be placed at another own HQ or FOB without paying CP again. | answered → BRG-043, DEC-146 |
 | Q-CRD-01 | [[cards]] | Deck and hand. | answered → CRD-003 to CRD-006 |
 | Q-CRD-02 | [[cards]] | No limits or cooldowns; rarity comes from copies and CP. | answered → CRD-009 |
 | Q-CRD-03 | [[cards]] | Shared core plus faction Cards. | answered → CRD-011 |
