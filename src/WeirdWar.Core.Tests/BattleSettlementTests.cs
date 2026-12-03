@@ -55,9 +55,9 @@ public class BattleSettlementTests
     private static void EndTurn(GameState game) => Accept(game, new EndTurnCommand(game.ActiveFaction));
 
     /// <summary>West's turn: the defender (east) stands on the ST, the attacker (west) two hexes west of it.</summary>
-    private static GameState Game()
+    private static GameState Game(string mapJson = MapJson)
     {
-        var game = StartedGame.New(7, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(Params), CardTable.Parse(CardsJson));
+        var game = StartedGame.New(7, MapImporter.Parse(mapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(Params), CardTable.Parse(CardsJson));
         Assert.Equal("west", game.ActiveFaction);
         Get(game, Defender).Position = St;
         Get(game, Attacker).Position = At(3, 3);
@@ -151,6 +151,7 @@ public class BattleSettlementTests
     [Theory]
     [InlineData(BattleOutcome.DefenderWins)]
     [InlineData(BattleOutcome.Draw)]
+    [InlineData(BattleOutcome.AttackerWins)]
     public void BIN_015_reinforcing_brigades_do_not_move(BattleOutcome outcome)
     {
         var game = Game();
@@ -217,6 +218,162 @@ public class BattleSettlementTests
         var parts = to.Split(',');
 
         Accept(game, new MoveBrigadeCommand(owner, id, new[] { At(int.Parse(parts[0]), int.Parse(parts[1])) }));
+    }
+
+    // The three retreat hexes of the defender on (5,3) attacked from (4,3) are (6,4), (6,3) and (5,4). EastFriend holds (5,4),
+    // so that line is passed through to (5,5) (TRN-021).
+    private static readonly HexCoord[] RetreatEnds = { At(6, 4), At(6, 3), At(5, 5) };
+
+    [Fact]
+    public void TRN_013_TRN_011_attacker_wins_the_defender_retreats_and_the_attacker_moves_in_for_no_sp()
+    {
+        var game = Game();
+        Accept(game, new MoveBrigadeCommand("west", Attacker, new[] { From, St }));
+        var sp = Get(game, Attacker).SP;
+        var defenderSp = Get(game, Defender).SP;
+        Accept(game, new ChooseBattleCommand("east", Attacker, DefenderChoice.Fight));
+        Accept(game, new ReinforceCommand("east", Attacker, null));
+        Accept(game, new ReinforceCommand("west", Attacker, null));
+
+        Accept(game, new BattleResultCommand("east", Attacker, BattleOutcome.AttackerWins, new SectionLoss[0]));
+
+        Assert.Empty(game.Battles);
+        Assert.Contains(Get(game, Defender).Position, RetreatEnds);
+        Assert.Equal(St, Get(game, Attacker).Position);
+        Assert.Equal(sp, Get(game, Attacker).SP);
+        Assert.Equal(defenderSp, Get(game, Defender).SP);
+    }
+
+    [Fact]
+    public void TRN_011_a_limp_attacker_with_0_sp_still_moves_in()
+    {
+        var game = Game();
+        Get(game, Attacker).Position = From;
+        Get(game, Attacker).SP = 0;
+
+        Accept(game, new MoveBrigadeCommand("west", Attacker, new[] { St }));
+        Accept(game, new ChooseBattleCommand("east", Attacker, DefenderChoice.Fight));
+        Accept(game, new ReinforceCommand("east", Attacker, null));
+        Accept(game, new ReinforceCommand("west", Attacker, null));
+        Accept(game, new BattleResultCommand("west", Attacker, BattleOutcome.AttackerWins, new SectionLoss[0]));
+
+        Assert.Equal(St, Get(game, Attacker).Position);
+        Assert.Equal(0, Get(game, Attacker).SP);
+    }
+
+    [Fact]
+    public void TRN_011_TRN_009_the_attacker_that_moves_into_an_st_captures_it()
+    {
+        var game = Game();
+        EndTurn(game);
+        EndTurn(game); // east has a capture pending on the ST
+
+        Fight(game, BattleOutcome.AttackerWins);
+        EndTurn(game); // west ends its turn on the ST
+
+        Assert.Equal("west", Supply(game).Capturing);
+        Assert.Equal(Attacker, Supply(game).CapturingBrigade);
+        Assert.Null(Supply(game).Owner);
+        EndTurn(game);
+        Assert.Equal("west", Supply(game).Owner);
+    }
+
+    [Fact]
+    public void TRN_009_a_brigade_beaten_on_its_hq_retreats_and_the_hq_is_not_captured_by_standing_on_it()
+    {
+        // The east HQ takes the ST's place, and the ST moves out of the way.
+        var game = Game(MapJson.Replace("[11,7]", "[5,3]").Replace("\"supply\",\"at\":[5,3]", "\"supply\",\"at\":[9,1]"));
+        var hq = game.Locations.Single(l => l.Id == "hq-east");
+
+        Fight(game, BattleOutcome.AttackerWins);
+        for (var i = 0; i < 3; i++) EndTurn(game);
+
+        Assert.Equal(St, Get(game, Attacker).Position);
+        Assert.NotEqual(St, Get(game, Defender).Position);
+        Assert.Null(hq.Capturing);
+        Assert.Equal("east", hq.Owner);
+    }
+
+    [Fact]
+    public void TRN_014_TRN_011_with_no_usable_hex_the_defender_is_destroyed_and_the_attacker_moves_in()
+    {
+        var game = Game();
+        Get(game, EastFriend).Position = At(8, 6);
+        Place(game, 5, "west", At(6, 4));
+        Place(game, 6, "west", At(6, 3));
+        Place(game, 7, "west", At(5, 4));
+
+        Fight(game, BattleOutcome.AttackerWins);
+
+        Assert.DoesNotContain(game.Brigades, b => b.Id == Defender);
+        Assert.Equal(St, Get(game, Attacker).Position);
+    }
+
+    private static void Settle(GameState game, params int[] wipedOut)
+    {
+        Accept(game, new MoveBrigadeCommand("west", Attacker, new[] { From, St }));
+        Accept(game, new ChooseBattleCommand("east", Attacker, DefenderChoice.Fight));
+        Accept(game, new ReinforceCommand("east", Attacker, null));
+        Accept(game, new ReinforceCommand("west", Attacker, null));
+        var losses = wipedOut.SelectMany(id => Enumerable.Range(0, 3).Select(i => new SectionLoss(id, i, 10)));
+        Accept(game, new BattleResultCommand("west", Attacker, BattleOutcome.AttackerWins, losses));
+    }
+
+    [Fact]
+    public void TRN_011_a_defender_destroyed_by_its_losses_still_lets_the_attacker_move_in()
+    {
+        var game = Game();
+
+        Settle(game, Defender);
+
+        Assert.DoesNotContain(game.Brigades, b => b.Id == Defender);
+        Assert.Equal(St, Get(game, Attacker).Position);
+    }
+
+    [Fact]
+    public void TRN_013_TRN_011_when_the_attacker_is_wiped_out_the_defender_still_retreats_and_nobody_moves_in()
+    {
+        var game = Game();
+
+        Settle(game, Attacker);
+
+        Assert.DoesNotContain(game.Brigades, b => b.Id == Attacker);
+        Assert.Contains(Get(game, Defender).Position, RetreatEnds);
+        Assert.DoesNotContain(game.Brigades, b => b.Position == St);
+    }
+
+    [Fact]
+    public void TRN_011_when_both_are_wiped_out_nobody_moves_in()
+    {
+        var game = Game();
+
+        Settle(game, Attacker, Defender);
+
+        Assert.DoesNotContain(game.Brigades, b => b.Id == Attacker || b.Id == Defender);
+        Assert.DoesNotContain(game.Brigades, b => b.Position == St);
+    }
+
+    [Fact]
+    public void TRN_031_the_attacker_that_moved_in_cannot_move_again_that_turn()
+    {
+        var game = Game();
+
+        Fight(game, BattleOutcome.AttackerWins);
+
+        RejectedAsFought(game, new MoveBrigadeCommand("west", Attacker, new[] { From }));
+        RejectedAsFought(game, ForcedMarch(game, Attacker, "4,3"));
+    }
+
+    [Fact]
+    public void TEC_008_the_same_commands_replay_an_attacker_win_to_the_same_hash()
+    {
+        var first = Game();
+        Fight(first, BattleOutcome.AttackerWins, reinforced: true);
+        var second = Game();
+        // The extra Brigades are placed directly, so replay onto the same set-up rather than a bare new game.
+        foreach (var entry in first.Log.Entries.Skip(second.Log.Count)) Accept(second, entry.Command);
+
+        Assert.Equal(first.ComputeHash(), second.ComputeHash());
     }
 
     [Fact]

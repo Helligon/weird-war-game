@@ -195,14 +195,16 @@ public class ReinforcementTests
         Rejected(game, West(WestFriend), "already made its reinforcement choice");
     }
 
-    [Fact]
-    public void BIN_015_a_reinforcing_brigade_does_not_move_when_the_battle_is_settled()
+    [Theory]
+    [InlineData(BattleOutcome.Draw)]
+    [InlineData(BattleOutcome.AttackerWins)]
+    public void BIN_015_a_reinforcing_brigade_does_not_move_when_the_battle_is_settled(BattleOutcome outcome)
     {
         var game = Chosen();
         Accept(game, East(EastFriend));
         Accept(game, West(WestFriend));
 
-        Accept(game, new BattleResultCommand("west", Attacker, BattleOutcome.Draw, new SectionLoss[0]));
+        Accept(game, new BattleResultCommand("west", Attacker, outcome, new SectionLoss[0]));
 
         Assert.Empty(game.Battles);
         Assert.Equal(At(1, 0), Get(game, WestFriend).Position);
