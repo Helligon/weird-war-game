@@ -248,7 +248,7 @@ public class FogOfWarClosingTests
             "view.Faction=west",
             "view.Locations[0].Id=hq-west", "view.Locations[0].InSightNow=True", "view.Locations[0].Owner=west",
             "view.Locations[0].Position=" + Hex(5, 4), "view.Locations[0].Type=Hq",
-            "view.OwnBrigades[0].Id=" + west.Id, "view.OwnBrigades[0].Position=" + west.Position, "view.OwnBrigades[0].SP=" + west.SP,
+            "view.OwnBrigades[0].Id=" + west.Id, "view.OwnBrigades[0].Number=1", "view.OwnBrigades[0].Position=" + west.Position, "view.OwnBrigades[0].SP=" + west.SP,
             "view.Reserve=" + self.Reserve,
             "view.Winner=null",           // MAP-004, MUL-014: the end is public
             "view.IsDraw=False",          // CMP-008, DEC-136: so is a draw
@@ -273,9 +273,9 @@ public class FogOfWarClosingTests
             [typeof(ViewBattle)] = new[] { "AttackerAccepted", "AttackerFaction", "AttackerPosition", "DefenderChoice", "DefenderFaction", "DefenderPosition", "EnemyReinforcementPosition", "OwnBrigadeId" },
             [typeof(ViewHex)] = new[] { "Position", "Terrain" },
             [typeof(ViewLocation)] = new[] { "Id", "InSightNow", "Owner", "Position", "Type" },
-            [typeof(ViewOwnBrigade)] = new[] { "Id", "Position", "SP", "Sections" },
+            [typeof(ViewOwnBrigade)] = new[] { "Id", "Number", "Position", "SP", "Sections" },
             [typeof(ViewSection)] = new[] { "Health", "TypeId" },
-            [typeof(ViewEnemyBrigade)] = new[] { "Faction", "InIdentifyingRange", "IsEnemy", "Label", "Name", "Position", "SectionCount", "Sections", "Title" },
+            [typeof(ViewEnemyBrigade)] = new[] { "Faction", "InIdentifyingRange", "IsEnemy", "Label", "Name", "Number", "Position", "SectionCount", "Sections", "Title" },
         };
         foreach (var kv in allowed)
             Assert.Equal(kv.Value.OrderBy(n => n, StringComparer.Ordinal), kv.Key.GetProperties(BindingFlags.Public | BindingFlags.Instance).Select(p => p.Name).OrderBy(n => n, StringComparer.Ordinal));

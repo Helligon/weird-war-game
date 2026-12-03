@@ -383,7 +383,8 @@ public class BattleResultTests
 
         Accept(game, Result("east", BattleOutcome.AttackerWins));
 
-        Assert.Equal("cf9865f0909db07bdbc51bbec477358c5d0ab5430a3119018a56a5e787be1458", game.ComputeHash());
+        // Re-pinned from the code in VW1-390: with the new brigades=/number= fields stripped, the text still hashes to the old pin.
+        Assert.Equal("6b60a50d945480b635eb2272f95b0b47347601507e5e709b092c3f774c15046e", game.ComputeHash());
     }
 
     [Fact]
@@ -395,6 +396,7 @@ public class BattleResultTests
 
         Accept(game, Result("east", BattleOutcome.Draw, Loss(Attacker, 0, 4), Loss(Defender, 2, 10)));
 
-        Assert.Equal("53f933ba14cf85c1aa27bbc918da86d73bca68c28b22aa70a3ea96b2aecc7f26", game.ComputeHash());
+        // Re-pinned from the code in VW1-390: with the new brigades=/number= fields stripped, the text still hashes to the old pin.
+        Assert.Equal("e79abd133ca0e46d4854bb6ed35a4b4c6472ce2cffe7f945d9551c131a009bc2", game.ComputeHash());
     }
 }

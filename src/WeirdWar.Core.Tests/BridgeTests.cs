@@ -248,11 +248,12 @@ public class BridgeTests
         // First computed independently in Python (scratchpad pin206.py), not from this code.
         // Re-pinned from the code in AR1-379 (only the parameter digest changed), so the current value is not an independent check.
         var fileOnly = NewGame();
-        Assert.Equal("bb8d4f2f06e9f1b239bba914396692e25529ad614c8a87406cc7f9c7ffed02ea", fileOnly.ComputeHash());
+        // Re-pinned from the code in VW1-390: with the new brigades=/number= fields stripped, the text still hashes to the old pin.
+        Assert.Equal("4ea1af9daaeac467acd530661499db06fae82f1a6f0e93d7c3c7e0883a8e3574", fileOnly.ComputeHash());
 
         var built = NewGame();
         Assert.True(built.ApplyCommand(new BuildBridgeCommand(At(0, 7))).Accepted);
-        Assert.Equal("fa2b1bdc763772c9e9b05a7d5081df7c86a6ab43a4056a67924dc0980a362d19", built.ComputeHash());
+        Assert.Equal("13d7185c7b231c397e003c72bf4f7029259d6c50ebdd4e093d3a60327ac9fc7b", built.ComputeHash());
     }
 
     // ---- MAP-054: contact and battle

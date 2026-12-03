@@ -29,6 +29,9 @@ namespace WeirdWar.Core.Simulation
         /// <summary>Command Points held by the player (RES-005). Spending them on Cards is a later Feature.</summary>
         public int Cp { get; internal set; }
 
+        /// <summary>How many Brigades this Faction has formed; the last number given (SCR-020). It only goes up. In the hash.</summary>
+        internal int BrigadesFormed { get; set; }
+
         /// <summary>How many Supply STs this Faction has upgraded to FOBs; the next upgrade costs more CP (MAP-012, MAP-025). In the hash.</summary>
         public int FobUpgrades { get; internal set; }
 
@@ -90,7 +93,15 @@ namespace WeirdWar.Core.Simulation
         /// </summary>
         public IReadOnlyDictionary<int, IReadOnlyList<ViewSection>> IdentifiedBrigades => _identified;
         private readonly Dictionary<int, IReadOnlyList<ViewSection>> _identified = new Dictionary<int, IReadOnlyList<ViewSection>>();
-        internal void Identify(Brigade b) => _identified[b.Id] = b.Sections.Select(s => new ViewSection(s.TypeId, s.Health)).ToList();
+        internal void Identify(Brigade b)
+        {
+            _identified[b.Id] = b.Sections.Select(s => new ViewSection(s.TypeId, s.Health)).ToList();
+            _identifiedNumbers[b.Id] = b.Number;
+        }
+
+        /// <summary>The <see cref="Brigade.Number"/> of each enemy Brigade in <see cref="IdentifiedBrigades"/>, kept after it is gone (FOW-017, FOW-019). In the hash.</summary>
+        public IReadOnlyDictionary<int, int> IdentifiedNumbers => _identifiedNumbers;
+        private readonly Dictionary<int, int> _identifiedNumbers = new Dictionary<int, int>();
 
         /// <summary>The Brigade being formed: Sections rolled and not yet confirmed (BRG-037), or null. At most one per Faction. In the hash.</summary>
         public PendingRoll? PendingRoll { get; internal set; }
@@ -245,6 +256,12 @@ namespace WeirdWar.Core.Simulation
 
         public int Id { get; }
         public string Faction { get; }
+
+        /// <summary>
+        /// The Brigade's number within its side, from 1, for its label (SCR-020). Given when it is added to the game, never changed or
+        /// reused. Not the <see cref="Id"/>, nor a viewer's enemy label number (FOW-018). In the hash.
+        /// </summary>
+        public int Number { get; internal set; }
 
         /// <summary>The one officer who leads the Brigade (OFF-001): <see cref="Officer.Generic"/> or a named officer. Never changes while the Brigade stands (OFF-015). In the hash when named.</summary>
         public string OfficerId { get; }

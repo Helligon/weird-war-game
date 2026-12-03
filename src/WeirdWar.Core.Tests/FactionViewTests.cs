@@ -107,7 +107,7 @@ public class FactionViewTests
     public void FOW_012_a_spotted_enemy_brigade_view_type_holds_only_its_spotted_and_identified_fields()
     {
         var names = typeof(ViewEnemyBrigade).GetProperties().Select(p => p.Name).OrderBy(n => n, StringComparer.Ordinal).ToArray();
-        Assert.Equal(new[] { "Faction", "InIdentifyingRange", "IsEnemy", "Label", "Name", "Position", "SectionCount", "Sections", "Title" }, names);
+        Assert.Equal(new[] { "Faction", "InIdentifyingRange", "IsEnemy", "Label", "Name", "Number", "Position", "SectionCount", "Sections", "Title" }, names);
 
         var g = NewGame();
         MoveTo(g, "west", Hex(7, 1));

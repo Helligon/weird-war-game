@@ -96,6 +96,14 @@ public class BigGunsCardTests
     }
 
     [Fact]
+    public void SCR_020_a_big_guns_brigade_takes_the_next_number_of_its_side()
+    {
+        var g = Ready();
+        Assert.True(Play(g, Hq(g) + " d-art d-art d-art").Accepted);
+        Assert.Equal(2, Newest(g).Number);
+    }
+
+    [Fact]
     public void BRG_032_forms_at_an_own_fob()
     {
         var g = Ready();

@@ -258,7 +258,8 @@ public class LimpMoveTests
         var first = Run();
 
         Assert.Equal(first.ComputeHash(), Run().ComputeHash());
-        Assert.Equal("c32d3714671e204d71d6b70f128d050b04f9b31366a7bdeb3d507a47403dbcf8", first.ComputeHash());
+        // Re-pinned from the code in VW1-390: with the new brigades=/number= fields stripped, the text still hashes to the old pin.
+        Assert.Equal("268aae0414173f1fa3f63b0fa878d858318f5b675704e65c6561003883658cb0", first.ComputeHash());
     }
 
     [Fact]
@@ -308,6 +309,7 @@ public class LimpMoveTests
 
         Assert.Contains(" limp=1", game.CanonicalText());
         Assert.NotEqual(before, game.ComputeHash());
-        Assert.Equal("177c389982405eab2bc281081a8b49aefa01936f37e9d41b40d9c85d9b4bd3b0", game.ComputeHash());
+        // Re-pinned from the code in VW1-390: with the new brigades=/number= fields stripped, the text still hashes to the old pin.
+        Assert.Equal("bf4924d1ddb027b77d2cbd75f765fddee2ae6352256641d8450848b0f3056c6a", game.ComputeHash());
     }
 }

@@ -410,11 +410,12 @@ public class StartSetupTests
         Accept(game, new ConfirmBrigadeCommand("west"));
 
         Assert.Equal("infantry,artillery,infantry", Roll(game, "east"));
-        Assert.Equal("7b7dcec7142d9c26d3852801a22c829159efec84d057d1df0483c3301589514d", game.ComputeHash());
+        // Re-pinned from the code in VW1-390: with the new brigades=/number= fields stripped, the text still hashes to the old pin.
+        Assert.Equal("0e836cc246289957391032fa646cd39f4cb44107496c1ccff6075934f081ae59", game.ComputeHash());
 
         Accept(game, new ConfirmBrigadeCommand("east"));
 
-        Assert.Equal("bf7443c9d864ca6df73a944d42944bd0744f7d81aaba40ec8ee552a1c9ddee6a", game.ComputeHash());
+        Assert.Equal("bd850daded7bedde8821fbf83abfcb8880dfcfcdbf0997db99e368e9ff88f1f1", game.ComputeHash());
     }
 
     [Fact]

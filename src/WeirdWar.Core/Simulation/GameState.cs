@@ -129,7 +129,9 @@ namespace WeirdWar.Core.Simulation
                     Officers.Take(setup.FactionId, chosen);
                     leader = chosen;
                 }
-                brigades.Add(new Brigade(brigades.Count + 1, setup.FactionId, startingBrigadeSp, hq.Position, sections, leader));
+                var starting = new Brigade(brigades.Count + 1, setup.FactionId, startingBrigadeSp, hq.Position, sections, leader);
+                starting.Number = ++factions[factions.Count - 1].BrigadesFormed; // SCR-020
+                brigades.Add(starting);
             }
             var locations = new List<LocationState>();
             foreach (var l in map.Locations) locations.Add(new LocationState(l, l.Type == LocationType.Hq ? l.Faction : null, BaseRules.MaxHealth(l.Type)));
@@ -493,7 +495,11 @@ namespace WeirdWar.Core.Simulation
         internal int TakeBrigadeId() => _nextBrigadeId++;
 
         /// <summary>Adds a formed Brigade. Whatever forms Brigades later calls this; until then tests use it to place extra Brigades. Take its id from <see cref="TakeBrigadeId"/>.</summary>
-        internal void AddBrigade(Brigade brigade) => _brigades.Add(brigade);
+        internal void AddBrigade(Brigade brigade)
+        {
+            brigade.Number = ++Factions.Single(f => f.Id == brigade.Faction).BrigadesFormed; // SCR-020
+            _brigades.Add(brigade);
+        }
 
         /// <summary>
         /// Draws <paramref name="count"/> Section types at random from the standard roster (BRG-031, BRG-027): every type in the table,
@@ -746,6 +752,8 @@ namespace WeirdWar.Core.Simulation
             {
                 sb.Append("faction=").Append(f.Id).Append(" reserve=").Append(f.Reserve.ToString(CultureInfo.InvariantCulture))
                   .Append(" cp=").Append(f.Cp.ToString(CultureInfo.InvariantCulture));
+                // Written only once a Brigade has been formed (SCR-020).
+                if (f.BrigadesFormed > 0) sb.Append(" brigades=").Append(f.BrigadesFormed.ToString(CultureInfo.InvariantCulture));
                 // Written only once the Faction has upgraded an FOB, so a game with none hashes as before (MAP-012).
                 if (f.FobUpgrades > 0) sb.Append(" fobupgrades=").Append(f.FobUpgrades.ToString(CultureInfo.InvariantCulture));
                 sb.Append('\n');
@@ -818,12 +826,14 @@ namespace WeirdWar.Core.Simulation
             // FOW-019: the last-seen Sections of each identified enemy Brigade. Integers and text only (TEC-019).
             foreach (var f in Factions)
                 foreach (var kv in f.IdentifiedBrigades.OrderBy(x => x.Key))
-                    sb.Append("identified=").Append(f.Id).Append(' ').Append(kv.Key.ToString(CultureInfo.InvariantCulture)).Append(" sections=")
+                    sb.Append("identified=").Append(f.Id).Append(' ').Append(kv.Key.ToString(CultureInfo.InvariantCulture))
+                      .Append(" number=").Append(f.IdentifiedNumbers[kv.Key].ToString(CultureInfo.InvariantCulture)).Append(" sections=")
                       .Append(string.Join(",", kv.Value.Select(s => s.TypeId + ":" + s.Health.ToString(CultureInfo.InvariantCulture)))).Append('\n');
             if (Map != null) sb.Append("nextbrigade=").Append(_nextBrigadeId.ToString(CultureInfo.InvariantCulture)).Append('\n');
             foreach (var b in Brigades)
             {
                 sb.Append("brigade=").Append(b.Id.ToString(CultureInfo.InvariantCulture)).Append(" faction=").Append(b.Faction)
+                  .Append(" number=").Append(b.Number.ToString(CultureInfo.InvariantCulture))
                   .Append(" sp=").Append(b.SP.ToString(CultureInfo.InvariantCulture)).Append(" sections=");
                 for (var i = 0; i < b.Sections.Count; i++)
                 {
