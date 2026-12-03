@@ -8,8 +8,8 @@ namespace WeirdWar.Core.Simulation
     /// <summary>
     /// The "Forced march" Card (CRD-022, P-CRD-06): one move of up to P-CRD-06 hexes, played all at once. The target is
     /// "&lt;brigade id&gt; &lt;column,row&gt; ..." (the hexes entered, in order, as in the map file). The path rules are the move command's
-    /// (adjacent hexes, map edge, impassable terrain and enemy-held hexes: TRN-023, TRN-024; no ending on an occupied hex: TRN-020),
-    /// and a Brigade in a pending battle cannot move (TRN-037). Being next to an enemy has no effect (TRN-003). A path whose last hex holds an
+    /// (adjacent hexes, map edge, impassable terrain and enemy-held hexes: TRN-023, TRN-024; no ending on an occupied hex: TRN-020).
+    /// Nothing is played while a battle is unsettled (BIN-014). Being next to an enemy has no effect (TRN-003). A path whose last hex holds an
     /// enemy is an attack (CRD-022, TRN-008): the Brigade walks to the hex before it and the battle starts. The enemy hex is one of the
     /// P-CRD-06 hexes, the attack costs no SP, and the hex before it may not hold a friendly Brigade.
     /// Plain readings, for Alex to check: the hexes cost no SP ("free of SP" in the Card table), and they are not added to the hexes moved this
@@ -46,8 +46,6 @@ namespace WeirdWar.Core.Simulation
             if (problem != null) return problem;
             var mover = brigade!;
             if (mover.Faction != player.Id) return "Brigade " + mover.Id + " belongs to " + mover.Faction + ", not " + player.Id;
-            if (state.Battles.Any(x => x.Involves(mover.Id)))
-                return "Brigade " + mover.Id + " is in a battle that has started and cannot move (TRN-037)";
             var most = state.ForcedMarchHexes;
             if (path.Count > most) return "Forced march moves up to " + most + " hexes (P-CRD-06) and this path has " + path.Count;
 

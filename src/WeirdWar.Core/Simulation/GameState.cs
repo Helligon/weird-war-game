@@ -486,8 +486,7 @@ namespace WeirdWar.Core.Simulation
 
         /// <summary>
         /// Removes one Section from a Brigade (the shared step for transfers and desertion). A Brigade left with 0 Sections
-        /// is disbanded (BRG-023): it leaves <see cref="Brigades"/>, so its hex is free, and any pending battle that
-        /// names it is cancelled (BIN-012), which frees the other Brigade. When the player chose this, a named officer returns to the roster straight away; a Generic Officer does not (BRG-023, OFF-022).
+        /// is disbanded (BRG-023): it leaves <see cref="Brigades"/>, so its hex is free. When the player chose this, a named officer returns to the roster straight away; a Generic Officer does not (BRG-023, OFF-022).
         /// With <paramref name="wipedOut"/> (desertion took the last Section, UPK-004) the Brigade is wiped out instead: a named officer is wounded and returns after the P-OFF-04 cooldown (OFF-014, OFF-017). After forming there is no minimum size (BRG-020).
         /// May only be called from inside a command's Apply (DLV-013).
         /// </summary>
@@ -499,7 +498,6 @@ namespace WeirdWar.Core.Simulation
                 _brigades.Remove(brigade);
                 if (wipedOut) Officers.Wound(brigade.Faction, brigade.OfficerId, OfficerRules!.WipeOutCooldown);
                 else Officers.Return(brigade.Faction, brigade.OfficerId);
-                _battles.RemoveAll(b => b.Involves(brigade.Id));
             }
         }
 
@@ -618,6 +616,9 @@ namespace WeirdWar.Core.Simulation
                 return null;
             }
             if (command is ISetupOnlyCommand) return "The setup phase is over (BRG-038)";
+            // BIN-014: while a battle is unsettled only its choices and its result run. Anything not marked as one is rejected.
+            if (_battles.Count > 0 && !(command is IBattleResponseCommand))
+                return "A battle is unsettled; only its choices and its result are accepted until it is settled (BIN-014)";
             // A battle starts during the attacker's turn (TRN-008), so the answers to it are not held to the turn order (BIN-009, BIN-010).
             var answersBattle = command is IBattleResponseCommand;
             if (!answersBattle && command.Issuer != ActiveFaction)
@@ -625,7 +626,8 @@ namespace WeirdWar.Core.Simulation
             if (!answersBattle && command.RequiredPhase != null && command.RequiredPhase != Phase)
                 return "This command is only allowed in the " + command.RequiredPhase + " phase; the phase is " + Phase;
             // CRD-020, CRD-006, CRD-014: a hand over the limit must be discarded down before anything else is done.
-            if (_cards != null && !(command is DiscardCommand))
+            // Interim (BT1-321): the answers to a battle are exempt. Discard is rejected during a battle (BIN-014), so a side over the limit could otherwise never settle it.
+            if (_cards != null && !answersBattle && !(command is DiscardCommand))
             {
                 var held = Factions.FirstOrDefault(f => f.Id == command.Issuer)?.Hand.Count ?? 0;
                 if (held > _handLimit)
