@@ -120,6 +120,16 @@ public class BombardDamageTests
     }
 
     [Fact]
+    public void BRG_041_points_left_over_are_passed_on_for_as_many_rounds_as_it_takes()
+    {
+        var g = Ready(With("P-BOM-02", "9"));
+        Damaged(Of(g, "east"), 1, 1, 10);
+        Assert.True(Fire(g, At(3)).Accepted);
+        // Shares take 1, 1 and 3, leaving 4 over: only the last Section has health left, so it takes them one round at a time.
+        Assert.Equal("3", Healths(Of(g, "east")));
+    }
+
+    [Fact]
     public void BRG_041_TEC_008_the_same_state_bombarded_twice_gives_the_same_result_with_no_random_draw()
     {
         var a = Ready(With("P-BOM-02", "5"));
