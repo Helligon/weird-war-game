@@ -130,13 +130,30 @@ namespace WeirdWar.Core.Simulation
         /// </summary>
         internal void Heal(Brigade b, SectionTypeTable types)
         {
+            var amount = (int)Math.Ceiling(_brigadeHealing * MaxTotal(b, types));
+            if (amount < 1) amount = 1;
+            Spread(b, types, amount);
+        }
+
+        /// <summary>A Brigade's maximum total health: the sum of its Sections' maximums.</summary>
+        internal static int MaxTotal(Brigade b, SectionTypeTable types)
+        {
+            var total = 0;
+            foreach (var s in b.Sections) total += types.Get(s.TypeId).Health;
+            return total;
+        }
+
+        /// <summary>
+        /// Spreads <paramref name="amount"/> points of health over a Brigade's Sections by BRG-041 and DEC-134: an even whole-number share
+        /// each, capped at the Section's damage, then the rest one each to the most damaged Sections with room, ties by Section order.
+        /// Shared by the turn-start healing (MAP-039) and the Heal Brigade Card. No random draw.
+        /// </summary>
+        internal static void Spread(Brigade b, SectionTypeTable types, int amount)
+        {
             var n = b.Sections.Count;
             if (n == 0) return;
             var max = new int[n];
-            var total = 0;
-            for (var i = 0; i < n; i++) { max[i] = types.Get(b.Sections[i].TypeId).Health; total += max[i]; }
-            var amount = (int)Math.Ceiling(_brigadeHealing * total);
-            if (amount < 1) amount = 1;
+            for (var i = 0; i < n; i++) max[i] = types.Get(b.Sections[i].TypeId).Health;
             var share = amount / n;
             var pool = amount;
             for (var i = 0; i < n; i++)
