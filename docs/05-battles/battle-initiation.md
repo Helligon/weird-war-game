@@ -28,7 +28,7 @@ A battle starts when a Brigade attacks an enemy Brigade by moving onto its hex. 
 - ~~BIN-011~~ (struck, DEC-141): the attacker picks the defender by moving onto it.
 - ~~BIN-012~~ (struck, DEC-141): no Brigade can be disbanded while a battle is unsettled (BIN-014).
 - ~~BIN-013~~ (struck, DEC-141): no Sections can be moved while a battle is unsettled (BIN-014).
-- **BIN-014** (`decided`, DEC-141): From the attack until the battle is settled, every command that is not one of this battle's choices or its result MUST be rejected, including ending the turn.
+- **BIN-014** (`decided`, DEC-141, revised by DEC-144): From the attack until the battle is settled, every command that is not one of this battle's choices or its result MUST be rejected, including ending the turn. (DEC-144) This includes a discard for the hand limit: the battle's choices and result are allowed first, and the discard follows the battle (CRD-020). No Card is drawn during a battle (CRD-008).
 - **BIN-015** (`decided`, DEC-141): A reinforcing Brigade MUST NOT move on the campaign map as a result of the battle.
 - **BIN-016** (`decided`, DEC-142, revised by DEC-143): After a defender's voluntary retreat (BIN-005), the attacker MUST count as having fought a battle that turn (TRN-031). (DEC-143) The attacker MUST NOT get the winner's morale rise (MOR-015); only the retreating side loses morale (P-BIN-02).
 - **BIN-017** (`decided`, DEC-143): Until real battles exist, either Faction in the battle MAY send the placeholder battle result.
