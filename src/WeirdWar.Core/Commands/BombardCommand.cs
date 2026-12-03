@@ -14,7 +14,8 @@ namespace WeirdWar.Core.Commands
     /// shooter's own hex is covered, as it stands on it) and hold an enemy Brigade, HQ or FOB (BOM-013). A Brigade needs a field gun
     /// Section (BOM-008) and pays from its own SP (BOM-010); an HQ pays from the reserve (BOM-012, BOM-024) and starts its cooldown
     /// (BOM-012, P-BOM-04). It resolves at once: no battle and no return fire (BOM-002, BOM-020). A Brigade's shot does P-BOM-02
-    /// fieldgun damage per surviving gun Section (BOM-032). An enemy Brigade in the hex loses health (BOM-014, BOM-017, BOM-028, BRG-041)
+    /// fieldgun damage per surviving gun Section (BOM-032) that has not
+    /// fired or fought this turn from elsewhere (BOM-034). An enemy Brigade in the hex loses health (BOM-014, BOM-017, BOM-028, BRG-041)
     /// and base morale (BOM-015, BOM-027). An enemy HQ or FOB there loses the full damage (BOM-016, BOM-025) in the same bombardment as the
     /// Brigade on it (BOM-019, BOM-026). A Brigade
     /// bombards once a turn, plus once for each Continuous Shelling (BOM-023), which ends its movement for the turn (BOM-011), and not after fighting a battle in it (BOM-033).
@@ -65,6 +66,7 @@ namespace WeirdWar.Core.Commands
                 if (Guns(shooter) == 0) return "Brigade " + BrigadeId + " has no field gun Section (BOM-008, P-BOM-01)";
                 if (shooter.HasBombardedIn(state.TurnNumber) && !shooter.IsReloadedIn(state.TurnNumber)) return "Brigade " + BrigadeId + " has already bombarded this turn (BOM-023)";
                 if (shooter.HasFoughtIn(state.TurnNumber)) return "Brigade " + BrigadeId + " has fought a battle this turn and cannot bombard (BOM-033)";
+                if (!GunsReady(shooter, state.TurnNumber).Any()) return "Every field gun Section of Brigade " + BrigadeId + " has already fired or fought this turn (BOM-034)";
                 (from, range, cost) = (shooter.Position, rules.FieldGunRange, rules.FieldGunSpCost);
                 rangeRule = "BOM-003, BOM-009";
             }
@@ -94,6 +96,10 @@ namespace WeirdWar.Core.Commands
         /// <summary>Surviving field gun Sections; a Section at 0 health has already been removed.</summary>
         internal static int Guns(Brigade b) => b.Sections.Count(s => s.TypeId == BombardRules.FieldGunTypeId);
 
+        /// <summary>The field gun Sections that may fire from this Brigade now (BOM-034).</summary>
+        private static IEnumerable<Section> GunsReady(Brigade b, int turn)
+            => b.Sections.Where(s => s.TypeId == BombardRules.FieldGunTypeId && s.MayFireFrom(b.Id, turn));
+
         public void Apply(GameState state)
         {
             var rules = state.BombardRules!;
@@ -112,7 +118,9 @@ namespace WeirdWar.Core.Commands
                 shooter.SP -= rules.FieldGunSpCost;
                 shooter.BombardedTurn = state.TurnNumber; // BOM-011, BOM-023
                 shooter.ReloadedTurn = 0; // the reload, if any, is used up
-                shot = Guns(shooter) * rules.FieldGunDamage;
+                var guns = GunsReady(shooter, state.TurnNumber).ToList();
+                foreach (var s in guns) (s.UsedTurn, s.UsedFromBrigadeId) = (state.TurnNumber, shooter.Id); // BOM-034
+                shot = guns.Count * rules.FieldGunDamage;
             }
 
             var location = state.Locations.FirstOrDefault(l => l.Position.Equals(Target));
