@@ -1,12 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using WeirdWar.Core.Maps;
 using WeirdWar.Core.Serialization;
 using WeirdWar.Core.Simulation;
 
 namespace WeirdWar.Core.Commands
 {
-    /// <summary>What the defender may pick (BIN-005). Retreat is not built yet (BT1-300).</summary>
+    /// <summary>What the defender may pick besides a retreat, which is <see cref="RetreatCommand"/> (BIN-005).</summary>
     public enum DefenderChoice { Fight, OfferAutoResolve }
 
     /// <summary>The defender picks Fight or Offer auto-resolve for the battle, named by its attacking Brigade (BIN-005).</summary>
@@ -65,6 +66,83 @@ namespace WeirdWar.Core.Commands
             && other.AttackerBrigadeId == AttackerBrigadeId && other.Choice == Choice;
         public override bool Equals(object? obj) => Equals(obj as ChooseBattleCommand);
         public override int GetHashCode() => HashCode.Combine(Issuer, AttackerBrigadeId, Choice);
+    }
+
+    /// <summary>
+    /// The defender's third choice: a voluntary retreat to a hex it picks, for P-BIN-01 SP (BIN-005, TRN-017, TRN-019).
+    /// The battle ends unfought, the attacker moves into the vacated hex for no SP (TRN-011) and counts as having fought
+    /// (BIN-016, TRN-031).
+    /// </summary>
+    public sealed class RetreatCommand : IBattleResponseCommand, IEquatable<RetreatCommand>
+    {
+        public const string TypeName = "retreat";
+
+        public RetreatCommand(string? faction, int attackerBrigadeId, HexCoord to)
+        {
+            Issuer = faction ?? "";
+            AttackerBrigadeId = attackerBrigadeId;
+            To = to;
+        }
+
+        public string Type => TypeName;
+        public string Issuer { get; }
+        public TurnPhase? RequiredPhase => null;
+        /// <summary>The attacking Brigade of the battle.</summary>
+        public int AttackerBrigadeId { get; }
+        /// <summary>The picked retreat hex, next to the defender (TRN-017). A friendly Brigade there is passed through (TRN-021).</summary>
+        public HexCoord To { get; }
+
+        public string? Validate(GameState state)
+        {
+            var battle = state.Battles.FirstOrDefault(b => b.AttackerId == AttackerBrigadeId);
+            if (battle == null) return "There is no pending battle attacked by Brigade " + AttackerBrigadeId;
+            var defender = state.Brigades.Single(b => b.Id == battle.DefenderId);
+            var attacker = state.Brigades.Single(b => b.Id == battle.AttackerId);
+            var refused = Retreat.CheckPick(state, Issuer, defender, attacker.Position, To);
+            // The issuer is checked first, so another Faction learns nothing about the defender.
+            if (Issuer != defender.Faction) return refused;
+            if (battle.Mode != BattleMode.Undecided) return "The defender has already chosen (BIN-005)";
+            // The state fixed when the battle started (BIN-002), not the Brigade's state now.
+            if (battle.DefenderSupply == SupplyState.Overextended) return "An Overextended Brigade cannot retreat (BIN-006)";
+            if (defender.SP < state.BattleRules!.RetreatSpCost)
+                return "A retreat costs " + state.BattleRules.RetreatSpCost + " SP; Brigade " + defender.Id + " has " + defender.SP + " (BIN-005, P-BIN-01)";
+            return refused;
+        }
+
+        public void Apply(GameState state)
+        {
+            var battle = state.Battles.Single(b => b.AttackerId == AttackerBrigadeId);
+            var attacker = state.Brigades.Single(b => b.Id == battle.AttackerId);
+            var defender = state.Brigades.Single(b => b.Id == battle.DefenderId);
+            var vacated = defender.Position;
+            attacker.FoughtTurn = state.TurnNumber; // BIN-016, TRN-031
+            state.EndBattle(AttackerBrigadeId);
+            defender.SP -= state.BattleRules!.RetreatSpCost; // TRN-017: once, however long the line
+            Retreat.To(state, defender, To);
+            attacker.Position = vacated; // TRN-011: no SP
+        }
+
+        public Dictionary<string, object?> ToJson()
+        {
+            var (c, r) = To.ToOffset();
+            return CommandRegistry.WithIssuer(
+                new Dictionary<string, object?> { ["attacker"] = (long)AttackerBrigadeId, ["to"] = new List<object?> { (long)c, (long)r } }, Issuer);
+        }
+
+        public static RetreatCommand FromJson(IReadOnlyDictionary<string, object?> json)
+        {
+            var attacker = CommandRegistry.RequireLong(json, "attacker");
+            if (attacker < int.MinValue || attacker > int.MaxValue) throw new JsonException("Field 'attacker' out of range");
+            if (!json.TryGetValue("to", out var v) || !(v is List<object?> pair) || pair.Count != 2 || !(pair[0] is long c) || !(pair[1] is long r)
+                || c < 0 || c > 100000 || r < 0 || r > 100000)
+                throw new JsonException("Field 'to' must be a [column,row] pair of whole numbers");
+            return new RetreatCommand(CommandRegistry.OptionalIssuer(json), (int)attacker, HexCoord.FromOffset((int)c, (int)r));
+        }
+
+        public bool Equals(RetreatCommand? other) => other != null && other.Issuer == Issuer
+            && other.AttackerBrigadeId == AttackerBrigadeId && other.To == To;
+        public override bool Equals(object? obj) => Equals(obj as RetreatCommand);
+        public override int GetHashCode() => HashCode.Combine(Issuer, AttackerBrigadeId, To);
     }
 
     /// <summary>The attacker accepts the defender's offer to auto-resolve, or insists on fighting, after the defender's reinforcement choice (BIN-004).</summary>
