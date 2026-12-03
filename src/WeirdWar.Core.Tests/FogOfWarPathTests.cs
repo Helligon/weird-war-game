@@ -99,6 +99,7 @@ public class FogOfWarPathTests
         var (g, scout) = WithScout(fromCol: 9);
         var path = PathTo(scout.Position, Hex(0, 1)).Take(2).ToArray();
         var foe = AddScout(g, "east", path[1]);                                 // the order's last hex: an attack from path[0]
+        g.AddReconReveal("west", foe.Position); // TRN-041: the enemy must be in view for this
         Do(g, new MoveBrigadeCommand("west", scout.Id, path));
         Assert.Single(g.Battles);
         Assert.Equal(path[0], scout.Position);
@@ -112,6 +113,7 @@ public class FogOfWarPathTests
     {
         var (g, scout) = WithScout();
         AddScout(g, "east", Hex(1, 1));                                         // an enemy across the path, beyond the ST
+        g.AddReconReveal("west", Hex(1, 1)); // TRN-041: the enemy must be in view for this
         var before = g.ComputeHash();
         var knownBefore = Known(g, "west");
         var r = g.ApplyCommand(new MoveBrigadeCommand("west", scout.Id, PathTo(scout.Position, Hex(0, 1))));

@@ -269,7 +269,7 @@ public class FogOfWarClosingTests
         var allowed = new Dictionary<Type, string[]>
         {
             [typeof(FactionView)] = new[] { "Cp", "EnemyBrigades", "Faction", "IsDraw", "Locations", "OwnBrigades", "Reserve", "Terrain", "Winner", "Battles" },
-            [typeof(ViewBattle)] = new[] { "AttackerFaction", "AttackerPosition", "DefenderFaction", "DefenderPosition", "EnemyReinforcementPosition", "OwnBrigadeId" },
+            [typeof(ViewBattle)] = new[] { "AttackerAccepted", "AttackerFaction", "AttackerPosition", "DefenderChoice", "DefenderFaction", "DefenderPosition", "EnemyReinforcementPosition", "OwnBrigadeId" },
             [typeof(ViewHex)] = new[] { "Position", "Terrain" },
             [typeof(ViewLocation)] = new[] { "Id", "InSightNow", "Owner", "Position", "Type" },
             [typeof(ViewOwnBrigade)] = new[] { "Id", "Position", "SP", "Sections" },

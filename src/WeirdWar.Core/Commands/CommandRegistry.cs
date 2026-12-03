@@ -44,6 +44,7 @@ namespace WeirdWar.Core.Commands
             r.Register(BombardCommand.TypeName, BombardCommand.FromJson);
             r.Register(BaseAttackCommand.TypeName, BaseAttackCommand.FromJson);
             r.Register(BattleResultCommand.TypeName, BattleResultCommand.FromJson);
+            r.Register(ForcedMarchContinueCommand.TypeName, ForcedMarchContinueCommand.FromJson);
             return r;
         }
 

@@ -528,7 +528,12 @@ namespace WeirdWar.Core.Simulation
         /// <summary>Clears the battle attacked by this Brigade once it is settled. Call only from inside a command's Apply (DLV-013).</summary>
         internal void EndBattle(int attackerId) => _battles.RemoveAll(b => b.AttackerId == attackerId);
         /// <summary>Records the defender's choice or the attacker's answer (BIN-004, BIN-005). Call only from inside a command's Apply (DLV-013).</summary>
-        internal void SetBattleMode(int attackerId, BattleMode mode) => _battles.Single(b => b.AttackerId == attackerId).Mode = mode;
+        internal void SetBattleMode(int attackerId, BattleMode mode)
+        {
+            var battle = _battles.Single(b => b.AttackerId == attackerId);
+            battle.Mode = mode;
+            if (mode == BattleMode.AutoResolveOffered) battle.AutoResolveOffered = true;
+        }
         /// <summary>Records one side's reinforcement choice; null declines. Call only from inside a command's Apply (DLV-013).</summary>
         internal void SettleReinforcement(int attackerId, bool attackerSide, int? brigadeId)
         {
@@ -583,6 +588,9 @@ namespace WeirdWar.Core.Simulation
             if (Map == null || FogOfWar == null) return;
             foreach (var f in Factions) UpdateKnowledge(f.Id);
         }
+
+        /// <summary>TRN-041: true when the Faction cannot see this hex now (FOW-004, FOW-005). A query.</summary>
+        internal bool IsHidden(string faction, HexCoord hex) => FogOfWar != null && !FogOfWar.VisibleHexes(this, faction).Contains(hex);
 
         /// <summary>
         /// FOW-013: one Faction records what it sees now. A moving Brigade calls this for its own Faction after each hex it
@@ -784,6 +792,9 @@ namespace WeirdWar.Core.Simulation
                 // Written only when it is not P-MOR-01 (MOR-002, MOR-015), whose value is in the parameter digest. An integer (TEC-019).
                 if (b.ChangedMorale != null && b.ChangedMorale != BattleRules!.DefaultMorale)
                     sb.Append(" morale=").Append(b.ChangedMorale.Value.ToString(CultureInfo.InvariantCulture));
+                // Written only while a halted Forced march has unspent hexes (CRD-031), so any other game hashes as before.
+                if (b.MarchHexesLeftIn(TurnNumber) > 0)
+                    sb.Append(" march=").Append(b.MarchTurn.ToString(CultureInfo.InvariantCulture)).Append(':').Append(b.MarchHexesLeft.ToString(CultureInfo.InvariantCulture));
                 sb.Append('\n');
             }
             // Written only while a Brigade is rolled and not confirmed (BRG-037), so a game with none hashes as before; the re-roll count only once above 0 (BRG-003).
@@ -809,6 +820,8 @@ namespace WeirdWar.Core.Simulation
                     .Append(" supply=").Append(battle.AttackerSupply.ToString()).Append(',').Append(battle.DefenderSupply.ToString());
                 // Written only once the defender has chosen (BIN-005), so an unanswered battle hashes as before.
                 if (battle.Mode != BattleMode.Undecided) sb.Append(" mode=").Append(battle.Mode.ToString());
+                // Written only when the attacker insisted against an offer (FOW-016); the other offer modes already imply it.
+                if (battle.Mode == BattleMode.Fight && battle.AutoResolveOffered) sb.Append(" offered");
                 // Written only once a side has settled its reinforcements (BIN-009, BIN-010), so an unanswered battle hashes as before.
                 if (battle.AttackerReinforcementSettled) AppendReinforcement(sb, " attackerjoin=", battle.AttackerReinforcementId, battle.AttackerReinforcementSupply);
                 if (battle.DefenderReinforcementSettled) AppendReinforcement(sb, " defenderjoin=", battle.DefenderReinforcementId, battle.DefenderReinforcementSupply);
