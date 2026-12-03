@@ -100,7 +100,7 @@ Note (DEC-130, not a rule): for now a Brigade's name is its title. Real naming i
 
 ## Open questions
 - Q-BRG-17 (answered → BRG-041): Leftover points go one each, to the most damaged Sections first when healing and the least damaged first when damaging; ties by Section order; no random draw.
-- Q-BRG-18: Call In The Big Guns (BRG-032, DEC-139): which Sections make up the core set and each Faction set; are Faction-specific Sections offered before they are unlocked (BRG-027); does this meaning of "standard roster" also apply elsewhere (BRG-001, ROS-001); and which special Brigades have a named officer, and how are they chosen (Q-BRG-16, BRG-033)?
+- Q-BRG-18: Call In The Big Guns (BRG-032, DEC-139): which Sections make up the core set and each Faction set; are Faction-specific Sections offered before they are unlocked (BRG-027); does this meaning of "standard roster" also apply elsewhere (BRG-001, ROS-001); and which special Brigades have a named officer, and how are they chosen (Q-BRG-16, BRG-033)? (DEC-140: to be decided when Faction Sections are designed.)
 - Q-BRG-16: Alex wants to return to Brigade creation to add features, such as pre-made special Brigades that cost more than a standard Brigade.
 - Q-BRG-01 (answered → BRG-025 to BRG-029): Forming rules.
 - Q-BRG-02 (answered → BRG-016): Sections can move between Brigades.

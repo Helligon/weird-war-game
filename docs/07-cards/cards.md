@@ -41,6 +41,7 @@ Cards are one-off effects played on the campaign map by paying CP. They work lik
 - **CRD-025** (`decided`, DEC-121): A played Card MUST go to the discard pile after its effect has run, not before.
 - **CRD-026** (`decided`, DEC-121): If the deck cannot deal every Faction's starting hand (CRD-004, CRD-018), that MUST be an error at game start.
 - **CRD-027** (`decided`, DEC-121): If the deck and the discard pile are both empty, nothing MUST be drawn and the turn MUST go on.
+- **CRD-029** (`decided`, DEC-140): The Heal Brigade Card MUST NOT be played on a Brigade already at full health; the play MUST be rejected.
 
 ### Card pools
 - **CRD-028** (`decided`, DEC-137, revised by DEC-138): The Dig in Card MUST place trenches on a hex, and the player MUST have a Brigade of their own standing on the target hex when the Card is played. The trenches belong to the hex, not to a Brigade, and MUST last for the rest of the game. Any Brigade fighting from that hex, the owner's or an enemy's, MUST get the same defensive bonus as a Brigade defending in a base (the ST defender bonus, MAP-030, P-MAP-08). If the hex changes owner, the trenches MUST stay, for the next Brigade that stands on the hex. The Card MUST cost P-CRD-10 CP.
@@ -53,7 +54,7 @@ Cards are one-off effects played on the campaign map by paying CP. They work lik
 |---|---|---|---|---|
 | Gain SP | Adds a fixed amount of SP (P-RES-07) to the reserve (RES-007) | CP | Core | decided |
 | Resupply | Resupplies a Brigade **anywhere**, ignoring the usual need to be near a Supply ST, HQ or FOB. Works like the resupply command (CRD-021) | CP | Core | decided |
-| Heal Brigade | Heals a Brigade anywhere by 50% of its **maximum** health (not above full), spread across its Sections (BRG-041) | CP | Core | decided |
+| Heal Brigade | Heals a Brigade anywhere by 50% of its **maximum** health (not above full), spread across its Sections (BRG-041); cannot be played on a Brigade at full health (CRD-029) | CP | Core | decided |
 | Field depot | Places a full Supply ST (earns SP, resupply point, capturable) where a Brigade stands (placement: CRD-023). **Single use: removed from the deck after playing** | CP | Core | decided |
 | New FOB | Places an FOB on or next to one of your Brigades and within your territory (no ST needed; placement: CRD-023, MAP-011). **Single use: removed from the deck after playing** | CP (standard) | Core | decided |
 | Random small Brigade | A small random Brigade of P-CRD-09 Sections, no re-rolls, placed at an own HQ or FOB; the Sections' SP is paid from the reserve when played (BRG-008) | CP | Core | decided |
@@ -95,7 +96,7 @@ Cards are one-off effects played on the campaign map by paying CP. They work lik
 - With three or more Factions, only the second Faction gets the extra starting Card (TRN-033). Revisit this when games with 3 or more Factions are designed (DEC-121). This is a note, not a rule.
 
 ## Open questions
-- Q-CRD-14 (answered → CRD-028, DEC-138): Dig in: an own Brigade must stand on the target hex; trenches last for good; enemy Brigades fighting from the hex get the bonus too; the bonus equals the base defender bonus; cost 1 CP for now; trenches stay when the hex changes owner. The bonus size is the P-MAP-08 placeholder (DEC-139; see Q-MAP-22).
+- Q-CRD-14 (answered → CRD-028, DEC-138): Dig in: an own Brigade must stand on the target hex; trenches last for good; enemy Brigades fighting from the hex get the bonus too; the bonus equals the base defender bonus; cost 1 CP for now; trenches stay when the hex changes owner. The bonus size is the P-MAP-08 placeholder (DEC-139, DEC-140).
 - Q-CRD-13: What data shape do the faction-only Card pools (CRD-011) take? To be decided when the first Faction Card is built (DEC-121).
 - Q-CRD-01 (answered → CRD-003 to CRD-006): Deck and hand.
 - Q-CRD-02 (answered → CRD-009): No limits or cooldowns; rarity comes from copies and CP.

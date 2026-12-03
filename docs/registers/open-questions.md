@@ -26,7 +26,7 @@ Generated from the **Open questions** sections of every feature note. The note i
 | Q-FOW-05 | [[fog-of-war]] | No. | answered → FOW-011 |
 | Q-FOW-06 | [[fog-of-war]] | Yes. | answered → FOW-010 |
 | Q-FOW-08 | [[fog-of-war]] | Yes. | answered → FOW-009 |
-| Q-MAP-22 | [[map-and-locations]] | P-MAP-08 (DEC-139): what is the larger Major ST bonus (MAP-030)? And is each +10% a number of percentage points or a share of the current value (no defence value is defined yet)? | open |
+| Q-MAP-22 | [[map-and-locations]] | Each +10% is 10 percentage points on the morale or defence value. A Major ST uses the same bonus for now. | answered → MAP-030, DEC-140 |
 | Q-MAP-01 | [[map-and-locations]] | Hex grid. | answered → MAP-017 |
 | Q-MAP-02 | [[map-and-locations]] | Standard SP + rising CP; ready immediately; no Brigade needed; no limit. | answered → MAP-012 |
 | Q-MAP-03 | [[map-and-locations]] | Half the build cost in SP + CP; imprisoned officers freed in the campaign. | answered → MAP-009, MAP-026 |
@@ -76,7 +76,7 @@ Generated from the **Open questions** sections of every feature note. The note i
 | Q-UPK-03 | [[upkeep-and-desertion]] | Every turn at 0 SP. | answered → UPK-010 |
 | Q-UPK-05 | [[upkeep-and-desertion]] | Only outside your territory. | answered → UPK-011 |
 | Q-BRG-17 | [[brigades]] | Leftover points go one each, to the most damaged Sections first when healing and the least damaged first when damaging; ties by Section order; no random draw. | answered → BRG-041 |
-| Q-BRG-18 | [[brigades]] | Call In The Big Guns (BRG-032, DEC-139): which Sections make up the core set and each Faction set; are Faction-specific Sections offered before they are unlocked (BRG-027); does this meaning of "standard roster" also apply elsewhere (BRG-001, ROS-001); and which special Brigades have a named officer, and how are they chosen (Q-BRG-16, BRG-033)? | open |
+| Q-BRG-18 | [[brigades]] | Call In The Big Guns (BRG-032, DEC-139): which Sections make up the core set and each Faction set; are Faction-specific Sections offered before they are unlocked (BRG-027); does this meaning of "standard roster" also apply elsewhere (BRG-001, ROS-001); and which special Brigades have a named officer, and how are they chosen (Q-BRG-16, BRG-033)? (DEC-140: to be decided when Faction Sections are designed.) | open |
 | Q-BRG-16 | [[brigades]] | Alex wants to return to Brigade creation to add features, such as pre-made special Brigades that cost more than a standard Brigade. | open |
 | Q-BRG-01 | [[brigades]] | Forming rules. | answered → BRG-025 to BRG-029 |
 | Q-BRG-02 | [[brigades]] | Sections can move between Brigades. | answered → BRG-016 |
@@ -146,7 +146,7 @@ Generated from the **Open questions** sections of every feature note. The note i
 | Q-MOR-03 | [[morale]] | Yes, by reaching cover and recovering morale. | answered → MOR-012 |
 | Q-MOR-06 | [[morale]] | Yes to both. | answered → MOR-014 |
 | Q-MOR-04 | [[morale]] | Capped at 100%. | answered → MOR-016 |
-| Q-MOR-07 | [[morale]] | P-MOR-07 (DEC-139): Alex is thinking +10%. Is that 10 percentage points of base morale or 10% of the current base morale? Is the fall after a loss the same size as the rise after a win? | open |
+| Q-MOR-07 | [[morale]] | 10 percentage points of base morale; a loss lowers it by the same amount. | answered → MOR-015, DEC-140 |
 | Q-MOR-05 | [[morale]] | The event catalogue: what raises and lowers morale on the map and in battle, and by how much? | open |
 | Q-PCH-01 | [[player-character]] | Third-person controls, camera and weapon handling. Start production from the Spike 2 scheme; eased camera turning, a sweeping view switch, and weapon rules (range, rate of fire, spread, moving penalty, sprint) are decided (DEC-116). | answered → PCH-010 to PCH-014, CMD-021 to CMD-025 |
 | Q-PCH-02 | [[player-character]] | No. | answered → PCH-008 |
@@ -179,7 +179,7 @@ Generated from the **Open questions** sections of every feature note. The note i
 | Q-OFF-02 | [[officers]] | Wounded or killed, by mode. | answered → OFF-014 |
 | Q-OFF-03 | [[officers]] | Yes. | answered → OFF-016 |
 | Q-OFF-04 | [[officers]] | No; Sections move instead. | answered → OFF-015 |
-| Q-CRD-14 | [[cards]] | Dig in: an own Brigade must stand on the target hex; trenches last for good; enemy Brigades fighting from the hex get the bonus too; the bonus equals the base defender bonus; cost 1 CP for now; trenches stay when the hex changes owner. The bonus size is the P-MAP-08 placeholder (DEC-139; see Q-MAP-22). | answered → CRD-028, DEC-138 |
+| Q-CRD-14 | [[cards]] | Dig in: an own Brigade must stand on the target hex; trenches last for good; enemy Brigades fighting from the hex get the bonus too; the bonus equals the base defender bonus; cost 1 CP for now; trenches stay when the hex changes owner. The bonus size is the P-MAP-08 placeholder (DEC-139, DEC-140). | answered → CRD-028, DEC-138 |
 | Q-CRD-13 | [[cards]] | What data shape do the faction-only Card pools (CRD-011) take? To be decided when the first Faction Card is built (DEC-121). | open |
 | Q-CRD-01 | [[cards]] | Deck and hand. | answered → CRD-003 to CRD-006 |
 | Q-CRD-02 | [[cards]] | No limits or cooldowns; rarity comes from copies and CP. | answered → CRD-009 |
