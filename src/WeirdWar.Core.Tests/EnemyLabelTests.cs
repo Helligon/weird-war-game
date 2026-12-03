@@ -228,4 +228,76 @@ public class EnemyLabelTests
         Assert.Contains("west:3=east 1", first);
         Assert.Contains("east:4=west 1", first);
     }
+
+    private static string Named(string names) => Map.Replace("\"locations\":[", "\"factionNames\":" + names + ",\"locations\":[");
+    private static GameState GameOn(string map) => StartedGame.New(7, MapImporter.Parse(map), SectionTypeTable.Parse(Types), ParameterTable.Parse(Params));
+
+    [Fact]
+    public void FOW_018_the_map_holds_each_factions_display_name()
+    {
+        var m = MapImporter.Parse(Named("{\"east\":\"Central Powers\",\"west\":\"Entente\"}"));
+        Assert.Equal("Central Powers", m.FactionName("east"));
+        Assert.Equal("Entente", m.FactionName("west"));
+    }
+
+    [Fact]
+    public void FOW_012_a_label_uses_the_enemy_factions_display_name_and_keeps_its_faction_id()
+    {
+        var g = GameOn(Named("{\"east\":\"Central Powers\"}"));
+        Add(g, 3, "east", Near1);
+        Add(g, 4, "east", Near2);
+        EndTurn(g);
+        Assert.Equal("Central Powers 1", Label(g, "west", 3));
+        Assert.Equal("Central Powers 2", Label(g, "west", 4));
+        Assert.Equal("east", Fac(g, "west").EnemyLabels[3].Faction);
+    }
+
+    [Fact]
+    public void FOW_012_a_faction_with_no_display_name_shows_its_id_and_a_named_one_its_name()
+    {
+        var g = GameOn(Named("{\"west\":\"Entente\"}"));
+        Add(g, 3, "east", Near1);
+        EndTurn(g);
+        Assert.Equal("east 1", Label(g, "west", 3));
+        Assert.Equal("Entente", g.Map!.FactionName("west"));
+    }
+
+    [Fact]
+    public void FOW_018_a_label_already_given_does_not_change()
+    {
+        var g = GameOn(Named("{\"east\":\"Central Powers\"}"));
+        Add(g, 3, "east", Near1);
+        EndTurn(g);
+        var first = Label(g, "west", 3);
+        EndTurn(g); EndTurn(g);
+        Assert.Equal(first, Label(g, "west", 3));
+    }
+
+    [Fact]
+    public void TEC_008_a_faction_display_name_changes_the_map_digest_and_no_names_leaves_it_as_before()
+    {
+        var plain = MapImporter.Parse(Map);
+        var a = MapImporter.Parse(Named("{\"east\":\"Central Powers\"}"));
+        var b = MapImporter.Parse(Named("{\"east\":\"Central Power\"}"));
+        Assert.NotEqual(a.Digest(), b.Digest());
+        Assert.NotEqual(plain.Digest(), a.Digest());
+        // Empty names object: nothing added, same digest as no names.
+        Assert.Equal(plain.Digest(), MapImporter.Parse(Named("{}")).Digest());
+        // Independent check: the named text is the plain text plus one line, hashed with SHA-256 directly.
+        var expected = plain.FullCanonicalText() + "\nfactionname=east 13:Central Power";
+        Assert.Equal(expected, b.FullCanonicalText());
+        var hex = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(expected))).ToLowerInvariant();
+        Assert.Equal(hex, b.Digest());
+    }
+
+    [Theory]
+    [InlineData("{\"east\":\"\"}")]
+    [InlineData("{\"east\":\"   \"}")]
+    [InlineData("{\"north\":\"Nowhere\"}")]
+    [InlineData("{\"east\":5}")]
+    [InlineData("[\"east\"]")]
+    public void MED_006_a_malformed_faction_name_is_rejected(string names)
+    {
+        Assert.Throws<MapFormatException>(() => MapImporter.Parse(Named(names)));
+    }
 }

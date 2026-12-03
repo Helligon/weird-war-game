@@ -40,6 +40,7 @@ The file is read with the core's own JSON reader (`WeirdWar.Core.Serialization.J
 | `height` | whole number | yes | Hexes down (rows), 1 to 1000. |
 | `terrain` | object | no | Terrain type name to a list of `[column, row]` hexes. |
 | `factions` | list of text | no | Exactly two Faction ids, or leave out for a terrain-only map (no game can start on it). |
+| `factionNames` | object | no | Display name by Faction id (FOW-012, FOW-018), used in enemy labels such as "Central Powers 1". Each key must be a listed Faction and each name must not be blank; any other text is allowed, and two Factions may share a name. A Faction with no name shows its id. A name is part of the map digest. |
 | `locations` | list of objects | no | HQs and STs, see below. |
 | `bridges` | list of `[column, row]` | no | Bridges (MAP-054), see below. |
 | `setup` | object | with `factions` | **Deprecated** (MED-009). The Sections of each Faction's starting Brigade, see below. |
