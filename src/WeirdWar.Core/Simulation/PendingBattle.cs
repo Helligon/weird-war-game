@@ -1,6 +1,12 @@
 namespace WeirdWar.Core.Simulation
 {
     /// <summary>
+    /// How a pending battle is to be settled (BIN-004, BIN-005): not yet chosen, auto-resolve offered and awaiting the attacker,
+    /// to be fought, or auto-resolve agreed by both. The last two wait for the battle's result.
+    /// </summary>
+    public enum BattleMode { Undecided, AutoResolveOffered, Fight, AutoResolve }
+
+    /// <summary>
     /// A battle that has started and is waiting to be resolved (TRN-003, TRN-008, TRN-036, DEC-103, DEC-141). It names the attacker
     /// and the defender, both still on their own hexes, and carries no outcome: nothing resolves a battle yet. It also keeps
     /// each Brigade's supply state as it was when the battle started (BIN-002). It is part of the state hash (TEC-008).
@@ -16,6 +22,9 @@ namespace WeirdWar.Core.Simulation
         public SupplyState AttackerSupply { get; }
         /// <summary>Fixed at the start (BIN-002).</summary>
         public SupplyState DefenderSupply { get; }
+
+        /// <summary>The defender's choice and the attacker's answer to it (BIN-004, BIN-005).</summary>
+        public BattleMode Mode { get; internal set; }
 
         /// <summary>True once the attacker has named reinforcements or declined (BIN-010). The defender chooses after this.</summary>
         public bool AttackerReinforcementSettled { get; internal set; }
