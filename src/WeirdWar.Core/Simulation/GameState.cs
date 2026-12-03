@@ -495,10 +495,20 @@ namespace WeirdWar.Core.Simulation
             brigade.RemoveSection(sectionIndex);
             if (brigade.Sections.Count == 0)
             {
-                _brigades.Remove(brigade);
-                if (wipedOut) Officers.Wound(brigade.Faction, brigade.OfficerId, OfficerRules!.WipeOutCooldown);
-                else Officers.Return(brigade.Faction, brigade.OfficerId);
+                if (wipedOut) WipeOut(brigade);
+                else
+                {
+                    _brigades.Remove(brigade);
+                    Officers.Return(brigade.Faction, brigade.OfficerId);
+                }
             }
+        }
+
+        /// <summary>Takes a destroyed Brigade off the map: a named officer is wounded and returns after the P-OFF-04 cooldown (UPK-004, OFF-014, OFF-017). May only be called from inside a command's Apply (DLV-013).</summary>
+        internal void WipeOut(Brigade brigade)
+        {
+            _brigades.Remove(brigade);
+            Officers.Wound(brigade.Faction, brigade.OfficerId, OfficerRules!.WipeOutCooldown);
         }
 
         /// <summary>
