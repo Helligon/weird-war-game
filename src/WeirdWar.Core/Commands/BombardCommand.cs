@@ -9,7 +9,8 @@ namespace WeirdWar.Core.Commands
 {
     /// <summary>
     /// An HQ bombards a hex (BOM-001, BOM-003, BOM-006). The hex must be within P-BOM-06 (BOM-003), in the Faction's view, Recon
-    /// reveals included (BOM-007), and hold an enemy Brigade, HQ or FOB (BOM-013). It costs P-BOM-03 SP from the reserve
+    /// reveals included (BOM-007), hold nothing of the
+    /// Faction's own (BOM-029; its own hex is covered, as the HQ stands on it) and hold an enemy Brigade, HQ or FOB (BOM-013). It costs P-BOM-03 SP from the reserve
     /// (BOM-012, BOM-024) and starts the HQ's cooldown (BOM-012, P-BOM-04). It resolves at once: no battle and no return fire
     /// (BOM-002, BOM-020). An enemy Brigade in the hex loses health (BOM-014, BOM-015,
     /// BOM-017, BRG-041). HQs, FOBs and the Brigades standing on them take no damage yet (BB1-303).
@@ -45,6 +46,10 @@ namespace WeirdWar.Core.Commands
             if (shooter.Position.DistanceTo(Target) > rules.Range) return "Hex " + Target + " is beyond the bombardment range of " + rules.Range + " (BOM-003)";
             // Before the target check, so a rejection tells nothing about a hex out of view.
             if (!state.FogOfWar!.VisibleHexes(state, Issuer).Contains(Target)) return "Hex " + Target + " is not in view (BOM-007)";
+            // Looks only at the Faction's own things, so it tells nothing about the enemy. Garrison Sections (MAP-047) are not built.
+            if (state.Brigades.Any(b => b.Faction == Issuer && b.Position.Equals(Target))
+                || state.Locations.Any(l => l.Owner == Issuer && l.Position.Equals(Target)))
+                return "Hex " + Target + " holds your own base, ST or Brigade (BOM-029)";
             if (!state.Brigades.Any(b => b.Faction != Issuer && b.Position.Equals(Target))
                 && !state.Locations.Any(l => l.Position.Equals(Target) && l.Owner != null && l.Owner != Issuer && BaseRules.HasHealth(l.Type)))
                 return "Hex " + Target + " holds no enemy Brigade, HQ or FOB (BOM-013)";

@@ -191,14 +191,12 @@ public class BombardDamageTests
         Assert.Contains("haig", g.Officers.Wounded("east"));
     }
 
-    [Theory]
-    [InlineData("east")]    // the enemy's base: BB1-303
-    [InlineData("west")]    // an enemy Brigade on the shooter's own FOB: open question
-    public void BOM_025_a_Brigade_on_an_FOB_is_not_damaged_by_this_Story(string owner)
+    [Fact]
+    public void BOM_025_a_Brigade_on_an_enemy_FOB_is_not_damaged_by_this_Story()   // BB1-303
     {
         var g = NewGame();
         var st = Loc(g, "supply-1");
-        st.Owner = owner;
+        st.Owner = "east";
         st.Upgraded = true;
         Of(g, "east").Position = At(2);
         Assert.True(Fire(g, At(2)).Accepted);
