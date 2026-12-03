@@ -265,7 +265,7 @@ public class TransferSectionTests
         Assert.Contains("sections=infantry:10 ", game.CanonicalText());
     }
 
-    // ---- BIN-013, BRG-017: no Sections in or out of a Brigade in a pending battle
+    // ---- BIN-014: no Sections move while a battle is unsettled
 
     /// <summary>Two west Brigades side by side, and an east Brigade next to the first that has a battle pending with it (the attacker is the east Brigade).</summary>
     private static (Brigade Fighting, Brigade Friend, Brigade Enemy) InBattle(GameState game)
@@ -279,70 +279,21 @@ public class TransferSectionTests
     }
 
     [Fact]
-    public void BIN_013_a_brigade_in_a_pending_battle_cannot_give_sections()
-    {
-        var game = NewGame();
-        var (fighting, friend, _) = InBattle(game);
-        var command = new TransferSectionCommand("west", fighting.Id, 0, friend.Id);
-
-        Assert.Contains("BIN-013", command.Validate(game));
-        AssertRejected(game, command);
-    }
-
-    [Fact]
-    public void BIN_013_a_brigade_in_a_pending_battle_cannot_receive_sections()
-    {
-        var game = NewGame();
-        var (fighting, friend, _) = InBattle(game);
-        var command = new TransferSectionCommand("west", friend.Id, 0, fighting.Id);
-
-        Assert.Contains("BIN-013", command.Validate(game));
-        AssertRejected(game, command);
-    }
-
-    [Fact]
-    public void BIN_013_a_brigade_that_is_the_attacker_in_a_pending_battle_can_neither_give_nor_receive_sections()
-    {
-        var game = NewGame();
-        var fighting = Add(game, "west", 40, At(3, 3), Inf(3));
-        var friend = Add(game, "west", 40, At(4, 4), Inf(3));
-        var enemy = Add(game, "east", 40, At(2, 3), Inf(3));
-        game.StartBattle(fighting.Id, enemy.Id); // the west Brigade attacks
-        var give = new TransferSectionCommand("west", fighting.Id, 0, friend.Id);
-        var receive = new TransferSectionCommand("west", friend.Id, 0, fighting.Id);
-
-        Assert.Contains("BIN-013", give.Validate(game));
-        AssertRejected(game, give);
-        Assert.Contains("BIN-013", receive.Validate(game));
-        AssertRejected(game, receive);
-    }
-
-    [Fact]
-    public void BRG_017_with_neither_brigade_in_a_pending_battle_the_transfer_is_accepted_and_free()
-    {
-        var game = NewGame();
-        var (fighting, friend, _) = InBattle(game);
-        var other = Add(game, "west", 40, At(4, 3), Inf(3)); // next to friend, not in the battle
-
-        Assert.True(game.ApplyCommand(new TransferSectionCommand("west", friend.Id, 0, other.Id)).Accepted);
-
-        Assert.Equal(40, friend.SP);
-        Assert.Equal(40, other.SP);
-        Assert.Single(game.Battles); // the battle is untouched
-    }
-
-    [Fact]
-    public void BIN_012_once_the_battle_is_cancelled_the_brigade_can_give_and_receive_again()
+    public void BIN_014_no_sections_move_while_a_battle_is_unsettled_and_they_do_once_it_is_settled()
     {
         var game = NewGame();
         var (fighting, friend, enemy) = InBattle(game);
-        Assert.False(game.ApplyCommand(new TransferSectionCommand("west", fighting.Id, 0, friend.Id)).Accepted);
+        var other = Add(game, "west", 40, At(4, 3), Inf(3)); // next to friend, not in the battle
+        var commands = new[]
+        {
+            new TransferSectionCommand("west", fighting.Id, 0, friend.Id),
+            new TransferSectionCommand("west", friend.Id, 0, fighting.Id),
+            new TransferSectionCommand("west", friend.Id, 0, other.Id),
+        };
+        foreach (var command in commands) AssertRejected(game, command);
 
-        while (game.Brigades.Contains(enemy)) game.RemoveSectionFromBrigade(enemy, 0); // BIN-012: the battle is cancelled
-        Assert.Empty(game.Battles);
+        Assert.True(game.ApplyCommand(new BattleResultCommand("west", enemy.Id, BattleOutcome.Draw, new SectionLoss[0])).Accepted);
 
-        Assert.True(game.ApplyCommand(new TransferSectionCommand("west", fighting.Id, 0, friend.Id)).Accepted);
-        Assert.True(game.ApplyCommand(new TransferSectionCommand("west", friend.Id, 0, fighting.Id)).Accepted);
+        foreach (var command in commands) Assert.True(game.ApplyCommand(command).Accepted);
     }
 }
-

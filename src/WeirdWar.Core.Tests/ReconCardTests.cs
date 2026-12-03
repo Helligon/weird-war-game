@@ -281,15 +281,17 @@ public class ReconCardTests
     }
 
     [Fact]
-    public void CRD_008_DEC_121_Recon_is_accepted_while_a_battle_is_pending()
+    public void CRD_008_BIN_014_Recon_is_rejected_while_a_battle_is_unsettled()
     {
-        // The campaign state holds pending battles only (TRN-008); a battle in progress is played on the battle map, where this command cannot be sent.
         var (g, _, enemy) = Setup();
         var a = AddEnemy(g, enemy, At(5, 3));
         var b = AddEnemy(g, Active(g).Id, At(6, 3));
         g.StartBattle(a.Id, b.Id);
-        Assert.Single(g.Battles);
-        Assert.True(Play(g, Target(Mid)).Accepted);
+        var hash = g.ComputeHash();
+        var result = Play(g, Target(Mid));
+        Assert.False(result.Accepted);
+        Assert.Contains("BIN-014", result.Reason);
+        Assert.Equal(hash, g.ComputeHash());
     }
 
     [Fact]

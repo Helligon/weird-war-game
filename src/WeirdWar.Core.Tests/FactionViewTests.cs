@@ -87,7 +87,7 @@ public class FactionViewTests
         var g = NewGame();
         MoveTo(g, "west", Hex(7, 1));
         EndTurn(g);
-        // Added directly, so neither is in a pending battle with the West Brigade (BIN-013 would refuse the transfer).
+        // Added directly, so no battle has started (BIN-014 would refuse the transfer).
         var westPos = Of(g, "west").Position;
         var near = westPos.Neighbours().Where(n => g.FogOfWar!.VisibleHexes(g, "west").Contains(n)).ToList();
         var source = new Brigade(g.TakeBrigadeId(), "east", 40, near[0], Enumerable.Repeat("a", 3).Select(t => new Section(t, 9)).ToList());

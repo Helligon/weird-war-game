@@ -357,9 +357,9 @@ public class ContactTests
     {
         var game = EastAt(3);
         MoveDown(game, 3);
-        Assert.True(game.ApplyCommand(new EndTurnCommand("west")).Accepted);
         var hash = game.ComputeHash();
 
+        Assert.False(game.ApplyCommand(new EndTurnCommand("west")).Accepted); // BIN-014: so the turn cannot pass either
         Assert.False(game.ApplyCommand(new MoveBrigadeCommand("east", East(game).Id, new[] { At(0, 4) })).Accepted);
         Assert.Equal(hash, game.ComputeHash());
     }
@@ -412,147 +412,6 @@ public class ContactTests
         Assert.Equal("76daa47adb53bec7e31c03d61cf67fe062c8575285666092569c6a6c6753691c", game.ComputeHash());
     }
 
-    // ---- BIN-012: a disbanded Brigade cancels its pending battle
-
-    private static void Disband(GameState game, Brigade b)
-    {
-        while (game.Brigades.Contains(b)) game.RemoveSectionFromBrigade(b, 0);
-    }
-
-    [Fact]
-    public void BIN_012_a_pending_battle_is_cancelled_when_its_defender_disbands()
-    {
-        var game = EastAt(1);
-        Assert.True(Move(game, At(0, 1)).Accepted);
-        Assert.Single(game.Battles);
-
-        Disband(game, East(game));
-
-        Assert.Empty(game.Battles);
-    }
-
-    [Fact]
-    public void BIN_012_a_pending_battle_is_cancelled_when_its_attacker_disbands()
-    {
-        var game = EastAt(1);
-        Assert.True(Move(game, At(0, 1)).Accepted);
-
-        Disband(game, West(game));
-
-        Assert.Empty(game.Battles);
-    }
-
-    [Fact]
-    public void BIN_012_the_other_brigade_is_free_to_move_again_once_the_battle_is_cancelled()
-    {
-        var game = EastAt(1);
-        Assert.True(Move(game, At(0, 1)).Accepted);
-        var hash = game.ComputeHash();
-        var blocked = Move(game, At(0, 1));
-        Assert.False(blocked.Accepted); // TRN-037 while the battle stands
-        Assert.Equal(hash, game.ComputeHash());
-
-        Disband(game, East(game));
-        var result = MoveDown(game, 1);
-
-        Assert.True(result.Accepted, result.Reason);
-        Assert.Equal(At(0, 1), West(game).Position);
-    }
-
-    [Fact]
-    public void BIN_012_a_brigade_outside_the_battle_disbanding_leaves_the_battle_standing()
-    {
-        var game = EastAt(1);
-        AddFriend(game, 2);
-        Assert.True(Move(game, At(0, 1)).Accepted);
-        var friend = game.Brigades.Single(b => b.Id == 3);
-
-        Disband(game, friend);
-
-        var battle = Assert.Single(game.Battles);
-        Assert.Equal((West(game).Id, East(game).Id), (battle.AttackerId, battle.DefenderId));
-    }
-
-    [Fact]
-    public void BIN_012_desertion_that_disbands_a_brigade_in_a_pending_battle_cancels_the_battle()
-    {
-        GameState Run()
-        {
-            var g = EastAt(1, parameters: Params.Replace("min=0.10 max=0.20", "min=1 max=1"));
-            Assert.True(Move(g, At(0, 1)).Accepted);
-            Assert.Single(g.Battles);
-            East(g).SP = 0; // set directly, as the position is: nothing here drains the defender's SP
-            Assert.True(g.ApplyCommand(new EndTurnCommand("west")).Accepted);
-            Assert.Single(g.Battles); // west's End phase touches only west
-            Assert.True(g.ApplyCommand(new EndTurnCommand("east")).Accepted); // east's End phase: 0 SP, every Section deserts
-            return g;
-        }
-        var game = Run();
-
-        Assert.DoesNotContain(game.Brigades, b => b.Faction == "east");
-        Assert.Empty(game.Battles);
-        Assert.Equal(game.ComputeHash(), Run().ComputeHash()); // TEC-008
-    }
-
-    [Fact]
-    public void BIN_012_a_brigade_that_loses_some_but_not_all_sections_to_desertion_keeps_its_battle()
-    {
-        var game = EastAt(1, parameters: Params.Replace("min=0.10 max=0.20", "min=0.5 max=0.5")); // every Section loses 5 health, whatever the draw
-        Assert.True(Move(game, At(0, 1)).Accepted);
-        var east = East(game);
-        east.SP = 0;
-        east.Sections[0].Health = 5;
-        east.Sections[1].Health = 5;
-        Assert.True(game.ApplyCommand(new EndTurnCommand("west")).Accepted);
-
-        Assert.True(game.ApplyCommand(new EndTurnCommand("east")).Accepted);
-
-        var left = Assert.Single(East(game).Sections); // two Sections deserted, the third lost 5 health
-        Assert.Equal(5, left.Health);
-        var battle = Assert.Single(game.Battles);
-        Assert.Equal((West(game).Id, East(game).Id), (battle.AttackerId, battle.DefenderId));
-    }
-
-    [Fact]
-    public void TEC_008_a_desertion_that_cancels_a_battle_replays_from_the_command_log_to_the_same_hash()
-    {
-        // West walks 4 hexes (12 SP) and ends its turn; east attacks by command and walks m hexes. Both start with SP = 3m + 2.
-        // Outside territory each Brigade pays 2 upkeep (P-UPK-02 infantry=2): west keeps SP, east is left at 0 and, with every Section
-        // losing its full health (P-UPK-03 min=max=1), all three desert and the Brigade is disbanded, so the battle is cancelled.
-        var impassable = new[] { At(1, 0), At(0, 6), At(2, 2) };
-        GameState Run()
-        {
-            var game = NewGame(parameters: Parameters);
-            Assert.True(MoveDown(game, 4).Accepted);
-            Assert.True(game.ApplyCommand(new EndTurnCommand("west")).Accepted);
-            var target = West(game).Position;
-            var at = East(game).Position;
-            var path = new List<HexCoord>();
-            while (at.DistanceTo(target) > 0)
-            {
-                at = at.Neighbours().Where(n => n.ToOffset().Column >= 0 && n.ToOffset().Column < 4 && n.ToOffset().Row >= 0 && n.ToOffset().Row < 10 && !impassable.Contains(n))
-                    .OrderBy(n => n.DistanceTo(target)).First();
-                path.Add(at);
-            }
-            Assert.Equal(HexCount + 1, path.Count); // the last hex is west's: the attack
-            Assert.True(game.ApplyCommand(new MoveBrigadeCommand("east", East(game).Id, path)).Accepted);
-            Assert.Single(game.Battles);
-            Assert.Equal(2, East(game).SP);
-            Assert.True(game.ApplyCommand(new EndTurnCommand("east")).Accepted);
-            return game;
-        }
-
-        var first = Run();
-        var replayed = StartedGame.Replay(first.Seed, first.Log, MapImporter.Parse(MapJson("\"infantry\",\"infantry\",\"infantry\"")), SectionTypeTable.Parse(TypesJson), Table(Parameters));
-
-        Assert.DoesNotContain(first.Brigades, b => b.Faction == "east");
-        Assert.True(West(first).SP > 0);
-        Assert.Empty(first.Battles);
-        Assert.Empty(replayed.Battles);
-        Assert.Equal(first.ComputeHash(), replayed.ComputeHash());
-        Assert.Equal(first.ComputeHash(), Run().ComputeHash());
-    }
-
     // ---- BIN-002: supply states are fixed when the battle starts. Capacity is 3 x 35 = 105: Well Supplied above 78.75, Overextended below 26.25.
 
     /// <summary>West walks two hexes (6 SP) and attacks (1 SP) with an east Brigade holding <paramref name="eastSp"/> SP.</summary>
@@ -603,19 +462,6 @@ public class ContactTests
         Assert.NotEqual(low.ComputeHash(), high.ComputeHash());
     }
 
-    [Fact]
-    public void BIN_002_BIN_012_a_disband_cancels_the_battle_and_leaves_no_supply_state_stored()
-    {
-        var game = Contact(82, 10);
-
-        Disband(game, East(game));
-
-        Assert.Empty(game.Battles);
-        Assert.DoesNotContain("battle=", game.CanonicalText());
-        Assert.DoesNotContain("supply=Supplied", game.CanonicalText());
-        Assert.Empty(game.FogOfWar!.ViewFor(game, "west").Battles);
-    }
-
     // ---- FOW-016: both Factions in a pending battle see it, and no one else
 
     [Fact]
@@ -638,10 +484,4 @@ public class ContactTests
         Assert.Empty(game.FogOfWar!.ViewFor(game, "north").Battles);
         Assert.Equal(hash, game.ComputeHash());
     }
-
-    private const int HexCount = 6;
-    private const int P_TRN_02 = 1;
-    private static readonly string Parameters = Params.Replace("P-BRG-09 = 90", "P-BRG-09 = " + (3 * HexCount + P_TRN_02 + 2))
-        .Replace("infantry=1 artillery", "infantry=2 artillery").Replace("min=0.10 max=0.20", "min=1 max=1");
 }
-

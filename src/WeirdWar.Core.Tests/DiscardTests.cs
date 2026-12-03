@@ -114,6 +114,29 @@ public class DiscardTests
         Assert.Equal(9, f.Hand.Count);
     }
 
+    [Theory]
+    [InlineData(true)]  // the attacker is over the limit
+    [InlineData(false)] // the defender is over the limit
+    public void BIN_014_CRD_020_a_hand_over_the_limit_does_not_stop_its_side_settling_the_battle(bool attacker)
+    {
+        // Interim (BT1-321). Set directly: no command is known to leave a hand over the limit when a battle starts.
+        var g = NewGame();
+        var mine = g.Brigades.Single(b => b.Faction == g.ActiveFaction);
+        var theirs = g.Brigades.Single(b => b.Faction != g.ActiveFaction);
+        g.StartBattle(mine.Id, theirs.Id);
+        var side = g.Factions.Single(f => f.Id == (attacker ? mine : theirs).Faction);
+        side._hand.Clear();
+        for (var i = 0; i < 9; i++) side._hand.Add("alpha");
+
+        AssertRejectedUnchanged(g, new DiscardCommand(side.Id, "alpha")); // BIN-014
+        if (!attacker) Assert.True(g.ApplyCommand(new ReinforceCommand(mine.Faction, mine.Id, null)).Accepted);
+        var choice = g.ApplyCommand(new ReinforceCommand(side.Id, mine.Id, null));
+        Assert.True(choice.Accepted, choice.Reason);
+        var result = g.ApplyCommand(new BattleResultCommand(side.Id, mine.Id, BattleOutcome.Draw, new SectionLoss[0]));
+        Assert.True(result.Accepted, result.Reason);
+        Assert.Empty(g.Battles);
+    }
+
     [Fact]
     public void CRD_020_once_the_hand_is_back_at_the_limit_other_commands_are_accepted_again()
     {

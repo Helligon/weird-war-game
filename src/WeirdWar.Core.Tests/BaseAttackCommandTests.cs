@@ -158,12 +158,15 @@ public class BaseAttackCommandTests
     }
 
     [Fact]
-    public void MAP_036_a_Brigade_in_a_pending_battle_can_be_attacked_and_the_battle_stays()
+    public void BIN_014_MAP_036_a_base_cannot_attack_while_a_battle_is_unsettled()
     {
         var g = Ready();
         g.StartBattle(Of(g, "west").Id, Of(g, "east").Id);
-        Assert.True(Attack(g).Accepted);
-        Assert.Single(g.Battles);
+        var hash = g.ComputeHash();
+        var result = Attack(g);
+        Assert.False(result.Accepted);
+        Assert.Contains("BIN-014", result.Reason);
+        Assert.Equal(hash, g.ComputeHash());
     }
 
     [Fact]
@@ -183,10 +186,8 @@ public class BaseAttackCommandTests
     {
         var g = Ready(With("P-BOM-02", "100"));
         var id = Of(g, "east").Id;
-        g.StartBattle(Of(g, "west").Id, id);
         Assert.True(Attack(g).Accepted);
         Assert.DoesNotContain(g.Brigades, b => b.Id == id);
-        Assert.Empty(g.Battles);
     }
 
     [Fact]
