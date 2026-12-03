@@ -130,6 +130,7 @@ namespace WeirdWar.Core.Commands
             if (bad != null) return bad;
             if (_held.Length == roll.SectionTypeIds.Count) return "A re-roll must leave at least one Section to replace; holding all " + _held.Length + " is refused (BRG-037)";
             if (state.InSetup) return null; // BRG-002, BRG-038: free in setup
+            if (faction.FreeRerolls > 0) return null; // BRG-024: a Card's free re-roll costs no CP
             var cost = state.BrigadeRules.RerollCp(roll.RerollCount);
             if (faction.Cp < cost) return "The re-roll costs " + cost + " CP and " + Issuer + " has " + faction.Cp + " (BRG-003)";
             return null;
@@ -139,7 +140,11 @@ namespace WeirdWar.Core.Commands
         {
             var faction = state.Factions.Single(f => f.Id == Issuer);
             var roll = faction.PendingRoll!;
-            if (!state.InSetup) faction.Cp -= state.BrigadeRules!.RerollCp(roll.RerollCount);
+            if (!state.InSetup)
+            {
+                if (faction.FreeRerolls > 0) faction.FreeRerolls--; // BRG-024: it still counts in RerollCount below (BRG-003)
+                else faction.Cp -= state.BrigadeRules!.RerollCp(roll.RerollCount);
+            }
             roll.Reroll(state, _held);
             roll.RerollCount++;
         }
@@ -241,6 +246,7 @@ namespace WeirdWar.Core.Commands
                 return;
             }
             faction.Reserve -= Cost(state, roll);
+            faction.FreeRerolls = 0; // BRG-024 (interim): unused free re-rolls are lost at confirm
             state.TakeOfficer(Issuer, Officer);
             state.AddBrigade(new Brigade(state.TakeBrigadeId(), Issuer, state.BrigadeRules!.NewBrigadeSp, hex, sections, Officer));
             faction.PendingRoll = null;

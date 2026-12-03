@@ -77,6 +77,7 @@ namespace WeirdWar.Core.Simulation
             [ExtraSectionCard.CardId] = new ExtraSectionCard(),
             [FieldDepotCard.CardId] = new FieldDepotCard(),
             [ForcedMarchCard.CardId] = new ForcedMarchCard(),
+            [FreeRerollsCard.CardId] = new FreeRerollsCard(),
             [GainSpCard.CardId] = new GainSpCard(),
             [NewFobCard.CardId] = new NewFobCard(),
             [ReconCard.CardId] = new ReconCard(),

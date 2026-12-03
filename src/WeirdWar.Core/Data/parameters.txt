@@ -16,6 +16,7 @@ P-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2   # pla
 P-UPK-03 = min=0.10 max=0.20   # placeholder (open): desertion health loss, share of a Section's maximum health, whole numbers drawn evenly from ceil(min x max health) to ceil(max x max health)
 P-OFF-04 = 3   # Roster cooldown after a Brigade is wiped out (value decided); counting it in the owning Faction's turns is a reading, not a decision
 P-BRG-03 = base=1 step=1   # placeholder (open): CP cost of a re-roll while forming a Brigade during play, the first re-roll costs base and each later one adds step; free in setup
+P-BRG-08 = 2   # placeholder (open): free re-rolls the Free re-rolls Card gives while forming a Brigade; unused ones are lost at confirm
 P-BRG-06 = 1   # Bonus Section cap a Card or officer adds to one Brigade (decided)
 P-BRG-05 = 3   # Starting Brigade size, Sections (decided)
 P-BRG-09 = 90  # Starting SP of each Faction's starting Brigade (decided)
