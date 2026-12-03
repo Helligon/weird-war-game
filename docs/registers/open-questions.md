@@ -79,7 +79,8 @@ Generated from the **Open questions** sections of every feature note. The note i
 | Q-BRG-17 | [[brigades]] | Leftover points go one each, to the most damaged Sections first when healing and the least damaged first when damaging; ties by Section order; no random draw. | answered → BRG-041 |
 | Q-BRG-18 | [[brigades]] | Call In The Big Guns (BRG-032, DEC-139): which Sections make up the core set and each Faction set; are Faction-specific Sections offered before they are unlocked (BRG-027); does this meaning of "standard roster" also apply elsewhere (BRG-001, ROS-001); and which special Brigades have a named officer, and how are they chosen (Q-BRG-16, BRG-033)? (DEC-140: to be decided when Faction Sections are designed.) | open |
 | Q-BRG-19 | [[brigades]] | The draw is confirmed or re-rolled for CP at the normal cost; SP is paid at confirm and the confirm is rejected if the reserve cannot pay. | answered → BRG-008, BRG-042, DEC-143 |
-| Q-BRG-20 | [[brigades]] | Random small Brigade (BRG-008): may the player hold Sections on a re-roll (BRG-037)? Do free re-rolls (BRG-024) apply? Does the draw count as the one pending roll (BRG-039)? | open |
+| Q-BRG-20 | [[brigades]] | Holds are allowed; free re-rolls do not apply; the draw counts as the one pending roll. | answered → BRG-008, BRG-024, DEC-144 |
+| Q-BRG-21 | [[brigades]] | Free re-rolls are kept until the next confirm (BRG-024). Does confirming a random small Brigade (BRG-008), which cannot use them, count as that confirm and remove them? | open |
 | Q-BRG-16 | [[brigades]] | Alex wants to return to Brigade creation to add features, such as pre-made special Brigades that cost more than a standard Brigade. | open |
 | Q-BRG-01 | [[brigades]] | Forming rules. | answered → BRG-025 to BRG-029 |
 | Q-BRG-02 | [[brigades]] | Sections can move between Brigades. | answered → BRG-016 |
@@ -192,8 +193,10 @@ Generated from the **Open questions** sections of every feature note. The note i
 | Q-CRD-14 | [[cards]] | Dig in: an own Brigade must stand on the target hex; trenches last for good; enemy Brigades defending on the hex get the bonus too (DEC-142); the bonus equals the base defender bonus; cost 1 CP for now; trenches stay when the hex changes owner. The bonus size is the P-MAP-08 placeholder (DEC-139, DEC-140). | answered → CRD-028, DEC-138 |
 | Q-CRD-13 | [[cards]] | What data shape do the faction-only Card pools (CRD-011) take? To be decided when the first Faction Card is built (DEC-121). | open |
 | Q-CRD-15 | [[cards]] | Seen trenches are remembered like a location and the owner always sees them; no stacking covers every ST; reinforcements get no bonus. | answered → CRD-028, DEC-143 |
-| Q-CRD-16 | [[cards]] | Forced March after an unseen-enemy halt (CRD-031): how long do the unspent hexes last (must the further order come at once, or any time that turn), and may the further order end in an attack (CRD-022)? | open |
-| Q-CRD-17 | [[cards]] | Dig in (CRD-028): is the "owner" who always sees the trenches the Faction that dug them, even after another Faction takes the hex? | open |
+| Q-CRD-16 | [[cards]] | Until the end of the player's turn; the further order may end in an attack. | answered → CRD-031, DEC-144 |
+| Q-CRD-17 | [[cards]] | Trenches have no owner; a Faction sees them only when the hex is in its territory or sight range. | answered → CRD-028, DEC-144 |
+| Q-CRD-18 | [[cards]] | Dig in (CRD-028): once a Faction has seen trenches, does it still remember them (FOW-009, DEC-143) when the hex is out of its territory and sight, or do they disappear from its map (DEC-144)? | open |
+| Q-CRD-19 | [[cards]] | Random small Brigade (BRG-008, CRD-025): while its draw is unconfirmed, does the Card count toward the hand limit and can it be discarded (CRD-006, CRD-020)? If the draw is dropped because the location is lost (BRG-039), or the Card is discarded, what happens to the Card, its Sections and the CP paid? | open |
 | Q-CRD-01 | [[cards]] | Deck and hand. | answered → CRD-003 to CRD-006 |
 | Q-CRD-02 | [[cards]] | No limits or cooldowns; rarity comes from copies and CP. | answered → CRD-009 |
 | Q-CRD-03 | [[cards]] | Shared core plus faction Cards. | answered → CRD-011 |
