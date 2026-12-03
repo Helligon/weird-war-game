@@ -99,9 +99,9 @@ public class ViewBasesAndBridgesTests
         Loc(g, "supply-1").Owner = o;
         Of(g, f).Position = Loc(g, "supply-1").Position;
         EndTurn(g);                  // f ends on the ST: the capture starts
+        Loc(g, "cmd-1").Owner = f;   // a change next door, made as o loses its sight of it
         EndTurn(g);                  // o ends; the capture completes at the start of f's turn
         Assert.Equal(f, Loc(g, "supply-1").Owner);
-        Loc(g, "cmd-1").Owner = f;   // a later change next door, out of o's sight
 
         var lost = Seen(g, o, "supply-1");
 
@@ -121,7 +121,7 @@ public class ViewBasesAndBridgesTests
         var fob = OwnFob(g, o);
         EndTurn(g);
         Assert.Equal(o, Seen(g, o, "supply-1").Owner);
-        var attacker = View(g, f).Locations.Select(l => l.Id).ToList();
+        var attacker = View(g, f).Locations.Select(l => (l.Id, l.Owner, l.Type)).ToList();
         var known = g.Factions.Single(x => x.Id == o).KnownLocations["cmd-1"];
 
         g.BaseRules!.ReduceHealth(g, fob, 99, f);
@@ -132,7 +132,7 @@ public class ViewBasesAndBridgesTests
         Assert.False(lost.InSightNow);
         Assert.Null(lost.Health);
         Assert.Same(known, g.Factions.Single(x => x.Id == o).KnownLocations["cmd-1"]);
-        Assert.Equal(attacker, View(g, f).Locations.Select(l => l.Id)); // the attacker learns nothing from this
+        Assert.Equal(attacker, View(g, f).Locations.Select(l => (l.Id, l.Owner, l.Type))); //the attacker learns nothing from this
     }
 
     [Fact]
