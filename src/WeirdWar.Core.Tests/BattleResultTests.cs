@@ -383,8 +383,8 @@ public class BattleResultTests
 
         Accept(game, Result("east", BattleOutcome.AttackerWins));
 
-        // Re-pinned from the code in VW1-390: with the new brigades=/number= fields stripped, the text still hashes to the old pin.
-        Assert.Equal("6b60a50d945480b635eb2272f95b0b47347601507e5e709b092c3f774c15046e", game.ComputeHash());
+        // Re-pinned from the code when AR1-402 (spent Sections, BOM-034) was merged with VW1-390 (Brigade numbers); not an independent check.
+        Assert.Equal("9a2dfa248e6632ca09094feb6ad40fc931dea43fbafc6f69991148632c49e339", game.ComputeHash());
     }
 
     [Fact]
@@ -396,7 +396,7 @@ public class BattleResultTests
 
         Accept(game, Result("east", BattleOutcome.Draw, Loss(Attacker, 0, 4), Loss(Defender, 2, 10)));
 
-        // Re-pinned from the code in VW1-390: with the new brigades=/number= fields stripped, the text still hashes to the old pin.
-        Assert.Equal("e79abd133ca0e46d4854bb6ed35a4b4c6472ce2cffe7f945d9551c131a009bc2", game.ComputeHash());
+        // Re-pinned from the code when AR1-402 (spent Sections, BOM-034) was merged with VW1-390 (Brigade numbers); not an independent check.
+        Assert.Equal("ab3bef33c90f95d9e403fd92a47da048d752fd1251d5fb6c59b4e3dbee5130ac", game.ComputeHash());
     }
 }

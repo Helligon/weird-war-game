@@ -839,6 +839,9 @@ namespace WeirdWar.Core.Simulation
                 {
                     if (i > 0) sb.Append(',');
                     sb.Append(b.Sections[i].TypeId).Append(':').Append(b.Sections[i].Health.ToString(CultureInfo.InvariantCulture));
+                    // Written only during the turn it matters (BOM-034). The number is the Brigade that may still fire it, 0 for none.
+                    if (b.Sections[i].UsedTurn == TurnNumber && TurnNumber > 0)
+                        sb.Append("/used=").Append(b.Sections[i].UsedFromBrigadeId.ToString(CultureInfo.InvariantCulture));
                 }
                 // Written only for a named officer, so a game with Generic Officers hashes as before.
                 if (b.OfficerId != Officer.Generic) sb.Append(" officer=").Append(b.OfficerId);

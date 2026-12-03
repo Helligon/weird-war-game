@@ -238,6 +238,15 @@ namespace WeirdWar.Core.Simulation
         internal Section(string typeId, int health) { TypeId = typeId; Health = health; }
         public string TypeId { get; }
         public int Health { get; internal set; }
+
+        /// <summary>The <see cref="GameState.TurnNumber"/> on which the Section last fired or fought (BOM-034). 0 if never. Kept on the Section, so it goes with it on a transfer.</summary>
+        internal int UsedTurn { get; set; }
+
+        /// <summary>The one Brigade that may still fire the Section on <see cref="UsedTurn"/>: the one it fired from (BOM-023). 0 once it has fought.</summary>
+        internal int UsedFromBrigadeId { get; set; }
+
+        /// <summary>True unless the Section fired or fought in the turn numbered <paramref name="turn"/> and the Brigade is not the one it fired from (BOM-034).</summary>
+        internal bool MayFireFrom(int brigadeId, int turn) => UsedTurn != turn || UsedFromBrigadeId == brigadeId;
     }
 
     /// <summary>A Brigade: a list of Sections plus its own SP (BRG-018). Its officer is <see cref="OfficerId"/>.</summary>
@@ -304,6 +313,13 @@ namespace WeirdWar.Core.Simulation
 
         /// <summary>True when the Brigade fought a battle in the turn numbered <paramref name="turn"/>, so it may not move again in it (TRN-031).</summary>
         public bool HasFoughtIn(int turn) => FoughtTurn > 0 && FoughtTurn == turn;
+
+        /// <summary>Records a battle on the Brigade (TRN-031) and on each of its Sections (BOM-034).</summary>
+        internal void Fought(int turn)
+        {
+            FoughtTurn = turn;
+            foreach (var s in _sections) (s.UsedTurn, s.UsedFromBrigadeId) = (turn, 0);
+        }
 
         /// <summary>The <see cref="GameState.TurnNumber"/> on which the Brigade last bombarded (BOM-011, BOM-023). 0 if never.</summary>
         internal int BombardedTurn { get; set; }
