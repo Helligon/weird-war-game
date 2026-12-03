@@ -510,6 +510,8 @@ namespace WeirdWar.Core.Simulation
             => _battles.Add(new PendingBattle(attackerId, defenderId, SupplyStateNow(attackerId), SupplyStateNow(defenderId))); // BIN-002
         /// <summary>Clears the battle attacked by this Brigade once it is settled. Call only from inside a command's Apply (DLV-013).</summary>
         internal void EndBattle(int attackerId) => _battles.RemoveAll(b => b.AttackerId == attackerId);
+        /// <summary>Records the defender's choice or the attacker's answer (BIN-004, BIN-005). Call only from inside a command's Apply (DLV-013).</summary>
+        internal void SetBattleMode(int attackerId, BattleMode mode) => _battles.Single(b => b.AttackerId == attackerId).Mode = mode;
         /// <summary>Records one side's reinforcement choice; null declines. Call only from inside a command's Apply (DLV-013).</summary>
         internal void SettleReinforcement(int attackerId, bool attackerSide, int? brigadeId)
         {
@@ -783,6 +785,8 @@ namespace WeirdWar.Core.Simulation
             {
                 sb.Append("battle=").Append(battle.AttackerId.ToString(CultureInfo.InvariantCulture)).Append(',').Append(battle.DefenderId.ToString(CultureInfo.InvariantCulture))
                     .Append(" supply=").Append(battle.AttackerSupply.ToString()).Append(',').Append(battle.DefenderSupply.ToString());
+                // Written only once the defender has chosen (BIN-005), so an unanswered battle hashes as before.
+                if (battle.Mode != BattleMode.Undecided) sb.Append(" mode=").Append(battle.Mode.ToString());
                 // Written only once a side has settled its reinforcements (BIN-009, BIN-010), so an unanswered battle hashes as before.
                 if (battle.AttackerReinforcementSettled) AppendReinforcement(sb, " attackerjoin=", battle.AttackerReinforcementId, battle.AttackerReinforcementSupply);
                 if (battle.DefenderReinforcementSettled) AppendReinforcement(sb, " defenderjoin=", battle.DefenderReinforcementId, battle.DefenderReinforcementSupply);
