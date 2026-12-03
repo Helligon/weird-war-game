@@ -103,6 +103,21 @@ public class HqDrawTests
         Assert.False(g.IsDraw);
     }
 
+    [Theory]
+    [InlineData("east", "west")]
+    [InlineData("west", "east")]
+    [InlineData("east", null)]
+    [InlineData("west", null)]
+    public void MAP_004_CMP_008_DEC_136_a_draw_is_not_changed_by_further_damage_to_an_HQ_at_0(string hqFaction, string? source)
+    {
+        var g = Drawn();
+        var hash = g.ComputeHash();
+        Hit(g, Hq(g, hqFaction), 1, source);
+        Assert.True(g.IsDraw);
+        Assert.Null(g.Winner);
+        Assert.Equal(hash, g.ComputeHash());
+    }
+
     [Fact]
     public void TRN_009_DEC_136_after_a_draw_every_command_is_rejected_naming_the_draw_and_nothing_changes()
     {

@@ -74,6 +74,7 @@ namespace WeirdWar.Core.Simulation
         /// </summary>
         private static void HqFalls(GameState state, LocationState l, string? source)
         {
+            if (state.IsDraw) return; // a draw is final: nobody wins it (DEC-136)
             if (l.Owner == null) return;
             if (state.Winner == null)
             {
