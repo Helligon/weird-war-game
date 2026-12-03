@@ -238,14 +238,6 @@ public class BattleResultTests
     }
 
     [Fact]
-    public void BIN_017_attacker_wins_is_rejected_until_BT1_299()
-    {
-        var game = Battle();
-        Rejected(game, Result("west", BattleOutcome.AttackerWins, Loss(Defender, 0, 1)), "BT1-299");
-        Rejected(game, Result("east", BattleOutcome.AttackerWins), "BT1-299");
-    }
-
-    [Fact]
     public void DLV_013_TEC_008_the_result_is_logged_survives_json_and_replays_to_the_same_hash()
     {
         var first = Battle();
@@ -273,6 +265,18 @@ public class BattleResultTests
     [InlineData("\"outcome\":\"draw\",\"losses\":[{\"brigade\":2,\"section\":0,\"health\":3000000000}]")]
     public void TEC_019_a_malformed_result_is_not_read(string fields)
         => Assert.Throws<JsonException>(() => CommandRegistry.CreateDefault().ReadCommand("{\"type\":\"battleResult\",\"faction\":\"west\",\"attacker\":2," + fields + "}"));
+
+    [Fact]
+    public void TEC_008_the_hash_after_an_attacker_win_is_pinned()
+    {
+        // Pinned value computed independently in Python (scratchpad pin299.py: the pre-result state with the retreat draw, both moves,
+        // the cleared battle, the log entry and both Brigades fought=1 applied by hand), not from this code.
+        var game = Battle();
+
+        Accept(game, Result("east", BattleOutcome.AttackerWins));
+
+        Assert.Equal("bd22dd079186949b10be6c764d16819b8657183e89971637c3c33c676212e78f", game.ComputeHash());
+    }
 
     [Fact]
     public void TEC_008_the_hash_after_a_result_is_pinned()

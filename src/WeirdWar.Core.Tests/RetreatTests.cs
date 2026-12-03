@@ -7,7 +7,8 @@ public class RetreatTests
 {
     private const string TypesJson =
         "{\"version\":1,\"sectionTypes\":{" +
-        "\"infantry\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":10,\"health\":10,\"sight\":1,\"capacityContribution\":35,\"consumptionPerHex\":1}}}";
+        "\"infantry\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":10,\"health\":10,\"sight\":1,\"capacityContribution\":35,\"consumptionPerHex\":1}," +
+        "\"scout\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":10,\"health\":10,\"sight\":2,\"capacityContribution\":35,\"consumptionPerHex\":1}}}";
 
     private const string Params = "P-BRG-01 = min=3 max=5\nP-BRG-06 = 1\nP-BRG-07 = 7\nP-BRG-03 = base=1 step=1\nP-BRG-05 = 3\nP-BRG-09 = 90\nP-RES-05 = 50\nP-RES-06 = 0\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 1\nP-FOW-03 = hq=3 fob=2 major=2 command=1 supply=1\nP-MAP-02 = minus=1 min=1\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-09 = hq=40 fob=20\nP-MAP-11 = 0.10\nP-MAP-12 = 0.10\nP-MAP-01 = 0.5\nP-BOM-03 = 2\nP-BOM-02 = 6\nP-BOM-05 = 0.25\nP-MAP-07 = 0.25\nP-BOM-04 = 1\nP-BOM-06 = 4\nP-MAP-03 = sp=5 cp=1 cpStep=1\nP-MAP-14 = 1\nP-TAG-01 = 4\nP-UPK-01 = 0\nP-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2\nP-UPK-03 = min=0.10 max=0.20\nP-OFF-04 = 3\nP-DEP-02 = 2";
 
@@ -20,10 +21,10 @@ public class RetreatTests
     private static readonly HexCoord North = At(6, 3), North2 = At(7, 2);
     private static readonly HexCoord Below = At(5, 4), Below2 = At(5, 5);
 
-    private static string Map(string terrain = "{}", string bridges = "[]") =>
+    private static string Map(string terrain = "{}", string bridges = "[]", string extraLocations = "") =>
         "{\"version\":1,\"width\":12,\"height\":8,\"terrain\":" + terrain + ",\"bridges\":" + bridges + ",\"factions\":[\"east\",\"west\"],\"locations\":[" +
         "{\"id\":\"hq-east\",\"type\":\"hq\",\"at\":[11,7],\"faction\":\"east\"}," +
-        "{\"id\":\"hq-west\",\"type\":\"hq\",\"at\":[0,0],\"faction\":\"west\"}]," +
+        "{\"id\":\"hq-west\",\"type\":\"hq\",\"at\":[0,0],\"faction\":\"west\"}" + extraLocations + "]," +
         "\"setup\":{\"east\":{\"brigade\":{\"sections\":[\"infantry\",\"infantry\",\"infantry\"]}}," +
         "\"west\":{\"brigade\":{\"sections\":[\"infantry\",\"infantry\",\"infantry\"]}}}}";
 
@@ -116,6 +117,29 @@ public class RetreatTests
         Assert.Equal(90, Get(game, Defender).SP);
         Assert.Equal(South, Get(game, 3).Position);
         Assert.Equal(South2, Get(game, 4).Position);
+    }
+
+    [Fact]
+    public void FOW_013_a_retreating_brigade_spots_from_every_hex_along_its_path()
+    {
+        // The location at (6,2) is 2 hexes from the first hex entered, (6,4), and further from the end of the line, (8,5).
+        // The defender's sight is 2 and the friendlies' 1, so only the retreating Brigade can see it, and only from the way.
+        var game = StartedGame.New(7, MapImporter.Parse(Map(extraLocations: ",{\"id\":\"supply-1\",\"type\":\"supply\",\"at\":[6,2]}")
+                .Replace("\"east\":{\"brigade\":{\"sections\":[\"infantry\"", "\"east\":{\"brigade\":{\"sections\":[\"scout\"")),
+            SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(Params));
+        var defender = Get(game, Defender);
+        defender.Position = Home;
+        Assert.Equal("scout", defender.Sections[0].TypeId);
+        Place(game, 3, "east", South);
+        Place(game, 4, "east", South2);
+        var east = game.Factions.Single(f => f.Id == "east");
+        Assert.False(east.KnownLocations.ContainsKey("supply-1"));
+
+        Retreat.To(game, defender, South);
+
+        Assert.Equal(South3, defender.Position);
+        Assert.True(At(6, 2).DistanceTo(South3) > 2);
+        Assert.True(east.KnownLocations.ContainsKey("supply-1"));
     }
 
     [Theory]
