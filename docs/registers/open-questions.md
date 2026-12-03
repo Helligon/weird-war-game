@@ -3,7 +3,7 @@ id: REG-Q
 title: Open questions register
 status: decided
 tags: [register]
-updated: 2026-12-02
+updated: 2026-12-03
 ---
 
 # Open questions register
@@ -176,6 +176,7 @@ Generated from the **Open questions** sections of every feature note. The note i
 | Q-OFF-02 | [[officers]] | Wounded or killed, by mode. | answered → OFF-014 |
 | Q-OFF-03 | [[officers]] | Yes. | answered → OFF-016 |
 | Q-OFF-04 | [[officers]] | No; Sections move instead. | answered → OFF-015 |
+| Q-CRD-14 | [[cards]] | Dig in (CRD-028) details: which hex may be targeted (must an own Brigade stand there?); how long the trenches last (until the Brigade moves, a number of turns, or for good); whether enemy Brigades fighting from the hex also get the bonus ("any Brigade" read literally); the size of the bonus and how it relates to the ST defence bonus (MAP-030); the CP cost; and what happens if the hex changes owner. Not decided; no Story may be built until answered (DEC-137). | open |
 | Q-CRD-13 | [[cards]] | What data shape do the faction-only Card pools (CRD-011) take? To be decided when the first Faction Card is built (DEC-121). | open |
 | Q-CRD-01 | [[cards]] | Deck and hand. | answered → CRD-003 to CRD-006 |
 | Q-CRD-02 | [[cards]] | No limits or cooldowns; rarity comes from copies and CP. | answered → CRD-009 |
