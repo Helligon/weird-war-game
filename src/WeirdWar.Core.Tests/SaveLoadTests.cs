@@ -307,7 +307,7 @@ public class SaveLoadTests
     [InlineData("\"name\":\"front.json\"", "\"name\":\"\"")]
     [InlineData("\"name\":\"front.json\"", "\"name\":5")]
     [InlineData("\"digest\":\"9e42203dc85df636af50dbd2072184e378bafb5e4b3c8c8c1f089dcb0262202b\"", "\"digest\":5")]
-    [InlineData("\"dataVersion\":\"e8f31a06acae93328d47c680ddf4edb44531e269c6da484898fb099fd400a2ae\"", "\"dataVersion\":null")]
+    [InlineData("\"dataVersion\":\"973bc4a8c96d0fdb22af178c5dbce50df56de2d58e539c1d3ef64fbe0d9a3a0b\"", "\"dataVersion\":null")]
     [InlineData("\"unlockedOfficers\":{\"west\":[\"foch\",\"haig\"]}", "\"unlockedOfficers\":[]")]
     [InlineData("\"west\":[\"foch\",\"haig\"]", "\"west\":\"foch\"")]
     [InlineData("\"west\":[\"foch\",\"haig\"]", "\"west\":[5]")]
