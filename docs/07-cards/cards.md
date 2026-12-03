@@ -42,9 +42,10 @@ Cards are one-off effects played on the campaign map by paying CP. They work lik
 - **CRD-026** (`decided`, DEC-121): If the deck cannot deal every Faction's starting hand (CRD-004, CRD-018), that MUST be an error at game start.
 - **CRD-027** (`decided`, DEC-121): If the deck and the discard pile are both empty, nothing MUST be drawn and the turn MUST go on.
 - **CRD-029** (`decided`, DEC-140): The Heal Brigade Card MUST NOT be played on a Brigade already at full health; the play MUST be rejected.
+- **CRD-030** (`decided`, DEC-142): The Rousing Speech Card MUST be played only on the player's own Brigade. A play on a Brigade at 100% morale (MOR-016) MUST be rejected.
 
 ### Card pools
-- **CRD-028** (`decided`, DEC-137, revised by DEC-138): The Dig in Card MUST place trenches on a hex, and the player MUST have a Brigade of their own standing on the target hex when the Card is played. The trenches belong to the hex, not to a Brigade, and MUST last for the rest of the game. Any Brigade fighting from that hex, the owner's or an enemy's, MUST get the same defensive bonus as a Brigade defending in a base (the ST defender bonus, MAP-030, P-MAP-08). If the hex changes owner, the trenches MUST stay, for the next Brigade that stands on the hex. The Card MUST cost P-CRD-10 CP.
+- **CRD-028** (`decided`, DEC-137, revised by DEC-138 and DEC-142): The Dig in Card MUST place trenches on a hex, and the player MUST have a Brigade of their own standing on the target hex when the Card is played. The trenches belong to the hex, not to a Brigade, and MUST last for the rest of the game. Any Brigade defending on that hex, the owner's or an enemy's, MUST get the same defensive bonus as a Brigade defending in a base (the ST defender bonus, MAP-030, P-MAP-08). If the hex changes owner, the trenches MUST stay, for the next Brigade that stands on the hex. The Card MUST cost P-CRD-10 CP. (DEC-142) The Card MUST be rejected on a hex that already has trenches. An enemy MUST see the trenches only when it sees the hex. The bonus MUST apply to a defender only, and MUST NOT stack with a base bonus. Trenches also increase defence against bombardment (BOM-028).
 - **CRD-011** (`decided`): There MUST be a shared core of Cards available to every Faction, plus faction-only Cards (e.g. turning enemies into Thralls for the Central Powers; calling in a seconded Section for the Entente).
 - **CRD-012** (`decided`): Cards MUST be unlocked through the campaign. Completing the campaign MUST unlock all Cards.
 - **CRD-013** (`decided`): In multiplayer, each player MUST build a deck before the match, within a minimum and maximum size (P-CRD-04, P-CRD-05).
@@ -63,9 +64,9 @@ Cards are one-off effects played on the campaign map by paying CP. They work lik
 | Choose a hero | The player chooses a hero from their unlocked heroes, who joins any Brigade **immediately**, wherever it is; costs more each time (HER-018) | CP | Core | decided |
 | Draw 2 | Draw 2 Cards | CP | Core | decided |
 | Forced march | One move of up to 3 hexes (P-CRD-06) on top of normal movement, free of SP, played all at once; the hexes don't count toward the Slow cap. It may end in an attack, which uses one of the hexes (CRD-022) | CP | Core | decided |
-| Rousing Speech | + morale for one Brigade (P-CRD-07) | CP | Core | decided |
+| Rousing Speech | + morale for one of your own Brigades (P-CRD-07, CRD-030) | CP | Core | decided |
 | Sabotage | Pauses an enemy ST's or FOB's income until the owner's next Income phase (CRD-024) | CP | Core | decided |
-| Dig in | Places permanent trenches on the hex of an own Brigade. Any Brigade fighting from that hex gets the base defensive bonus (CRD-028) | CP | Core | decided |
+| Dig in | Places permanent trenches on the hex of an own Brigade. Any Brigade defending on that hex gets the base defensive bonus (CRD-028) | CP | Core | decided |
 | Recon | Reveals a hex and all its neighbours through fog of war; the reveal ends, but what it showed is remembered (FOW-008, FOW-020; see [[fog-of-war]]) | CP | Core | decided |
 | Hasty Repairs | Restores 25% of an HQ's or FOB's **maximum** health (MAP-040), rounded up, at least 1; targets only your own HQ or FOB; cannot be played on a base at full health | CP | Core | decided |
 | Fortified Position | Restores 50% of an HQ's or FOB's **maximum** health (MAP-040), rounded up, at least 1; targets only your own HQ or FOB; cannot be played on a base at full health | CP | Core | decided |
@@ -96,8 +97,9 @@ Cards are one-off effects played on the campaign map by paying CP. They work lik
 - With three or more Factions, only the second Faction gets the extra starting Card (TRN-033). Revisit this when games with 3 or more Factions are designed (DEC-121). This is a note, not a rule.
 
 ## Open questions
-- Q-CRD-14 (answered → CRD-028, DEC-138): Dig in: an own Brigade must stand on the target hex; trenches last for good; enemy Brigades fighting from the hex get the bonus too; the bonus equals the base defender bonus; cost 1 CP for now; trenches stay when the hex changes owner. The bonus size is the P-MAP-08 placeholder (DEC-139, DEC-140).
+- Q-CRD-14 (answered → CRD-028, DEC-138): Dig in: an own Brigade must stand on the target hex; trenches last for good; enemy Brigades defending on the hex get the bonus too (DEC-142); the bonus equals the base defender bonus; cost 1 CP for now; trenches stay when the hex changes owner. The bonus size is the P-MAP-08 placeholder (DEC-139, DEC-140).
 - Q-CRD-13: What data shape do the faction-only Card pools (CRD-011) take? To be decided when the first Faction Card is built (DEC-121).
+- Q-CRD-15: Dig in (CRD-028): does an enemy that has seen trenches still see them once the hex is out of sight, and does the owner always see them? Does "no stacking with a base bonus" also cover Supply, Command and Major STs? Does a reinforcing Brigade (BIN-009, BIN-010) standing in trenches get the bonus?
 - Q-CRD-01 (answered → CRD-003 to CRD-006): Deck and hand.
 - Q-CRD-02 (answered → CRD-009): No limits or cooldowns; rarity comes from copies and CP.
 - Q-CRD-03 (answered → CRD-011): Shared core plus faction Cards.
