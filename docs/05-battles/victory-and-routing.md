@@ -5,7 +5,7 @@ status: decided
 phase: unassigned
 tags: [battle]
 related: ["[[commands]]", "[[veterancy]]", "[[cross-faction-units]]"]
-updated: 2026-11-26
+updated: 2026-12-03
 ---
 
 # Victory and routing
@@ -20,6 +20,7 @@ A battle is won by destroying or routing every enemy Unit. There is no time limi
 - **VIC-004** (`decided`): Battles MUST have no time limit (the only timer is for reinforcements; see [[deployment]]).
 - **VIC-006** (`decided`, DEC-101): Once a side has won, the battle MUST end. It no longer advances and accepts no further commands, so the recorded command log matches the battle.
 - **VIC-007** (`decided`, DEC-104): If the last Units of both sides are destroyed or routed at the same moment, the battle MUST end in a draw: neither side wins, and the outcome is `Draw`. This closes Q-VIC-04.
+- **VIC-008** (`decided`, DEC-137): When a battle on the campaign map ends in a draw (VIC-007), both Brigades MUST stay where they are, with no capture change and no morale change.
 - **VIC-005** (`proposed`): Pursuing routing Units SHOULD be worthwhile, especially to stop veterans escaping.
 
 ## Parameters

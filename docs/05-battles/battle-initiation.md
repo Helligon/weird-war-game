@@ -5,7 +5,7 @@ status: decided
 phase: unassigned
 tags: [battle, campaign]
 related: ["[[supply]]", "[[deployment]]", "[[campaign-mode]]", "[[multiplayer]]"]
-updated: 2026-12-01
+updated: 2026-12-03
 ---
 
 # Battle initiation
@@ -20,7 +20,7 @@ A battle starts when a Brigade moves into contact with an enemy. Depending on th
 - **BIN-004** (`decided`): In 2-player mode, auto-resolve MUST only happen if both players agree.
 - **BIN-005** (`decided`): In 2-player mode, the **defender** picks one of:
   1. **Fight**: play the battle in real time.
-  2. **Retreat**: only if the Brigade has enough SP to move one space (P-BIN-01). The attacker takes the position, and the retreating Brigade takes a morale hit (P-BIN-02).
+  2. **Retreat**: only if the Brigade has enough SP to move one space (P-BIN-01). The attacker takes the position, and the retreating Brigade takes a morale hit (P-BIN-02). (DEC-137) The retreating Brigade MUST move by the same rules as a beaten defender (TRN-017 to TRN-022).
   3. **Offer auto-resolve**: the attacker accepts or insists on fighting.
 - **BIN-006** (`decided`): An Overextended Brigade MUST NOT be able to retreat.
 - **BIN-010** (`decided`): The attacker MAY likewise choose one friendly Brigade adjacent to the attacking Brigade to join as reinforcements.
@@ -48,8 +48,8 @@ flowchart TD
 ## Parameters
 | ID | Name | Status |
 |---|---|---|
-| P-BIN-01 | Retreat SP cost | proposed |
-| P-BIN-02 | Retreat morale penalty | proposed |
+| P-BIN-01 | Retreat SP cost (placeholder in the data, DEC-137) | placeholder |
+| P-BIN-02 | Retreat morale penalty (placeholder in the data, DEC-137) | placeholder |
 
 ## Open questions
 - Q-BIN-01 (deferred → working session): Auto-resolve formula and its inputs. To be designed in a dedicated session once Brigades and values exist.

@@ -37,6 +37,7 @@ A second type of combat besides the standard battle. A bombardment is **one-side
 - **BOM-017** (`decided`): Bombardment MAY wipe out a Brigade. (DEC-133) Its damage is spread across the Brigade's Sections (BRG-041).
 - **BOM-016** (`decided`): Bombardment MUST reduce an enemy HQ's or FOB's health (MAP-032). An FOB at 0 health becomes a Levelled FOB (MAP-010). An HQ at 0 health loses its owner the game (MAP-004). (Replaces the earlier rule "bombard before capturing".)
 - **BOM-019** (`decided`): Bombarding an HQ or FOB with an enemy Brigade on it MUST hit both. The Brigade gets its usual defence bonus, so it takes reduced damage.
+- **BOM-025** (`decided`, DEC-137): An HQ's bombardment MUST count as heavy weaponry against bases (MAP-042), so it does full damage (P-BOM-02). A Brigade standing on an HQ or FOB MUST get the same damage reduction as on an ST (BOM-014, P-BOM-05): HQs and FOBs count as STs for that reduction.
 - **BOM-021** (`decided`): Brigades MAY also assault an adjacent HQ or FOB in a one-sided auto-resolved attack, but do little damage without heavy weaponry (MAP-035).
 - **BOM-022** (`decided`): The **Continuous Shelling** Card MUST reload an Artillery Brigade, an HQ or a Bomber Squadron, letting it fire again (ignores the cooldown; see [[cards]]).
 - **BOM-023** (`decided`): A Brigade MUST bombard at most once per turn. Continuous Shelling gives it a second shot that turn.
