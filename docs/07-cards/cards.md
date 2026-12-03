@@ -43,7 +43,7 @@ Cards are one-off effects played on the campaign map by paying CP. They work lik
 - **CRD-027** (`decided`, DEC-121): If the deck and the discard pile are both empty, nothing MUST be drawn and the turn MUST go on.
 
 ### Card pools
-- **CRD-028** (`decided`, DEC-137): The Dig in Card MUST place trenches on a hex. Any Brigade fighting from that hex MUST get a defensive bonus. The trenches belong to the hex, not to a Brigade. Duration, who may use them, bonus size, target hex, cost and what happens when the hex changes owner are not decided (Q-CRD-14).
+- **CRD-028** (`decided`, DEC-137, revised by DEC-138): The Dig in Card MUST place trenches on a hex, and the player MUST have a Brigade of their own standing on the target hex when the Card is played. The trenches belong to the hex, not to a Brigade, and MUST last for the rest of the game. Any Brigade fighting from that hex, the owner's or an enemy's, MUST get the same defensive bonus as a Brigade defending in a base (the ST defender bonus, MAP-030, P-MAP-08). If the hex changes owner, the trenches MUST stay, for the next Brigade that stands on the hex. The Card MUST cost P-CRD-10 CP.
 - **CRD-011** (`decided`): There MUST be a shared core of Cards available to every Faction, plus faction-only Cards (e.g. turning enemies into Thralls for the Central Powers; calling in a seconded Section for the Entente).
 - **CRD-012** (`decided`): Cards MUST be unlocked through the campaign. Completing the campaign MUST unlock all Cards.
 - **CRD-013** (`decided`): In multiplayer, each player MUST build a deck before the match, within a minimum and maximum size (P-CRD-04, P-CRD-05).
@@ -64,7 +64,7 @@ Cards are one-off effects played on the campaign map by paying CP. They work lik
 | Forced march | One move of up to 3 hexes (P-CRD-06) on top of normal movement, free of SP, played all at once; the hexes don't count toward the Slow cap. A path that would make contact is rejected (CRD-022) | CP | Core | decided |
 | Rousing Speech | + morale for one Brigade (P-CRD-07) | CP | Core | decided |
 | Sabotage | Pauses an enemy ST's or FOB's income until the owner's next Income phase (CRD-024) | CP | Core | decided |
-| Dig in | Places trenches on a hex. Any Brigade fighting from that hex gets a defensive bonus (CRD-028) | CP | Core | decided |
+| Dig in | Places permanent trenches on the hex of an own Brigade. Any Brigade fighting from that hex gets the base defensive bonus (CRD-028) | CP | Core | decided |
 | Recon | Reveals a hex and all its neighbours through fog of war; the reveal ends, but what it showed is remembered (FOW-008, FOW-020; see [[fog-of-war]]) | CP | Core | decided |
 | Hasty Repairs | Restores 25% of an HQ's or FOB's **maximum** health (MAP-040), rounded up, at least 1; targets only your own HQ or FOB; cannot be played on a base at full health | CP | Core | decided |
 | Fortified Position | Restores 50% of an HQ's or FOB's **maximum** health (MAP-040), rounded up, at least 1; targets only your own HQ or FOB; cannot be played on a base at full health | CP | Core | decided |
@@ -88,13 +88,14 @@ Cards are one-off effects played on the campaign map by paying CP. They work lik
 | P-CRD-06 | Forced march distance | 3 hexes | decided |
 | P-CRD-07 | Rousing Speech morale bonus | – | open |
 | P-CRD-09 | Sections in the random small Brigade (BRG-008); 3 = the minimum in P-BRG-01 | 3 | placeholder |
+| P-CRD-10 | Dig in CP cost (CRD-028) | 1 | placeholder |
 | P-CRD-08 | CP cost and copies per Card. Note (DEC-126): Alex aims for about 30 Cards in a final deck, duplicates included. This is an aim, not a decided value. | – | open |
 
 ## Edge cases
 - With three or more Factions, only the second Faction gets the extra starting Card (TRN-033). Revisit this when games with 3 or more Factions are designed (DEC-121). This is a note, not a rule.
 
 ## Open questions
-- Q-CRD-14: Dig in (CRD-028) details: which hex may be targeted (must an own Brigade stand there?); how long the trenches last (until the Brigade moves, a number of turns, or for good); whether enemy Brigades fighting from the hex also get the bonus ("any Brigade" read literally); the size of the bonus and how it relates to the ST defence bonus (MAP-030); the CP cost; and what happens if the hex changes owner. Not decided; no Story may be built until answered (DEC-137).
+- Q-CRD-14 (answered → CRD-028, DEC-138): Dig in: an own Brigade must stand on the target hex; trenches last for good; enemy Brigades fighting from the hex get the bonus too; the bonus equals the base defender bonus; cost 1 CP for now; trenches stay when the hex changes owner. Still open: the bonus size, because P-MAP-08 is open.
 - Q-CRD-13: What data shape do the faction-only Card pools (CRD-011) take? To be decided when the first Faction Card is built (DEC-121).
 - Q-CRD-01 (answered → CRD-003 to CRD-006): Deck and hand.
 - Q-CRD-02 (answered → CRD-009): No limits or cooldowns; rarity comes from copies and CP.
