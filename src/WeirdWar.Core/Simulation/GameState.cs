@@ -584,6 +584,9 @@ namespace WeirdWar.Core.Simulation
             foreach (var f in Factions) UpdateKnowledge(f.Id);
         }
 
+        /// <summary>TRN-041: true when the Faction cannot see this hex now (FOW-004, FOW-005). A query.</summary>
+        internal bool IsHidden(string faction, HexCoord hex) => FogOfWar != null && !FogOfWar.VisibleHexes(this, faction).Contains(hex);
+
         /// <summary>
         /// FOW-013: one Faction records what it sees now. A moving Brigade calls this for its own Faction after each hex it
         /// enters, so a location seen on the way is remembered although the move ends out of sight. Only that Faction's record

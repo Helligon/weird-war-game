@@ -19,6 +19,7 @@ namespace WeirdWar.Core.Commands
     /// hex, friendly or enemy (TRN-020); a path may pass through a friendly Brigade (TRN-023 lists only enemies as blocking).
     /// An order whose last hex holds an enemy Brigade is an attack: the Brigade walks to the hex before it and the battle starts at once
     /// (TRN-003, TRN-008, BIN-001). It costs P-TRN-02 SP on top of the walk (TRN-036). Being next to an enemy has no effect.
+    /// A path that runs into an enemy the issuer cannot see is accepted: the Brigade stops before it and no battle starts (TRN-041).
     /// A Brigade with exactly 0 SP may limp 1 hex for free, once per turn; the limp may be an attack on an adjacent enemy (TRN-039).
     /// A Brigade that has fought a battle cannot be ordered to move again that turn, an attack order included (TRN-031).
     /// A move may be split over the Actions phase (TRN-030) and a Brigade can move the turn it appears (TRN-032).
@@ -58,7 +59,7 @@ namespace WeirdWar.Core.Commands
         {
             public Brigade? Brigade;
             public List<Step> Steps = new List<Step>();
-            /// <summary>Hexes that count towards the Slow cap: the whole ordered path, less an attacked enemy hex (interim, BT1-318) unless it is a limp attack (TRN-039).</summary>
+            /// <summary>Hexes that count towards the Slow cap: the whole ordered path, less an attacked (seen) enemy hex (interim, BT1-318) unless it is a limp attack (TRN-039).</summary>
             public int PathLength;
             /// <summary>The enemy Brigade the battle is against, or null for no battle (TRN-008).</summary>
             public Brigade? Foe;
@@ -85,6 +86,7 @@ namespace WeirdWar.Core.Commands
             var map = state.Map;
             var perHex = state.Supply.CostPerHexOf(mover);
             var from = mover.Position;
+            var halted = false; // TRN-041: the path has run into an enemy the player cannot see
             for (var i = 0; i < _path.Length; i++)
             {
                 var hex = _path[i];
@@ -95,17 +97,24 @@ namespace WeirdWar.Core.Commands
                 var holder = state.Brigades.FirstOrDefault(b => b.Id != mover.Id && b.Position == hex);
                 if (holder != null && holder.Faction != mover.Faction)
                 {
+                    // TRN-041: an enemy the player cannot see, as the order is given, ends the walk before it. The rest of the
+                    // path is still checked, so a bad hex rejects the order whether or not the enemy is there.
+                    if (state.IsHidden(Issuer, hex)) halted = true;
                     // TRN-008: an enemy on the last hex is the attack's target, not walked. Anywhere else it blocks (TRN-023).
-                    if (i != _path.Length - 1) return "Hex " + hex + " is held by an enemy Brigade (TRN-023)";
-                    w.Foe = holder;
-                    break;
+                    else if (i != _path.Length - 1) return "Hex " + hex + " is held by an enemy Brigade (TRN-023)";
+                    else
+                    {
+                        if (!halted) w.Foe = holder; // TRN-041: no battle after a halt
+                        break;
+                    }
                 }
                 // TRN-020: passing through a friendly Brigade is allowed (TRN-023 lists only enemy Brigades as blocking).
-                w.Steps.Add(new Step(hex, perHex * factor.Value));
+                if (!halted) w.Steps.Add(new Step(hex, perHex * factor.Value));
                 from = hex;
             }
             var steps = w.Steps;
-            w.PathLength = steps.Count;
+            // TRN-041, SUP-024: a halted order is checked against the Slow cap as ordered, so it is not accepted only because an unseen enemy is there.
+            w.PathLength = halted ? _path.Length : steps.Count;
 
             // TRN-008, TRN-020: the hex the attack comes from may not hold a friendly Brigade, however far SP would take the mover.
             if (w.Foe != null)
