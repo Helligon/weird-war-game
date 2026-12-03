@@ -51,107 +51,139 @@ public class ContactTests
         return game;
     }
 
+    private static HexCoord Beyond() => At(0, 2).Neighbours().First(n => n != At(0, 1) && n != At(0, 3) && n != At(1, 0)
+        && n.ToOffset().Column >= 0 && n.ToOffset().Column < 4 && n.ToOffset().Row >= 0 && n.ToOffset().Row < 10);
+
     private static void AddFriend(GameState game, int row)
         => ((List<Brigade>)game.Brigades).Add(new Brigade(3, "west", 40, At(0, row), new List<Section> { new Section("infantry", 10) }));
 
-    // ---- TRN-003, TRN-008: contact stops the move
+    // ---- TRN-003: only an order onto an enemy's hex is contact; being next to an enemy has no effect
 
     [Fact]
-    public void TRN_003_entering_a_hex_next_to_an_enemy_brigade_stops_the_brigade_and_starts_a_battle_naming_both()
+    public void TRN_003_a_move_that_ends_next_to_an_enemy_completes_and_starts_no_battle()
     {
         var game = EastAt(3);
 
         Assert.True(MoveDown(game, 2).Accepted);
 
         Assert.Equal(At(0, 2), West(game).Position);
-        var battle = Assert.Single(game.Battles);
-        Assert.Equal(West(game).Id, battle.AttackerId);
-        Assert.Equal(East(game).Id, battle.DefenderId);
-    }
-
-    [Fact]
-    public void TRN_008_the_rest_of_the_path_is_not_walked_and_sp_is_paid_only_for_the_hexes_walked()
-    {
-        var game = EastAt(3);
-
-        // A valid hex after the contact hex: it is not walked.
-        var beyond = At(0, 2).Neighbours().First(n => n != At(0, 1) && n != At(0, 3) && n != At(1, 0)
-            && n.ToOffset().Column >= 0 && n.ToOffset().Column < 4 && n.ToOffset().Row >= 0 && n.ToOffset().Row < 10);
-        Assert.True(Move(game, At(0, 1), At(0, 2), beyond).Accepted);
-
-        Assert.Equal(At(0, 2), West(game).Position);
-        Assert.Equal(90 - 2 * 3, West(game).SP);
-        Assert.Equal(2, West(game).HexesMovedIn(game.TurnNumber));
-    }
-
-    [Fact]
-    public void TRN_023_a_bad_hex_after_the_contact_hex_still_rejects_the_whole_order()
-    {
-        var game = EastAt(3);
-        var hash = game.ComputeHash();
-
-        // Off the map, through the enemy hex, and onto the enemy hex: the whole ordered path is checked, then cut at contact.
-        Assert.False(Move(game, At(0, 1), At(0, 2), new HexCoord(5, 5)).Accepted);
-        Assert.False(Move(game, At(0, 1), At(0, 2), At(0, 3), At(0, 4)).Accepted);
-        var onto = Move(game, At(0, 1), At(0, 2), At(0, 3));
-        Assert.False(onto.Accepted);
-        Assert.Contains("TRN-023", onto.Reason);
-        Assert.Equal(hash, game.ComputeHash());
-        Assert.Empty(game.Battles);
-    }
-
-    [Fact]
-    public void TRN_003_a_move_that_never_enters_a_hex_next_to_an_enemy_completes_and_starts_no_battle()
-    {
-        var game = EastAt(8);
-
-        Assert.True(MoveDown(game, 4).Accepted);
-
-        Assert.Equal(At(0, 4), West(game).Position);
         Assert.Empty(game.Battles);
         Assert.DoesNotContain("battle=", game.CanonicalText());
     }
 
     [Fact]
-    public void TRN_008_the_battle_starts_with_both_brigades_on_their_own_hexes()
+    public void TRN_003_a_move_that_passes_next_to_an_enemy_is_not_stopped()
+    {
+        var game = EastAt(3);
+        var beyond = Beyond();
+
+        Assert.True(Move(game, At(0, 1), At(0, 2), beyond).Accepted);
+
+        Assert.Equal(beyond, West(game).Position);
+        Assert.Equal(90 - 3 * 3, West(game).SP);
+        Assert.Empty(game.Battles);
+    }
+
+    // ---- TRN-008, BIN-001: an attack is a move whose last hex holds the enemy
+
+    [Fact]
+    public void TRN_008_BIN_001_an_order_of_several_hexes_ending_on_the_enemy_walks_to_the_hex_before_it_and_attacks()
     {
         var game = EastAt(3);
 
-        MoveDown(game, 2);
+        Assert.True(MoveDown(game, 3).Accepted);
 
-        Assert.Equal(At(0, 3), East(game).Position); // the defender has not moved
-        Assert.Equal(At(0, 2), West(game).Position); // the attacker is on the contact hex
-        Assert.Equal(1, game.Battles.Count);
+        Assert.Equal(At(0, 2), West(game).Position);
+        Assert.Equal(At(0, 3), East(game).Position);
+        Assert.Equal(2, West(game).HexesMovedIn(game.TurnNumber));
+        var battle = Assert.Single(game.Battles);
+        Assert.Equal((West(game).Id, East(game).Id), (battle.AttackerId, battle.DefenderId));
     }
 
     [Fact]
-    public void TRN_003_the_battle_carries_no_outcome_only_the_two_brigades()
+    public void TRN_036_an_attack_costs_p_trn_02_on_top_of_the_hexes_walked()
     {
-        var names = typeof(PendingBattle).GetProperties().Select(p => p.Name).OrderBy(n => n).ToArray();
+        var game = EastAt(3, parameters: Params.Replace("P-TRN-02 = 1", "P-TRN-02 = 4"));
 
-        Assert.Equal(new[] { "AttackerId", "AttackerReinforcementId", "AttackerReinforcementSettled", "AttackerReinforcementSupply", "AttackerSupply", "DefenderId", "DefenderReinforcementId", "DefenderReinforcementSettled", "DefenderReinforcementSupply", "DefenderSupply" }, names);
+        Assert.True(MoveDown(game, 3).Accepted);
+
+        Assert.Equal(90 - 2 * 3 - 4, West(game).SP);
+        Assert.Single(game.Battles);
     }
 
     [Fact]
-    public void SUP_025_a_slow_brigade_is_limited_by_the_whole_ordered_path_even_when_contact_would_stop_it()
+    public void TRN_036_a_brigade_with_exactly_the_sp_for_the_walk_and_the_attack_attacks()
     {
-        var game = EastAt(2, "thrall,thrall,thrall"); // contact at (0,1) after one hex
+        var game = EastAt(3);
+        West(game).SP = 7;
+
+        Assert.True(MoveDown(game, 3).Accepted);
+
+        Assert.Equal(0, West(game).SP);
+        Assert.Single(game.Battles);
+    }
+
+    [Theory]
+    [InlineData(6, 2, 0)] // the whole walk, nothing left for the attack
+    [InlineData(5, 1, 2)] // only part of the walk
+    public void TRN_036_SUP_006_a_brigade_that_cannot_pay_the_attack_moves_as_far_as_its_sp_allows_and_no_battle_starts(int sp, int row, int left)
+    {
+        var game = EastAt(3);
+        West(game).SP = sp;
+
+        Assert.True(MoveDown(game, 3).Accepted);
+
+        Assert.Equal(At(0, row), West(game).Position);
+        Assert.Equal(left, West(game).SP);
+        Assert.Empty(game.Battles);
+    }
+
+    [Fact]
+    public void TRN_023_an_enemy_hex_before_the_end_of_the_path_rejects_the_order()
+    {
+        var game = EastAt(3);
         var hash = game.ComputeHash();
 
-        Assert.True(MoveDown(game, 1).Accepted); // one hex: within the cap of 2, contact stops it there
-        Assert.Single(game.Battles);
+        var result = MoveDown(game, 4);
 
-        // A valid 3-hex path, contact on hex 2, the third hex is not the enemy's: over the cap of 2 (answer 2), whatever contact does.
-        var other = EastAt(3, "thrall,thrall,thrall");
-        var otherHash = other.ComputeHash();
-        var beyond = At(0, 2).Neighbours().First(n => n != At(0, 1) && n != At(0, 3) && n != At(1, 0)
-            && n.ToOffset().Column >= 0 && n.ToOffset().Column < 4 && n.ToOffset().Row >= 0 && n.ToOffset().Row < 10);
-        var result = Move(other, At(0, 1), At(0, 2), beyond);
+        Assert.False(result.Accepted);
+        Assert.Contains("TRN-023", result.Reason);
+        Assert.Equal(hash, game.ComputeHash());
+        Assert.Empty(game.Battles);
+    }
+
+    [Fact]
+    public void TRN_023_a_bad_hex_before_the_end_of_the_path_rejects_the_whole_order()
+    {
+        var game = EastAt(3);
+        var hash = game.ComputeHash();
+
+        Assert.False(Move(game, At(0, 1), At(0, 2), new HexCoord(5, 5)).Accepted);
+        Assert.Equal(hash, game.ComputeHash());
+    }
+
+    [Fact]
+    public void SUP_025_a_slow_brigade_over_its_cap_in_walked_hexes_cannot_order_the_attack()
+    {
+        var game = EastAt(4, "thrall,thrall,thrall"); // three hexes to walk, cap 2
+        var hash = game.ComputeHash();
+
+        var result = MoveDown(game, 4);
+
         Assert.False(result.Accepted);
         Assert.Contains("P-SUP-10", result.Reason);
-        Assert.Empty(other.Battles);
-        Assert.Equal(otherHash, other.ComputeHash());
-        Assert.NotEqual(hash, otherHash);
+        Assert.Equal(hash, game.ComputeHash());
+    }
+
+    [Fact]
+    public void SUP_025_the_enemy_hex_does_not_count_towards_the_slow_cap()
+    {
+        var game = EastAt(3, "thrall,thrall,thrall"); // two hexes to walk, cap 2
+
+        Assert.True(MoveDown(game, 3).Accepted);
+
+        Assert.Single(game.Battles);
+        Assert.Equal(2, West(game).HexesMovedIn(game.TurnNumber));
     }
 
     [Fact]
@@ -166,16 +198,19 @@ public class ContactTests
         Assert.Equal(2, West(game).HexesMovedIn(game.TurnNumber));
     }
 
-    // ---- TRN-008, TRN-020: a friendly-held contact hex
+    // ---- TRN-008, TRN-020: the hex the attack comes from
 
-    [Fact]
-    public void TRN_008_a_move_that_contact_would_stop_on_a_friendly_held_hex_is_rejected_and_no_battle_starts()
+    [Theory]
+    [InlineData(90)]
+    [InlineData(5)] // rejected even when SP would stop the Brigade short of the friendly hex
+    public void TRN_008_TRN_020_an_attack_from_a_friendly_held_hex_is_rejected(int sp)
     {
         var game = EastAt(3);
-        AddFriend(game, 2); // (0,2) is next to the enemy at (0,3)
+        AddFriend(game, 2);
+        West(game).SP = sp;
         var hash = game.ComputeHash();
 
-        var result = MoveDown(game, 2);
+        var result = MoveDown(game, 3);
 
         Assert.False(result.Accepted);
         Assert.Contains("TRN-020", result.Reason);
@@ -184,49 +219,21 @@ public class ContactTests
     }
 
     [Fact]
-    public void TRN_020_a_path_through_a_friendly_hex_that_is_not_next_to_an_enemy_is_accepted()
+    public void TRN_020_a_path_through_a_friendly_hex_that_is_not_the_attack_hex_is_accepted()
     {
-        var game = EastAt(8);
-        AddFriend(game, 2);
-
-        Assert.True(MoveDown(game, 4).Accepted);
-
-        Assert.Equal(At(0, 4), West(game).Position);
-        Assert.Empty(game.Battles);
-    }
-
-    // ---- SUP-006, TRN-008: SP and contact
-
-    [Fact]
-    public void SUP_006_a_brigade_whose_sp_stops_it_before_the_contact_hex_stops_there_and_no_battle_starts()
-    {
-        var game = EastAt(4); // contact would be at (0,3)
-        West(game).SP = 7;    // two hexes
+        var game = EastAt(3);
+        AddFriend(game, 1);
 
         Assert.True(MoveDown(game, 3).Accepted);
 
         Assert.Equal(At(0, 2), West(game).Position);
-        Assert.Equal(1, West(game).SP);
-        Assert.Empty(game.Battles);
-    }
-
-    [Fact]
-    public void SUP_006_a_brigade_whose_last_payable_hex_is_next_to_an_enemy_starts_a_battle_there()
-    {
-        var game = EastAt(3); // contact at (0,2)
-        West(game).SP = 6;    // exactly two hexes
-
-        Assert.True(MoveDown(game, 2).Accepted);
-
-        Assert.Equal(At(0, 2), West(game).Position);
-        Assert.Equal(0, West(game).SP);
         Assert.Single(game.Battles);
     }
 
     // ---- TRN-036, P-TRN-02: attack from an adjacent hex
 
     [Fact]
-    public void TRN_036_a_move_order_at_an_adjacent_enemy_hex_starts_a_battle_at_once_and_costs_p_trn_02()
+    public void TRN_008_TRN_036_a_move_order_at_an_adjacent_enemy_hex_starts_a_battle_at_once_walks_nothing_and_costs_p_trn_02()
     {
         var game = EastAt(1);
 
@@ -256,21 +263,6 @@ public class ContactTests
     }
 
     [Fact]
-    public void TRN_036_an_order_at_an_enemy_hex_that_is_not_adjacent_is_rejected_as_before()
-    {
-        var game = EastAt(3);
-        West(game).Position = At(0, 1); // two hexes away from the enemy
-        var hash = game.ComputeHash();
-
-        var result = Move(game, At(0, 2), At(0, 3)); // ends on the enemy hex, but not from next to it
-
-        Assert.False(result.Accepted);
-        Assert.Contains("TRN-023", result.Reason);
-        Assert.Equal(hash, game.ComputeHash());
-        Assert.Empty(game.Battles);
-    }
-
-    [Fact]
     public void TRN_023_a_longer_path_through_an_adjacent_enemy_hex_is_still_rejected()
     {
         var game = EastAt(1);
@@ -281,6 +273,14 @@ public class ContactTests
         Assert.False(result.Accepted);
         Assert.Contains("enemy", result.Reason);
         Assert.Equal(hash, game.ComputeHash());
+    }
+
+    [Fact]
+    public void TRN_003_the_battle_carries_no_outcome_only_the_two_brigades()
+    {
+        var names = typeof(PendingBattle).GetProperties().Select(p => p.Name).OrderBy(n => n).ToArray();
+
+        Assert.Equal(new[] { "AttackerId", "AttackerReinforcementId", "AttackerReinforcementSettled", "AttackerReinforcementSupply", "AttackerSupply", "DefenderId", "DefenderReinforcementId", "DefenderReinforcementSettled", "DefenderReinforcementSupply", "DefenderSupply" }, names);
     }
 
     [Fact]
@@ -330,10 +330,10 @@ public class ContactTests
     // ---- TRN-015: nothing moves the attacker afterwards (CC1 assumption: a Brigade in a battle neither moves nor attacks again)
 
     [Fact]
-    public void TRN_015_the_attacker_stays_where_contact_stopped_it_and_cannot_move_or_attack_again()
+    public void TRN_015_the_attacker_stays_on_the_hex_it_attacked_from_and_cannot_move_or_attack_again()
     {
         var game = EastAt(3);
-        MoveDown(game, 2);
+        MoveDown(game, 3);
         var hash = game.ComputeHash();
 
         Assert.False(Move(game, At(0, 1)).Accepted);   // back
@@ -356,7 +356,7 @@ public class ContactTests
     public void TRN_015_the_defender_in_a_pending_battle_does_not_move_either()
     {
         var game = EastAt(3);
-        MoveDown(game, 2);
+        MoveDown(game, 3);
         Assert.True(game.ApplyCommand(new EndTurnCommand("west")).Accepted);
         var hash = game.ComputeHash();
 
@@ -379,7 +379,7 @@ public class ContactTests
             var target = West(game).Position;
             var at = East(game).Position;
             var path = new List<HexCoord>();
-            while (at.DistanceTo(target) > 1)
+            while (at.DistanceTo(target) > 0)
             {
                 at = at.Neighbours().Where(n => n.ToOffset().Column >= 0 && n.ToOffset().Column < 4 && n.ToOffset().Row >= 0 && n.ToOffset().Row < 10 && !impassable.Contains(n))
                     .OrderBy(n => n.DistanceTo(target)).First();
@@ -400,16 +400,16 @@ public class ContactTests
     }
 
     [Fact]
-    public void TEC_008_the_hash_after_a_contact_is_pinned()
+    public void TEC_008_the_hash_after_an_attack_is_pinned()
     {
-        // Pinned value computed independently in Python from the canonical text format, not from this code.
+        // Pinned value computed independently in Python (scratchpad pin318c.py: it reproduces the earlier pin, then applies the attack's SP and log entry), not from this code.
         var game = EastAt(3);
-        Assert.True(MoveDown(game, 2).Accepted);
+        Assert.True(MoveDown(game, 3).Accepted);
 
-        Assert.Contains("brigade=2 faction=west sp=84 sections=infantry:10,infantry:10,infantry:10 at=0,2 moved=1:2\nbattle=2,1 supply=WellSupplied,WellSupplied\nturn=1", game.CanonicalText());
+        Assert.Contains("brigade=2 faction=west sp=83 sections=infantry:10,infantry:10,infantry:10 at=0,2 moved=1:2\nbattle=2,1 supply=WellSupplied,WellSupplied\nturn=1", game.CanonicalText());
         Assert.Contains("label=west 1 east 1\nlastknown=east 2 0,2\nlastknown=west 1 0,3\nidentified=east 2", game.CanonicalText());
         Assert.Contains("identified=east 2 sections=infantry:10,infantry:10,infantry:10\nidentified=west 1 sections=infantry:10,infantry:10,infantry:10\n", game.CanonicalText());
-        Assert.Equal("09cd9ae0cfecb5ec70f6c928dfca9e7650921d080558f3fdaebf5d7aac320ca0", game.ComputeHash());
+        Assert.Equal("76daa47adb53bec7e31c03d61cf67fe062c8575285666092569c6a6c6753691c", game.ComputeHash());
     }
 
     // ---- BIN-012: a disbanded Brigade cancels its pending battle
@@ -528,13 +528,13 @@ public class ContactTests
             var target = West(game).Position;
             var at = East(game).Position;
             var path = new List<HexCoord>();
-            while (at.DistanceTo(target) > 1)
+            while (at.DistanceTo(target) > 0)
             {
                 at = at.Neighbours().Where(n => n.ToOffset().Column >= 0 && n.ToOffset().Column < 4 && n.ToOffset().Row >= 0 && n.ToOffset().Row < 10 && !impassable.Contains(n))
                     .OrderBy(n => n.DistanceTo(target)).First();
                 path.Add(at);
             }
-            Assert.Equal(HexCount, path.Count);
+            Assert.Equal(HexCount + 1, path.Count); // the last hex is west's: the attack
             Assert.True(game.ApplyCommand(new MoveBrigadeCommand("east", East(game).Id, path)).Accepted);
             Assert.Single(game.Battles);
             Assert.Equal(2, East(game).SP);
@@ -555,13 +555,13 @@ public class ContactTests
 
     // ---- BIN-002: supply states are fixed when the battle starts. Capacity is 3 x 35 = 105: Well Supplied above 78.75, Overextended below 26.25.
 
-    /// <summary>West walks two hexes (6 SP) into contact with an east Brigade holding <paramref name="eastSp"/> SP.</summary>
+    /// <summary>West walks two hexes (6 SP) and attacks (1 SP) with an east Brigade holding <paramref name="eastSp"/> SP.</summary>
     private static GameState Contact(int westSp, int eastSp)
     {
         var game = EastAt(3);
         West(game).SP = westSp; // set directly, as the position is
         East(game).SP = eastSp;
-        var result = MoveDown(game, 2);
+        var result = MoveDown(game, 3);
         Assert.True(result.Accepted, result.Reason);
         return game;
     }
@@ -569,7 +569,7 @@ public class ContactTests
     [Fact]
     public void BIN_002_the_supply_state_of_each_brigade_at_the_moment_of_contact_is_stored_in_the_battle()
     {
-        // West has 82 SP (Well Supplied) before the move and pays 6, so it is Supplied when the battle starts.
+        // West has 82 SP (Well Supplied) before the move and pays 7, so it is Supplied when the battle starts.
         var battle = Assert.Single(Contact(82, 10).Battles);
 
         Assert.Equal(SupplyState.Supplied, battle.AttackerSupply);
@@ -622,7 +622,7 @@ public class ContactTests
     public void FOW_016_both_factions_in_a_pending_battle_see_it_and_a_third_faction_sees_nothing_of_it()
     {
         var game = EastAt(3);
-        Assert.True(MoveDown(game, 2).Accepted);
+        Assert.True(MoveDown(game, 3).Accepted);
         Assert.Single(game.Battles);
         // A map holds two Factions, so a third viewer is added to the state directly, with no Brigade of its own.
         ((List<FactionState>)game.Factions).Add(new FactionState("north", 0, 0));
@@ -640,7 +640,8 @@ public class ContactTests
     }
 
     private const int HexCount = 6;
-    private static readonly string Parameters = Params.Replace("P-BRG-09 = 90", "P-BRG-09 = " + (3 * HexCount + 2))
+    private const int P_TRN_02 = 1;
+    private static readonly string Parameters = Params.Replace("P-BRG-09 = 90", "P-BRG-09 = " + (3 * HexCount + P_TRN_02 + 2))
         .Replace("infantry=1 artillery", "infantry=2 artillery").Replace("min=0.10 max=0.20", "min=1 max=1");
 }
 

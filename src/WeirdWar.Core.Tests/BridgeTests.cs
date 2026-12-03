@@ -257,12 +257,12 @@ public class BridgeTests
     // ---- MAP-054: contact and battle
 
     [Fact]
-    public void MAP_054_entering_a_bridge_next_to_an_enemy_starts_a_battle_as_on_any_hex()
+    public void MAP_054_TRN_008_a_brigade_attacks_from_a_bridge_it_walked_onto_as_from_any_hex()
     {
         var game = NewGame();
         East(game).Position = At(0, 4);
 
-        Assert.True(Move(game, At(0, 1), At(0, 2), At(0, 3)).Accepted);
+        Assert.True(Move(game, At(0, 1), At(0, 2), At(0, 3), At(0, 4)).Accepted);
 
         Assert.Equal(At(0, 3), West(game).Position);
         var battle = Assert.Single(game.Battles);

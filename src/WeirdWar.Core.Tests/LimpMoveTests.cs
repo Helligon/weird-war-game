@@ -152,7 +152,7 @@ public class LimpMoveTests
     }
 
     [Fact]
-    public void TRN_039_a_limp_move_that_ends_next_to_an_enemy_makes_contact_and_starts_a_battle_TRN_008()
+    public void TRN_039_TRN_003_a_limp_move_that_ends_next_to_an_enemy_starts_no_battle()
     {
         var game = NewGame();
         East(game).Position = At(0, 2);
@@ -160,8 +160,7 @@ public class LimpMoveTests
         Assert.True(Move(game, At(0, 1)).Accepted);
 
         Assert.Equal(At(0, 1), West(game).Position);
-        var battle = Assert.Single(game.Battles);
-        Assert.Equal((West(game).Id, East(game).Id), (battle.AttackerId, battle.DefenderId));
+        Assert.Empty(game.Battles);
     }
 
     [Fact]

@@ -49,7 +49,7 @@ public class SaveTests
 
     /// <summary>
     /// SV1-261 (carried from the #260 review): several turns of real play, not just setup and one end turn. Each turn the active Faction plays a Card
-    /// it can afford (when the game has Cards), moves its Brigade one hex toward the enemy's, and ends the turn, until the Brigades meet and a
+    /// it can afford (when the game has Cards), moves its Brigade one hex toward the enemy's, and ends the turn, until one attacks the other and a
     /// battle is pending on the campaign map (CRD-008, DEC-121).
     /// </summary>
     internal static void PlayTurns(GameState game, bool withCards = true)
@@ -63,7 +63,8 @@ public class SaveTests
             var mine = game.Brigades.Single(b => b.Faction == faction);
             var theirs = game.Brigades.Single(b => b.Faction != faction);
             var next = mine.Position.Neighbours().OrderBy(n => n.DistanceTo(theirs.Position)).First();
-            Assert.True(game.ApplyCommand(new MoveBrigadeCommand(faction, mine.Id, new[] { next })).Accepted);
+            var path = next.DistanceTo(theirs.Position) == 1 ? new[] { next, theirs.Position } : new[] { next }; // TRN-008: within reach, walk and attack
+            Assert.True(game.ApplyCommand(new MoveBrigadeCommand(faction, mine.Id, path)).Accepted);
             Assert.True(game.ApplyCommand(new EndTurnCommand(faction)).Accepted);
         }
         Assert.NotEmpty(game.Battles);

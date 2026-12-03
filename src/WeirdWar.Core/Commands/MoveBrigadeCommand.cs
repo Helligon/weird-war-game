@@ -17,7 +17,8 @@ namespace WeirdWar.Core.Commands
     /// may move at most P-SUP-10 hexes per turn in total (TAG-010, SUP-024, SUP-025). A hex that is impassable terrain,
     /// off the map or held by an enemy cannot be entered (TRN-023, TRN-024). No Brigade may end its move on an occupied
     /// hex, friendly or enemy (TRN-020); a path may pass through a friendly Brigade (TRN-023 lists only enemies as blocking).
-    /// Entering a hex next to an enemy Brigade is contact: the move stops there and a battle starts (TRN-003, TRN-008); a one-hex order at an adjacent enemy hex is an attack that walks nothing and costs P-TRN-02 SP (TRN-036).
+    /// An order whose last hex holds an enemy Brigade is an attack: the Brigade walks to the hex before it and the battle starts at once
+    /// (TRN-003, TRN-008, BIN-001). It costs P-TRN-02 SP on top of the walk (TRN-036). Being next to an enemy has no effect.
     /// A Brigade with exactly 0 SP may limp 1 hex for free, once per turn (TRN-039).
     /// A move may be split over the Actions phase (TRN-030) and a Brigade can move the turn it appears (TRN-032).
     /// </summary>
@@ -56,24 +57,22 @@ namespace WeirdWar.Core.Commands
         {
             public Brigade? Brigade;
             public List<Step> Steps = new List<Step>();
-            /// <summary>Hexes that count towards the Slow cap: the whole ordered path, or 0 for an attack (answer 2, TRN-036).</summary>
+            /// <summary>Hexes that count towards the Slow cap: the whole ordered path, less an attacked enemy hex (interim, BT1-318).</summary>
             public int PathLength;
-            /// <summary>The enemy Brigade the battle is against, or null for no battle (TRN-003, TRN-036).</summary>
+            /// <summary>The enemy Brigade the battle is against, or null for no battle (TRN-008).</summary>
             public Brigade? Foe;
-            /// <summary>SP paid for an attack from an adjacent hex (TRN-036, P-TRN-02); 0 otherwise.</summary>
+            /// <summary>SP paid for the attack, on top of the hexes walked (TRN-036, P-TRN-02); 0 for no battle.</summary>
             public int AttackCost;
             /// <summary>True for the 0 SP limp move: one hex for 0 SP, once per turn (TRN-039).</summary>
             public bool Limp;
         }
 
         /// <summary>
-        /// The single walk along the path, used by both Validate and Apply so they cannot drift apart. It stops at contact
-        /// (TRN-003, TRN-008): the hexes after the contact hex are not walked and not checked. It reads the state and never
-        /// changes it. Returns a reason the move is rejected, or null.
+        /// The single walk along the path, used by both Validate and Apply so they cannot drift apart. It reads the state and
+        /// never changes it. Returns a reason the move is rejected, or null.
         /// </summary>
         private string? Walk(GameState state, Walked w)
         {
-            w.PathLength = _path.Length;
             if (state.Map == null || state.Supply == null || state.MovementRules == null) return "There is no campaign to move in";
             var mover = state.Brigades.FirstOrDefault(b => b.Id == BrigadeId);
             if (mover == null) return "There is no Brigade " + BrigadeId;
@@ -88,7 +87,6 @@ namespace WeirdWar.Core.Commands
             var map = state.Map;
             var perHex = state.Supply.CostPerHexOf(mover);
             var from = mover.Position;
-            var contactAt = 0;
             for (var i = 0; i < _path.Length; i++)
             {
                 var hex = _path[i];
@@ -99,53 +97,62 @@ namespace WeirdWar.Core.Commands
                 var holder = state.Brigades.FirstOrDefault(b => b.Id != mover.Id && b.Position == hex);
                 if (holder != null && holder.Faction != mover.Faction)
                 {
-                    // TRN-036: a one-hex order at an adjacent enemy hex is an attack. Anywhere else an enemy hex blocks (TRN-023).
-                    if (_path.Length != 1) return "Hex " + hex + " is held by an enemy Brigade (TRN-023)";
-                    var cost = state.MovementRules.AttackCost;
-                    if (mover.SP < cost) return "Attacking costs " + cost + " SP (P-TRN-02) and the Brigade has " + mover.SP + " (TRN-036)";
+                    // TRN-008: an enemy on the last hex is the attack's target, not walked. Anywhere else it blocks (TRN-023).
+                    if (i != _path.Length - 1) return "Hex " + hex + " is held by an enemy Brigade (TRN-023)";
                     w.Foe = holder;
-                    w.AttackCost = cost;
-                    w.PathLength = 0; // an attack walks 0 hexes
-                    return null;
+                    break;
                 }
                 // TRN-020: passing through a friendly Brigade is allowed (TRN-023 lists only enemy Brigades as blocking).
                 w.Steps.Add(new Step(hex, perHex * factor.Value));
                 from = hex;
-                // TRN-003: contact is entering a hex next to an enemy Brigade. TRN-008: the move stops there.
-                if (w.Foe == null)
-                {
-                    w.Foe = state.Brigades.Where(b => b.Faction != mover.Faction && b.Position.DistanceTo(hex) == 1).OrderBy(b => b.Id).FirstOrDefault();
-                    if (w.Foe != null) contactAt = w.Steps.Count;
-                }
+            }
+            var steps = w.Steps;
+            w.PathLength = steps.Count;
+
+            // TRN-008, TRN-020: the hex the attack comes from may not hold a friendly Brigade, however far SP would take the mover.
+            if (w.Foe != null)
+            {
+                var onFrom = state.Brigades.FirstOrDefault(b => b.Id != mover.Id && b.Position == from);
+                if (onFrom != null) return "Hex " + from + " is held by Brigade " + onFrom.Id + "; an attack cannot come from it (TRN-008, TRN-020)";
             }
 
-            // TRN-023 checked the whole ordered path above; TRN-008 only stops it being walked past the contact hex.
-            if (w.Foe != null) w.Steps.RemoveRange(contactAt, w.Steps.Count - contactAt);
-
-            // SUP-005, SUP-006: the Brigade stops on the last hex its own SP pays for (SUP-015: never the reserve).
-            // The path up to contact is checked above; SP may stop it earlier, and then contact did not happen.
-            var steps = w.Steps;
-            // TRN-039 (DEC-127): at exactly 0 SP a one-hex move is free, once per turn. It makes contact as usual (TRN-008) and
-            // counts towards the Slow cap (P-SUP-10, PathLength). It is not an attack: that was handled above and costs SP (TRN-036).
+            // TRN-039 (DEC-127): at exactly 0 SP a one-hex move is free, once per turn, and counts towards the Slow cap
+            // (P-SUP-10, PathLength). A one-hex order at an enemy has no step, so it is paid for as an attack below (TRN-036).
             if (mover.SP == 0)
             {
                 if (mover.LimpTurn == state.TurnNumber) return "Brigade " + mover.Id + " has 0 SP and has already used its limp move this turn (TRN-039)";
                 if (_path.Length != 1) return "A Brigade with 0 SP may limp 1 hex, not " + _path.Length + " (TRN-039)";
-                w.Limp = true;
-                steps[0] = new Step(steps[0].Hex, 0);
+                if (steps.Count > 0)
+                {
+                    w.Limp = true;
+                    steps[0] = new Step(steps[0].Hex, 0);
+                }
             }
+
+            // SUP-005, SUP-006: the Brigade stops on the last hex its own SP pays for (SUP-015: never the reserve).
             long left = mover.SP;
             var paid = 0;
             while (paid < steps.Count && steps[paid].Cost <= left) left -= steps[paid++].Cost;
-            if (paid == 0) return "The Brigade has " + mover.SP + " SP and cannot pay " + steps[0].Cost + " for the first hex; SP may not go below 0 (SUP-006, SUP-015)";
-            if (paid < steps.Count) w.Foe = null;
+            if (paid == 0 && steps.Count > 0) return "The Brigade has " + mover.SP + " SP and cannot pay " + steps[0].Cost + " for the first hex; SP may not go below 0 (SUP-006, SUP-015)";
+
+            // TRN-036: the attack is paid after the whole walk. A Brigade that cannot pay both moves as far as it can and does not attack.
+            if (w.Foe != null)
+            {
+                var cost = state.MovementRules.AttackCost;
+                if (paid == steps.Count && cost <= left) w.AttackCost = cost;
+                else if (paid == 0) return "Attacking costs " + cost + " SP (P-TRN-02) and the Brigade has " + mover.SP + " (TRN-036)";
+                else w.Foe = null;
+            }
             steps.RemoveRange(paid, steps.Count - paid);
 
-            // TRN-020, TRN-008: no Brigade may end its move on an occupied hex, so a move whose contact (or SP) stop is a
-            // friendly-held hex is rejected. The hex it stops on is the one that counts.
-            var end = steps[steps.Count - 1].Hex;
-            var onEnd = state.Brigades.FirstOrDefault(b => b.Id != mover.Id && b.Position == end);
-            if (onEnd != null) return "Hex " + end + " is held by Brigade " + onEnd.Id + "; two Brigades cannot share a hex (TRN-020, TRN-008)";
+            // TRN-020: no Brigade may end its move on an occupied hex, so a move whose end (or SP stop) is a friendly-held
+            // hex is rejected. A one-hex attack walks nothing.
+            if (steps.Count > 0)
+            {
+                var end = steps[steps.Count - 1].Hex;
+                var onEnd = state.Brigades.FirstOrDefault(b => b.Id != mover.Id && b.Position == end);
+                if (onEnd != null) return "Hex " + end + " is held by Brigade " + onEnd.Id + "; two Brigades cannot share a hex (TRN-020)";
+            }
             return null;
         }
 
@@ -183,9 +190,9 @@ namespace WeirdWar.Core.Commands
                 b.MovedHexes++;
                 state.UpdateKnowledge(b.Faction); // FOW-013: spot from every hex entered, not only the last
             }
-            // TRN-036: an attack from an adjacent hex costs P-TRN-02 and walks nothing.
+            // TRN-036: the attack costs P-TRN-02 on top of the hexes walked.
             b.SP -= w.AttackCost;
-            // TRN-003, TRN-008: "battle started", both Brigades on their own hexes, no outcome.
+            // TRN-003, TRN-008, BIN-001: "battle started", both Brigades on their own hexes, no outcome.
             if (w.Foe != null) state.StartBattle(b.Id, w.Foe.Id);
         }
 

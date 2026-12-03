@@ -341,12 +341,14 @@ public class MovementTests
     private static void PutEastAt(GameState game, HexCoord hex) => East(game).Position = hex;
 
     [Fact]
-    public void TRN_020_a_brigade_cannot_end_its_move_on_a_hex_held_by_an_enemy_brigade()
+    public void TRN_020_TRN_008_a_move_ordered_onto_an_enemy_brigade_never_ends_on_its_hex()
     {
         var game = NewGame();
         PutEastAt(game, At(0, 3));
 
-        Assert.False(Move(game, 3).Accepted);
+        Assert.True(Move(game, 3).Accepted);
+        Assert.Equal(At(0, 2), West(game).Position);
+        Assert.Equal(At(0, 3), East(game).Position);
     }
 
     [Fact]
@@ -388,8 +390,7 @@ public class MovementTests
         Assert.False(result.Accepted);
         Assert.Contains("enemy", result.Reason);
         Assert.Equal(hash, game.ComputeHash());
-        Assert.False(Move(game, 2).Accepted);
-        Assert.True(Move(game, 1).Accepted); // the hex before the enemy is fine (contact stops it there)
+        Assert.True(Move(game, 1).Accepted); // the hex before the enemy is fine (TRN-003: adjacency has no effect)
     }
 
     [Fact]
@@ -493,7 +494,7 @@ public class MovementTests
         var rejected = new ICommand[]
         {
             new MoveBrigadeCommand("west", west, new[] { At(0, 1), At(0, 2), At(0, 4) }),             // not adjacent, part-way along
-            new MoveBrigadeCommand("west", west, new[] { At(0, 1), At(0, 2), At(0, 3), At(0, 4) }),   // enemy at the end
+            new MoveBrigadeCommand("west", west, new[] { At(0, 1), At(0, 2), At(0, 3), At(0, 4), At(0, 5) }), // through an enemy
             new MoveBrigadeCommand("west", west, new[] { At(0, 1), At(1, 0) }),                       // not adjacent to (0,1)
             new MoveBrigadeCommand("west", west, new[] { At(0, 1), new HexCoord(5, 5) }),             // off the map after a good hex
             new MoveBrigadeCommand("west", west, new[] { At(1, 0) }),                                  // mountain
