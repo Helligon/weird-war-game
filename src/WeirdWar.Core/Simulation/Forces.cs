@@ -64,6 +64,14 @@ namespace WeirdWar.Core.Simulation
         internal void RememberTrenches(HexCoord hex) => _knownTrenches.Add(hex);
 
         /// <summary>
+        /// The Card-built bridges this Faction has spotted, so it knows their builder's name (MAP-057, FOW-009). Bridges are permanent
+        /// (MAP-058). Only this Faction's own sight writes here (MUL-014). In the hash.
+        /// </summary>
+        public IReadOnlyCollection<HexCoord> KnownBridges => _knownBridges;
+        private readonly HashSet<HexCoord> _knownBridges = new HashSet<HexCoord>();
+        internal void RememberBridge(HexCoord hex) => _knownBridges.Add(hex);
+
+        /// <summary>
         /// The number this Faction gave each enemy Brigade it has seen, by Brigade id (FOW-018). Numbered per enemy Faction in the order
         /// first seen, fixed once given. Only this Faction's own sight writes here (MUL-014). In the hash.
         /// </summary>
