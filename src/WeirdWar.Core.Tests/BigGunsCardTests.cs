@@ -49,6 +49,26 @@ public class BigGunsCardTests
 
     private static CommandResult Play(GameState g, string target) => g.ApplyCommand(new PlayCardCommand(g.ActiveFaction, "bigGuns", target));
 
+    private static OfficerSetup Unlocked()
+        => new OfficerSetup(new Dictionary<string, IReadOnlyList<string>> { ["east"] = new[] { "foch", "haig" }, ["west"] = new[] { "foch", "haig" } });
+
+    private static GameState NewOfficerGame(ulong seed = 7)
+        => new GameState(seed, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(Params), null, Unlocked(), startInSetup: false, cards: CardTable.Parse(CardsJson));
+
+    private static GameState ReadyWithOfficers()
+    {
+        var g = NewOfficerGame();
+        var f = Active(g);
+        f._hand.Clear();
+        f._hand.Add("bigGuns");
+        f._hand.Add("bigGuns");
+        f.Cp = 5;
+        f.Reserve = 50;
+        return g;
+    }
+
+    private static Brigade Newest(GameState g) => g.Brigades.Single(x => x.Id == g.Brigades.Max(y => y.Id));
+
     private static void AssertRejectedUnchanged(GameState g, string target, string? part = null)
     {
         var (hash, logged) = (g.ComputeHash(), g.Log.Count);
@@ -151,6 +171,64 @@ public class BigGunsCardTests
         var g = Ready();
         AssertRejectedUnchanged(g, Hq(g) + " a-inf nope a-inf", "roster");
         AssertRejectedUnchanged(g, Hq(g) + "  a-inf a-inf a-inf", "roster");
+    }
+
+    [Fact]
+    public void BRG_007_OFF_022_the_chosen_named_officer_leads_the_brigade_and_leaves_the_roster()
+    {
+        var g = ReadyWithOfficers();
+        var r = Play(g, Hq(g) + " a-inf a-inf a-inf officer=haig");
+        Assert.True(r.Accepted, r.Reason);
+        Assert.Equal("haig", Newest(g).OfficerId);
+        Assert.Equal(3, Newest(g).Sections.Count);
+        Assert.Equal(new[] { "foch" }, g.Officers.Available(g.ActiveFaction));
+    }
+
+    [Fact]
+    public void BRG_007_an_officer_who_is_not_available_is_rejected()
+    {
+        var g = ReadyWithOfficers();
+        AssertRejectedUnchanged(g, Hq(g) + " a-inf a-inf a-inf officer=nobody", "BRG-007");
+        AssertRejectedUnchanged(g, Hq(g) + " a-inf a-inf a-inf officer=", "BRG-007");
+        Assert.True(Play(g, Hq(g) + " a-inf a-inf a-inf officer=haig").Accepted);
+        AssertRejectedUnchanged(g, Hq(g) + " a-inf a-inf a-inf officer=haig", "BRG-007"); // already leading
+    }
+
+    [Fact]
+    public void OFF_022_a_generic_officer_named_or_omitted_takes_nothing_from_the_roster()
+    {
+        var g = ReadyWithOfficers();
+        Assert.True(Play(g, Hq(g) + " a-inf a-inf a-inf officer=generic").Accepted);
+        Assert.Equal(Officer.Generic, Newest(g).OfficerId);
+        Assert.True(Play(g, Hq(g) + " a-inf a-inf a-inf").Accepted);
+        Assert.Equal(Officer.Generic, Newest(g).OfficerId);
+        Assert.Equal(new[] { "foch", "haig" }, g.Officers.Available(g.ActiveFaction));
+    }
+
+    [Fact]
+    public void BRG_035_the_officer_does_not_count_as_a_section()
+    {
+        var g = ReadyWithOfficers();
+        AssertRejectedUnchanged(g, Hq(g) + " a-inf a-inf officer=haig", "3 to 5");
+        Assert.True(Play(g, Hq(g) + " a-inf a-inf a-inf a-inf a-inf officer=haig").Accepted);
+    }
+
+    [Fact]
+    public void DLV_013_a_play_naming_an_officer_replays_to_the_same_hash()
+    {
+        var registry = CommandRegistry.CreateDefault();
+        GameState g = null!;
+        ulong seed;
+        for (seed = 1; seed < 500; seed++)
+        {
+            g = NewOfficerGame(seed);
+            if (Active(g).Hand.Contains("bigGuns") && Active(g).Cp >= 2 && Active(g).Reserve >= 9) break;
+        }
+        Assert.True(Play(g, Hq(g) + " a-inf a-inf a-inf officer=haig").Accepted);
+        var run = registry.ReadLog(registry.WriteLog(seed, g.Log));
+        var replayed = GameState.Replay(seed, run.Log, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(Params), Unlocked(), false, null, CardTable.Parse(CardsJson));
+        Assert.Equal("haig", Newest(replayed).OfficerId);
+        Assert.Equal(g.ComputeHash(), replayed.ComputeHash());
     }
 
     [Fact]
