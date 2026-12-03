@@ -47,8 +47,9 @@ A second type of combat besides the standard battle. A bombardment is **one-side
 - **BOM-031** (`decided`, DEC-142, revised by DEC-143): Playing Continuous Shelling on an HQ that is not on cooldown (BOM-012) MUST be rejected, and no CP is spent. (DEC-143) It MUST also be rejected, with no CP spent, on an Artillery Brigade that has not fired this turn, and the player MUST be notified of that rejection.
 - **BOM-021** (`decided`): Brigades MAY also assault an adjacent HQ or FOB in a one-sided auto-resolved attack, but do little damage without heavy weaponry (MAP-035).
 - **BOM-022** (`decided`): The **Continuous Shelling** Card MUST reload an Artillery Brigade, an HQ or a Bomber Squadron, letting it fire again (ignores the cooldown; see [[cards]]).
-- **BOM-023** (`decided`): A Brigade MUST bombard at most once per turn. Continuous Shelling gives it a second shot that turn.
+- **BOM-023** (`decided`): A Brigade MUST bombard at most once per turn. Continuous Shelling gives it a second shot that turn. (DEC-153) Each further Continuous Shelling gives another shot, so there is no limit of two.
 - **BOM-024** (`decided`): Every bombardment, including the second shot, MUST cost SP (BOM-010).
+- **BOM-033** (`decided`, DEC-153): A Brigade that has already fought a battle this turn MUST NOT bombard.
 - **BOM-020** (`decided`): Bombardment MUST NOT count as feeding for undead (SUP-023); only real battles do.
 - ~~BOM-018~~: withdrawn. STs are not bombardment targets (BOM-013).
 
