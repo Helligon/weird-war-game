@@ -68,10 +68,9 @@ namespace WeirdWar.Core.Commands
         internal static (HexCoord? Hex, string? Reason) FormingPlace(GameState state, string faction, string locationId)
         {
             var loc = state.Locations.FirstOrDefault(l => l.Id == locationId);
-            if (loc == null) return (null, "There is no location " + locationId);
-            if (loc.Type != LocationType.Hq && loc.Type != LocationType.Fob)
-                return (null, "A Brigade is formed only at an HQ or an FOB (BRG-005); " + locationId + " is " + loc.Type);
-            if (loc.Owner != faction) return (null, locationId + " is not owned by " + faction + " (MAP-008, MAP-023)");
+            // FOW-021: one reason for everything but an own HQ or FOB, so it tells nothing unseen.
+            if (loc == null || loc.Owner != faction || (loc.Type != LocationType.Hq && loc.Type != LocationType.Fob))
+                return (null, "\"" + locationId + "\" is not an HQ or FOB of " + faction + " (BRG-005, MAP-008, MAP-023)");
             if (!state.Brigades.Any(b => b.Position == loc.Position)) return (loc.Position, null);
             foreach (var n in state.Map!.Neighbours(loc.Position))
                 if (state.Map.IsPassable(n) && !state.Brigades.Any(b => b.Position == n)) return (n, null);

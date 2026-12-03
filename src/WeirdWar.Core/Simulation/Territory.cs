@@ -9,7 +9,8 @@ namespace WeirdWar.Core.Simulation
     /// Territory (MAP-016, MAP-027). A Faction's territory is the hexes around the locations it owns: each owned
     /// location claims every on-map hex within its radius, its own hex included. Only owned locations claim (a neutral
     /// location claims nothing) and Brigades never do (CC1 does not model Brigade territory; MAP-028 is proposed).
-    /// Terrain does not matter; the map edge clips the area.
+    /// Terrain does not matter, except that a bridge hex is never territory (MAP-059); the map edge
+    /// clips the area.
     /// Reads its values by parameter ID (DLV-014), all at construction, so a missing or malformed value fails at game start:
     ///   P-FOW-03: sight radius per location type, as "hq=3 fob=2 major=2 command=1 supply=1".
     ///   P-MAP-02: radius = sight - minus, but at least min, as "minus=1 min=1".
@@ -55,7 +56,7 @@ namespace WeirdWar.Core.Simulation
                     for (var dr = Math.Max(-radius, -dq - radius); dr <= Math.Min(radius, -dq + radius); dr++)
                     {
                         var hex = new HexCoord(l.Position.Q + dq, l.Position.R + dr);
-                        if (map.Contains(hex)) hexes.Add(hex);
+                        if (map.Contains(hex) && !state.HasBridge(hex)) hexes.Add(hex); // MAP-059
                     }
             }
             return hexes.OrderBy(h => h.Q).ThenBy(h => h.R).ToList();
