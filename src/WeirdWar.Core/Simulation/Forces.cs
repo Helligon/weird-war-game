@@ -198,6 +198,9 @@ namespace WeirdWar.Core.Simulation
         /// phase, which that phase skips this location for. In the hash, only while set.
         /// </summary>
         public bool IncomePaused { get; internal set; }
+
+        /// <summary>The first turn number on which this HQ may bombard again (BOM-012, P-BOM-04), or 0 if it never has. In the hash once set.</summary>
+        public int BombardReadyTurn { get; internal set; }
     }
 
     /// <summary>
