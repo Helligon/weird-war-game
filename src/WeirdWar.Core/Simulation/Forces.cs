@@ -113,14 +113,18 @@ namespace WeirdWar.Core.Simulation
     {
         private readonly List<string> _sectionTypeIds;
 
-        internal PendingRoll(string locationId, List<string> sectionTypeIds)
+        internal PendingRoll(string locationId, List<string> sectionTypeIds, string? cardId = null)
         {
+            CardId = cardId;
             LocationId = locationId;
             _sectionTypeIds = sectionTypeIds;
             SectionTypeIds = new ReadOnlyCollection<string>(sectionTypeIds);
         }
 
-        /// <summary>The HQ or FOB the Brigade forms at.</summary>
+        /// <summary>The Card whose draw this is (BRG-008), or null for a rolled Brigade (BRG-037).</summary>
+        public string? CardId { get; }
+
+        /// <summary>The HQ or FOB the Brigade forms at; "" for a Card's draw, which has no location until confirm (BRG-008).</summary>
         public string LocationId { get; }
 
         /// <summary>The rolled Section types, one per Section.</summary>

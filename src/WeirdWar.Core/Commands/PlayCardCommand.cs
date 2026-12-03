@@ -10,7 +10,7 @@ namespace WeirdWar.Core.Commands
     /// Plays a Card from the issuer's hand (TRN-002, CRD-001, CRD-008). It costs the Card's CP (RES-006), needs the Card's play
     /// condition to hold (CRD-010), and has no limit on how many Cards or copies are played in a turn (CRD-009). A played Card leaves the
     /// hand before its effect runs and goes to the discard pile after it has run (CRD-025), except a single-use Card, which goes to
-    /// no pile (SUP-014, MAP-011, CRD-017). <see cref="Target"/> is what the Card's effect needs ("" for none).
+    /// no pile (SUP-014, MAP-011, CRD-017). The random small Brigade Card instead stays in the hand until its Brigade is confirmed (BRG-043). <see cref="Target"/> is what the Card's effect needs ("" for none).
     /// </summary>
     public sealed class PlayCardCommand : ICommand, IEquatable<PlayCardCommand>
     {
@@ -44,9 +44,11 @@ namespace WeirdWar.Core.Commands
             var faction = state.Factions.Single(f => f.Id == Issuer);
             state.Cards!.TryGet(CardId, out var card);
             faction.Cp -= card.CpCost;
-            faction._hand.Remove(CardId);
+            // CRD-025, BRG-043: the random small Brigade Card stays in the hand until its Brigade is confirmed.
+            var held = card.Effect is RandomBrigadeCard;
+            if (!held) faction._hand.Remove(CardId);
             card.Effect?.Apply(state, faction, Target);
-            if (!card.SingleUse) faction._discard.Add(CardId);
+            if (!held && !card.SingleUse) faction._discard.Add(CardId);
         }
 
         public Dictionary<string, object?> ToJson()

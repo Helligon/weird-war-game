@@ -21,6 +21,7 @@
     "hastyRepairs": { "name": "Hasty Repairs", "pool": "Core", "cpCost": 1, "copies": 1, "repairShare": 0.25 },
     "healBrigade": { "name": "Heal Brigade", "pool": "Core", "cpCost": 1, "copies": 1, "healShare": 0.5 },
     "newFob": { "name": "New FOB", "pool": "Core", "cpCost": 1, "copies": 1, "singleUse": true },
+    "randomBrigade": { "name": "Random small Brigade", "pool": "Core", "cpCost": 1, "copies": 1 },
     "recon": { "name": "Recon", "pool": "Core", "cpCost": 1, "copies": 1 },
     "resupply": { "name": "Resupply", "pool": "Core", "cpCost": 1, "copies": 1 },
     "rousingSpeech": { "name": "Rousing Speech", "pool": "Core", "cpCost": 1, "copies": 2 },

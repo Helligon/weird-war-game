@@ -166,6 +166,12 @@ namespace WeirdWar.Core.Simulation
             if (cards.TryGet(FreeRerollsCard.CardId, out _)) _freeRerolls = StartingValue(parameters, "P-BRG-08");
             if (cards.TryGet(RousingSpeechCard.CardId, out _)) _rousingSpeechBonus = StartingValue(parameters, "P-CRD-07");
             if (cards.TryGet(ForcedMarchCard.CardId, out _)) _forcedMarchHexes = StartingValue(parameters, "P-CRD-06");
+            if (cards.TryGet(RandomBrigadeCard.CardId, out _))
+            {
+                _randomBrigadeSections = StartingValue(parameters, "P-CRD-09");
+                if (_randomBrigadeSections < 1 || _randomBrigadeSections > BrigadeRules!.MaxSections)
+                    throw new ParameterFormatException("P-CRD-09 = " + _randomBrigadeSections + " must be from 1 to the P-BRG-01 maximum (BRG-008, BRG-021).");
+            }
             var second = NextFaction(ActiveFaction!);
             var deckSize = 0;
             foreach (var card in cards.All) deckSize += card.Copies;
@@ -221,6 +227,10 @@ namespace WeirdWar.Core.Simulation
         /// <summary>The most hexes the Forced march Card moves (CRD-022, P-CRD-06). Read at game start when the Card is in the data; its parameter is in the digest.</summary>
         internal int ForcedMarchHexes => _forcedMarchHexes;
         private int _forcedMarchHexes;
+
+        /// <summary>Sections the random small Brigade Card draws (BRG-008, P-CRD-09). Read at game start when the Card is in the data; its parameter is in the digest.</summary>
+        internal int RandomBrigadeSections => _randomBrigadeSections;
+        private int _randomBrigadeSections;
 
         private static int StartingValue(ParameterTable parameters, string id)
         {
@@ -844,7 +854,8 @@ namespace WeirdWar.Core.Simulation
             // Written only while a Brigade is rolled and not confirmed (BRG-037), so a game with none hashes as before; the re-roll count only once above 0 (BRG-003).
             foreach (var f in Factions)
                 if (f.PendingRoll != null)
-                    sb.Append("roll=").Append(f.Id).Append(" at=").Append(f.PendingRoll.LocationId).Append(" sections=").Append(string.Join(",", f.PendingRoll.SectionTypeIds))
+                    // A Card's draw has no location (BRG-008): its line names the Card in place of "at=".
+                    sb.Append("roll=").Append(f.Id).Append(f.PendingRoll.CardId == null ? " at=" + f.PendingRoll.LocationId : " card=" + f.PendingRoll.CardId).Append(" sections=").Append(string.Join(",", f.PendingRoll.SectionTypeIds))
                         .Append(f.PendingRoll.RerollCount > 0 ? " rerolls=" + f.PendingRoll.RerollCount.ToString(CultureInfo.InvariantCulture) : "").Append('\n');
             // Written only while a Faction holds free re-rolls from the Card (BRG-024), so a game with none hashes as before.
             foreach (var f in Factions)
