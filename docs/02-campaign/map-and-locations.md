@@ -49,6 +49,7 @@ The campaign is played on fixed, hand-made hex maps (about 50 wide by 30 tall to
 - **MAP-042** (`decided`): "Heavy weaponry" MUST mean any Section with the Heavy or Artillery class tag.
 - **MAP-045** (`decided`): FOBs MUST NOT bombard. They are forward logistics and local defence; long-range fire comes from the HQ and Artillery Brigades (BOM-003).
 - **MAP-044** (`decided`): An HQ or FOB MUST attack adjacent enemies at most once per turn.
+- **MAP-060** (`decided`, DEC-142): An HQ or FOB MUST NOT attack a Brigade on its own hex. A base's attack on a Brigade MUST NOT lower its morale.
 - **MAP-043** (`decided`): An HQ's or FOB's attack on adjacent enemies MUST be triggered by the player, and MUST NOT have a reload (separate from the bombardment cooldown, BOM-012).
 - **MAP-037** (`decided`): An assault MUST use up the Brigade's turn (no further movement or actions for that Brigade) and MUST cost SP (P-MAP-13).
 

@@ -52,7 +52,7 @@ Morale is a percentage. Each Brigade has a base morale that events on the map ch
 ## Parameters
 | ID | Name | Value | Status |
 |---|---|---|---|
-| P-MOR-01 | Default Brigade base morale | – | open |
+| P-MOR-01 | Default Brigade base morale, out of 100 (DEC-142) | 50 | placeholder |
 | P-MOR-02 | Rout threshold | 20% | decided |
 | P-MOR-03 | Rout chance formula | 100 − 5 × morale | decided |
 | P-MOR-04 | When the rout chance is rolled | On each morale-changing event | decided |

@@ -96,7 +96,7 @@ Every tunable value in one place, generated from the **Parameters** tables in th
 | P-DEP-03 | Overextended reinforcement timer (longer than P-DEP-05; DEC-111 removed the separate Low tier and the longest-timer row; its number, 04, is not reused) | – | open | [[deployment]] |
 | P-DEP-05 | Well Supplied / Supplied reinforcement timer (short) | – | open | [[deployment]] |
 | P-DEP-06 | Deployment-zone depth | – | 15–20% of map depth (decided) | [[deployment]] |
-| P-MOR-01 | Default Brigade base morale | – | open | [[morale]] |
+| P-MOR-01 | Default Brigade base morale, out of 100 (DEC-142) | 50 | placeholder | [[morale]] |
 | P-MOR-02 | Rout threshold | 20% | decided | [[morale]] |
 | P-MOR-03 | Rout chance formula | 100 − 5 × morale | decided | [[morale]] |
 | P-MOR-04 | When the rout chance is rolled | On each morale-changing event | decided | [[morale]] |
