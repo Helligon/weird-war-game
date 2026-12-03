@@ -36,7 +36,7 @@ The campaign is played on fixed, hand-made hex maps (about 50 wide by 30 tall to
 
 ### HQ
 - **MAP-003** (`decided`): Each Faction MUST have exactly one HQ.
-- **MAP-004** (`decided`): A Faction whose HQ is reduced to 0 health MUST lose the game. (DEC-134) If both HQs reach 0 health in one action, the Faction that dealt the damage wins. (DEC-136) If neutral damage (damage with no Faction as its source) takes both HQs to 0 health in one action, the game MUST be a draw: nobody wins.
+- **MAP-004** (`decided`): A Faction whose HQ is reduced to 0 health MUST lose the game. (DEC-134) If both HQs reach 0 health in one action, the Faction that dealt the damage wins. (DEC-136) If neutral damage (damage with no Faction as its source) takes both HQs to 0 health in one action, the game MUST be a draw: nobody wins. (DEC-138) If one HQ reaches 0 health from neutral damage and the other from a Faction's damage in the same action, that Faction wins.
 - **MAP-032** (`decided`): HQs and FOBs MUST have health points, representing their stationed garrison (P-MAP-09).
 - **MAP-005** (`decided`): HQs and FOBs MUST be fortified. Only heavy weaponry does proper damage to them; other attacks do very little.
 - **MAP-006** (`decided`): HQs and FOBs MUST have a stationed garrison (their health, MAP-032) that fights back by attacking adjacent enemies (MAP-036).

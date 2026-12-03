@@ -69,8 +69,8 @@ Every tunable value in one place, generated from the **Parameters** tables in th
 | P-VET-02 | XP / battles per rank | – | open | [[veterancy]] |
 | P-VET-03 | Trait pool and magnitudes | – | open | [[veterancy]] |
 | P-VET-04 | Veterancy chance (winners / losers) | – | open | [[veterancy]] |
-| P-BIN-01 | Retreat SP cost (placeholder in the data, DEC-137) | – | placeholder | [[battle-initiation]] |
-| P-BIN-02 | Retreat morale penalty (placeholder in the data, DEC-137) | – | placeholder | [[battle-initiation]] |
+| P-BIN-01 | Retreat SP cost, voluntary retreat only (DEC-138) | 1 | placeholder | [[battle-initiation]] |
+| P-BIN-02 | Retreat morale penalty (DEC-138) | Same as a beaten defender's base morale loss (P-MOR-07, itself open, so no number yet) | placeholder | [[battle-initiation]] |
 | P-BMP-01 | Infantry time to cross the map | 60–90 s | decided | [[battle-maps]] |
 | P-BOM-01 | Bombardment range by source | mortar 2, field gun 3 (examples) | decided (examples), open (full list) | [[bombardment]] |
 | P-BOM-02 | Damage and morale effect | – | open | [[bombardment]] |
@@ -128,5 +128,6 @@ Every tunable value in one place, generated from the **Parameters** tables in th
 | P-CRD-06 | Forced march distance | 3 hexes | decided | [[cards]] |
 | P-CRD-07 | Rousing Speech morale bonus | – | open | [[cards]] |
 | P-CRD-09 | Sections in the random small Brigade (BRG-008); 3 = the minimum in P-BRG-01 | 3 | placeholder | [[cards]] |
+| P-CRD-10 | Dig in CP cost (CRD-028) | 1 | placeholder | [[cards]] |
 | P-CRD-08 | CP cost and copies per Card. Note (DEC-126): Alex aims for about 30 Cards in a final deck, duplicates included. This is an aim, not a decided value. | – | open | [[cards]] |
 | P-MUL-01 | Players (lite) | 2 | decided | [[multiplayer]] |
