@@ -26,7 +26,7 @@ namespace WeirdWar.Core.Commands
     /// <summary>
     /// The placeholder battle result, standing in for the real-time battle and auto-resolve, which are not designed (Q-BIN-01).
     /// It names a pending battle by its attacking Brigade, an outcome and the Section losses of any Brigade in it, and either
-    /// Faction in the battle may send it (BIN-017). The losses come off the Sections' health, a Section left with none is removed,
+    /// Faction in the battle may send it (BIN-017), once every battle choice is made (BIN-005). The losses come off the Sections' health, a Section left with none is removed,
     /// a Brigade left with no Sections is wiped out (BRG-023), and the battle is cleared. No map effects yet, and
     /// "attacker wins" is rejected until BT1-299.
     /// </summary>
@@ -59,6 +59,8 @@ namespace WeirdWar.Core.Commands
             if (battle == null) return "There is no pending battle attacked by Brigade " + AttackerBrigadeId;
             if (!state.Brigades.Any(b => (b.Id == battle.AttackerId || b.Id == battle.DefenderId) && b.Faction == Issuer))
                 return (Issuer.Length == 0 ? "An unnamed Faction" : Issuer) + " is not in this battle (BIN-017)";
+            // The attacker names last, and only after every other choice (ReinforceCommand), so this one check covers them all.
+            if (!battle.AttackerReinforcementSettled) return "The battle choices are not complete (BIN-005)";
             if (Outcome < BattleOutcome.AttackerWins || Outcome > BattleOutcome.Draw) return "There is no battle outcome " + (int)Outcome;
             if (Outcome == BattleOutcome.AttackerWins) return "\"Attacker wins\" cannot be settled until the retreat is built (BT1-299)";
             var named = new HashSet<(int, int)>();

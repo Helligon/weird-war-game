@@ -8,8 +8,9 @@ namespace WeirdWar.Core.Commands
 {
     /// <summary>
     /// One side's reinforcement choice for a pending battle, named by its attacking Brigade: one friendly Brigade adjacent to
-    /// the side's own Brigade joins (BIN-010 attacker, BIN-009 defender), or none (<see cref="BrigadeId"/> null, so the order
-    /// can move on). Which side it is follows from the issuer. The attacker chooses first, then the defender (interim, BT1).
+    /// the attacked hex joins (BIN-009 defender, BIN-010 attacker), or none (<see cref="BrigadeId"/> null, so the order
+    /// can move on: interim, BT1). Which side it is follows from the issuer. The order (BIN-004, BIN-005): the defender
+    /// chooses how to fight, the defender names, the attacker answers any offer, the attacker names.
     /// </summary>
     public sealed class ReinforceCommand : IBattleResponseCommand, IEquatable<ReinforceCommand>
     {
@@ -37,17 +38,17 @@ namespace WeirdWar.Core.Commands
             if (battle == null) return "There is no pending battle attacked by Brigade " + AttackerBrigadeId;
             var attacker = state.Brigades.Single(b => b.Id == battle.AttackerId);
             var defender = state.Brigades.Single(b => b.Id == battle.DefenderId);
-            Brigade own;
-            if (Issuer == attacker.Faction)
+            if (Issuer == defender.Faction)
             {
-                if (battle.AttackerReinforcementSettled) return "The attacker has already made its reinforcement choice (BIN-010)";
-                own = attacker;
-            }
-            else if (Issuer == defender.Faction)
-            {
-                if (!battle.AttackerReinforcementSettled) return "The attacker chooses its reinforcements first (BIN-009)";
+                if (battle.Mode == BattleMode.Undecided) return "The defender chooses Fight or Offer auto-resolve first (BIN-005)";
                 if (battle.DefenderReinforcementSettled) return "The defender has already made its reinforcement choice (BIN-009)";
-                own = defender;
+            }
+            else if (Issuer == attacker.Faction)
+            {
+                if (battle.Mode == BattleMode.Undecided) return "The defender chooses Fight or Offer auto-resolve first (BIN-005)";
+                if (!battle.DefenderReinforcementSettled) return "The defender names its reinforcements first (BIN-009)";
+                if (battle.Mode == BattleMode.AutoResolveOffered) return "The attacker answers the offer to auto-resolve first (BIN-004)";
+                if (battle.AttackerReinforcementSettled) return "The attacker has already made its reinforcement choice (BIN-010)";
             }
             else return (Issuer.Length == 0 ? "An unnamed Faction" : Issuer) + " is not in this battle";
             if (BrigadeId == null) return null;
@@ -55,8 +56,11 @@ namespace WeirdWar.Core.Commands
             var joining = state.Brigades.FirstOrDefault(b => b.Id == BrigadeId);
             if (joining == null) return "There is no Brigade " + BrigadeId;
             if (joining.Faction != Issuer) return "Brigade " + BrigadeId + " belongs to " + joining.Faction + ", not " + Issuer;
-            if (joining.Position.DistanceTo(own.Position) != 1)
-                return "Brigade " + BrigadeId + " is not adjacent to Brigade " + own.Id + " (BIN-009, BIN-010)";
+            // The attacking Brigade stands next to the attacked hex but is already fighting.
+            if (battle.Involves(joining.Id)) return "Brigade " + BrigadeId + " is already in this battle (BIN-009, BIN-010)";
+            // The defender stands on the attacked hex.
+            if (joining.Position.DistanceTo(defender.Position) != 1)
+                return "Brigade " + BrigadeId + " is not adjacent to the attacked hex (BIN-009, BIN-010)";
             // The side has one Brigade until it makes its single choice.
             if (state.BattleRules.MaxBrigadesPerSide < 2)
                 return "A side may have " + state.BattleRules.MaxBrigadesPerSide + " Brigade in a battle (DEP-005, P-DEP-02)";

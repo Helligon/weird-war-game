@@ -67,7 +67,7 @@ namespace WeirdWar.Core.Commands
         public override int GetHashCode() => HashCode.Combine(Issuer, AttackerBrigadeId, Choice);
     }
 
-    /// <summary>The attacker accepts the defender's offer to auto-resolve, or insists on fighting (BIN-004).</summary>
+    /// <summary>The attacker accepts the defender's offer to auto-resolve, or insists on fighting, after the defender's reinforcement choice (BIN-004).</summary>
     public sealed class AnswerAutoResolveCommand : IBattleResponseCommand, IEquatable<AnswerAutoResolveCommand>
     {
         public const string TypeName = "answerAutoResolve";
@@ -94,6 +94,7 @@ namespace WeirdWar.Core.Commands
             if (state.Brigades.Single(b => b.Id == battle.AttackerId).Faction != Issuer)
                 return "Only the attacker answers an offer to auto-resolve (BIN-004)";
             if (battle.Mode != BattleMode.AutoResolveOffered) return "There is no offer to auto-resolve to answer (BIN-004)";
+            if (!battle.DefenderReinforcementSettled) return "The defender names its reinforcements first (BIN-004, BIN-009)";
             return null;
         }
 
