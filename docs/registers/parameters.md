@@ -73,7 +73,7 @@ Every tunable value in one place, generated from the **Parameters** tables in th
 | P-BIN-02 | Retreat morale penalty (DEC-138) | Same as a beaten defender's base morale loss (P-MOR-07, a placeholder: 10 percentage points, DEC-140) | placeholder | [[battle-initiation]] |
 | P-BMP-01 | Infantry time to cross the map | 60–90 s | decided | [[battle-maps]] |
 | P-BOM-01 | Bombardment range by source | mortar 2, field gun 3 (examples) | decided (examples), open (full list) | [[bombardment]] |
-| P-BOM-02 | Damage and morale effect | – | open | [[bombardment]] |
+| P-BOM-02 | Damage and morale effect | Keys, in order: `damage`, `morale` (TEC-017, DEC-148). `morale` is in percentage points, placeholder 10 | open | [[bombardment]] |
 | P-BOM-03 | SP cost per bombardment | less than a battle | decided (principle), open (value) | [[bombardment]] |
 | P-BOM-04 | HQ bombardment cooldown | 1 turn | decided | [[bombardment]] |
 | P-BOM-05 | Damage reduction on ST / Major ST; the ordinary ST share is also used for trenches (BOM-028) | – | open | [[bombardment]] |

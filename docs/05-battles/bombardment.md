@@ -59,7 +59,7 @@ A second type of combat besides the standard battle. A bombardment is **one-side
 | ID | Name | Value | Status |
 |---|---|---|---|
 | P-BOM-01 | Bombardment range by source | mortar 2, field gun 3 (examples) | decided (examples), open (full list) |
-| P-BOM-02 | Damage and morale effect | – | open |
+| P-BOM-02 | Damage and morale effect | Keys, in order: `damage`, `morale` (TEC-017, DEC-148). `morale` is in percentage points, placeholder 10 | open |
 | P-BOM-03 | SP cost per bombardment | less than a battle | decided (principle), open (value) |
 | P-BOM-04 | HQ bombardment cooldown | 1 turn | decided |
 | P-BOM-05 | Damage reduction on ST / Major ST; the ordinary ST share is also used for trenches (BOM-028) | – | open |
