@@ -77,6 +77,25 @@ public class TargetsTests
     }
 
     [Fact]
+    public void BOM_013_enemy_HQs_and_FOBs_with_no_Brigade_are_candidates_and_a_bare_enemy_ST_is_not()
+    {
+        // The enemy HQ at the far end, with the guns in range of it and no Brigade on it.
+        var atHq = Ready(6);
+        Of(atHq, "west").Position = At(10);
+        atHq.AddReconReveal("west", At(13));
+        Assert.Contains(At(13), GunTargets(atHq));
+
+        var g = Ready(12);
+        var st = Loc(g, "supply-1");
+        st.Owner = "east";
+        g.AddReconReveal("west", st.Position);
+        Assert.DoesNotContain(st.Position, HqTargets(g));
+        st.Upgraded = true; // now an FOB
+        st.Health = 10;
+        Assert.Contains(st.Position, HqTargets(g));
+    }
+
+    [Fact]
     public void BOM_029_a_hex_holding_your_own_Brigade_is_not_a_target()
     {
         var g = Ready();
