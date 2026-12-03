@@ -6,6 +6,7 @@ namespace WeirdWar.Core.Simulation
     /// Movement values read from the parameter table once, when the game starts (DLV-014), so a missing or bad value
     /// fails at once and not in the middle of a command.
     ///   P-SUP-10: the most hexes a Brigade with a Slow Section may move in one turn, in total (TAG-010, SUP-024, SUP-025).
+    ///   P-TRN-02: the SP an attack costs on top of the hexes walked, at least 1 (TRN-036).
     /// </summary>
     public sealed class MovementRules
     {
@@ -18,7 +19,7 @@ namespace WeirdWar.Core.Simulation
             if (AttackCost < 1) throw new ParameterFormatException("P-TRN-02 = " + AttackCost + " must be at least 1 (TRN-036).");
         }
 
-        /// <summary>SP an attack on an adjacent enemy hex costs (P-TRN-02, TRN-036).</summary>
+        /// <summary>SP an attack costs on top of the walk (P-TRN-02, TRN-036).</summary>
         public int AttackCost { get; }
 
         /// <summary>Hexes per turn for a Brigade with a Slow Section (P-SUP-10).</summary>

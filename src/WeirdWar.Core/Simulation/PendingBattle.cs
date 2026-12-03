@@ -1,7 +1,7 @@
 namespace WeirdWar.Core.Simulation
 {
     /// <summary>
-    /// A battle that has started and is waiting to be resolved (TRN-003, TRN-008, TRN-036, DEC-103). It names the attacker
+    /// A battle that has started and is waiting to be resolved (TRN-003, TRN-008, TRN-036, DEC-103, DEC-141). It names the attacker
     /// and the defender, both still on their own hexes, and carries no outcome: nothing resolves a battle yet. It also keeps
     /// each Brigade's supply state as it was when the battle started (BIN-002). It is part of the state hash (TEC-008).
     /// </summary>
