@@ -126,8 +126,8 @@ Every tunable value in one place, generated from the **Parameters** tables in th
 | P-CRD-04 | Multiplayer deck minimum | – | open | [[cards]] |
 | P-CRD-05 | Multiplayer deck maximum | – | open | [[cards]] |
 | P-CRD-06 | Forced march distance | 3 hexes | decided | [[cards]] |
-| P-CRD-07 | Rousing Speech morale bonus | – | open | [[cards]] |
+| P-CRD-07 | Rousing Speech morale bonus | +20 percentage points (DEC-140, DEC-149) | placeholder | [[cards]] |
 | P-CRD-09 | Sections in the random small Brigade (BRG-008); 3 = the minimum in P-BRG-01 | 3 | placeholder | [[cards]] |
 | P-CRD-10 | Dig in CP cost (CRD-028) | 1 | placeholder | [[cards]] |
-| P-CRD-08 | CP cost and copies per Card. Note (DEC-126): Alex aims for about 30 Cards in a final deck, duplicates included. This is an aim, not a decided value. | – | open | [[cards]] |
+| P-CRD-08 | CP cost and copies per Card. Note (DEC-126): Alex aims for about 30 Cards in a final deck, duplicates included. This is an aim, not a decided value. | Placeholders (DEC-149): Rousing Speech 2 copies at 1 CP; Dig in 2 copies at 1 CP (P-CRD-10). Other Cards not set | open | [[cards]] |
 | P-MUL-01 | Players (lite) | 2 | decided | [[multiplayer]] |
