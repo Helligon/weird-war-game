@@ -280,7 +280,7 @@ public class ContactTests
     {
         var names = typeof(PendingBattle).GetProperties().Select(p => p.Name).OrderBy(n => n).ToArray();
 
-        Assert.Equal(new[] { "AttackerId", "AttackerReinforcementId", "AttackerReinforcementSettled", "AttackerReinforcementSupply", "AttackerSupply", "DefenderId", "DefenderReinforcementId", "DefenderReinforcementSettled", "DefenderReinforcementSupply", "DefenderSupply" }, names);
+        Assert.Equal(new[] { "AttackerId", "AttackerReinforcementId", "AttackerReinforcementSettled", "AttackerReinforcementSupply", "AttackerSupply", "DefenderId", "DefenderReinforcementId", "DefenderReinforcementSettled", "DefenderReinforcementSupply", "DefenderSupply", "Mode" }, names);
     }
 
     [Fact]
