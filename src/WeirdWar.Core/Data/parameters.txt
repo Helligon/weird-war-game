@@ -40,7 +40,7 @@ P-MAP-12 = 0.10   # placeholder (open): Brigade healing per turn on a friendly H
 P-MAP-01 = 0.5   # FOB-loss bonus: fraction of the first FOB upgrade cost (the base of P-MAP-03), in SP and CP, rounded up; decided, may need tweaking (MAP-009)
 P-MAP-03 = sp=5 cp=1 cpStep=1   # placeholder (open): FOB upgrade cost, standard SP, CP for the first upgrade, CP added per earlier upgrade
 P-BOM-02 = damage=6 morale=10   # placeholder (open): health points a bombardment takes from its target, and percentage points of base morale it takes from a bombarded Brigade
-P-BOM-05 = 0.25   # placeholder (open): share of bombardment damage taken off for a Brigade on an ST
+P-BOM-05 = 0.25   # placeholder (open): share of bombardment damage taken off for a Brigade on an ST, also used for trenches (BOM-028)
 P-MAP-07 = 0.25   # placeholder (open): further share taken off on a Major ST, after P-BOM-05
 P-BOM-03 = 2   # placeholder (open): SP an HQ bombardment takes from the reserve, less than a battle
 P-BOM-04 = 1   # HQ bombardment cooldown, in the owner's turns (decided)

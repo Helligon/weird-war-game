@@ -39,12 +39,13 @@ namespace WeirdWar.Core.Simulation
         /// <summary>
         /// The damage to a Brigade standing on <paramref name="on"/>, or in a hex with no location when null. On a Major ST the two
         /// reductions multiply. Rounded down once at the end, so an ST always takes less than the open (BOM-014, MAP-029, TEC-019).
-        /// An HQ or FOB counts as an ST for the reduction (BOM-025). This is the Brigade's damage; a base itself takes <see cref="Damage"/>.
+        /// An HQ or FOB counts as an ST for the reduction (BOM-025). <paramref name="trenches"/> give the ordinary ST share (BOM-028),
+        /// once only: they add nothing on a hex whose ST or base already reduces the damage. This is the Brigade's damage; a base itself takes <see cref="Damage"/>.
         /// </summary>
-        public int DamageOn(LocationType? on)
+        public int DamageOn(LocationType? on, bool trenches)
         {
             decimal damage = Damage;
-            if (on == LocationType.Supply || on == LocationType.Command || on == LocationType.Major
+            if (trenches || on == LocationType.Supply || on == LocationType.Command || on == LocationType.Major
             || on == LocationType.Hq || on == LocationType.Fob) damage *= 1 - _stReduction;
             if (on == LocationType.Major) damage *= 1 - _majorDefence;
             return (int)Math.Floor(damage);
