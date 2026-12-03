@@ -1,3 +1,4 @@
+using System;
 using WeirdWar.Core.Commands;
 using WeirdWar.Core.Maps;
 using WeirdWar.Core.Simulation;
@@ -148,22 +149,23 @@ public class DigInCardTests
     public void CRD_028_trenches_stay_when_the_Brigade_leaves_turns_pass_the_hex_changes_owner_and_the_Brigade_is_destroyed()
     {
         var (g, b) = Ready();
-        b.Position = At(4, 3);                              // the neutral Supply ST
-        var supply = g.Locations.Single(l => l.Id == "supply-1");
-        Assert.True(Play(g, "4,3").Accepted);
+        b.Position = At(6, 3);
+        Assert.True(Play(g, "6,3").Accepted);
         var moved = g.ApplyCommand(new MoveBrigadeCommand(g.ActiveFaction, b.Id, new[] { At(5, 3) }));
         Assert.True(moved.Accepted, moved.Reason);
         for (var i = 0; i < 4; i++) Assert.True(g.ApplyCommand(new EndTurnCommand(g.ActiveFaction)).Accepted);
-        Assert.True(g.HasTrenches(At(4, 3)));
+        Assert.True(g.HasTrenches(At(6, 3)));
+        // Trenches have no owner; territory is derived from locations and never touches them.
+        var supply = g.Locations.Single(l => l.Id == "supply-1");
         supply.Owner = g.Factions[0].Id;
         supply.Owner = g.Factions[1].Id;
-        Assert.True(g.HasTrenches(At(4, 3)));
+        Assert.True(g.HasTrenches(At(6, 3)));
         var standing = g.Brigades.First(x => x.Id == b.Id);
-        standing.Position = At(4, 3);
+        standing.Position = At(6, 3);
         g.WipeOut(standing);                                // destroyed on the trench hex
         Assert.DoesNotContain(g.Brigades, x => x.Id == b.Id);
-        Assert.Equal(new[] { At(4, 3) }, g.Trenches);
-        Assert.Contains("\ntrench=4,3\n", g.CanonicalText());
+        Assert.Equal(new[] { At(6, 3) }, g.Trenches);
+        Assert.Contains("\ntrench=6,3\n", g.CanonicalText());
     }
 
     [Fact]
@@ -186,7 +188,10 @@ public class DigInCardTests
             var g = NewGame(seed);
             if (!Active(g).Hand.Contains("digIn")) continue;
             var own = g.Brigades.First(x => x.Faction == g.ActiveFaction);
-            Assert.True(Play(g, Target(own.Position)).Accepted);
+            // The start hex is the HQ, which cannot be dug (CRD-028): step off it first.
+            var off = Enumerable.Range(0, 10).SelectMany(c => Enumerable.Range(0, 6).Select(r => At(c, r))).First(n => n.DistanceTo(own.Position) == 1 && g.Map!.IsPassable(n) && g.Locations.All(l => l.Position != n));
+            Assert.True(g.ApplyCommand(new MoveBrigadeCommand(g.ActiveFaction, own.Id, new[] { off })).Accepted);
+            Assert.True(Play(g, Target(off)).Accepted);
             var log = registry.ReadLog(registry.WriteLog(seed, g.Log)).Log;
             var g2 = StartedGame.Replay(seed, log, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(Params), CardTable.Parse(CardsJson));
             Assert.Equal(g.Trenches, g2.Trenches);
@@ -194,5 +199,51 @@ public class DigInCardTests
             return;
         }
         Assert.Fail("No seed dealt the Card");
+    }
+
+    [Theory]
+    [InlineData("supply")]
+    [InlineData("command")]
+    [InlineData("major")]
+    [InlineData("fob")]
+    [InlineData("hq")]
+    public void CRD_028_a_hex_with_an_HQ_FOB_or_ST_is_rejected_and_nothing_is_spent(string type)
+    {
+        var (g, b) = Ready();
+        var kind = Enum.Parse<LocationType>(type, ignoreCase: true);
+        foreach (var owner in new[] { null, b.Faction, g.Factions.First(x => x.Id != b.Faction).Id })
+        {
+            g.Locations.Single(l => l.Id == "supply-1").Owner = owner;
+            g.Locations.Single(l => l.Id == "supply-1").Location = new Location("supply-1", kind, At(4, 3), null);
+            b.Position = At(4, 3);
+            Assert.Contains("HQ, FOB or ST", Rejected(g, "4,3"));
+        }
+        Assert.Empty(g.Trenches);
+    }
+
+    [Theory]
+    [InlineData("river", true)]
+    [InlineData("river", false)]
+    [InlineData("mountain", false)]
+    [InlineData("sea", false)]
+    public void CRD_028_a_bridged_river_or_impassable_hex_is_rejected_and_nothing_is_spent(string terrain, bool bridged)
+    {
+        var map = MapJson.Replace("\"terrain\":{}", "\"terrain\":{\"" + terrain + "\":[[5,3]]}");
+        var g = StartedGame.New(7, MapImporter.Parse(map), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(Params), CardTable.Parse(CardsJson));
+        var f = Active(g);
+        f._hand.Clear();
+        f._hand.Add("digIn");
+        f.Cp = 10;
+        g.Brigades.First(x => x.Faction == f.Id).Position = At(5, 3);
+        if (bridged) g.AddBridge(At(5, 3));
+        Assert.Contains("passable terrain", Rejected(g, "5,3"));
+        Assert.Empty(g.Trenches);
+    }
+
+    [Fact]
+    public void CRD_028_P_CRD_08_the_shipped_deck_holds_2_copies_at_1_CP()
+    {
+        Assert.True(CardTable.LoadShipped().TryGet("digIn", out var card));
+        Assert.Equal((1, 2), (card.CpCost, card.Copies));
     }
 }
