@@ -41,7 +41,8 @@ namespace WeirdWar.Core.Simulation
             if (mover != null && state.CheckTurn(new MoveBrigadeCommand(faction, brigadeId, new HexCoord[0])) == null)
             {
                 // The cheapest way found into each hex, extended one hex per round. A dearer but shorter way was extended in an
-                // earlier round, so the Slow cap (P-SUP-10) loses nothing. Costs are positive, so the rounds end.
+                // earlier round, so the Slow cap (P-SUP-10) loses nothing. Costs are never negative (the limp costs 0) and a hex is
+                // extended again only when it gets strictly cheaper, so the rounds end.
                 var cheapest = new Dictionary<HexCoord, long> { [mover.Position] = 0 };
                 var frontier = new List<(HexCoord Hex, HexCoord[] Path)> { (mover.Position, new HexCoord[0]) };
                 while (frontier.Count > 0)
