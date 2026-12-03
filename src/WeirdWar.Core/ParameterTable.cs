@@ -26,6 +26,8 @@ namespace WeirdWar.Core
         private static readonly Regex PlaceholderPattern =
             new Regex(@"^placeholder \((open|proposed)\)", RegexOptions.Compiled);
 
+        private static readonly string[] DemoIds = { "P-MAP-09", "P-MAP-11", "P-BOM-06" };
+
         private readonly Dictionary<string, string> _values;
         private readonly HashSet<string> _placeholders;
 
@@ -103,13 +105,36 @@ namespace WeirdWar.Core
         /// Hosts where Assembly.Location is empty (for example Unity IL2CPP) should call <see cref="Parse"/> or
         /// <see cref="Load"/> instead. How Unity ships this file is decided in the first Unity Feature (TEC-016).
         /// </summary>
-        public static ParameterTable LoadShipped()
+        public static ParameterTable LoadShipped() => Load(ShippedPath("parameters.txt"));
+
+        /// <summary>The shipped game values with the shipped demo values (Data/demo-parameters.txt) over them (DEM-004).</summary>
+        public static ParameterTable LoadShippedDemo() => ForDemo(LoadShipped(), Load(ShippedPath("demo-parameters.txt")));
+
+        /// <summary>
+        /// A new table: <paramref name="game"/> with the demo's values in place of its own (DEM-004, DEM-006). Neither input changes.
+        /// The demo data MUST hold each value the demo sets; a missing one is an error, not the game's value (DLV-014).
+        /// </summary>
+        public static ParameterTable ForDemo(ParameterTable game, ParameterTable demo)
+        {
+            foreach (var id in DemoIds) demo.Get(id);
+            var values = new Dictionary<string, string>(game._values, StringComparer.Ordinal);
+            var placeholders = new HashSet<string>(game._placeholders, StringComparer.Ordinal);
+            foreach (var kv in demo._values)
+            {
+                values[kv.Key] = kv.Value;
+                if (demo._placeholders.Contains(kv.Key)) placeholders.Add(kv.Key);
+                else placeholders.Remove(kv.Key);
+            }
+            return new ParameterTable(values, placeholders);
+        }
+
+        private static string ShippedPath(string file)
         {
             var location = typeof(ParameterTable).Assembly.Location;
             if (string.IsNullOrEmpty(location))
                 throw new InvalidOperationException(
                     "Cannot locate the shipped parameter file: Assembly.Location is empty. Use ParameterTable.Parse or Load.");
-            return Load(Path.Combine(Path.GetDirectoryName(location)!, "Data", "parameters.txt"));
+            return Path.Combine(Path.GetDirectoryName(location)!, "Data", file);
         }
 
         public bool IsPlaceholder(string id)
