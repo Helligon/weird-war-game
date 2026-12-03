@@ -843,6 +843,8 @@ namespace WeirdWar.Core.Simulation
                 if (b.LimpTurn > 0) sb.Append(" limp=").Append(b.LimpTurn.ToString(CultureInfo.InvariantCulture));
                 // Written only once the Brigade has fought (TRN-031), so a game with no battle result hashes as before.
                 if (b.FoughtTurn > 0) sb.Append(" fought=").Append(b.FoughtTurn.ToString(CultureInfo.InvariantCulture));
+                // Written only once the Brigade has bombarded (BOM-011, BOM-023), so a game with no Brigade shot hashes as before.
+                if (b.BombardedTurn > 0) sb.Append(" bombarded=").Append(b.BombardedTurn.ToString(CultureInfo.InvariantCulture));
                 // Written only when it is not P-MOR-01 (MOR-002, MOR-015), whose value is in the parameter digest. An integer (TEC-019).
                 if (b.ChangedMorale != null && b.ChangedMorale != BattleRules!.DefaultMorale)
                     sb.Append(" morale=").Append(b.ChangedMorale.Value.ToString(CultureInfo.InvariantCulture));

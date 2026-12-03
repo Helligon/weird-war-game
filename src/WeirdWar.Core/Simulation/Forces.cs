@@ -288,6 +288,12 @@ namespace WeirdWar.Core.Simulation
         /// <summary>True when the Brigade fought a battle in the turn numbered <paramref name="turn"/>, so it may not move again in it (TRN-031).</summary>
         public bool HasFoughtIn(int turn) => FoughtTurn > 0 && FoughtTurn == turn;
 
+        /// <summary>The <see cref="GameState.TurnNumber"/> on which the Brigade last bombarded (BOM-011, BOM-023). 0 if never.</summary>
+        internal int BombardedTurn { get; set; }
+
+        /// <summary>True when the Brigade bombarded in the turn numbered <paramref name="turn"/>, so it may not move or bombard again in it (BOM-011, BOM-023).</summary>
+        public bool HasBombardedIn(int turn) => BombardedTurn > 0 && BombardedTurn == turn;
+
         /// <summary>Hexes this Brigade has moved so far in the turn numbered <paramref name="turn"/> (0 if it has not moved that turn).</summary>
         public int HexesMovedIn(int turn) => MovedTurn == turn ? MovedHexes : 0;
 
