@@ -9,7 +9,7 @@ namespace WeirdWar.Core.Commands
     /// <summary>
     /// The further order after a Forced march halted before an unseen enemy (CRD-031): up to the unspent hexes, with no second Card,
     /// CP or SP, until the turn ends. The path rules are the Card's (CRD-022), an attack on the last hex included, and the hexes do not
-    /// count toward the Slow cap. Interim, "a further order" read as one: unless it is itself halted, nothing is left afterwards.
+    /// count toward the Slow cap. CRD-031 (DEC-146): exactly one further order; only if another unseen enemy halts it may the player order again with the hexes still left.
     /// </summary>
     public sealed class ForcedMarchContinueCommand : ICommand, IEquatable<ForcedMarchContinueCommand>
     {

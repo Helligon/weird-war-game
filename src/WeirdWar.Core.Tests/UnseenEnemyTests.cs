@@ -396,6 +396,33 @@ public class UnseenEnemyTests
     }
 
     [Fact]
+    public void CRD_031_P_CRD_06_the_unspent_hexes_count_from_the_cards_distance_not_the_shorter_order()
+    {
+        var (g, _, b, _) = Setup(enemyColumn: 7);
+
+        Assert.True(March(g, b, 6, 7).Accepted); // 2 ordered, 1 walked, P-CRD-06 = 3
+
+        Assert.Equal(2, b.MarchHexesLeftIn(g.TurnNumber));
+    }
+
+    [Fact]
+    public void CRD_031_a_later_halted_march_replaces_the_earlier_unspent_hexes()
+    {
+        var (g, f, b, enemy) = Setup(enemyColumn: 7);
+        f._hand.Add("forcedMarch");
+        Assert.True(March(g, b, 6, 7).Accepted); // 2 unspent
+        var second = new Brigade(4, enemy.Faction, 40, At(3, 3), new List<Section> { new Section("infantry", 10) });
+        g.AddBrigade(second);
+        Assert.True(g.IsHidden(f.Id, second.Position));
+
+        var result = March(g, b, 5, 4, 3); // 2 walked
+
+        Assert.True(result.Accepted, result.Reason);
+        Assert.Equal(At(4, 3), b.Position);
+        Assert.Equal(1, b.MarchHexesLeftIn(g.TurnNumber));
+    }
+
+    [Fact]
     public void CRD_031_a_march_that_was_not_halted_leaves_no_unspent_hexes()
     {
         var (g, _, b, _) = Setup();
@@ -403,7 +430,7 @@ public class UnseenEnemyTests
         RejectedUnchanged(g, Further(g, b, (5, 3)), g.ComputeHash(), "no unspent");
     }
 
-    // Interim: "a further order" (singular) is read as ending the march, hexes left over included.
+    // CRD-031 (DEC-146): exactly one further order, so hexes it leaves over are lost.
     [Fact]
     public void CRD_031_one_further_order_that_is_not_halted_ends_the_march()
     {

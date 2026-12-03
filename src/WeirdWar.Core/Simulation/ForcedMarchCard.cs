@@ -58,7 +58,7 @@ namespace WeirdWar.Core.Simulation
         {
             TryParse(state, target, out var brigade, out var path);
             var walked = March(state, brigade!, path);
-            // CRD-031: only a halt leaves hexes to use. Interim: a later halt replaces what an earlier one left.
+            // CRD-031: only a halt leaves hexes to use. A later halt replaces what an earlier one left (DEC-146).
             if (walked != null) KeepUnspent(state, brigade!, state.ForcedMarchHexes - walked.Value);
         }
 
