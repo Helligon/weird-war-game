@@ -25,7 +25,7 @@ public class StartSetupTests
         "\"setup\":{\"east\":{\"brigade\":{\"sections\":[\"infantry\",\"infantry\",\"artillery\"]}}," +
         "\"west\":{\"brigade\":{\"sections\":[\"infantry\",\"infantry\",\"recon\"]}}}}";
 
-    private const string Params = "P-BRG-06 = 1\nP-BRG-01 = min=3 max=5\nP-BRG-07 = 7\nP-BRG-03 = base=1 step=1\nP-BRG-05 = 3\nP-BRG-09 = 90\nP-RES-05 = 5\nP-RES-06 = 0\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 1\nP-FOW-03 = hq=3 fob=2 major=2 command=1 supply=1\nP-MAP-02 = minus=1 min=1\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-09 = hq=40 fob=20\nP-MAP-11 = 0.10\nP-MAP-12 = 0.10\nP-MAP-01 = 0.5\nP-BOM-03 = 2\nP-BOM-02 = damage=6 morale=10\nP-BOM-05 = 0.25\nP-MAP-07 = 0.25\nP-BOM-04 = 1\nP-BOM-06 = 4\nP-MAP-03 = sp=5 cp=1 cpStep=1\nP-MAP-14 = 1\nP-TAG-01 = 4\nP-UPK-01 = 0\nP-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2\nP-UPK-03 = min=0.10 max=0.20\nP-OFF-04 = 3\nP-DEP-02 = 2\nP-BIN-01 = 1\nP-MOR-01 = 50\nP-MOR-07 = 10";
+    private const string Params = "P-BRG-06 = 1\nP-BRG-01 = min=3 max=5\nP-BRG-07 = 7\nP-BRG-03 = base=1 step=1\nP-BRG-05 = 3\nP-BRG-09 = 90\nP-RES-05 = 5\nP-RES-06 = 0\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 1\nP-FOW-03 = hq=3 fob=2 major=2 command=1 supply=1\nP-MAP-02 = minus=1 min=1\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-09 = hq=40 fob=20\nP-MAP-11 = 0.10\nP-MAP-12 = 0.10\nP-MAP-01 = 0.5\nP-BOM-01 = fieldgun=5\nP-BOM-03 = hq=2 fieldgun=2\nP-BOM-02 = damage=6 morale=10 fieldgun=4\nP-BOM-05 = 0.25\nP-MAP-07 = 0.25\nP-BOM-04 = 1\nP-BOM-06 = 4\nP-MAP-03 = sp=5 cp=1 cpStep=1\nP-MAP-14 = 1\nP-TAG-01 = 4\nP-UPK-01 = 0\nP-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2\nP-UPK-03 = min=0.10 max=0.20\nP-OFF-04 = 3\nP-DEP-02 = 2\nP-BIN-01 = 1\nP-MOR-01 = 50\nP-MOR-07 = 10";
 
     private static OfficerSetup Unlocked(params string[] west)
         => new OfficerSetup(new Dictionary<string, IReadOnlyList<string>> { ["west"] = west });
@@ -402,18 +402,18 @@ public class StartSetupTests
     {
         // Computed independently in Python from the canonical text format and SplitMix64, not from this code.
         var game = NewGame();
-        Assert.Equal("845bc5f49fba48e7ef11801a33f367d4c5bd7421a0a39c5cd03842c8d12b034f", game.ComputeHash());
+        Assert.Equal("f3239dc3f240d5cfdfa0173b9c66043d864b82e9fc0e9b5287792752b25c33c8", game.ComputeHash());
         Accept(game, new PickOfficerCommand("west", Officer.Generic));
         Accept(game, RollAt("west"));
         Accept(game, RollAt("east"));
         Accept(game, new ConfirmBrigadeCommand("west"));
 
         Assert.Equal("infantry,artillery,infantry", Roll(game, "east"));
-        Assert.Equal("7c5bc975b3254e7d30b4c33a86dab250f0e3253ade5c40fb5dce8a6d7688f65c", game.ComputeHash());
+        Assert.Equal("7b7dcec7142d9c26d3852801a22c829159efec84d057d1df0483c3301589514d", game.ComputeHash());
 
         Accept(game, new ConfirmBrigadeCommand("east"));
 
-        Assert.Equal("2997766586678ea6612f1a4c18dab3a8ed05789513bcf7d394a4abffce6e58eb", game.ComputeHash());
+        Assert.Equal("bf7443c9d864ca6df73a944d42944bd0744f7d81aaba40ec8ee552a1c9ddee6a", game.ComputeHash());
     }
 
     [Fact]
