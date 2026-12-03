@@ -291,6 +291,22 @@ public class VoluntaryRetreatTests
         Accept(game, Run(Open));
     }
 
+    [Theory]
+    [InlineData(50, 10, 40)]
+    [InlineData(10, 10, 0)]
+    [InlineData(4, 10, 0)] // not below 0 (MOR-016)
+    [InlineData(50, 0, 50)]
+    public void BIN_005_P_BIN_02_a_voluntary_retreat_lowers_the_retreating_brigades_morale_by_P_MOR_07(int start, int change, int after)
+    {
+        var game = Battle(Params.Replace("P-MOR-01 = 50", "P-MOR-01 = " + start).Replace("P-MOR-07 = 10", "P-MOR-07 = " + change));
+
+        Accept(game, Run(ThroughFriend));
+
+        Assert.Equal(after, game.MoraleOf(Get(game, Defender)));
+        // The friendly Brigade passed through, and every other Brigade, keeps its morale.
+        foreach (var id in new[] { Attacker, WestFriend, EastFriend }) Assert.Equal(start, game.MoraleOf(Get(game, id)));
+    }
+
     [Fact]
     public void MOR_015_BIN_016_a_voluntary_retreat_gives_the_attacker_no_winners_rise()
     {
@@ -301,6 +317,33 @@ public class VoluntaryRetreatTests
         Accept(game, Run(Open));
 
         Assert.Equal(before, game.MoraleOf(attacker));
+    }
+
+    [Theory]
+    [InlineData("east", 60, 60)] // not a usable hex
+    [InlineData("west", 6, 3)] // not the defender
+    public void BIN_005_a_rejected_retreat_changes_no_morale(string faction, int c, int r)
+    {
+        var game = Battle();
+
+        Rejected(game, Run(At(c, r), faction), "TRN-0");
+
+        foreach (var brigade in game.Brigades) Assert.Equal(50, game.MoraleOf(brigade));
+    }
+
+    [Fact]
+    public void BIN_005_DLV_014_TEC_008_the_penalty_follows_P_MOR_07_in_data_and_replays_to_the_same_hash()
+    {
+        var parameters = Params.Replace("P-MOR-07 = 10", "P-MOR-07 = 23");
+        var first = Battle(parameters);
+        Accept(first, Run(Open));
+        var second = Game(parameters);
+        var registry = CommandRegistry.CreateDefault();
+        foreach (var entry in first.Log.Entries) Accept(second, registry.ReadCommand(registry.WriteCommand(entry.Command)));
+
+        Assert.Equal(27, second.MoraleOf(Get(second, Defender)));
+        Assert.Equal(first.ComputeHash(), second.ComputeHash());
+        Assert.Contains("morale=27", first.CanonicalText());
     }
 
     [Fact]
