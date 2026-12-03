@@ -178,10 +178,8 @@ public class BombardDamageTests
     {
         var g = Ready(With("P-BOM-02", damage));
         var east = Of(g, "east");
-        g.StartBattle(Of(g, "west").Id, east.Id);
         Assert.True(Fire(g, At(3)).Accepted);
         Assert.DoesNotContain(g.Brigades, b => b.Id == east.Id || b.Position.Equals(At(3)));
-        Assert.Empty(g.Battles);
     }
 
     [Fact]

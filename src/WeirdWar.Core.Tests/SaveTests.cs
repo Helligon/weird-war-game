@@ -65,7 +65,7 @@ public class SaveTests
             var next = mine.Position.Neighbours().OrderBy(n => n.DistanceTo(theirs.Position)).First();
             var path = next.DistanceTo(theirs.Position) == 1 ? new[] { next, theirs.Position } : new[] { next }; // TRN-008: within reach, walk and attack
             Assert.True(game.ApplyCommand(new MoveBrigadeCommand(faction, mine.Id, path)).Accepted);
-            Assert.True(game.ApplyCommand(new EndTurnCommand(faction)).Accepted);
+            if (game.Battles.Count == 0) Assert.True(game.ApplyCommand(new EndTurnCommand(faction)).Accepted); // BIN-014
         }
         Assert.NotEmpty(game.Battles);
     }
@@ -152,6 +152,8 @@ public class SaveTests
         Assert.Equal(game.ComputeHash(), hash);
         Assert.Matches("^[0-9a-f]{64}$", hash);
 
+        var battle = Assert.Single(game.Battles); // BIN-014: settle it before play goes on
+        Assert.True(game.ApplyCommand(new BattleResultCommand(game.ActiveFaction!, battle.AttackerId, BattleOutcome.Draw, new SectionLoss[0])).Accepted);
         Assert.True(game.ApplyCommand(new EndTurnCommand(game.ActiveFaction!)).Accepted);
         Assert.NotEqual(hash, (string)Parse(registry.WriteSave(game, "front.json"))["stateHash"]!);
     }

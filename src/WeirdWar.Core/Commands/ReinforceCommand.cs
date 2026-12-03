@@ -10,7 +10,6 @@ namespace WeirdWar.Core.Commands
     /// One side's reinforcement choice for a pending battle, named by its attacking Brigade: one friendly Brigade adjacent to
     /// the side's own Brigade joins (BIN-010 attacker, BIN-009 defender), or none (<see cref="BrigadeId"/> null, so the order
     /// can move on). Which side it is follows from the issuer. The attacker chooses first, then the defender (interim, BT1).
-    /// A Brigade already in a pending battle cannot join (interim, Q-BIN-06).
     /// </summary>
     public sealed class ReinforceCommand : IBattleResponseCommand, IEquatable<ReinforceCommand>
     {
@@ -56,8 +55,6 @@ namespace WeirdWar.Core.Commands
             var joining = state.Brigades.FirstOrDefault(b => b.Id == BrigadeId);
             if (joining == null) return "There is no Brigade " + BrigadeId;
             if (joining.Faction != Issuer) return "Brigade " + BrigadeId + " belongs to " + joining.Faction + ", not " + Issuer;
-            if (state.Battles.Any(x => x.Involves(joining.Id)))
-                return "Brigade " + BrigadeId + " is already in a pending battle (TRN-037, Q-BIN-06)";
             if (joining.Position.DistanceTo(own.Position) != 1)
                 return "Brigade " + BrigadeId + " is not adjacent to Brigade " + own.Id + " (BIN-009, BIN-010)";
             // The side has one Brigade until it makes its single choice.

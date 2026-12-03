@@ -53,7 +53,8 @@ namespace WeirdWar.Core.Commands
     }
 
     /// <summary>
-    /// Marks a command that answers a pending battle. Either side may send it whoever's turn it is, because the battle starts
+    /// Marks a command that answers a pending battle: one of its choices or its result. Only these are accepted while a battle is
+    /// unsettled (BIN-014), so a command without this mark is locked out by default. Either side may send it whoever's turn it is, because the battle starts
     /// during the attacker's turn (TRN-008) and the defender chooses too (BIN-009). Validate MUST check the issuer is the right side.
     /// </summary>
     public interface IBattleResponseCommand : ICommand

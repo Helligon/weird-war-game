@@ -30,7 +30,7 @@ namespace WeirdWar.Core.Simulation
         /// <summary>Fixed when the Brigade joins (BIN-002).</summary>
         public SupplyState? DefenderReinforcementSupply { get; internal set; }
 
-        /// <summary>True when the Brigade is in this battle, on either side, reinforcements included (TRN-037, BIN-012, BIN-013).</summary>
+        /// <summary>True when the Brigade is in this battle, on either side, reinforcements included.</summary>
         public bool Involves(int brigadeId) => AttackerId == brigadeId || DefenderId == brigadeId
             || AttackerReinforcementId == brigadeId || DefenderReinforcementId == brigadeId;
     }

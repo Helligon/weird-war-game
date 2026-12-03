@@ -79,10 +79,6 @@ namespace WeirdWar.Core.Commands
             w.Brigade = mover;
             if (mover.Faction != Issuer) return "Brigade " + BrigadeId + " belongs to " + mover.Faction + ", not " + Issuer;
             if (_path.Length == 0) return "A move must enter at least one hex";
-            // CC1 assumption (DEC-103: what follows "battle started" is out of scope): a Brigade in a pending battle, on either
-            // side, does not move or attack again. TRN-015 says nothing moves the attacker afterwards.
-            if (state.Battles.Any(x => x.Involves(mover.Id)))
-                return "Brigade " + mover.Id + " is in a battle that has started and cannot move or attack (TRN-015)";
 
             var map = state.Map;
             var perHex = state.Supply.CostPerHexOf(mover);

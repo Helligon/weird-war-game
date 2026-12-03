@@ -310,14 +310,14 @@ public class ForcedMarchCardTests
     }
 
     [Fact]
-    public void TRN_037_CRD_022_a_brigade_in_a_pending_battle_cannot_be_moved_by_the_card()
+    public void BIN_014_CRD_022_the_card_cannot_be_played_while_a_battle_is_unsettled()
     {
         var (g, f, b, enemy) = Setup();
         g.StartBattle(b.Id, enemy.Id);
         var hash = g.ComputeHash();
         var result = Play(g, b, "6,3");
         AssertRejected(g, result, hash);
-        Assert.Contains("TRN-037", result.Reason);
+        Assert.Contains("BIN-014", result.Reason);
         Assert.Contains("forcedMarch", f.Hand);
     }
 

@@ -97,16 +97,6 @@ public class ReinforcementTests
     }
 
     [Fact]
-    public void BIN_009_the_battle_can_still_be_answered_after_the_attacker_ends_its_turn()
-    {
-        var game = Battle();
-        Accept(game, new EndTurnCommand("west"));
-
-        Accept(game, West(WestFriend));
-        Accept(game, East(EastFriend));
-    }
-
-    [Fact]
     public void BIN_009_BIN_010_a_brigade_that_is_not_adjacent_to_its_sides_brigade_is_rejected()
     {
         var game = Battle();
@@ -150,17 +140,6 @@ public class ReinforcementTests
     }
 
     [Fact]
-    public void BIN_009_Q_BIN_06_a_brigade_already_in_a_pending_battle_cannot_be_named()
-    {
-        var game = Battle();
-        Rejected(game, West(Attacker), "already in a pending battle");
-        // A second battle holds Brigade 3 (added directly).
-        Place(game, 5, "east", At(3, 5));
-        game.StartBattle(WestFriend, 5);
-        Rejected(game, West(WestFriend), "already in a pending battle");
-    }
-
-    [Fact]
     public void DEP_005_DLV_014_the_limit_follows_p_dep_02_from_the_data()
     {
         var one = Battle(Params.Replace("P-DEP-02 = 2", "P-DEP-02 = 1"));
@@ -196,37 +175,6 @@ public class ReinforcementTests
         var battle = game.Battles[0];
         Assert.Equal(SupplyState.Supplied, battle.AttackerReinforcementSupply);
         Assert.Equal(SupplyState.Overextended, battle.DefenderReinforcementSupply);
-    }
-
-    [Fact]
-    public void BIN_013_TRN_037_a_reinforcing_brigade_cannot_move_or_transfer_sections()
-    {
-        var game = Battle();
-        Accept(game, West(WestFriend));
-        Accept(game, East(EastFriend));
-        Place(game, 5, "west", At(2, 0));
-
-        Rejected(game, new MoveBrigadeCommand("west", WestFriend, new[] { At(2, 0).Neighbours().First(n => n.DistanceTo(At(1, 0)) == 1) }), "battle");
-        Rejected(game, new TransferSectionCommand("west", WestFriend, 0, 5), "pending battle");
-        Rejected(game, new TransferSectionCommand("west", 5, 0, WestFriend), "pending battle");
-
-        Accept(game, new EndTurnCommand("west"));
-        Rejected(game, new MoveBrigadeCommand("east", EastFriend, new[] { At(0, 3) }), "battle");
-    }
-
-    [Theory]
-    [InlineData(WestFriend)]
-    [InlineData(EastFriend)]
-    public void BIN_012_a_reinforcing_brigade_that_disbands_cancels_the_battle(int friend)
-    {
-        var game = Battle();
-        Accept(game, West(WestFriend));
-        Accept(game, East(EastFriend));
-        var b = Get(game, friend);
-
-        while (game.Brigades.Contains(b)) game.RemoveSectionFromBrigade(b, 0);
-
-        Assert.Empty(game.Battles);
     }
 
     [Fact]
