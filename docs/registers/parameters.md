@@ -76,7 +76,7 @@ Every tunable value in one place, generated from the **Parameters** tables in th
 | P-BOM-02 | Damage and morale effect | Keys, in order: `damage`, `morale` (TEC-017, DEC-148). `morale` is in percentage points, placeholder 10 | open | [[bombardment]] |
 | P-BOM-03 | SP cost per bombardment | less than a battle | decided (principle), open (value) | [[bombardment]] |
 | P-BOM-04 | HQ bombardment cooldown | 1 turn | decided | [[bombardment]] |
-| P-BOM-05 | Damage reduction on ST / Major ST; the ordinary ST share is also used for trenches (BOM-028) | – | open | [[bombardment]] |
+| P-BOM-05 | Damage reduction on ST / Major ST; the ordinary ST share is also used for trenches (BOM-028, MAP-061) | – | open | [[bombardment]] |
 | P-BOM-06 | HQ bombardment range | – | open | [[bombardment]] |
 | P-CMD-01 | Max queued waypoints per Section | 2 | decided | [[commands]] |
 | P-CMD-02 | Max Sections per side in battle | 10 | decided | [[commands]] |
@@ -129,5 +129,5 @@ Every tunable value in one place, generated from the **Parameters** tables in th
 | P-CRD-07 | Rousing Speech morale bonus | +20 percentage points (DEC-140, DEC-149) | placeholder | [[cards]] |
 | P-CRD-09 | Sections in the random small Brigade (BRG-008); 3 = the minimum in P-BRG-01 | 3 | placeholder | [[cards]] |
 | P-CRD-10 | Dig in CP cost (CRD-028) | 1 | placeholder | [[cards]] |
-| P-CRD-08 | CP cost and copies per Card. Note (DEC-126): Alex aims for about 30 Cards in a final deck, duplicates included. This is an aim, not a decided value. | Placeholders (DEC-149): Rousing Speech 2 copies at 1 CP; Dig in 2 copies at 1 CP (P-CRD-10). Other Cards not set | open | [[cards]] |
+| P-CRD-08 | CP cost and copies per Card. Note (DEC-126): Alex aims for about 30 Cards in a final deck, duplicates included. This is an aim, not a decided value. | Placeholders (DEC-149): Rousing Speech 2 copies at 1 CP; Dig in 2 copies at 1 CP (P-CRD-10); (DEC-150) random small Brigade 1 copy at 1 CP. Other Cards not set | open | [[cards]] |
 | P-MUL-01 | Players (lite) | 2 | decided | [[multiplayer]] |
