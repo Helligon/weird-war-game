@@ -88,6 +88,7 @@ namespace WeirdWar.Core.Simulation
             UpkeepRules = new UpkeepRules(parameters);
             FobRules = new FobRules(parameters);
             BaseRules = new BaseRules(parameters);
+            BombardRules = new BombardRules(parameters);
             OfficerRules = new OfficerRules(parameters);
             _parametersDigest = parameters.Digest();
             // A copy, so a later change to the caller's lists does not change the game definition a save keeps.
@@ -372,6 +373,9 @@ namespace WeirdWar.Core.Simulation
 
         /// <summary>HQ and FOB health values (MAP-032, MAP-038). Null for a state with no map.</summary>
         public BaseRules? BaseRules { get; }
+
+        /// <summary>HQ bombardment values (P-BOM-03, P-BOM-04, P-BOM-06). Null for a state with no map. Fixed for a game; its parameters are in the digest.</summary>
+        public BombardRules? BombardRules { get; }
 
         /// <summary>The Section types in use, or null when there is no map.</summary>
         public SectionTypeTable? SectionTypes { get; }
@@ -674,6 +678,10 @@ namespace WeirdWar.Core.Simulation
                 if (l.Upgraded) sb.Append(" fob");
                 // Written only when below the maximum for its type (MAP-032), so a game with every base at full health hashes as before. An integer (TEC-019).
                 if (BaseRules != null && l.Health != BaseRules.MaxHealth(l.Type)) sb.Append(" health=").Append(l.Health.ToString(CultureInfo.InvariantCulture));
+                // Written only once the HQ has bombarded (BOM-012), so a game with no bombardment hashes as before.
+                if (l.BombardReadyTurn > 0) sb.Append(" reload=").Append(l.BombardReadyTurn.ToString(CultureInfo.InvariantCulture));
+                // Written only once the base has attacked (MAP-044), so a game with no base attack hashes as before.
+                if (l.AttackedTurn > 0) sb.Append(" attacked=").Append(l.AttackedTurn.ToString(CultureInfo.InvariantCulture));
                 // Written only while a capture is pending (TRN-009), so a game with none hashes as before.
                 if (l.Capturing != null) sb.Append(" capturing=").Append(l.Capturing).Append(" brigade=").Append(l.CapturingBrigade?.ToString(CultureInfo.InvariantCulture) ?? "-");
                 // Written only while Sabotage has paused the income (CRD-024), so a game with none hashes as before.

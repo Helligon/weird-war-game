@@ -17,7 +17,7 @@ public class CardTests
         "\"setup\":{\"east\":{\"brigade\":{\"sections\":[\"infantry\",\"infantry\",\"infantry\"]}}," +
         "\"west\":{\"brigade\":{\"sections\":[\"infantry\",\"infantry\",\"infantry\"]}}}}";
 
-    private const string BaseParams = "P-BRG-01 = min=3 max=5\nP-BRG-07 = 7\nP-BRG-03 = base=1 step=1\nP-TAG-01 = 4\nP-UPK-01 = 0\nP-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2\nP-UPK-03 = min=0.10 max=0.20\nP-OFF-04 = 3\nP-BRG-06 = 1\nP-BRG-05 = 3\nP-BRG-09 = 90\nP-RES-05 = 5\nP-RES-06 = 0\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 1\nP-FOW-03 = hq=3 fob=2 major=2 command=1 supply=1\nP-MAP-02 = minus=1 min=1\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-09 = hq=40 fob=20\nP-MAP-11 = 0.10\nP-MAP-12 = 0.10\nP-MAP-01 = 0.5\nP-MAP-03 = sp=5 cp=1 cpStep=1\nP-MAP-14 = 1\n";
+    private const string BaseParams = "P-BRG-01 = min=3 max=5\nP-BRG-07 = 7\nP-BRG-03 = base=1 step=1\nP-TAG-01 = 4\nP-UPK-01 = 0\nP-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2\nP-UPK-03 = min=0.10 max=0.20\nP-OFF-04 = 3\nP-BRG-06 = 1\nP-BRG-05 = 3\nP-BRG-09 = 90\nP-RES-05 = 5\nP-RES-06 = 0\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 1\nP-FOW-03 = hq=3 fob=2 major=2 command=1 supply=1\nP-MAP-02 = minus=1 min=1\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-09 = hq=40 fob=20\nP-MAP-11 = 0.10\nP-MAP-12 = 0.10\nP-MAP-01 = 0.5\nP-BOM-03 = 2\nP-BOM-02 = 6\nP-BOM-05 = 0.25\nP-MAP-07 = 0.25\nP-BOM-04 = 1\nP-BOM-06 = 4\nP-MAP-03 = sp=5 cp=1 cpStep=1\nP-MAP-14 = 1\n";
 
     private static ParameterTable Params(int hand = 5, int extra = 1, int draw = 1, int limit = 8) => ParameterTable.Parse(BaseParams + "P-CRD-01 = " + hand + "\nP-TRN-01 = " + extra + "\nP-CRD-02 = " + draw + "\nP-CRD-03 = " + limit);
 
@@ -84,13 +84,13 @@ public class CardTests
     }
 
     [Fact]
-    public void CRD_011_CRD_007_the_shipped_card_data_loads_with_Bridgelayer_Draw_2_Extra_Section_Field_depot_Gain_SP_New_FOB_Recon_Resupply_Sabotage_Forced_march_Hasty_Repairs_and_Fortified_Position_Call_In_The_Big_Guns_Free_re_rolls_Heal_Brigade_and_a_game_on_it_deals_it()
+    public void CRD_011_CRD_007_the_shipped_card_data_loads_with_Bridgelayer_Draw_2_Extra_Section_Field_depot_Gain_SP_New_FOB_Recon_Resupply_Sabotage_Forced_march_Hasty_Repairs_and_Fortified_Position_Call_In_The_Big_Guns_Free_re_rolls_Heal_Brigade_Continuous_Shelling_and_a_game_on_it_deals_it()
     {
         var cards = CardTable.LoadShipped();
-        Assert.Equal(new[] { "bigGuns", "bridgelayer", "draw2", "extraSection", "fieldDepot", "forcedMarch", "fortifiedPosition", "freeRerolls", "gainSp", "hastyRepairs", "healBrigade", "newFob", "recon", "resupply", "sabotage" }, cards.All.Select(c => c.Id));
-        // CRD-026: with P-CRD-01 = 5 and P-TRN-01 = 1 the second player's 6 Cards are dealt from the shipped deck of 16.
+        Assert.Equal(new[] { "bigGuns", "bridgelayer", "continuousShelling", "draw2", "extraSection", "fieldDepot", "forcedMarch", "fortifiedPosition", "freeRerolls", "gainSp", "hastyRepairs", "healBrigade", "newFob", "recon", "resupply", "sabotage" }, cards.All.Select(c => c.Id));
+        // CRD-026: with P-CRD-01 = 5 and P-TRN-01 = 1 the second player's 6 Cards are dealt from the shipped deck of 17.
         var game = NewGame(7, ShippedCardParams(hand: 5, extra: 1), cards);
-        Assert.All(game.Factions, f => Assert.Equal(16, f.Deck.Count + f.Hand.Count));
+        Assert.All(game.Factions, f => Assert.Equal(17, f.Deck.Count + f.Hand.Count));
     }
 
     private static CardTable Deck(int copies)
@@ -124,12 +124,12 @@ public class CardTests
     }
 
     [Fact]
-    public void CRD_026_the_shipped_card_data_deals_the_decided_starting_hands_from_the_16_Card_deck()
+    public void CRD_026_the_shipped_card_data_deals_the_decided_starting_hands_from_the_17_Card_deck()
     {
-        // The shipped deck is 16 Cards (Forced march made it 6, Field depot 7, New FOB 8, Bridgelayer 9, Sabotage 10, Recon 11, Hasty Repairs 12, Fortified Position 13, Call In The Big Guns 14, Free re-rolls 15, Heal Brigade 16), so it covers the second player's 6 (P-CRD-01 + P-TRN-01).
+        // The shipped deck is 17 Cards (Forced march made it 6, Field depot 7, New FOB 8, Bridgelayer 9, Sabotage 10, Recon 11, Hasty Repairs 12, Fortified Position 13, Call In The Big Guns 14, Free re-rolls 15, Heal Brigade 16, Continuous Shelling 17), so it covers the second player's 6 (P-CRD-01 + P-TRN-01).
         // The failing case is still covered by the one-Card-short test above.
         var game = NewGame(7, ShippedCardParams(), CardTable.LoadShipped());
-        Assert.All(game.Factions, f => Assert.Equal(16, f.Deck.Count + f.Hand.Count));
+        Assert.All(game.Factions, f => Assert.Equal(17, f.Deck.Count + f.Hand.Count));
     }
 
     [Fact]
@@ -472,7 +472,7 @@ public class CardTests
         var game = NewGame(7);
         game.AddReconReveal("west", HexCoord.FromOffset(3, 1));
         Assert.Equal(PinnedText.Replace("turn=1 active=west", "recon=west at=3,1 until=2\nturn=1 active=west"), game.CanonicalText());
-        Assert.Equal("acd180332796ed8823e2d679faf6abcd344b8d6273002ee7a37d70a538997814", game.ComputeHash());
+        Assert.Equal("1bf1c1e19deae01f4b915c48fd1e16ec6f1e8948e989d322d25518b85705a83a", game.ComputeHash());
     }
 
     private const string PinnedText =
@@ -481,7 +481,7 @@ public class CardTests
         "random=9344711191398858092\n" +
         "tally=0\n" +
         "map=9e42203dc85df636af50dbd2072184e378bafb5e4b3c8c8c1f089dcb0262202b\n" +
-        "parameters=733cef6d57799c2dfab54801355a2b53bec828ba02214f18bb0b9ade69a4318c\n" +
+        "parameters=3e1be8add49972196d92080e1bec4211a095dfa55988dffa5d78252d03f064c1\n" +
         "sectiontypes=d62a3d929058987d911b05c0502852239ca13f645d632e940f460f219b77ad63\n" +
         "faction=east reserve=5 cp=0\n" +
         "faction=west reserve=10 cp=2\n" +
@@ -498,5 +498,5 @@ public class CardTests
         "turn=1 active=west phase=Actions\n" +
         "log=0\n" +
         "digest=0000000000000000000000000000000000000000000000000000000000000000\n";
-    private const string PinnedHash = "6eb901517d703b65213fc6b368936d4578bfbb160a6bfa9dd95a1ea0b57d3e9e";
+    private const string PinnedHash = "a12a66c80d82c027e3bacd6dca328346a8c50859a1e7a48a9ab034f6aaadcc17";
 }

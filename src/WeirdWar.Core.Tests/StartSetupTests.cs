@@ -25,7 +25,7 @@ public class StartSetupTests
         "\"setup\":{\"east\":{\"brigade\":{\"sections\":[\"infantry\",\"infantry\",\"artillery\"]}}," +
         "\"west\":{\"brigade\":{\"sections\":[\"infantry\",\"infantry\",\"recon\"]}}}}";
 
-    private const string Params = "P-BRG-06 = 1\nP-BRG-01 = min=3 max=5\nP-BRG-07 = 7\nP-BRG-03 = base=1 step=1\nP-BRG-05 = 3\nP-BRG-09 = 90\nP-RES-05 = 5\nP-RES-06 = 0\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 1\nP-FOW-03 = hq=3 fob=2 major=2 command=1 supply=1\nP-MAP-02 = minus=1 min=1\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-09 = hq=40 fob=20\nP-MAP-11 = 0.10\nP-MAP-12 = 0.10\nP-MAP-01 = 0.5\nP-MAP-03 = sp=5 cp=1 cpStep=1\nP-MAP-14 = 1\nP-TAG-01 = 4\nP-UPK-01 = 0\nP-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2\nP-UPK-03 = min=0.10 max=0.20\nP-OFF-04 = 3";
+    private const string Params = "P-BRG-06 = 1\nP-BRG-01 = min=3 max=5\nP-BRG-07 = 7\nP-BRG-03 = base=1 step=1\nP-BRG-05 = 3\nP-BRG-09 = 90\nP-RES-05 = 5\nP-RES-06 = 0\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 1\nP-FOW-03 = hq=3 fob=2 major=2 command=1 supply=1\nP-MAP-02 = minus=1 min=1\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-09 = hq=40 fob=20\nP-MAP-11 = 0.10\nP-MAP-12 = 0.10\nP-MAP-01 = 0.5\nP-BOM-03 = 2\nP-BOM-02 = 6\nP-BOM-05 = 0.25\nP-MAP-07 = 0.25\nP-BOM-04 = 1\nP-BOM-06 = 4\nP-MAP-03 = sp=5 cp=1 cpStep=1\nP-MAP-14 = 1\nP-TAG-01 = 4\nP-UPK-01 = 0\nP-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2\nP-UPK-03 = min=0.10 max=0.20\nP-OFF-04 = 3";
 
     private static OfficerSetup Unlocked(params string[] west)
         => new OfficerSetup(new Dictionary<string, IReadOnlyList<string>> { ["west"] = west });
@@ -402,18 +402,18 @@ public class StartSetupTests
     {
         // Computed independently in Python from the canonical text format and SplitMix64, not from this code.
         var game = NewGame();
-        Assert.Equal("a6b8395a05aff03eb4d3b3c8a17cb0fb85af3c3906f8520d0a0cfb49a2d7c640", game.ComputeHash());
+        Assert.Equal("2fee54a2a9e7085355044bafcfe4704fcf6296a2d0cf96aedc7fea83bf5195d7", game.ComputeHash());
         Accept(game, new PickOfficerCommand("west", Officer.Generic));
         Accept(game, RollAt("west"));
         Accept(game, RollAt("east"));
         Accept(game, new ConfirmBrigadeCommand("west"));
 
         Assert.Equal("infantry,artillery,infantry", Roll(game, "east"));
-        Assert.Equal("d5eabc5d6899318c2b529ab3671ebcb90be87fdf4b9b32da2179e03472843a80", game.ComputeHash());
+        Assert.Equal("7c6529af05377273a74f5299df8f8f04f32a617a3c644932fa511fc6753ffd0b", game.ComputeHash());
 
         Accept(game, new ConfirmBrigadeCommand("east"));
 
-        Assert.Equal("5a9e15fb938693b6fd59a7d0b6bf8d9f317d423a0bd31c375aa95430d700f30d", game.ComputeHash());
+        Assert.Equal("e79c28955347a9ad88656089eb995e3d4ac5743956d11ddf825b765bf427a11e", game.ComputeHash());
     }
 
     [Fact]
