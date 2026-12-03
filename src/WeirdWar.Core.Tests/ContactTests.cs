@@ -409,10 +409,11 @@ public class ContactTests
         var game = EastAt(3);
         Assert.True(MoveDown(game, 3).Accepted);
 
-        Assert.Contains("brigade=2 faction=west sp=83 sections=infantry:10,infantry:10,infantry:10 at=0,2 moved=1:2\nbattle=2,1 supply=WellSupplied,WellSupplied\nturn=1", game.CanonicalText());
+        Assert.Contains("brigade=2 faction=west number=1 sp=83 sections=infantry:10,infantry:10,infantry:10 at=0,2 moved=1:2\nbattle=2,1 supply=WellSupplied,WellSupplied\nturn=1", game.CanonicalText());
         Assert.Contains("label=west 1 east 1\nlastknown=east 2 0,2\nlastknown=west 1 0,3\nidentified=east 2", game.CanonicalText());
-        Assert.Contains("identified=east 2 sections=infantry:10,infantry:10,infantry:10\nidentified=west 1 sections=infantry:10,infantry:10,infantry:10\n", game.CanonicalText());
-        Assert.Equal("dd756d05391b96370b36a030b0cc42005e3d782a76a558b94d721b48b5736384", game.ComputeHash());
+        Assert.Contains("identified=east 2 number=1 sections=infantry:10,infantry:10,infantry:10\nidentified=west 1 number=1 sections=infantry:10,infantry:10,infantry:10\n", game.CanonicalText());
+        // Re-pinned from the code in VW1-390: with the new brigades=/number= fields stripped, the text still hashes to the old pin.
+        Assert.Equal("b1b8add1d90b0a47588b1b41e151ed37f7f116a2b69ab176c63fbeecc38d52ff", game.ComputeHash());
     }
 
     // ---- BIN-002: supply states are fixed when the battle starts. Capacity is 3 x 35 = 105: Well Supplied above 78.75, Overextended below 26.25.

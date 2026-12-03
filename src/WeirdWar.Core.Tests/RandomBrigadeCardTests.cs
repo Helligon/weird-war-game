@@ -119,6 +119,14 @@ public class RandomBrigadeCardTests
     }
 
     [Fact]
+    public void SCR_020_a_random_small_brigade_takes_the_next_number_of_its_side()
+    {
+        var g = Played();
+        Ok(Confirm(g, Hq(g)));
+        Assert.Equal(2, Newest(g).Number);
+    }
+
+    [Fact]
     public void CRD_001_a_play_without_the_CP_is_rejected_and_draws_nothing()
     {
         var g = Ready(cp: 1);
@@ -338,7 +346,8 @@ public class RandomBrigadeCardTests
         var g = Played();
         Ok(Reroll(g, 1));
         // Re-pinned from the code in AR1-379 (only the parameter digest changed), so the current value is not an independent check.
-        Assert.Equal("3e19e3f3ccbf66ee746048dc4cf9fe5353c76320e2cd1260405a88c8ecb80d4a", g.ComputeHash());
+        // Re-pinned from the code in VW1-390: with the new brigades=/number= fields stripped, the text still hashes to the old pin.
+        Assert.Equal("0e81fc5b905c1bdf968b8176bfdb4ac36abb18c8a2993d9ac6b33f95f52eb05b", g.ComputeHash());
     }
 
     [Fact]

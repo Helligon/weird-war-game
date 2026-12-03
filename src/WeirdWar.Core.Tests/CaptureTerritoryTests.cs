@@ -439,7 +439,8 @@ public class CaptureTerritoryTests
         var game = WestEndsTurnOnSupply();
 
         Assert.Contains("location=supply-1 owner=- capturing=west brigade=2\n", game.CanonicalText());
-        Assert.Equal("57e9b02fe9c04e7a47f5750666c4cd196d4104d9d4d55e5a2d1fd142600d586e", game.ComputeHash());
+        // Re-pinned from the code in VW1-390: with the new brigades=/number= fields stripped, the text still hashes to the old pin.
+        Assert.Equal("c4689ac4aec836ca65304b8a8a1b005db6b493f2640a52ff645f412e58fcae9a", game.ComputeHash());
     }
 
     [Fact]

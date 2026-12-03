@@ -59,7 +59,7 @@ public class EnemyLabelTests
     public void FOW_012_the_enemy_brigade_view_type_holds_no_sp_or_id()
     {
         var names = typeof(ViewEnemyBrigade).GetProperties().Select(p => p.Name).OrderBy(n => n, StringComparer.Ordinal).ToArray();
-        Assert.Equal(new[] { "Faction", "InIdentifyingRange", "IsEnemy", "Label", "Name", "Position", "SectionCount", "Sections", "Title" }, names);
+        Assert.Equal(new[] { "Faction", "InIdentifyingRange", "IsEnemy", "Label", "Name", "Number", "Position", "SectionCount", "Sections", "Title" }, names);
     }
 
     [Fact]

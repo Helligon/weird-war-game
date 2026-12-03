@@ -318,8 +318,9 @@ public class UpkeepTests
         WestInf(game, 5, 5, sp: 40);
         EndTurn(game);
 
-        Assert.Contains("brigade=3 faction=west sp=39 sections=infantry:10,infantry:10,infantry:10 at=5,5\n", game.CanonicalText());
-        Assert.Equal("8df52b700aa8c50ba861588a7687a679148a247132501bd13ae16ebd5d1c1858", game.ComputeHash());
+        Assert.Contains("brigade=3 faction=west number=0 sp=39 sections=infantry:10,infantry:10,infantry:10 at=5,5\n", game.CanonicalText());
+        // Re-pinned from the code in VW1-390: with the new brigades=/number= fields stripped, the text still hashes to the old pin.
+        Assert.Equal("e67e0fd47e39e402021f5fdd4085650e487630240675aa73c5947e076ad9da20", game.ComputeHash());
     }
 
     [Fact]

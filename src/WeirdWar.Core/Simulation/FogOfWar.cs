@@ -113,7 +113,7 @@ namespace WeirdWar.Core.Simulation
             var trenches = state.Trenches.Where(seenTrenches.Contains).ToList();
 
             var own = state.Brigades.Where(b => b.Faction == faction)
-                .Select(b => new ViewOwnBrigade(b.Id, b.SP, b.Position, b.Sections.Select(s => new ViewSection(s.TypeId, s.Health)).ToList()))
+                .Select(b => new ViewOwnBrigade(b.Id, b.Number, b.SP, b.Position, b.Sections.Select(s => new ViewSection(s.TypeId, s.Health)).ToList()))
                 .ToList();
             var enemy = new List<ViewEnemyBrigade>();
             // FOW-019: identified Brigades stay listed with their last-seen values even if they no longer exist (a disband out of
@@ -134,11 +134,12 @@ namespace WeirdWar.Core.Simulation
                 {
                     // FOW-012: in view, spotted shows the Section count. FOW-019: out of view, a never-identified Brigade shows its label
                     // only (plus the hex), so no count (none is kept) and nothing read from the live Brigade.
-                    enemy.Add(new ViewEnemyBrigade(label.Faction, at, inView ? b!.Sections.Count : (int?)null, label.ToString(), false, null, null));
+                    enemy.Add(new ViewEnemyBrigade(label.Faction, at, inView ? b!.Sections.Count : (int?)null, label.ToString(), false, null, null, null));
                     continue;
                 }
                 var title = state.BrigadeTitles!.TitleOf(kept!.Select(s => s.TypeId).ToList());
-                enemy.Add(new ViewEnemyBrigade(label.Faction, at, kept!.Count, label.ToString(), inRange, kept, title));
+                enemy.Add(new ViewEnemyBrigade(label.Faction, at, kept!.Count, label.ToString(), inRange, kept, title,
+                    inRange ? b!.Number : self.IdentifiedNumbers[id]));
             }
 
             // FOW-016: a pending battle is seen by the two Factions in it and no one else.

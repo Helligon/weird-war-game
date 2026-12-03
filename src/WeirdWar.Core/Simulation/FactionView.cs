@@ -38,9 +38,11 @@ namespace WeirdWar.Core.Simulation
     /// <summary>One of the Faction's own Brigades, in full and copied.</summary>
     public sealed class ViewOwnBrigade
     {
-        internal ViewOwnBrigade(int id, int sp, HexCoord position, IReadOnlyList<ViewSection> sections)
-        { Id = id; SP = sp; Position = position; Sections = sections; }
+        internal ViewOwnBrigade(int id, int number, int sp, HexCoord position, IReadOnlyList<ViewSection> sections)
+        { Number = number; Id = id; SP = sp; Position = position; Sections = sections; }
         public int Id { get; }
+        /// <summary>The Brigade's number within its side, for its label (SCR-020).</summary>
+        public int Number { get; }
         public int SP { get; }
         public HexCoord Position { get; }
         public IReadOnlyList<ViewSection> Sections { get; }
@@ -52,8 +54,8 @@ namespace WeirdWar.Core.Simulation
     /// </summary>
     public sealed class ViewEnemyBrigade
     {
-        internal ViewEnemyBrigade(string faction, HexCoord? position, int? sectionCount, string label, bool inRange, IReadOnlyList<ViewSection>? sections, BrigadeTitle? title)
-        { Faction = faction; Position = position; SectionCount = sectionCount; Label = label; InIdentifyingRange = inRange; Sections = sections; Title = title; }
+        internal ViewEnemyBrigade(string faction, HexCoord? position, int? sectionCount, string label, bool inRange, IReadOnlyList<ViewSection>? sections, BrigadeTitle? title, int? number)
+        { Number = number; Faction = faction; Position = position; SectionCount = sectionCount; Label = label; InIdentifyingRange = inRange; Sections = sections; Title = title; }
         public string Faction { get; }
         /// <summary>The hex now while in view, else the last known hex (FOW-020). Null once that hex has been seen without the Brigade (DEC-132).</summary>
         public HexCoord? Position { get; }
@@ -71,6 +73,8 @@ namespace WeirdWar.Core.Simulation
         public string? Name => Title?.ToString();
         /// <summary>An identified Brigade is always marked as an enemy (FOW-017).</summary>
         public bool IsEnemy => Sections != null;
+        /// <summary>The number in its normal name (FOW-017, SCR-020), null until identified. Not the number in <see cref="Label"/>.</summary>
+        public int? Number { get; }
     }
 
     /// <summary>A pending battle the viewer is in (FOW-016): who attacks whom, where, and which of the viewer's Brigades is in it, and where the other side's reinforcement stands.</summary>

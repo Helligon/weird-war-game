@@ -565,6 +565,7 @@ public class UnseenEnemyTests
         // First computed independently in Python (scratchpad pin330.py): the base code's canonical text after the same march, with " march=1:2" added to the Brigade's line.
         // Re-pinned from the code in AR1-379 (only the parameter digest changed), so the current value is not an independent check.
         var (g, _, _, _) = Halted();
-        Assert.Equal("22e90b5a53171c288c931dc459eb24f0b717ee7bf13703842edc3888e8e9af43", g.ComputeHash());
+        // Re-pinned from the code in VW1-390: with the new brigades=/number= fields stripped, the text still hashes to the old pin.
+        Assert.Equal("f0157768a66c1f75028cab94a814330ff4bd784b5157405347e28fc2ff558bfc", g.ComputeHash());
     }
 }

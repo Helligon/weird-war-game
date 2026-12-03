@@ -317,8 +317,9 @@ public class DesertionTests
         Add(game, "west", 3, 1, At(5, 5), ("big", 20), ("big", 20), ("big", 20));
         EndTurn(game);
 
-        Assert.Contains("brigade=3 faction=west sp=0 sections=big:18,big:18,big:18 at=5,5\n", game.CanonicalText());
-        Assert.Equal("e4cba2ec3e405622cad339d70f6e071f84d9cc667e6228020ea23e206fbd9594", game.ComputeHash());
+        Assert.Contains("brigade=3 faction=west number=0 sp=0 sections=big:18,big:18,big:18 at=5,5\n", game.CanonicalText());
+        // Re-pinned from the code in VW1-390: with the new brigades=/number= fields stripped, the text still hashes to the old pin.
+        Assert.Equal("d3d3d5faf623a346eb700c45962a9af2ad48eceb2af7f63a7ea55a0878909bff", game.ComputeHash());
     }
 
     [Fact]
