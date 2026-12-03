@@ -56,6 +56,22 @@ public class BrigadeNumberTests
     }
 
     [Fact]
+    public void SCR_020_BRG_038_the_brigade_rolled_and_confirmed_in_setup_is_number_1()
+    {
+        var g = new GameState(7, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(Params.Replace("P-RES-05 = 50", "P-RES-05 = 500")));
+        foreach (var faction in new[] { "west", "east" })
+        {
+            var roll = g.ApplyCommand(new RollBrigadeCommand(faction, "hq-" + faction, 3));
+            Assert.True(roll.Accepted, roll.Reason);
+            var confirm = g.ApplyCommand(new ConfirmBrigadeCommand(faction));
+            Assert.True(confirm.Accepted, confirm.Reason);
+        }
+
+        Assert.Equal(new[] { 1 }, Numbers(g, "west"));
+        Assert.Equal(new[] { 1 }, Numbers(g, "east"));
+    }
+
+    [Fact]
     public void SCR_020_each_faction_has_its_own_count_and_confirming_a_roll_takes_the_next_number()
     {
         var g = Started();
@@ -68,13 +84,16 @@ public class BrigadeNumberTests
         Assert.Equal(new[] { 1, 2 }, g.FogOfWar!.ViewFor(g, "west").OwnBrigades.Select(b => b.Number));
     }
 
-    [Fact]
-    public void SCR_020_a_lost_brigades_number_is_not_reused_and_the_others_keep_theirs()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SCR_020_a_lost_brigades_number_is_not_reused_and_the_others_keep_theirs(bool wipedOut)
     {
         var g = Started();
         Form(g);
         var first = g.Brigades.Single(b => b.Faction == "west" && b.Number == 1);
-        while (first.Sections.Count > 0) g.RemoveSectionFromBrigade(first, 0);
+        while (first.Sections.Count > 0) g.RemoveSectionFromBrigade(first, 0, wipedOut);
+        Assert.DoesNotContain(first, g.Brigades);
         Form(g);
 
         Assert.Equal(new[] { 2, 3 }, Numbers(g, "west"));
