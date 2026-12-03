@@ -277,11 +277,11 @@ public class BattleResultTests
     [Fact]
     public void TEC_008_the_hash_after_a_result_is_pinned()
     {
-        // Pinned value computed independently in Python (scratchpad pin322.py: the pre-result state with the losses, the cleared battle and the log entry applied by hand), not from this code.
+        // Pinned value computed independently in Python (scratchpad pin322.py and pin280.py: the pre-result state with the losses, the cleared battle, the log entry and both Brigades fought=1 applied by hand), not from this code.
         var game = Battle();
 
         Accept(game, Result("east", BattleOutcome.Draw, Loss(Attacker, 0, 4), Loss(Defender, 2, 10)));
 
-        Assert.Equal("f00c8496871d693d4b617344fa502d92266b708b2bd6791dbee0afbbc1a74999", game.ComputeHash());
+        Assert.Equal("8bde79af9df645aa24efbb34b5a18a7ec1273cb28b004a4785354b79b3b792a5", game.ComputeHash());
     }
 }
