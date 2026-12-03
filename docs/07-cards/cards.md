@@ -59,7 +59,7 @@ Cards are one-off effects played on the campaign map by paying CP. They work lik
 | Heal Brigade | Heals a Brigade anywhere by 50% of its **maximum** health (not above full), spread across its Sections (BRG-041); cannot be played on a Brigade at full health (CRD-029) | CP | Core | decided |
 | Field depot | Places a full Supply ST (earns SP, resupply point, capturable) where a Brigade stands (placement: CRD-023). **Single use: removed from the deck after playing** | CP | Core | decided |
 | New FOB | Places an FOB on or next to one of your Brigades and within your territory (no ST needed; placement: CRD-023, MAP-011). **Single use: removed from the deck after playing** | CP (standard) | Core | decided |
-| Random small Brigade | A small random Brigade of P-CRD-09 Sections, placed at an own HQ or FOB; the draw is confirmed or re-rolled for CP, and the Sections' SP is paid from the reserve at confirm; the Card stays in the hand until then and is used up at confirm (BRG-008, BRG-043) | CP | Core | decided |
+| Random small Brigade | A small random Brigade of P-CRD-09 Sections, placed at any own HQ or FOB chosen at confirm; the draw is confirmed or re-rolled for CP, and the Sections' SP is paid from the reserve at confirm; the Card stays in the hand until then and is used up at confirm (BRG-008, BRG-043, DEC-147) | CP | Core | decided |
 | Extra Section | +1 to a Brigade's Section cap, permanent, +1 at most in total (BRG-022) | CP | Core | decided |
 | Starting Brigade boost | Improves the starting Brigade | CP | Core | decided |
 | Choose a hero | The player chooses a hero from their unlocked heroes, who joins any Brigade **immediately**, wherever it is; costs more each time (HER-018) | CP | Core | decided |
@@ -104,7 +104,7 @@ Cards are one-off effects played on the campaign map by paying CP. They work lik
 - Q-CRD-16 (answered → CRD-031, DEC-144): Until the end of the player's turn; the further order may end in an attack.
 - Q-CRD-17 (answered → CRD-028, DEC-144): Trenches have no owner; a Faction sees them only when the hex is in its territory or sight range.
 - Q-CRD-18 (answered → CRD-028, DEC-146): Seen trenches are remembered like a location, out of territory and sight.
-- Q-CRD-19 (answered → BRG-043, DEC-146): The Card stays in the hand and counts toward the hand limit; it can be discarded, which drops the draw. If the location is lost, the same draw can be placed at another own HQ or FOB without paying CP again.
+- Q-CRD-19 (answered → BRG-043, DEC-146): The Card stays in the hand and counts toward the hand limit; it can be discarded, which drops the draw. If the location is lost, the same draw can be placed at another own HQ or FOB without paying CP again. (The location part is superseded by DEC-147.)
 - Q-CRD-01 (answered → CRD-003 to CRD-006): Deck and hand.
 - Q-CRD-02 (answered → CRD-009): No limits or cooldowns; rarity comes from copies and CP.
 - Q-CRD-03 (answered → CRD-011): Shared core plus faction Cards.
