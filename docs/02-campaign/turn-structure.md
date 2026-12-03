@@ -21,14 +21,14 @@ How a campaign turn flows. Players take alternating turns; each turn runs throug
 - **TRN-006** (`decided`): The campaign map MUST be turn-based. Battles MUST be real-time.
 - **TRN-007** (`decided`): Campaign turns MUST alternate: each player takes a full turn in sequence.
 - **TRN-008** (`decided`, revised by DEC-141): An attack MUST be a move whose last hex holds the enemy Brigade. The Brigade MUST walk to the hex before it, and the battle starts at once with each Brigade on its own hex. One order MAY march several hexes and attack. The hex the Brigade attacks from MUST NOT be occupied by a friendly Brigade (TRN-020).
-- **TRN-041** (`decided`, DEC-141, revised by DEC-143): When a path runs into an enemy Brigade the player cannot see, the moving Brigade MUST stop before it, pay only for the hexes walked and now see it. No battle starts; the player decides whether to attack. (DEC-143) If the hex before the enemy holds a friendly Brigade, the mover MUST stop on the last free hex before that (TRN-020). For Forced March see CRD-031.
+- **TRN-041** (`decided`, DEC-141, revised by DEC-143 and DEC-145): When a path runs into an enemy Brigade the player cannot see, the moving Brigade MUST stop before it, pay only for the hexes walked and now see it. No battle starts; the player decides whether to attack. (DEC-143) If the hex before the enemy holds a friendly Brigade, the mover MUST stop on the last free hex before that (TRN-020). For Forced March see CRD-031. (DEC-145) Whether the player cannot see the enemy Brigade MUST be judged when the order is given.
 - **TRN-009** (`decided`, revised by DEC-104): A Brigade MUST capture an ST by staying on it for a turn: it ends its owner's turn on the ST and is still there at the start of its Faction's next turn. The capture MUST be completed only by the **same** Brigade that started it. An HQ MUST NOT be captured by standing on it. An HQ falls when its health reaches 0, however that happens (MAP-004, BOM-016, MAP-035). (DEC-134) If both HQs reach 0 health in one action, the Faction that dealt the damage wins. (DEC-136) If neutral damage (damage with no Faction as its source) takes both HQs to 0 health in one action, the game is a draw: nobody wins. (DEC-138) If one HQ reaches 0 health from neutral damage and the other from a Faction's damage in the same action, that Faction wins.
 ### Battles over an ST being captured or held
 - **TRN-010** (`decided`): If a Brigade on an ST is attacked, the battle MUST be fought as usual.
 - **TRN-011** (`decided`, revised by DEC-141): When the defender leaves its hex, by losing or by retreating, the attacker MUST move into it, at no SP cost. On an ST it begins capturing (TRN-009).
 - **TRN-012** (`decided`): If the defender wins, it MUST stay on the hex, and any capture in progress MUST carry on uninterrupted (it completes at the start of the defender's next turn).
 ### After a battle
-- **TRN-013** (`decided`, revised by DEC-141): A defeated defender MUST retreat (TRN-017).
+- **TRN-013** (`decided`, revised by DEC-141 and DEC-145): A defeated defender MUST retreat (TRN-017). (DEC-145) Battle losses MUST be applied before the beaten defender retreats.
 - **TRN-017** (`decided`, revised by DEC-141): A retreat, whether voluntary (BIN-005) or after a defeat, MUST go to a passable hex next to the defender that is neither the hex the attack came from nor a hex next to that one. This leaves three hexes. A beaten defender's retreat is free; a voluntary retreat costs P-BIN-01 SP.
 - ~~TRN-018~~ (struck, DEC-141): retreats are no longer towards a base (TRN-017).
 - **TRN-019** (`decided`, revised by DEC-141): For a voluntary retreat the defender MUST pick the hex. After a defeat the hex MUST be picked at random from the usable ones, using the seeded random source.
@@ -80,6 +80,8 @@ flowchart LR
 
 ## Edge cases
 - A path whose last hex holds a friendly Brigade is accepted when the Brigade runs out of SP (SUP-006) before reaching it and stops earlier on an empty hex. Only a move that would actually end on the occupied hex is rejected (TRN-020, DEC-113). An attack from a hex held by a friendly Brigade is still rejected (TRN-008).
+- (DEC-145) The TRN-041 case of a friendly Brigade on the hex before an unseen enemy cannot happen: every Section has a sight of at least 1 (FOW-004), so an adjacent friendly Brigade always sees that enemy.
+- (DEC-145) A voluntary-retreat pick that is rejected because of an enemy further along the pass-through line (TRN-021, TRN-022) may reveal that unseen enemy. This is accepted.
 
 ## Open questions
 - Q-TRN-10 (answered → TRN-039): A Brigade with exactly 0 SP may move 1 hex, once per turn. It may attack an adjacent enemy for no SP (DEC-141), and the hex counts toward the Slow cap (DEC-127).
