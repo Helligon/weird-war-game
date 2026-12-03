@@ -383,7 +383,8 @@ public class BattleResultTests
 
         Accept(game, Result("east", BattleOutcome.AttackerWins));
 
-        Assert.Equal("cf9865f0909db07bdbc51bbec477358c5d0ab5430a3119018a56a5e787be1458", game.ComputeHash());
+        // Re-pinned from the code in AR1-402 (Sections that fought are now hashed, BOM-034); not an independent check.
+        Assert.Equal("9fabf2bf51fb6b09e830effbb6efb7b39579496bda9d2971618996c5ac5c5ddf", game.ComputeHash());
     }
 
     [Fact]
@@ -395,6 +396,7 @@ public class BattleResultTests
 
         Accept(game, Result("east", BattleOutcome.Draw, Loss(Attacker, 0, 4), Loss(Defender, 2, 10)));
 
-        Assert.Equal("53f933ba14cf85c1aa27bbc918da86d73bca68c28b22aa70a3ea96b2aecc7f26", game.ComputeHash());
+        // Re-pinned from the code in AR1-402 (Sections that fought are now hashed, BOM-034); not an independent check.
+        Assert.Equal("b98272c4140abe25518ad477dd425babc0e39fc35464c6fbdd63919ffe841971", game.ComputeHash());
     }
 }

@@ -116,7 +116,7 @@ namespace WeirdWar.Core.Commands
             var attacker = state.Brigades.Single(b => b.Id == battle.AttackerId);
             var defender = state.Brigades.Single(b => b.Id == battle.DefenderId);
             var vacated = defender.Position;
-            attacker.FoughtTurn = state.TurnNumber; // BIN-016, TRN-031
+            attacker.Fought(state.TurnNumber); // BIN-016, TRN-031, BOM-034
             state.EndBattle(AttackerBrigadeId);
             defender.SP -= state.BattleRules!.RetreatSpCost; // TRN-017: once, however long the line
             Retreat.To(state, defender, To);
