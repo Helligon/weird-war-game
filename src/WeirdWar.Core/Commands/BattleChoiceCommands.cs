@@ -33,7 +33,7 @@ namespace WeirdWar.Core.Commands
 
         public string? Validate(GameState state)
         {
-            var battle = state.Battles.FirstOrDefault(b => b.AttackerId == AttackerBrigadeId);
+            var battle = state.BattleSeenBy(Issuer, AttackerBrigadeId); // BIN-017, FOW-016, FOW-021
             if (battle == null) return "There is no pending battle attacked by Brigade " + AttackerBrigadeId;
             if (state.Brigades.Single(b => b.Id == battle.DefenderId).Faction != Issuer)
                 return "Only the defender chooses how the battle is fought (BIN-005)";
@@ -95,7 +95,7 @@ namespace WeirdWar.Core.Commands
 
         public string? Validate(GameState state)
         {
-            var battle = state.Battles.FirstOrDefault(b => b.AttackerId == AttackerBrigadeId);
+            var battle = state.BattleSeenBy(Issuer, AttackerBrigadeId); // BIN-017, FOW-016, FOW-021
             if (battle == null) return "There is no pending battle attacked by Brigade " + AttackerBrigadeId;
             var defender = state.Brigades.Single(b => b.Id == battle.DefenderId);
             var attacker = state.Brigades.Single(b => b.Id == battle.AttackerId);
@@ -169,7 +169,7 @@ namespace WeirdWar.Core.Commands
 
         public string? Validate(GameState state)
         {
-            var battle = state.Battles.FirstOrDefault(b => b.AttackerId == AttackerBrigadeId);
+            var battle = state.BattleSeenBy(Issuer, AttackerBrigadeId); // BIN-017, FOW-016, FOW-021
             if (battle == null) return "There is no pending battle attacked by Brigade " + AttackerBrigadeId;
             if (state.Brigades.Single(b => b.Id == battle.AttackerId).Faction != Issuer)
                 return "Only the attacker answers an offer to auto-resolve (BIN-004)";

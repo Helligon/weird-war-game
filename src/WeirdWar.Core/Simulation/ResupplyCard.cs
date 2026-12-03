@@ -27,9 +27,8 @@ namespace WeirdWar.Core.Simulation
         public string? CanPlay(GameState state, FactionState player, string target)
         {
             if (state.Supply == null) return "There is no campaign to play Resupply in";
-            if (!TryParse(state, target, out var brigade, out _))
+            if (!TryParse(state, target, out var brigade, out _) || brigade!.Faction != player.Id) // FOW-021
                 return "Resupply needs the id of one of your Brigades and an amount of at least 1 as its target, like \"3 5\"";
-            if (brigade!.Faction != player.Id) return "Brigade " + brigade.Id + " belongs to " + brigade.Faction + ", not " + player.Id;
             return DistributeSpCommand.NothingToMove(state, brigade, player);
         }
 

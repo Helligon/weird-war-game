@@ -59,10 +59,8 @@ namespace WeirdWar.Core.Commands
         public string? Validate(GameState state)
         {
             if (state.Map == null) return "There is no campaign to fight in";
-            var battle = state.Battles.FirstOrDefault(b => b.AttackerId == AttackerBrigadeId);
+            var battle = state.BattleSeenBy(Issuer, AttackerBrigadeId); // BIN-017, FOW-016, FOW-021
             if (battle == null) return "There is no pending battle attacked by Brigade " + AttackerBrigadeId;
-            if (!state.Brigades.Any(b => (b.Id == battle.AttackerId || b.Id == battle.DefenderId) && b.Faction == Issuer))
-                return (Issuer.Length == 0 ? "An unnamed Faction" : Issuer) + " is not in this battle (BIN-017)";
             // The attacker names last, and only after every other choice (ReinforceCommand), so this one check covers them all.
             if (!battle.AttackerReinforcementSettled) return "The battle choices are not complete (BIN-005)";
             if (Outcome < BattleOutcome.AttackerWins || Outcome > BattleOutcome.Draw) return "There is no battle outcome " + (int)Outcome;

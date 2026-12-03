@@ -40,8 +40,7 @@ namespace WeirdWar.Core.Commands
                 return "There is no campaign to resupply in";
             if (Amount <= 0) return "The amount to distribute must be at least 1";
             var brigade = state.Brigades.FirstOrDefault(b => b.Id == BrigadeId);
-            if (brigade == null) return "There is no Brigade " + BrigadeId;
-            if (brigade.Faction != Issuer) return "Brigade " + BrigadeId + " belongs to " + brigade.Faction + ", not " + Issuer;
+            if (brigade == null || brigade.Faction != Issuer) return "There is no Brigade " + BrigadeId; // FOW-021
             var faction = state.Factions.Single(f => f.Id == Issuer);
             var range = state.Supply.ResupplyRange;
             var near = state.Locations.Any(l => l.Owner == Issuer

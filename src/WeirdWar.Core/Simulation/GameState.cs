@@ -563,6 +563,14 @@ namespace WeirdWar.Core.Simulation
             if (attackerSide) { battle.AttackerReinforcementSettled = true; battle.AttackerReinforcementId = brigadeId; battle.AttackerReinforcementSupply = supply; }
             else { battle.DefenderReinforcementSettled = true; battle.DefenderReinforcementId = brigadeId; battle.DefenderReinforcementSupply = supply; }
         }
+        /// <summary>
+        /// The pending battle attacked by this Brigade, if the Faction is one of its two sides. Null otherwise, so that to anyone else
+        /// an enemy Brigade's battle reads exactly like an unknown Brigade id (FOW-016, FOW-021).
+        /// </summary>
+        internal PendingBattle? BattleSeenBy(string faction, int attackerId) => _battles.FirstOrDefault(battle =>
+            battle.AttackerId == attackerId
+            && _brigades.Any(b => (b.Id == battle.AttackerId || b.Id == battle.DefenderId) && b.Faction == faction));
+
         private SupplyState SupplyStateNow(int brigadeId) => Supply!.StateOf(_brigades.Single(b => b.Id == brigadeId));
 
         /// <summary>
