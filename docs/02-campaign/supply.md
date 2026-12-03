@@ -5,7 +5,7 @@ status: decided
 phase: unassigned
 tags: [campaign, economy, battle-modifier]
 related: ["[[resources]]", "[[upkeep-and-desertion]]", "[[deployment]]", "[[map-and-locations]]"]
-updated: 2026-12-01
+updated: 2026-12-03
 ---
 
 # Supply
@@ -31,7 +31,7 @@ Each Brigade carries SP up to its **supply capacity**. SP is spent to move. A Br
 - **SUP-005** (`decided`, revised by DEC-104): A Brigade MUST spend SP to move. It can move as far as its SP allows. Every Section type MUST consume at least 1 SP per hex (P-SUP-09), including future undead, which will be the minimum. A Section type with a capacity contribution of 0 is invalid.
 - **SUP-029** (`proposed`, DEC-113): Moving through the moving Faction's own territory (MAP-016, MAP-027) SHOULD cost less SP per hex than moving outside it, by P-SUP-13. How this fits the minimum of 1 SP per hex in SUP-005 is not decided.
 - **SUP-015** (`decided`): A Brigade MUST only spend SP from its own supply, never directly from the reserve (see UPK-007).
-- **SUP-006** (`decided`, revised by DEC-110): A Brigade's SP MUST NOT go below 0. A Brigade moves as far as its SP lets it: the path is walked hex by hex, and the Brigade stops on the last hex it could pay for. A move that stops at contact (TRN-008) works the same way.
+- **SUP-006** (`decided`, revised by DEC-110): A Brigade's SP MUST NOT go below 0. A Brigade moves as far as its SP lets it: the path is walked hex by hex, and the Brigade stops on the last hex it could pay for. An attack is paid for the same way (TRN-036, DEC-141).
 - **SUP-007** (`decided`, revised by DEC-111): A Brigade that attacks or defends in a battle with SP below P-SUP-02 of its capacity MUST be Overextended for that battle (SUP-003). SP below 0 is not possible (SUP-006).
 - **SUP-008** (`decided`): **Design target:** a Brigade at full capacity MUST be able to move a standard distance, fight, and move the same distance back with SP left over, so it is not penalised every time it attacks.
 - **SUP-009** (`proposed`, battle cost deferred to the battle-results Feature by DEC-104): Placeholder budget to meet SUP-008: standard march ≈ 30% of capacity (P-SUP-03), battle ≈ 20% (P-SUP-04). Full → march (~70%, Supplied) → battle (~50%) → march back (~20%, Overextended).
