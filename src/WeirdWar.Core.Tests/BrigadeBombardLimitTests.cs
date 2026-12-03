@@ -4,7 +4,8 @@ using WeirdWar.Core.Simulation;
 
 namespace WeirdWar.Core.Tests;
 
-/// <summary>AR1-381: one Brigade shot a turn, which ends its movement, and none after a battle (BOM-011, BOM-023, BOM-033).</summary>
+/// <summary>AR1-381: one Brigade shot a turn, which ends its movement, and none after a battle (BOM-011, BOM-023, BOM-033).
+/// AR1-382: Continuous Shelling gives another shot (BOM-022, BOM-023, BOM-024, BOM-031).</summary>
 public class BrigadeBombardLimitTests
 {
     private const string MapJson =
@@ -154,6 +155,175 @@ public class BrigadeBombardLimitTests
         Of(g, "west").SP = 20;
         var r = Fire(g);
         Assert.True(r.Accepted, r.Reason);
+    }
+
+    [Fact]
+    public void BOM_033_a_reinforcement_in_a_real_battle_cannot_bombard_afterwards()
+    {
+        var g = Ready(4);
+        var guns = Guns(g);
+        guns.Position = At(5); // next to the attacked hex, so it can reinforce (BIN-010, BIN-018)
+        var attacker = new Brigade(9, "west", 20, At(3),
+            new List<Section> { new Section("riflemen", 10), new Section("riflemen", 10), new Section("riflemen", 10) });
+        ((List<Brigade>)g.Brigades).Add(attacker);
+        var east = Of(g, "east").Id;
+        Accepted(g.ApplyCommand(new MoveBrigadeCommand("west", attacker.Id, new[] { At(4) })));
+        Accepted(g.ApplyCommand(new ChooseBattleCommand("east", attacker.Id, DefenderChoice.Fight)));
+        Accepted(g.ApplyCommand(new ReinforceCommand("east", attacker.Id, null)));
+        Accepted(g.ApplyCommand(new ReinforceCommand("west", attacker.Id, guns.Id)));
+        Accepted(g.ApplyCommand(new BattleResultCommand("west", attacker.Id, BattleOutcome.Draw, Array.Empty<SectionLoss>())));
+        Assert.Equal(At(4), g.Brigades.Single(b => b.Id == east).Position);
+        g.AddReconReveal("west", At(4));
+        Rejected(g, () => g.ApplyCommand(new BombardCommand("west", null, At(4), guns.Id)), "BOM-033");
+    }
+
+    private const string Card = "continuousShelling";
+    private static Brigade Guns(GameState g) => g.Brigades.First(b => b.Faction == "west");
+    private static FactionState West(GameState g) => g.Factions.Single(f => f.Id == "west");
+    private static void Accepted(CommandResult r) => Assert.True(r.Accepted, r.Reason);
+
+    private static CommandResult Play(GameState g) => g.ApplyCommand(new PlayCardCommand("west", Card, Guns(g).Id.ToString()));
+
+    /// <summary>The west holds three Continuous Shellings and 10 CP.</summary>
+    private static GameState WithCards()
+    {
+        var g = Ready();
+        West(g).Cp = 10;
+        West(g)._hand.Clear();
+        West(g)._hand.AddRange(new[] { Card, Card, Card });
+        return g;
+    }
+
+    /// <summary>Fires again, after putting back the health the last shot took.</summary>
+    private static CommandResult FireAgain(GameState g)
+    {
+        foreach (var s in Of(g, "east").Sections) s.Health = 10;
+        return Fire(g);
+    }
+
+    /// <summary>A further shot is rejected; the setup is done first, so only the command is checked for changes.</summary>
+    private static void FireRejected(GameState g, string rule)
+    {
+        foreach (var s in Of(g, "east").Sections) s.Health = 10;
+        var target = Of(g, "east").Position;
+        g.AddReconReveal("west", target);
+        Rejected(g, () => g.ApplyCommand(new BombardCommand("west", null, target, Guns(g).Id)), rule);
+    }
+
+    private static void CardRejected(GameState g, string reason)
+    {
+        var cp = West(g).Cp;
+        var hand = West(g).Hand.Count;
+        Rejected(g, () => Play(g), reason);
+        Assert.Equal(cp, West(g).Cp);
+        Assert.Equal(hand, West(g).Hand.Count);
+    }
+
+    [Fact]
+    public void BOM_022_BOM_023_BOM_024_each_Continuous_Shelling_gives_another_shot_for_2_SP()
+    {
+        var g = WithCards();
+        Accepted(Fire(g));
+        for (var shot = 2; shot <= 4; shot++) // DEC-153: no limit of two
+        {
+            Accepted(Play(g));
+            var sp = Guns(g).SP;
+            Accepted(FireAgain(g));
+            Assert.Equal(sp - 2, Guns(g).SP);
+            FireRejected(g, "BOM-023");
+        }
+        Assert.Equal(7, West(g).Cp);
+    }
+
+    [Fact]
+    public void BOM_024_the_second_shot_is_rejected_if_the_Brigade_cannot_pay()
+    {
+        var g = WithCards();
+        Guns(g).SP = 3;
+        Accepted(Fire(g));
+        Accepted(Play(g));
+        FireRejected(g, "BOM-024");
+    }
+
+    [Fact]
+    public void BOM_011_a_reloaded_Brigade_still_cannot_move()
+    {
+        var g = WithCards();
+        Accepted(Fire(g));
+        Accepted(Play(g));
+        Rejected(g, () => Move(g, At(1)), "BOM-011");
+        Accepted(FireAgain(g));
+        Rejected(g, () => Move(g, At(1)), "BOM-011");
+    }
+
+    [Fact]
+    public void BOM_031_a_Brigade_that_has_not_fired_rejects_the_Card_with_a_reason()
+    {
+        var g = WithCards();
+        CardRejected(g, "has not bombarded this turn");
+    }
+
+    [Fact]
+    public void BOM_031_last_turns_shot_does_not_count()
+    {
+        var g = WithCards();
+        Accepted(Fire(g));
+        NextWestTurn(g);
+        Rejected(g, () => Play(g), "BOM-031");
+    }
+
+    [Fact]
+    public void BOM_031_a_Brigade_already_reloaded_rejects_a_second_Card()
+    {
+        var g = WithCards();
+        Accepted(Fire(g));
+        Accepted(Play(g));
+        CardRejected(g, "BOM-031");
+    }
+
+    [Fact]
+    public void BOM_033_a_Brigade_that_fired_and_then_fought_rejects_the_Card()
+    {
+        var g = WithCards();
+        Accepted(Fire(g));
+        Guns(g).FoughtTurn = g.TurnNumber;
+        CardRejected(g, "BOM-033");
+    }
+
+    [Fact]
+    public void BOM_022_a_Brigade_with_no_Artillery_Section_rejects_the_Card()
+    {
+        var g = WithCards();
+        Accepted(Fire(g));
+        var guns = Guns(g);
+        for (var i = guns.Sections.Count - 1; i >= 0; i--)
+            if (guns.Sections[i].TypeId == "field-gun") g.RemoveSectionFromBrigade(guns, i, wipedOut: true);
+        CardRejected(g, "BOM-022");
+    }
+
+    [Fact]
+    public void FOW_021_an_enemy_Brigade_gets_the_same_reason_as_an_unknown_one()
+    {
+        var g = WithCards();
+        var hash = g.ComputeHash();
+        var enemy = g.ApplyCommand(new PlayCardCommand("west", Card, Of(g, "east").Id.ToString()));
+        var unknown = g.ApplyCommand(new PlayCardCommand("west", Card, "99"));
+        Assert.False(enemy.Accepted);
+        Assert.False(unknown.Accepted);
+        Assert.Equal(unknown.Reason, enemy.Reason);
+        Assert.Equal(hash, g.ComputeHash());
+    }
+
+    [Fact]
+    public void TEC_008_the_reload_is_part_of_the_hashed_state()
+    {
+        var g = WithCards();
+        Accepted(Fire(g));
+        Assert.DoesNotContain(" reloaded=", g.CanonicalText());
+        Accepted(Play(g));
+        Assert.Contains(" reloaded=" + g.TurnNumber, g.CanonicalText());
+        Accepted(FireAgain(g));
+        Assert.DoesNotContain(" reloaded=", g.CanonicalText());
     }
 
     [Fact]

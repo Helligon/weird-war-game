@@ -291,8 +291,14 @@ namespace WeirdWar.Core.Simulation
         /// <summary>The <see cref="GameState.TurnNumber"/> on which the Brigade last bombarded (BOM-011, BOM-023). 0 if never.</summary>
         internal int BombardedTurn { get; set; }
 
-        /// <summary>True when the Brigade bombarded in the turn numbered <paramref name="turn"/>, so it may not move or bombard again in it (BOM-011, BOM-023).</summary>
+        /// <summary>True when the Brigade bombarded in the turn numbered <paramref name="turn"/>, so it may not move in it (BOM-011), nor bombard again unless reloaded (BOM-023).</summary>
         public bool HasBombardedIn(int turn) => BombardedTurn > 0 && BombardedTurn == turn;
+
+        /// <summary>The <see cref="GameState.TurnNumber"/> of a Continuous Shelling reload not yet fired (BOM-022, BOM-023). 0 if none.</summary>
+        internal int ReloadedTurn { get; set; }
+
+        /// <summary>True when the Brigade was reloaded in the turn numbered <paramref name="turn"/> and has not fired since.</summary>
+        public bool IsReloadedIn(int turn) => ReloadedTurn > 0 && ReloadedTurn == turn;
 
         /// <summary>Hexes this Brigade has moved so far in the turn numbered <paramref name="turn"/> (0 if it has not moved that turn).</summary>
         public int HexesMovedIn(int turn) => MovedTurn == turn ? MovedHexes : 0;
