@@ -130,7 +130,7 @@ namespace WeirdWar.Core.Commands
             if (bad != null) return bad;
             if (_held.Length == roll.SectionTypeIds.Count) return "A re-roll must leave at least one Section to replace; holding all " + _held.Length + " is refused (BRG-037)";
             if (state.InSetup) return null; // BRG-002, BRG-038: free in setup
-            if (faction.FreeRerolls > 0) return null; // BRG-024: a Card's free re-roll costs no CP
+            if (roll.CardId == null && faction.FreeRerolls > 0) return null; // BRG-024: a Card's free re-roll costs no CP
             var cost = state.BrigadeRules.RerollCp(roll.RerollCount);
             if (faction.Cp < cost) return "The re-roll costs " + cost + " CP and " + Issuer + " has " + faction.Cp + " (BRG-003)";
             return null;
@@ -142,7 +142,7 @@ namespace WeirdWar.Core.Commands
             var roll = faction.PendingRoll!;
             if (!state.InSetup)
             {
-                if (faction.FreeRerolls > 0) faction.FreeRerolls--; // BRG-024: it still counts in RerollCount below (BRG-003)
+                if (roll.CardId == null && faction.FreeRerolls > 0) faction.FreeRerolls--; // BRG-024: never for a Card's draw // BRG-024: it still counts in RerollCount below (BRG-003)
                 else faction.Cp -= state.BrigadeRules!.RerollCp(roll.RerollCount);
             }
             roll.Reroll(state, _held);
@@ -183,8 +183,9 @@ namespace WeirdWar.Core.Commands
     {
         public const string TypeName = "confirmBrigade";
 
-        public ConfirmBrigadeCommand(string? faction, string? officer = null)
+        public ConfirmBrigadeCommand(string? faction, string? officer = null, string? location = null)
         {
+            LocationId = location;
             Issuer = faction ?? "";
             GivenOfficer = officer;
             Officer = officer ?? Simulation.Officer.Generic;
@@ -193,6 +194,9 @@ namespace WeirdWar.Core.Commands
         public string Type => TypeName;
         public string Issuer { get; }
         public TurnPhase? RequiredPhase => TurnPhase.Actions;
+
+        /// <summary>The HQ or FOB chosen for a Card's draw (BRG-008, BRG-042), or null for a rolled Brigade, whose location was chosen at the roll.</summary>
+        public string? LocationId { get; }
 
         /// <summary>The officer who will lead the Brigade: <see cref="Simulation.Officer.Generic"/> or an available named officer.</summary>
         public string Officer { get; }
@@ -207,7 +211,11 @@ namespace WeirdWar.Core.Commands
             if (faction == null) return "There is no Faction " + Issuer;
             var roll = faction.PendingRoll;
             if (roll == null) return Issuer + " has no rolled Brigade to confirm (BRG-037)";
-            var where = RollBrigadeCommand.FormingPlace(state, Issuer, roll.LocationId);
+            if (roll.CardId == null && LocationId != null) return "The location of a rolled Brigade was chosen at the roll (BRG-037)";
+            // BRG-008: a Card's draw takes any own HQ or FOB here. FOW-021: one reason for everything else, so it tells nothing unseen.
+            if (roll.CardId != null && !state.Locations.Any(l => l.Id == LocationId && l.Owner == Issuer && (l.Type == LocationType.Hq || l.Type == LocationType.Fob)))
+                return "\"" + LocationId + "\" is not an HQ or FOB of " + Issuer + " (BRG-008, BRG-042)";
+            var where = RollBrigadeCommand.FormingPlace(state, Issuer, LocationId ?? roll.LocationId);
             if (where.Reason != null) return where.Reason;
             if (state.InSetup)
             {
@@ -233,7 +241,7 @@ namespace WeirdWar.Core.Commands
         {
             var faction = state.Factions.Single(f => f.Id == Issuer);
             var roll = faction.PendingRoll!;
-            var hex = RollBrigadeCommand.FormingPlace(state, Issuer, roll.LocationId).Hex!.Value;
+            var hex = RollBrigadeCommand.FormingPlace(state, Issuer, LocationId ?? roll.LocationId).Hex!.Value;
             var sections = roll.SectionTypeIds.Select(id => new Section(id, state.SectionTypes!.Get(id).Health)).ToList();
             if (state.InSetup)
             {
@@ -246,27 +254,42 @@ namespace WeirdWar.Core.Commands
                 return;
             }
             faction.Reserve -= Cost(state, roll);
-            faction.FreeRerolls = 0; // BRG-024 (interim): unused free re-rolls are lost at confirm
+            if (roll.CardId == null) faction.FreeRerolls = 0; // BRG-024: unused free re-rolls are lost at confirm, but a Card's draw keeps them
             state.TakeOfficer(Issuer, Officer);
             state.AddBrigade(new Brigade(state.TakeBrigadeId(), Issuer, state.BrigadeRules!.NewBrigadeSp, hex, sections, Officer));
             faction.PendingRoll = null;
+            if (roll.CardId != null)
+            {
+                // CRD-025, BRG-008: the Card is used up now.
+                faction._hand.Remove(roll.CardId);
+                state.Cards!.TryGet(roll.CardId, out var card);
+                if (!card.SingleUse) faction._discard.Add(roll.CardId);
+            }
         }
 
         private static int Cost(GameState state, PendingRoll roll) => roll.SectionTypeIds.Sum(id => state.SectionTypes!.Get(id).SpCost);
 
-        public Dictionary<string, object?> ToJson() => CommandRegistry.WithIssuer(
-            GivenOfficer == null ? new Dictionary<string, object?>() : new Dictionary<string, object?> { ["officer"] = GivenOfficer }, Issuer);
+        public Dictionary<string, object?> ToJson()
+        {
+            var json = new Dictionary<string, object?>();
+            if (GivenOfficer != null) json["officer"] = GivenOfficer;
+            if (LocationId != null) json["location"] = LocationId;
+            return CommandRegistry.WithIssuer(json, Issuer);
+        }
 
         public static ConfirmBrigadeCommand FromJson(IReadOnlyDictionary<string, object?> json)
         {
             string? officer = null;
             if (json.TryGetValue("officer", out var v))
                 officer = v as string ?? throw new JsonException("Field 'officer' must be a string");
-            return new ConfirmBrigadeCommand(CommandRegistry.OptionalIssuer(json), officer);
+            string? location = null;
+            if (json.TryGetValue("location", out var l))
+                location = l as string ?? throw new JsonException("Field 'location' must be a string");
+            return new ConfirmBrigadeCommand(CommandRegistry.OptionalIssuer(json), officer, location);
         }
 
-        public bool Equals(ConfirmBrigadeCommand? other) => other != null && other.Issuer == Issuer && other.GivenOfficer == GivenOfficer;
+        public bool Equals(ConfirmBrigadeCommand? other) => other != null && other.Issuer == Issuer && other.GivenOfficer == GivenOfficer && other.LocationId == LocationId;
         public override bool Equals(object? obj) => Equals(obj as ConfirmBrigadeCommand);
-        public override int GetHashCode() => HashCode.Combine(Issuer, GivenOfficer);
+        public override int GetHashCode() => HashCode.Combine(Issuer, GivenOfficer, LocationId);
     }
 }

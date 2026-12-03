@@ -42,6 +42,8 @@ namespace WeirdWar.Core.Commands
             var faction = state.Factions.Single(f => f.Id == Issuer);
             faction._hand.Remove(CardId);
             faction._discard.Add(CardId);
+            // BRG-043: discarding the Card drops its draw. Interim: while another copy is still held, the draw stays.
+            if (faction.PendingRoll?.CardId == CardId && !faction._hand.Contains(CardId)) faction.PendingRoll = null;
         }
 
         public Dictionary<string, object?> ToJson() => CommandRegistry.WithIssuer(new Dictionary<string, object?> { ["card"] = CardId }, Issuer);

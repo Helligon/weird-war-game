@@ -241,6 +241,21 @@ public class DigInCardTests
     }
 
     [Fact]
+    public void CRD_028_FOW_021_with_no_own_Brigade_there_a_location_an_impassable_and_an_empty_hex_get_the_same_reason()
+    {
+        var map = MapJson.Replace("\"terrain\":{}", "\"terrain\":{\"mountain\":[[2,1]]}");
+        var g = StartedGame.New(7, MapImporter.Parse(map), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(Params), CardTable.Parse(CardsJson));
+        var f = Active(g);
+        f._hand.Clear();
+        f._hand.Add("digIn");
+        f.Cp = 10;
+        var empty = Rejected(g, "7,4");
+        Assert.Contains("None of your Brigades", empty);
+        foreach (var (c, r) in new[] { (4, 3), (2, 1) })   // supply-1, then the mountain: the own-Brigade check comes first
+            Assert.Equal(empty.Replace(At(7, 4).ToString(), At(c, r).ToString()), Rejected(g, c + "," + r));
+    }
+
+    [Fact]
     public void CRD_028_P_CRD_08_the_shipped_deck_holds_2_copies_at_1_CP()
     {
         Assert.True(CardTable.LoadShipped().TryGet("digIn", out var card));
