@@ -94,12 +94,14 @@ public class FogOfWarPathTests
     }
 
     [Fact]
-    public void FOW_013_a_move_stopped_early_by_contact_spots_only_the_hexes_it_entered()
+    public void FOW_013_TRN_008_an_attack_spots_only_the_hexes_walked()
     {
         var (g, scout) = WithScout(fromCol: 9);
-        var foe = AddScout(g, "east", Hex(7, 0));                               // beside the path, west of the start
-        Do(g, new MoveBrigadeCommand("west", scout.Id, PathTo(scout.Position, Hex(0, 1))));
-        Assert.Single(g.Battles);                                               // contact: the move stopped there (TRN-008)
+        var path = PathTo(scout.Position, Hex(0, 1)).Take(2).ToArray();
+        var foe = AddScout(g, "east", path[1]);                                 // the order's last hex: an attack from path[0]
+        Do(g, new MoveBrigadeCommand("west", scout.Id, path));
+        Assert.Single(g.Battles);
+        Assert.Equal(path[0], scout.Position);
         Assert.Equal(1, scout.Position.DistanceTo(foe.Position));
         Assert.True(scout.Position.DistanceTo(Hex(3, 1)) > 1);
         Assert.False(Remembers(g, "west", "supply-1"));

@@ -90,18 +90,16 @@ public class ForcedMarchCardTests
     [InlineData(7, 4)] // next to the second hex of the path
     [InlineData(6, 4)] // next to the first hex
     [InlineData(8, 4)] // next to the last hex
-    public void CRD_022_TRN_008_a_path_that_would_make_contact_is_rejected_and_nothing_changes(int c, int r)
+    public void CRD_022_TRN_003_a_path_that_passes_or_ends_next_to_an_enemy_is_accepted_and_starts_no_battle(int c, int r)
     {
-        var (g, f, b, enemy) = Setup();
+        var (g, _, b, enemy) = Setup();
         enemy.Position = At(c, r);
-        var (hash, pos, logged) = (g.ComputeHash(), b.Position, g.Log.Count);
+
         var result = Play(g, b, "6,3 7,3 8,3");
-        AssertRejected(g, result, hash);
-        Assert.Contains("contact", result.Reason);
-        Assert.Equal(pos, b.Position);
+
+        Assert.True(result.Accepted, result.Reason);
+        Assert.Equal(At(8, 3), b.Position);
         Assert.Empty(g.Battles);
-        Assert.Equal(logged, g.Log.Count);
-        Assert.Contains("forcedMarch", f.Hand);
     }
 
     [Fact]

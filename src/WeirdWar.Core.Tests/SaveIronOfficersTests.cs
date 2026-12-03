@@ -137,7 +137,8 @@ public class SaveIronOfficersTests
             var mine = game.Brigades.Single(b => b.Faction == faction);
             var theirs = game.Brigades.Single(b => b.Faction != faction);
             var next = mine.Position.Neighbours().OrderBy(n => n.DistanceTo(theirs.Position)).First();
-            Assert.True(game.ApplyCommand(new MoveBrigadeCommand(faction, mine.Id, new[] { next })).Accepted); SaveAndLoad(); // mid-turn
+            var path = next.DistanceTo(theirs.Position) == 1 ? new[] { next, theirs.Position } : new[] { next }; // TRN-008: within reach, walk and attack
+            Assert.True(game.ApplyCommand(new MoveBrigadeCommand(faction, mine.Id, path)).Accepted); SaveAndLoad(); // mid-turn
             Assert.True(game.ApplyCommand(new EndTurnCommand(faction)).Accepted); SaveAndLoad();
         }
         Assert.True(steps > 15);
