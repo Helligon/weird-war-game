@@ -606,6 +606,12 @@ namespace WeirdWar.Core.Simulation
         /// <summary>Trivial value changed by the test commands.</summary>
         public long Tally { get; internal set; }
 
+        private readonly Dictionary<string, List<EventEntry>> _events = new Dictionary<string, List<EventEntry>>();
+
+        /// <summary>A Faction's event log, oldest first, copied (SCR-013). Derived from the commands applied, so not saved or hashed.</summary>
+        internal IReadOnlyList<EventEntry> EventsFor(string faction)
+            => _events.TryGetValue(faction, out var list) ? list.ToArray() : new EventEntry[0];
+
         /// <summary>
         /// The single apply path. Validates first; a rejected command changes nothing and is not logged.
         /// An accepted command is applied and then appended to the log.
@@ -616,8 +622,15 @@ namespace WeirdWar.Core.Simulation
             var reason = CheckTurn(command) ?? command.Validate(this);
             if (reason != null) return CommandResult.Reject(reason);
             var canonical = Encoding.UTF8.GetBytes(CommandJson.Canonical(command));
+            var recorder = Map == null ? null : new EventRecorder(this);
             command.Apply(this);
             UpdateKnowledge();
+            if (recorder != null)
+                foreach (var (faction, entry) in recorder.Entries(command))
+                {
+                    if (!_events.TryGetValue(faction, out var list)) _events[faction] = list = new List<EventEntry>();
+                    list.Add(entry);
+                }
             Log.Append(command);
             LogDigest = Sha256(LogDigest, canonical);
             return CommandResult.Accept();

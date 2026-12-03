@@ -245,6 +245,7 @@ public class FogOfWarClosingTests
             "view.Battles=empty",         // FOW-016: no battle is pending
             "view.Cp=" + self.Cp,
             "view.EnemyBrigades=empty",
+            "view.Events=empty",          // SCR-013: no command has been applied
             "view.Faction=west",
             "view.Locations[0].Id=hq-west", "view.Locations[0].InSightNow=True", "view.Locations[0].Owner=west",
             "view.Locations[0].Position=" + Hex(5, 4), "view.Locations[0].Type=Hq",
@@ -275,7 +276,10 @@ public class FogOfWarClosingTests
     {
         var allowed = new Dictionary<Type, string[]>
         {
-            [typeof(FactionView)] = new[] { "Cp", "EnemyBrigades", "Faction", "IsDraw", "Locations", "OwnBrigades", "Reserve", "Terrain", "Winner", "Battles", "Trenches", "Upkeep", "Hand", "Bridges" },
+            [typeof(FactionView)] = new[] { "Cp", "EnemyBrigades", "Faction", "IsDraw", "Locations", "OwnBrigades", "Reserve", "Terrain", "Winner", "Battles", "Trenches", "Upkeep", "Hand", "Bridges", "Events" },
+            [typeof(EventEntry)] = new[] { "Action", "Brigade", "CardId", "CommandType", "Hex", "LocationId", "Results", "Turn" },
+            [typeof(EventResult)] = new[] { "Amount", "Brigade", "From", "Kind", "LocationId", "SectionTypeId", "To" },
+            [typeof(EventBrigade)] = new[] { "Id", "Number", "Title" },
             [typeof(ViewBridge)] = new[] { "Builder", "Position" },
             [typeof(ViewBattle)] = new[] { "AttackerAccepted", "AttackerFaction", "AttackerPosition", "DefenderChoice", "DefenderFaction", "DefenderPosition", "EnemyReinforcementPosition", "OwnBrigadeId" },
             [typeof(ViewHex)] = new[] { "Position", "Terrain" },
