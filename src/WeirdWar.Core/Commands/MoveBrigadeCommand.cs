@@ -20,6 +20,7 @@ namespace WeirdWar.Core.Commands
     /// An order whose last hex holds an enemy Brigade is an attack: the Brigade walks to the hex before it and the battle starts at once
     /// (TRN-003, TRN-008, BIN-001). It costs P-TRN-02 SP on top of the walk (TRN-036). Being next to an enemy has no effect.
     /// A Brigade with exactly 0 SP may limp 1 hex for free, once per turn; the limp may be an attack on an adjacent enemy (TRN-039).
+    /// A Brigade that has fought a battle cannot be ordered to move again that turn, an attack order included (TRN-031).
     /// A move may be split over the Actions phase (TRN-030) and a Brigade can move the turn it appears (TRN-032).
     /// </summary>
     public sealed class MoveBrigadeCommand : ICommand, IEquatable<MoveBrigadeCommand>
@@ -78,6 +79,7 @@ namespace WeirdWar.Core.Commands
             if (mover == null) return "There is no Brigade " + BrigadeId;
             w.Brigade = mover;
             if (mover.Faction != Issuer) return "Brigade " + BrigadeId + " belongs to " + mover.Faction + ", not " + Issuer;
+            if (mover.HasFoughtIn(state.TurnNumber)) return "Brigade " + mover.Id + " has fought a battle this turn and cannot move again (TRN-031)";
             if (_path.Length == 0) return "A move must enter at least one hex";
 
             var map = state.Map;

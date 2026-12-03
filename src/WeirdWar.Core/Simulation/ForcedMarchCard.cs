@@ -46,6 +46,7 @@ namespace WeirdWar.Core.Simulation
             if (problem != null) return problem;
             var mover = brigade!;
             if (mover.Faction != player.Id) return "Brigade " + mover.Id + " belongs to " + mover.Faction + ", not " + player.Id;
+            if (mover.HasFoughtIn(state.TurnNumber)) return "Brigade " + mover.Id + " has fought a battle this turn and cannot move again (TRN-031)";
             var most = state.ForcedMarchHexes;
             if (path.Count > most) return "Forced march moves up to " + most + " hexes (P-CRD-06) and this path has " + path.Count;
 

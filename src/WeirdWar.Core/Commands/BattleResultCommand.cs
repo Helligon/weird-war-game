@@ -27,8 +27,9 @@ namespace WeirdWar.Core.Commands
     /// The placeholder battle result, standing in for the real-time battle and auto-resolve, which are not designed (Q-BIN-01).
     /// It names a pending battle by its attacking Brigade, an outcome and the Section losses of any Brigade in it, and either
     /// Faction in the battle may send it (BIN-017), once every battle choice is made (BIN-005). The losses come off the Sections' health, a Section left with none is removed,
-    /// a Brigade left with no Sections is wiped out (BRG-023), and the battle is cleared. No map effects yet, and
-    /// "attacker wins" is rejected until BT1-299.
+    /// a Brigade left with no Sections is wiped out (BRG-023), and the battle is cleared. A defender win or a draw
+    /// moves nobody and changes no capture (TRN-012, TRN-015, VIC-008). Every Brigade in the battle has then fought this turn (TRN-031, BIN-018).
+    /// "Attacker wins" is rejected until BT1-299.
     /// </summary>
     public sealed class BattleResultCommand : IBattleResponseCommand, IEquatable<BattleResultCommand>
     {
@@ -79,6 +80,9 @@ namespace WeirdWar.Core.Commands
 
         public void Apply(GameState state)
         {
+            // TRN-031, BIN-018: every Brigade in the battle has fought, reinforcements included.
+            var battle = state.Battles.Single(b => b.AttackerId == AttackerBrigadeId);
+            foreach (var b in state.Brigades.Where(b => battle.Involves(b.Id))) b.FoughtTurn = state.TurnNumber;
             state.EndBattle(AttackerBrigadeId);
             // Highest Section first, so a removal does not shift the places still to be damaged.
             foreach (var loss in Losses.OrderByDescending(l => l.SectionIndex).ThenBy(l => l.BrigadeId))
