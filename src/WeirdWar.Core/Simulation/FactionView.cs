@@ -72,6 +72,20 @@ namespace WeirdWar.Core.Simulation
         public bool IsEnemy => Sections != null;
     }
 
+    /// <summary>A pending battle the viewer is in (FOW-016): who attacks whom, where, and which of the viewer's Brigades is in it, and where the other side's reinforcement stands.</summary>
+    public sealed class ViewBattle
+    {
+        internal ViewBattle(string attackerFaction, HexCoord attackerPosition, string defenderFaction, HexCoord defenderPosition, int ownBrigadeId, HexCoord? enemyReinforcementPosition)
+        { EnemyReinforcementPosition = enemyReinforcementPosition; AttackerFaction = attackerFaction; AttackerPosition = attackerPosition; DefenderFaction = defenderFaction; DefenderPosition = defenderPosition; OwnBrigadeId = ownBrigadeId; }
+        public string AttackerFaction { get; }
+        public HexCoord AttackerPosition { get; }
+        public string DefenderFaction { get; }
+        public HexCoord DefenderPosition { get; }
+        public int OwnBrigadeId { get; }
+        /// <summary>The hex of the other side's reinforcing Brigade, or null when none has joined. Nothing else of it is given (FOW-016, DEC-143).</summary>
+        public HexCoord? EnemyReinforcementPosition { get; }
+    }
+
     /// <summary>
     /// What one Faction may see of the campaign map (FOW-001). A snapshot: it holds no reference into the live state, so later
     /// changes do not alter it (MUL-014, TEC-008).
@@ -79,9 +93,9 @@ namespace WeirdWar.Core.Simulation
     public sealed class FactionView
     {
         internal FactionView(string faction, IReadOnlyList<ViewHex> terrain, IReadOnlyList<ViewLocation> locations,
-            IReadOnlyList<ViewOwnBrigade> ownBrigades, IReadOnlyList<ViewEnemyBrigade> enemyBrigades, int reserve, int cp, string? winner, bool isDraw)
+            IReadOnlyList<ViewOwnBrigade> ownBrigades, IReadOnlyList<ViewEnemyBrigade> enemyBrigades, int reserve, int cp, string? winner, bool isDraw, IReadOnlyList<ViewBattle> battles)
         {
-            Winner = winner; IsDraw = isDraw; Faction = faction; Terrain = terrain; Locations = locations; OwnBrigades = ownBrigades; EnemyBrigades = enemyBrigades; Reserve = reserve; Cp = cp;
+            Winner = winner; IsDraw = isDraw; Battles = battles; Faction = faction; Terrain = terrain; Locations = locations; OwnBrigades = ownBrigades; EnemyBrigades = enemyBrigades; Reserve = reserve; Cp = cp;
         }
         public string Faction { get; }
         /// <summary>Every hex of the map (FOW-002).</summary>
@@ -91,6 +105,8 @@ namespace WeirdWar.Core.Simulation
         public IReadOnlyList<ViewOwnBrigade> OwnBrigades { get; }
         /// <summary>Enemy Brigades in view now, or identified before (FOW-019), in Brigade id order.</summary>
         public IReadOnlyList<ViewEnemyBrigade> EnemyBrigades { get; }
+        /// <summary>Pending battles the Faction is in, in the order they started (FOW-016). Other battles are not listed.</summary>
+        public IReadOnlyList<ViewBattle> Battles { get; }
         /// <summary>The Faction's own reserve. Other Factions' reserve is not in the view.</summary>
         public int Reserve { get; }
         /// <summary>The Faction's own CP. Other Factions' CP is not in the view.</summary>

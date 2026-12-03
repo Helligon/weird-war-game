@@ -25,7 +25,7 @@ public class StartSetupTests
         "\"setup\":{\"east\":{\"brigade\":{\"sections\":[\"infantry\",\"infantry\",\"artillery\"]}}," +
         "\"west\":{\"brigade\":{\"sections\":[\"infantry\",\"infantry\",\"recon\"]}}}}";
 
-    private const string Params = "P-BRG-06 = 1\nP-BRG-01 = min=3 max=5\nP-BRG-07 = 7\nP-BRG-03 = base=1 step=1\nP-BRG-05 = 3\nP-BRG-09 = 90\nP-RES-05 = 5\nP-RES-06 = 0\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 1\nP-FOW-03 = hq=3 fob=2 major=2 command=1 supply=1\nP-MAP-02 = minus=1 min=1\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-09 = hq=40 fob=20\nP-MAP-11 = 0.10\nP-MAP-12 = 0.10\nP-MAP-01 = 0.5\nP-BOM-03 = 2\nP-BOM-02 = 6\nP-BOM-05 = 0.25\nP-MAP-07 = 0.25\nP-BOM-04 = 1\nP-BOM-06 = 4\nP-MAP-03 = sp=5 cp=1 cpStep=1\nP-MAP-14 = 1\nP-TAG-01 = 4\nP-UPK-01 = 0\nP-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2\nP-UPK-03 = min=0.10 max=0.20\nP-OFF-04 = 3";
+    private const string Params = "P-BRG-06 = 1\nP-BRG-01 = min=3 max=5\nP-BRG-07 = 7\nP-BRG-03 = base=1 step=1\nP-BRG-05 = 3\nP-BRG-09 = 90\nP-RES-05 = 5\nP-RES-06 = 0\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 1\nP-FOW-03 = hq=3 fob=2 major=2 command=1 supply=1\nP-MAP-02 = minus=1 min=1\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-09 = hq=40 fob=20\nP-MAP-11 = 0.10\nP-MAP-12 = 0.10\nP-MAP-01 = 0.5\nP-BOM-03 = 2\nP-BOM-02 = 6\nP-BOM-05 = 0.25\nP-MAP-07 = 0.25\nP-BOM-04 = 1\nP-BOM-06 = 4\nP-MAP-03 = sp=5 cp=1 cpStep=1\nP-MAP-14 = 1\nP-TAG-01 = 4\nP-UPK-01 = 0\nP-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2\nP-UPK-03 = min=0.10 max=0.20\nP-OFF-04 = 3\nP-DEP-02 = 2\nP-BIN-01 = 1\nP-MOR-01 = 50\nP-MOR-07 = 10";
 
     private static OfficerSetup Unlocked(params string[] west)
         => new OfficerSetup(new Dictionary<string, IReadOnlyList<string>> { ["west"] = west });
@@ -402,18 +402,18 @@ public class StartSetupTests
     {
         // Computed independently in Python from the canonical text format and SplitMix64, not from this code.
         var game = NewGame();
-        Assert.Equal("2fee54a2a9e7085355044bafcfe4704fcf6296a2d0cf96aedc7fea83bf5195d7", game.ComputeHash());
+        Assert.Equal("0c83813659a38876b94604e34938e0c293441cac107cfbc6be41b6b6b57c9c1c", game.ComputeHash());
         Accept(game, new PickOfficerCommand("west", Officer.Generic));
         Accept(game, RollAt("west"));
         Accept(game, RollAt("east"));
         Accept(game, new ConfirmBrigadeCommand("west"));
 
         Assert.Equal("infantry,artillery,infantry", Roll(game, "east"));
-        Assert.Equal("7c6529af05377273a74f5299df8f8f04f32a617a3c644932fa511fc6753ffd0b", game.ComputeHash());
+        Assert.Equal("19f488dc8d75f69a7306a0810c675ee1e2bec158943a7f5ab02766e14aeeb937", game.ComputeHash());
 
         Accept(game, new ConfirmBrigadeCommand("east"));
 
-        Assert.Equal("e79c28955347a9ad88656089eb995e3d4ac5743956d11ddf825b765bf427a11e", game.ComputeHash());
+        Assert.Equal("ad605372c5377b5fc446b491b52854ac7f5567333db75040aeac2fe7bcfba9e9", game.ComputeHash());
     }
 
     [Fact]

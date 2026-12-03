@@ -14,7 +14,7 @@ namespace WeirdWar.Core.Simulation
 
     /// <summary>
     /// Supply capacity, cost per hex and supply state of Brigades. Everything is derived on demand from the
-    /// Brigade's Sections and SP, so no state is stored and the game hash is unchanged. Supply state is read
+    /// Brigade's Sections and SP; only a pending battle keeps a copy of the supply state (BIN-002). Supply state is read
     /// from the core here; showing it is a UI matter (SUP-004).
     /// </summary>
     public sealed class Supply

@@ -90,6 +90,7 @@ namespace WeirdWar.Core.Simulation
             BaseRules = new BaseRules(parameters);
             BombardRules = new BombardRules(parameters);
             OfficerRules = new OfficerRules(parameters);
+            BattleRules = new BattleRules(parameters);
             _parametersDigest = parameters.Digest();
             // A copy, so a later change to the caller's lists does not change the game definition a save keeps.
             _officerSetup = officers == null ? null : CopyOfficers(officers);
@@ -261,6 +262,13 @@ namespace WeirdWar.Core.Simulation
         /// <summary>Sections in a Faction's starting Brigade (P-BRG-05, BRG-001). Fixed for a game; not hashed (its parameter is in the digest).</summary>
         internal int StartingSections { get; }
 
+        /// <summary>The Brigade's base morale, a whole number from 0 to 100 (MOR-002, MOR-016, TEC-019).</summary>
+        public int MoraleOf(Brigade brigade) => brigade.ChangedMorale ?? BattleRules!.DefaultMorale;
+
+        /// <summary>Raises or, with a negative change, lowers base morale, kept from 0 to 100 (MOR-015, MOR-016). Call only from inside a command's Apply (DLV-013).</summary>
+        internal void ChangeMorale(Brigade brigade, int points) =>
+            brigade.ChangedMorale = (int)Math.Max(0, Math.Min(BattleRules.MaxMorale, (long)MoraleOf(brigade) + points));
+
         /// <summary>SP of a Faction's starting Brigade (P-BRG-09). Fixed for a game; not hashed (its parameter is in the digest).</summary>
         internal int StartingBrigadeSp { get; }
 
@@ -358,6 +366,9 @@ namespace WeirdWar.Core.Simulation
 
         /// <summary>Brigade size limit (P-BRG-01, BRG-021), built once at game start, or null when there is no map. Fixed for a game; not hashed (its parameter is in the digest).</summary>
         public BrigadeRules? BrigadeRules { get; }
+
+        /// <summary>Battle limits (P-DEP-02, DEP-005), or null when there is no map. Fixed for a game; not hashed (its parameter is in the digest).</summary>
+        public BattleRules? BattleRules { get; }
 
         /// <summary>Brigade titles (BRG-030, P-TAG-01), built once at game start, or null when there is no map. Fixed for a game; not hashed (its parameter is in the digest).</summary>
         public BrigadeTitles? BrigadeTitles { get; }
@@ -482,8 +493,7 @@ namespace WeirdWar.Core.Simulation
 
         /// <summary>
         /// Removes one Section from a Brigade (the shared step for transfers and desertion). A Brigade left with 0 Sections
-        /// is disbanded (BRG-023): it leaves <see cref="Brigades"/>, so its hex is free, and any pending battle that
-        /// names it is cancelled (BIN-012), which frees the other Brigade. When the player chose this, a named officer returns to the roster straight away; a Generic Officer does not (BRG-023, OFF-022).
+        /// is disbanded (BRG-023): it leaves <see cref="Brigades"/>, so its hex is free. When the player chose this, a named officer returns to the roster straight away; a Generic Officer does not (BRG-023, OFF-022).
         /// With <paramref name="wipedOut"/> (desertion took the last Section, UPK-004) the Brigade is wiped out instead: a named officer is wounded and returns after the P-OFF-04 cooldown (OFF-014, OFF-017). After forming there is no minimum size (BRG-020).
         /// May only be called from inside a command's Apply (DLV-013).
         /// </summary>
@@ -492,20 +502,42 @@ namespace WeirdWar.Core.Simulation
             brigade.RemoveSection(sectionIndex);
             if (brigade.Sections.Count == 0)
             {
-                _brigades.Remove(brigade);
-                if (wipedOut) Officers.Wound(brigade.Faction, brigade.OfficerId, OfficerRules!.WipeOutCooldown);
-                else Officers.Return(brigade.Faction, brigade.OfficerId);
-                _battles.RemoveAll(b => b.AttackerId == brigade.Id || b.DefenderId == brigade.Id);
+                if (wipedOut) WipeOut(brigade);
+                else
+                {
+                    _brigades.Remove(brigade);
+                    Officers.Return(brigade.Faction, brigade.OfficerId);
+                }
             }
         }
 
+        /// <summary>Takes a destroyed Brigade off the map: a named officer is wounded and returns after the P-OFF-04 cooldown (UPK-004, OFF-014, OFF-017). May only be called from inside a command's Apply (DLV-013).</summary>
+        internal void WipeOut(Brigade brigade)
+        {
+            _brigades.Remove(brigade);
+            Officers.Wound(brigade.Faction, brigade.OfficerId, OfficerRules!.WipeOutCooldown);
+        }
+
         /// <summary>
-        /// Battles that have started and not been resolved (TRN-003, TRN-008, TRN-036). CC1 only starts them (DEC-103), so
-        /// none ends. In the hash, so replay must reproduce it (TEC-008).
+        /// Battles that have started and not been resolved (TRN-003, TRN-008, TRN-036). The battle result command ends one. In the hash, so replay must reproduce it (TEC-008).
         /// </summary>
         public IReadOnlyList<PendingBattle> Battles => _battles;
         private readonly List<PendingBattle> _battles = new List<PendingBattle>();
-        internal void StartBattle(int attackerId, int defenderId) => _battles.Add(new PendingBattle(attackerId, defenderId));
+        internal void StartBattle(int attackerId, int defenderId)
+            => _battles.Add(new PendingBattle(attackerId, defenderId, SupplyStateNow(attackerId), SupplyStateNow(defenderId))); // BIN-002
+        /// <summary>Clears the battle attacked by this Brigade once it is settled. Call only from inside a command's Apply (DLV-013).</summary>
+        internal void EndBattle(int attackerId) => _battles.RemoveAll(b => b.AttackerId == attackerId);
+        /// <summary>Records the defender's choice or the attacker's answer (BIN-004, BIN-005). Call only from inside a command's Apply (DLV-013).</summary>
+        internal void SetBattleMode(int attackerId, BattleMode mode) => _battles.Single(b => b.AttackerId == attackerId).Mode = mode;
+        /// <summary>Records one side's reinforcement choice; null declines. Call only from inside a command's Apply (DLV-013).</summary>
+        internal void SettleReinforcement(int attackerId, bool attackerSide, int? brigadeId)
+        {
+            var battle = _battles.Single(b => b.AttackerId == attackerId);
+            var supply = brigadeId == null ? (SupplyState?)null : SupplyStateNow(brigadeId.Value); // BIN-002
+            if (attackerSide) { battle.AttackerReinforcementSettled = true; battle.AttackerReinforcementId = brigadeId; battle.AttackerReinforcementSupply = supply; }
+            else { battle.DefenderReinforcementSettled = true; battle.DefenderReinforcementId = brigadeId; battle.DefenderReinforcementSupply = supply; }
+        }
+        private SupplyState SupplyStateNow(int brigadeId) => Supply!.StateOf(_brigades.Single(b => b.Id == brigadeId));
 
         /// <summary>
         /// The one random source. All random draws in the simulation MUST come from here (TEC-012).
@@ -603,14 +635,20 @@ namespace WeirdWar.Core.Simulation
                 return null;
             }
             if (command is ISetupOnlyCommand) return "The setup phase is over (BRG-038)";
-            if (command.Issuer != ActiveFaction)
+            // BIN-014: while a battle is unsettled only its choices and its result run. Anything not marked as one is rejected.
+            if (_battles.Count > 0 && !(command is IBattleResponseCommand))
+                return "A battle is unsettled; only its choices and its result are accepted until it is settled (BIN-014)";
+            // A battle starts during the attacker's turn (TRN-008), so the answers to it are not held to the turn order (BIN-009, BIN-010).
+            var answersBattle = command is IBattleResponseCommand;
+            if (!answersBattle && command.Issuer != ActiveFaction)
                 return "It is not " + (command.Issuer.Length == 0 ? "an unnamed Faction" : command.Issuer) + "'s turn; the active Faction is " + ActiveFaction;
-            if (command.RequiredPhase != null && command.RequiredPhase != Phase)
+            if (!answersBattle && command.RequiredPhase != null && command.RequiredPhase != Phase)
                 return "This command is only allowed in the " + command.RequiredPhase + " phase; the phase is " + Phase;
             // CRD-020, CRD-006, CRD-014: a hand over the limit must be discarded down before anything else is done.
-            if (_cards != null && !(command is DiscardCommand))
+            // Interim (BT1-321): the answers to a battle are exempt. Discard is rejected during a battle (BIN-014), so a side over the limit could otherwise never settle it.
+            if (_cards != null && !answersBattle && !(command is DiscardCommand))
             {
-                var held = Factions.Single(f => f.Id == command.Issuer).Hand.Count;
+                var held = Factions.FirstOrDefault(f => f.Id == command.Issuer)?.Hand.Count ?? 0;
                 if (held > _handLimit)
                     return command.Issuer + " holds " + held + " Cards; discard down to " + _handLimit + " first (CRD-020)";
             }
@@ -741,6 +779,11 @@ namespace WeirdWar.Core.Simulation
                     sb.Append(" moved=").Append(b.MovedTurn.ToString(CultureInfo.InvariantCulture)).Append(':').Append(b.MovedHexes.ToString(CultureInfo.InvariantCulture));
                 // Written only once the Brigade has limped (TRN-039), so a game with no limp hashes as before.
                 if (b.LimpTurn > 0) sb.Append(" limp=").Append(b.LimpTurn.ToString(CultureInfo.InvariantCulture));
+                // Written only once the Brigade has fought (TRN-031), so a game with no battle result hashes as before.
+                if (b.FoughtTurn > 0) sb.Append(" fought=").Append(b.FoughtTurn.ToString(CultureInfo.InvariantCulture));
+                // Written only when it is not P-MOR-01 (MOR-002, MOR-015), whose value is in the parameter digest. An integer (TEC-019).
+                if (b.ChangedMorale != null && b.ChangedMorale != BattleRules!.DefaultMorale)
+                    sb.Append(" morale=").Append(b.ChangedMorale.Value.ToString(CultureInfo.InvariantCulture));
                 sb.Append('\n');
             }
             // Written only while a Brigade is rolled and not confirmed (BRG-037), so a game with none hashes as before; the re-roll count only once above 0 (BRG-003).
@@ -761,7 +804,16 @@ namespace WeirdWar.Core.Simulation
             }
             // Written only while a battle is pending, so a game with none hashes as before (TRN-008).
             foreach (var battle in Battles)
-                sb.Append("battle=").Append(battle.AttackerId.ToString(CultureInfo.InvariantCulture)).Append(',').Append(battle.DefenderId.ToString(CultureInfo.InvariantCulture)).Append('\n');
+            {
+                sb.Append("battle=").Append(battle.AttackerId.ToString(CultureInfo.InvariantCulture)).Append(',').Append(battle.DefenderId.ToString(CultureInfo.InvariantCulture))
+                    .Append(" supply=").Append(battle.AttackerSupply.ToString()).Append(',').Append(battle.DefenderSupply.ToString());
+                // Written only once the defender has chosen (BIN-005), so an unanswered battle hashes as before.
+                if (battle.Mode != BattleMode.Undecided) sb.Append(" mode=").Append(battle.Mode.ToString());
+                // Written only once a side has settled its reinforcements (BIN-009, BIN-010), so an unanswered battle hashes as before.
+                if (battle.AttackerReinforcementSettled) AppendReinforcement(sb, " attackerjoin=", battle.AttackerReinforcementId, battle.AttackerReinforcementSupply);
+                if (battle.DefenderReinforcementSettled) AppendReinforcement(sb, " defenderjoin=", battle.DefenderReinforcementId, battle.DefenderReinforcementSupply);
+                sb.Append('\n');
+            }
             // Written only while a Recon reveal lasts (FOW-005, FOW-008), so a game with none hashes as before. Insertion order is the play order.
             foreach (var r in _reconReveals)
             {
@@ -778,6 +830,13 @@ namespace WeirdWar.Core.Simulation
             sb.Append("log=").Append(Log.Count.ToString(CultureInfo.InvariantCulture)).Append('\n');
             sb.Append("digest=").Append(Hex(LogDigest)).Append('\n');
             return sb.ToString();
+        }
+
+        private static void AppendReinforcement(StringBuilder sb, string key, int? brigadeId, SupplyState? supply)
+        {
+            sb.Append(key);
+            if (brigadeId == null) sb.Append("none");
+            else sb.Append(brigadeId.Value.ToString(CultureInfo.InvariantCulture)).Append(':').Append(supply.ToString());
         }
 
         /// <summary>SHA-256 of <see cref="CanonicalText"/> (UTF-8), as lowercase hex.</summary>

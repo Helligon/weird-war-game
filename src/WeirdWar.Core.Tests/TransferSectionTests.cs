@@ -24,7 +24,7 @@ public class TransferSectionTests
 
     private static string Params(int maxSections = 5)
         => "P-BRG-01 = min=3 max=" + maxSections + "\nP-BRG-06 = 1\nP-BRG-07 = 7\nP-BRG-03 = base=1 step=1\nP-BRG-05 = 3\nP-BRG-09 = 90\nP-RES-05 = 50\nP-RES-06 = 0\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 3\n" +
-           "P-FOW-03 = hq=3 fob=2 major=2 command=1 supply=1\nP-MAP-02 = minus=1 min=1\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-09 = hq=40 fob=20\nP-MAP-11 = 0.10\nP-MAP-12 = 0.10\nP-MAP-01 = 0.5\nP-BOM-03 = 2\nP-BOM-02 = 6\nP-BOM-05 = 0.25\nP-MAP-07 = 0.25\nP-BOM-04 = 1\nP-BOM-06 = 4\nP-MAP-03 = sp=5 cp=1 cpStep=1\nP-MAP-14 = 1\nP-TAG-01 = 4\nP-UPK-01 = 0\nP-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2\nP-UPK-03 = min=0.10 max=0.20\nP-OFF-04 = 3";
+           "P-FOW-03 = hq=3 fob=2 major=2 command=1 supply=1\nP-MAP-02 = minus=1 min=1\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-09 = hq=40 fob=20\nP-MAP-11 = 0.10\nP-MAP-12 = 0.10\nP-MAP-01 = 0.5\nP-BOM-03 = 2\nP-BOM-02 = 6\nP-BOM-05 = 0.25\nP-MAP-07 = 0.25\nP-BOM-04 = 1\nP-BOM-06 = 4\nP-MAP-03 = sp=5 cp=1 cpStep=1\nP-MAP-14 = 1\nP-TAG-01 = 4\nP-UPK-01 = 0\nP-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2\nP-UPK-03 = min=0.10 max=0.20\nP-OFF-04 = 3\nP-DEP-02 = 2\nP-BIN-01 = 1\nP-MOR-01 = 50\nP-MOR-07 = 10";
 
     private static GameState NewGame(int maxSections = 5)
         => StartedGame.New(7, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(Params(maxSections)));
@@ -265,7 +265,7 @@ public class TransferSectionTests
         Assert.Contains("sections=infantry:10 ", game.CanonicalText());
     }
 
-    // ---- BIN-013, BRG-017: no Sections in or out of a Brigade in a pending battle
+    // ---- BIN-014: no Sections move while a battle is unsettled
 
     /// <summary>Two west Brigades side by side, and an east Brigade next to the first that has a battle pending with it (the attacker is the east Brigade).</summary>
     private static (Brigade Fighting, Brigade Friend, Brigade Enemy) InBattle(GameState game)
@@ -279,70 +279,24 @@ public class TransferSectionTests
     }
 
     [Fact]
-    public void BIN_013_a_brigade_in_a_pending_battle_cannot_give_sections()
-    {
-        var game = NewGame();
-        var (fighting, friend, _) = InBattle(game);
-        var command = new TransferSectionCommand("west", fighting.Id, 0, friend.Id);
-
-        Assert.Contains("BIN-013", command.Validate(game));
-        AssertRejected(game, command);
-    }
-
-    [Fact]
-    public void BIN_013_a_brigade_in_a_pending_battle_cannot_receive_sections()
-    {
-        var game = NewGame();
-        var (fighting, friend, _) = InBattle(game);
-        var command = new TransferSectionCommand("west", friend.Id, 0, fighting.Id);
-
-        Assert.Contains("BIN-013", command.Validate(game));
-        AssertRejected(game, command);
-    }
-
-    [Fact]
-    public void BIN_013_a_brigade_that_is_the_attacker_in_a_pending_battle_can_neither_give_nor_receive_sections()
-    {
-        var game = NewGame();
-        var fighting = Add(game, "west", 40, At(3, 3), Inf(3));
-        var friend = Add(game, "west", 40, At(4, 4), Inf(3));
-        var enemy = Add(game, "east", 40, At(2, 3), Inf(3));
-        game.StartBattle(fighting.Id, enemy.Id); // the west Brigade attacks
-        var give = new TransferSectionCommand("west", fighting.Id, 0, friend.Id);
-        var receive = new TransferSectionCommand("west", friend.Id, 0, fighting.Id);
-
-        Assert.Contains("BIN-013", give.Validate(game));
-        AssertRejected(game, give);
-        Assert.Contains("BIN-013", receive.Validate(game));
-        AssertRejected(game, receive);
-    }
-
-    [Fact]
-    public void BRG_017_with_neither_brigade_in_a_pending_battle_the_transfer_is_accepted_and_free()
-    {
-        var game = NewGame();
-        var (fighting, friend, _) = InBattle(game);
-        var other = Add(game, "west", 40, At(4, 3), Inf(3)); // next to friend, not in the battle
-
-        Assert.True(game.ApplyCommand(new TransferSectionCommand("west", friend.Id, 0, other.Id)).Accepted);
-
-        Assert.Equal(40, friend.SP);
-        Assert.Equal(40, other.SP);
-        Assert.Single(game.Battles); // the battle is untouched
-    }
-
-    [Fact]
-    public void BIN_012_once_the_battle_is_cancelled_the_brigade_can_give_and_receive_again()
+    public void BIN_014_no_sections_move_while_a_battle_is_unsettled_and_they_do_once_it_is_settled()
     {
         var game = NewGame();
         var (fighting, friend, enemy) = InBattle(game);
-        Assert.False(game.ApplyCommand(new TransferSectionCommand("west", fighting.Id, 0, friend.Id)).Accepted);
+        var other = Add(game, "west", 40, At(4, 3), Inf(3)); // next to friend, not in the battle
+        var commands = new[]
+        {
+            new TransferSectionCommand("west", fighting.Id, 0, friend.Id),
+            new TransferSectionCommand("west", friend.Id, 0, fighting.Id),
+            new TransferSectionCommand("west", friend.Id, 0, other.Id),
+        };
+        foreach (var command in commands) AssertRejected(game, command);
 
-        while (game.Brigades.Contains(enemy)) game.RemoveSectionFromBrigade(enemy, 0); // BIN-012: the battle is cancelled
-        Assert.Empty(game.Battles);
+        foreach (var command in new ICommand[] { new ChooseBattleCommand("west", enemy.Id, DefenderChoice.Fight),
+            new ReinforceCommand("west", enemy.Id, null), new ReinforceCommand("east", enemy.Id, null) })
+            Assert.True(game.ApplyCommand(command).Accepted);
+        Assert.True(game.ApplyCommand(new BattleResultCommand("west", enemy.Id, BattleOutcome.Draw, new SectionLoss[0])).Accepted);
 
-        Assert.True(game.ApplyCommand(new TransferSectionCommand("west", fighting.Id, 0, friend.Id)).Accepted);
-        Assert.True(game.ApplyCommand(new TransferSectionCommand("west", friend.Id, 0, fighting.Id)).Accepted);
+        foreach (var command in commands) Assert.True(game.ApplyCommand(command).Accepted);
     }
 }
-

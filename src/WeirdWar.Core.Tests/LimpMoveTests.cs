@@ -22,7 +22,7 @@ public class LimpMoveTests
         "\"east\":{\"brigade\":{\"sections\":[\"infantry\",\"infantry\",\"infantry\"]}}," +
         "\"west\":{\"brigade\":{\"sections\":[" + west + "]}}}}";
 
-    private const string Params = "P-BRG-06 = 1\nP-BRG-01 = min=3 max=5\nP-BRG-07 = 7\nP-BRG-03 = base=1 step=1\nP-BRG-05 = 3\nP-BRG-09 = 90\nP-RES-05 = 50\nP-RES-06 = 0\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 1\nP-FOW-03 = hq=3 fob=2 major=2 command=1 supply=1\nP-MAP-02 = minus=1 min=1\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-09 = hq=40 fob=20\nP-MAP-11 = 0.10\nP-MAP-12 = 0.10\nP-MAP-01 = 0.5\nP-BOM-03 = 2\nP-BOM-02 = 6\nP-BOM-05 = 0.25\nP-MAP-07 = 0.25\nP-BOM-04 = 1\nP-BOM-06 = 4\nP-MAP-03 = sp=5 cp=1 cpStep=1\nP-MAP-14 = 1\nP-TAG-01 = 4\nP-UPK-01 = 0\nP-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2\nP-UPK-03 = min=0.10 max=0.20\nP-OFF-04 = 3";
+    private const string Params = "P-BRG-06 = 1\nP-BRG-01 = min=3 max=5\nP-BRG-07 = 7\nP-BRG-03 = base=1 step=1\nP-BRG-05 = 3\nP-BRG-09 = 90\nP-RES-05 = 50\nP-RES-06 = 0\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 1\nP-FOW-03 = hq=3 fob=2 major=2 command=1 supply=1\nP-MAP-02 = minus=1 min=1\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-09 = hq=40 fob=20\nP-MAP-11 = 0.10\nP-MAP-12 = 0.10\nP-MAP-01 = 0.5\nP-BOM-03 = 2\nP-BOM-02 = 6\nP-BOM-05 = 0.25\nP-MAP-07 = 0.25\nP-BOM-04 = 1\nP-BOM-06 = 4\nP-MAP-03 = sp=5 cp=1 cpStep=1\nP-MAP-14 = 1\nP-TAG-01 = 4\nP-UPK-01 = 0\nP-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2\nP-UPK-03 = min=0.10 max=0.20\nP-OFF-04 = 3\nP-DEP-02 = 2\nP-BIN-01 = 1\nP-MOR-01 = 50\nP-MOR-07 = 10";
 
     /// <summary>West with 0 SP at (0,0). <paramref name="mountains"/> is a JSON list of hexes; the default is the MovementTests map.</summary>
     private static GameState NewGame(string west = "infantry", string mountains = "[[1,0]]")
@@ -152,7 +152,7 @@ public class LimpMoveTests
     }
 
     [Fact]
-    public void TRN_039_a_limp_move_that_ends_next_to_an_enemy_makes_contact_and_starts_a_battle_TRN_008()
+    public void TRN_039_TRN_003_a_limp_move_that_ends_next_to_an_enemy_starts_no_battle()
     {
         var game = NewGame();
         East(game).Position = At(0, 2);
@@ -160,26 +160,104 @@ public class LimpMoveTests
         Assert.True(Move(game, At(0, 1)).Accepted);
 
         Assert.Equal(At(0, 1), West(game).Position);
-        var battle = Assert.Single(game.Battles);
-        Assert.Equal((West(game).Id, East(game).Id), (battle.AttackerId, battle.DefenderId));
+        Assert.Empty(game.Battles);
     }
 
     [Fact]
-    public void TRN_036_a_brigade_with_0_sp_cannot_attack_so_the_limp_move_does_not_let_it()
+    public void TRN_039_a_brigade_at_0_sp_ordered_onto_an_adjacent_enemy_starts_a_battle_and_is_charged_no_sp()
     {
         var game = NewGame();
+        East(game).Position = At(0, 1);
+
+        var result = Move(game, At(0, 1));
+
+        Assert.True(result.Accepted, result.Reason);
+        var battle = Assert.Single(game.Battles);
+        Assert.Equal((West(game).Id, East(game).Id), (battle.AttackerId, battle.DefenderId));
+        Assert.Equal(At(0, 0), West(game).Position);
+        Assert.Equal(At(0, 1), East(game).Position);
+        Assert.Equal(0, West(game).SP);
+    }
+
+    [Fact]
+    public void TRN_039_P_SUP_10_the_limp_attack_uses_the_turns_limp_and_its_hex_counts_toward_the_slow_cap()
+    {
+        var game = NewGame("thrall");
+        West(game).MovedTurn = game.TurnNumber;
+        West(game).MovedHexes = 1; // cap is 2
+        East(game).Position = At(0, 1);
+
+        Assert.True(Move(game, At(0, 1)).Accepted);
+
+        Assert.Equal(game.TurnNumber, West(game).LimpTurn);
+        Assert.Equal(2, West(game).HexesMovedIn(game.TurnNumber));
+        Assert.Single(game.Battles);
+    }
+
+    [Fact]
+    public void TRN_039_P_SUP_10_a_slow_brigade_at_the_cap_cannot_make_the_limp_attack()
+    {
+        var game = NewGame("thrall");
+        West(game).MovedTurn = game.TurnNumber;
+        West(game).MovedHexes = 2;
         East(game).Position = At(0, 1);
         var hash = game.ComputeHash();
 
         var result = Move(game, At(0, 1));
 
         Assert.False(result.Accepted);
-        Assert.Contains("TRN-036", result.Reason);
+        Assert.Contains("P-SUP-10", result.Reason);
         Assert.Empty(game.Battles);
         Assert.Equal(hash, game.ComputeHash());
-        // The refused attack did not use up the limp move.
-        East(game).Position = At(3, 9);
-        Assert.True(Move(game, At(0, 1)).Accepted);
+    }
+
+    [Fact]
+    public void TRN_039_an_attack_after_the_limp_was_already_used_this_turn_is_rejected()
+    {
+        var game = NewGame();
+        East(game).Position = At(0, 2);
+        Assert.True(Move(game, At(0, 1)).Accepted); // the limp
+        var hash = game.ComputeHash();
+
+        var result = Move(game, At(0, 2));
+
+        Assert.False(result.Accepted);
+        Assert.Contains("already used its limp move", result.Reason);
+        Assert.Empty(game.Battles);
+        Assert.Equal(hash, game.ComputeHash());
+    }
+
+    [Fact]
+    public void TRN_039_an_attack_order_of_more_than_one_hex_at_0_sp_is_rejected()
+    {
+        var game = NewGame();
+        East(game).Position = At(0, 2);
+        var hash = game.ComputeHash();
+
+        var result = Move(game, At(0, 1), At(0, 2));
+
+        Assert.False(result.Accepted);
+        Assert.Contains("limp 1 hex", result.Reason);
+        Assert.Empty(game.Battles);
+        Assert.Equal(hash, game.ComputeHash());
+    }
+
+    [Fact]
+    public void TEC_008_replaying_the_same_limp_attack_gives_the_same_pinned_hash()
+    {
+        // Pinned value computed independently in Python (scratchpad pin320.py), not from this code.
+        GameState Run()
+        {
+            var game = NewGame();
+            East(game).Position = At(0, 1);
+            Assert.True(Move(game, At(0, 1)).Accepted);
+            return game;
+        }
+
+        var first = Run();
+
+        Assert.Equal(first.ComputeHash(), Run().ComputeHash());
+        Assert.Equal("b0d51141890642276dec025e20fd2e38580f802d0e3638a79b46f969b13ad5a3", first.ComputeHash());
     }
 
     [Fact]
@@ -228,6 +306,6 @@ public class LimpMoveTests
 
         Assert.Contains(" limp=1", game.CanonicalText());
         Assert.NotEqual(before, game.ComputeHash());
-        Assert.Equal("4c1e5e22e3817aaa8f9cff7c15de2e58376d93596a883efa3582b3cc149437ab", game.ComputeHash());
+        Assert.Equal("b6218cb15408d14a824065f48c86110dc1b30e8a7e5ee946df0fa57aa80decbd", game.ComputeHash());
     }
 }

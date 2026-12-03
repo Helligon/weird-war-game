@@ -249,6 +249,9 @@ namespace WeirdWar.Core.Simulation
         /// <summary>Sections added to this Brigade's maximum by Cards (BRG-022). 0 at the start. Written to the hash only when above 0.</summary>
         public int SectionBonus { get; internal set; }
 
+        /// <summary>Base morale once a battle has changed it, else null. Read it with <see cref="GameState.MoraleOf"/>.</summary>
+        internal int? ChangedMorale { get; set; }
+
         /// <summary>Hexes moved on the turn <see cref="MovedTurn"/> (TRN-030, SUP-024). Meaningful only when MovedTurn is the current turn.</summary>
         internal int MovedHexes { get; set; }
 
@@ -257,6 +260,12 @@ namespace WeirdWar.Core.Simulation
 
         /// <summary>The <see cref="GameState.TurnNumber"/> on which the Brigade last used its 0 SP limp move (TRN-039). 0 if never.</summary>
         internal int LimpTurn { get; set; }
+
+        /// <summary>The <see cref="GameState.TurnNumber"/> on which the Brigade last fought a battle (TRN-031, BIN-018). 0 if never.</summary>
+        internal int FoughtTurn { get; set; }
+
+        /// <summary>True when the Brigade fought a battle in the turn numbered <paramref name="turn"/>, so it may not move again in it (TRN-031).</summary>
+        public bool HasFoughtIn(int turn) => FoughtTurn > 0 && FoughtTurn == turn;
 
         /// <summary>Hexes this Brigade has moved so far in the turn numbered <paramref name="turn"/> (0 if it has not moved that turn).</summary>
         public int HexesMovedIn(int turn) => MovedTurn == turn ? MovedHexes : 0;

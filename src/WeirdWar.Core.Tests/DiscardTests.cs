@@ -17,7 +17,7 @@ public class DiscardTests
         "\"setup\":{\"east\":{\"brigade\":{\"sections\":[\"infantry\",\"infantry\",\"infantry\"]}}," +
         "\"west\":{\"brigade\":{\"sections\":[\"infantry\",\"infantry\",\"infantry\"]}}}}";
 
-    private const string BaseParams = "P-BRG-01 = min=3 max=5\nP-BRG-07 = 7\nP-BRG-03 = base=1 step=1\nP-TAG-01 = 4\nP-UPK-01 = 0\nP-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2\nP-UPK-03 = min=0.10 max=0.20\nP-OFF-04 = 3\nP-BRG-06 = 1\nP-BRG-05 = 3\nP-BRG-09 = 90\nP-RES-05 = 5\nP-RES-06 = 0\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 1\nP-FOW-03 = hq=3 fob=2 major=2 command=1 supply=1\nP-MAP-02 = minus=1 min=1\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-09 = hq=40 fob=20\nP-MAP-11 = 0.10\nP-MAP-12 = 0.10\nP-MAP-01 = 0.5\nP-BOM-03 = 2\nP-BOM-02 = 6\nP-BOM-05 = 0.25\nP-MAP-07 = 0.25\nP-BOM-04 = 1\nP-BOM-06 = 4\nP-MAP-03 = sp=5 cp=1 cpStep=1\nP-MAP-14 = 1\nP-CRD-01 = 5\nP-TRN-01 = 1\nP-CRD-02 = 1\n";
+    private const string BaseParams = "P-BRG-01 = min=3 max=5\nP-BRG-07 = 7\nP-BRG-03 = base=1 step=1\nP-TAG-01 = 4\nP-UPK-01 = 0\nP-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2\nP-UPK-03 = min=0.10 max=0.20\nP-OFF-04 = 3\nP-DEP-02 = 2\nP-BIN-01 = 1\nP-MOR-01 = 50\nP-MOR-07 = 10\nP-BRG-06 = 1\nP-BRG-05 = 3\nP-BRG-09 = 90\nP-RES-05 = 5\nP-RES-06 = 0\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 1\nP-FOW-03 = hq=3 fob=2 major=2 command=1 supply=1\nP-MAP-02 = minus=1 min=1\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-09 = hq=40 fob=20\nP-MAP-11 = 0.10\nP-MAP-12 = 0.10\nP-MAP-01 = 0.5\nP-BOM-03 = 2\nP-BOM-02 = 6\nP-BOM-05 = 0.25\nP-MAP-07 = 0.25\nP-BOM-04 = 1\nP-BOM-06 = 4\nP-MAP-03 = sp=5 cp=1 cpStep=1\nP-MAP-14 = 1\nP-CRD-01 = 5\nP-TRN-01 = 1\nP-CRD-02 = 1\n";
 
     private static ParameterTable Params(int limit = 8) => ParameterTable.Parse(BaseParams + "P-CRD-03 = " + limit);
 
@@ -112,6 +112,32 @@ public class DiscardTests
         AssertRejectedUnchanged(g, new DistributeSpCommand(f.Id, brigade.Id, 1));
         AssertRejectedUnchanged(g, new AddToTallyCommand(1, f.Id));
         Assert.Equal(9, f.Hand.Count);
+    }
+
+    [Theory]
+    [InlineData(true)]  // the attacker is over the limit
+    [InlineData(false)] // the defender is over the limit
+    public void BIN_014_CRD_020_a_hand_over_the_limit_does_not_stop_its_side_settling_the_battle(bool attacker)
+    {
+        // Interim (BT1-321). Set directly: no command is known to leave a hand over the limit when a battle starts.
+        var g = NewGame();
+        var mine = g.Brigades.Single(b => b.Faction == g.ActiveFaction);
+        var theirs = g.Brigades.Single(b => b.Faction != g.ActiveFaction);
+        g.StartBattle(mine.Id, theirs.Id);
+        var side = g.Factions.Single(f => f.Id == (attacker ? mine : theirs).Faction);
+        side._hand.Clear();
+        for (var i = 0; i < 9; i++) side._hand.Add("alpha");
+
+        AssertRejectedUnchanged(g, new DiscardCommand(side.Id, "alpha")); // BIN-014
+        foreach (var command in new ICommand[] { new ChooseBattleCommand(theirs.Faction, mine.Id, DefenderChoice.Fight),
+            new ReinforceCommand(theirs.Faction, mine.Id, null), new ReinforceCommand(mine.Faction, mine.Id, null) })
+        {
+            var choice = g.ApplyCommand(command);
+            Assert.True(choice.Accepted, choice.Reason);
+        }
+        var result = g.ApplyCommand(new BattleResultCommand(side.Id, mine.Id, BattleOutcome.Draw, new SectionLoss[0]));
+        Assert.True(result.Accepted, result.Reason);
+        Assert.Empty(g.Battles);
     }
 
     [Fact]

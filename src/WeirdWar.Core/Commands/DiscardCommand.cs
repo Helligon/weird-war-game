@@ -9,7 +9,8 @@ namespace WeirdWar.Core.Commands
     /// <summary>
     /// Discards one chosen Card from the issuer's hand to its discard pile (CRD-006, CRD-020). It is only legal while the hand holds
     /// more than the limit (P-CRD-03): the owner picks the Cards, one command each, until the hand is back at the limit. While the
-    /// hand is over the limit, <see cref="GameState"/> rejects every other command (CRD-020). Assumed (Alex to confirm): a hand at or
+    /// hand is over the limit, <see cref="GameState"/> rejects every other command (CRD-020),
+    /// except the answers to a battle (interim, BT1-321). A discard is itself rejected while a battle is unsettled (BIN-014). Assumed (Alex to confirm): a hand at or
     /// under the limit has nothing to discard, so a discard then is rejected.
     /// </summary>
     public sealed class DiscardCommand : ICommand, IEquatable<DiscardCommand>
