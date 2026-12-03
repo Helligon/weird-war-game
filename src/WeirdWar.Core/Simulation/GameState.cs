@@ -164,7 +164,7 @@ namespace WeirdWar.Core.Simulation
             _handLimit = StartingValue(parameters, "P-CRD-03");
             if (cards.TryGet(GainSpCard.CardId, out _)) _gainSpAmount = StartingValue(parameters, "P-RES-07");
             if (cards.TryGet(FreeRerollsCard.CardId, out _)) _freeRerolls = StartingValue(parameters, "P-BRG-08");
-                if (cards.TryGet(RousingSpeechCard.CardId, out _)) _rousingSpeechBonus = StartingValue(parameters, "P-CRD-07");
+            if (cards.TryGet(RousingSpeechCard.CardId, out _)) _rousingSpeechBonus = StartingValue(parameters, "P-CRD-07");
             if (cards.TryGet(ForcedMarchCard.CardId, out _)) _forcedMarchHexes = StartingValue(parameters, "P-CRD-06");
             var second = NextFaction(ActiveFaction!);
             var deckSize = 0;

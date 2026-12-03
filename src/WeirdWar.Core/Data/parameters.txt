@@ -29,7 +29,6 @@ P-RES-05 = 5   # Starting SP reserve (decided)
 P-RES-06 = 0   # Starting CP (decided)
 P-RES-01 = 5      # placeholder (open): base SP income per turn
 P-RES-02 = 2      # placeholder (open): base CP income per turn
-P-CRD-07 = 10   # placeholder (open): percentage points of base morale the Rousing Speech Card adds (CRD-030)
 P-RES-07 = 10     # placeholder (open): SP the Gain SP Card adds to the reserve
 P-RES-04 = 1      # placeholder (open): SP / CP bonus per held ST, in each currency its type pays
 P-MAP-02 = minus=1 min=1   # Territory radius: sight minus 1, at least 1 (decided)
@@ -50,5 +49,6 @@ P-CRD-01 = 5   # Starting hand size, Cards (decided)
 P-CRD-02 = 1   # Cards drawn per turn (decided)
 P-CRD-03 = 8   # Hand limit, Cards (decided)
 P-CRD-06 = 3   # Forced march distance, hexes (decided)
+P-CRD-07 = 10   # placeholder (open): percentage points of base morale the Rousing Speech Card adds (CRD-030)
 P-TRN-01 = 1   # Extra starting Cards for the second player (decided)
 P-TRN-02 = 1   # placeholder (proposed)
