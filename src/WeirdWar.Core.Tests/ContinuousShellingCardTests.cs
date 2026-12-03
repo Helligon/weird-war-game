@@ -120,13 +120,31 @@ public class ContinuousShellingCardTests
     }
 
     [Fact]
-    public void BOM_022_interim_an_HQ_not_on_cooldown_accepts_the_Card_and_nothing_happens_to_it()
+    public void BOM_031_an_HQ_not_on_cooldown_rejects_the_Card_and_no_CP_is_spent()
     {
         var g = Setup();
-        Assert.True(Play(g, Own(g)).Accepted);
-        Assert.Equal(0, Loc(g, Own(g)).BombardReadyTurn);
+        Rejected(g, () => Play(g, Own(g)), "BOM-031");
+        Assert.Equal(10, Active(g).Cp);
+        Assert.Equal(new[] { Card, Card, "alpha" }, Active(g).Hand);
+        Assert.Empty(Active(g).Discard);
+    }
+
+    [Fact]
+    public void BOM_031_a_second_Card_on_an_HQ_already_reloaded_is_rejected()
+    {
+        var g = Setup();
         Assert.True(Fire(g).Accepted);
-        Rejected(g, () => Fire(g), "reloading");           // no shot was stored up
+        Assert.True(Play(g, Own(g)).Accepted);
+        Rejected(g, () => Play(g, Own(g)), "BOM-031");
+    }
+
+    [Fact]
+    public void BOM_031_an_HQ_whose_cooldown_has_run_out_rejects_the_Card()
+    {
+        var g = Setup();
+        Assert.True(Fire(g).Accepted);
+        Loc(g, Own(g)).BombardReadyTurn = g.TurnNumber;   // the turn on which it may fire again
+        Rejected(g, () => Play(g, Own(g)), "BOM-031");
     }
 
     [Fact]
