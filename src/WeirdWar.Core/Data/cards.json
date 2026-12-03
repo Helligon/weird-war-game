@@ -8,6 +8,7 @@
   "cards": {
     "bigGuns": { "name": "Call In The Big Guns", "pool": "Core", "cpCost": 2, "copies": 1 },
     "bridgelayer": { "name": "Bridgelayer", "pool": "Core", "cpCost": 1, "copies": 1 },
+    "continuousShelling": { "name": "Continuous Shelling", "pool": "Core", "cpCost": 1, "copies": 1 },
     "draw2": { "name": "Draw 2", "pool": "Core", "cpCost": 1, "copies": 2 },
     "extraSection": { "name": "Extra Section", "pool": "Core", "cpCost": 1, "copies": 1 },
     "fieldDepot": { "name": "Field depot", "pool": "Core", "cpCost": 1, "copies": 1, "singleUse": true },
