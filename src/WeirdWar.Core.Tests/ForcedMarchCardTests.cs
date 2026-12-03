@@ -46,6 +46,9 @@ public class ForcedMarchCardTests
 
     private static CommandResult Play(GameState g, Brigade b, string path) => g.ApplyCommand(new PlayCardCommand(g.ActiveFaction, "forcedMarch", b.Id + " " + path));
 
+    // TRN-041: puts the enemy in the active Faction's view, so the order treats it as seen.
+    private static void See(GameState g, Brigade enemy) => g.AddReconReveal(g.ActiveFaction!, enemy.Position);
+
     private static void AssertRejected(GameState g, CommandResult r, string hash)
     {
         Assert.False(r.Accepted);
@@ -107,6 +110,7 @@ public class ForcedMarchCardTests
     {
         var (g, _, b, enemy) = Setup();
         enemy.Position = At(7, 3);
+        See(g, enemy);
         var hash = g.ComputeHash();
         AssertRejected(g, Play(g, b, "6,3 7,3 8,3"), hash);
     }
@@ -120,6 +124,7 @@ public class ForcedMarchCardTests
         var last = path.Split(' ')[^1].Split(',');
         var target = At(int.Parse(last[0]), int.Parse(last[1]));
         enemy.Position = target;
+        See(g, enemy);
         var sp = b.SP;
 
         var result = Play(g, b, path);
@@ -154,6 +159,7 @@ public class ForcedMarchCardTests
         b.MovedTurn = g.TurnNumber;
         b.MovedHexes = 2; // at the cap
         enemy.Position = At(7, 3);
+        See(g, enemy);
 
         Assert.True(Play(g, b, "6,3 7,3").Accepted);
 
@@ -198,10 +204,12 @@ public class ForcedMarchCardTests
         var registry = CommandRegistry.CreateDefault();
         var (g, _, b, enemy) = Setup();
         enemy.Position = At(7, 3);
+        See(g, enemy);
         Assert.True(Play(g, b, "6,3 7,3").Accepted);
         var run = registry.ReadLog(registry.WriteLog(7, g.Log));
         var (g2, _, _, enemy2) = Setup();
         enemy2.Position = At(7, 3);
+        See(g2, enemy2);
 
         foreach (var e in run.Log.Entries) Assert.True(g2.ApplyCommand(e.Command).Accepted);
 
