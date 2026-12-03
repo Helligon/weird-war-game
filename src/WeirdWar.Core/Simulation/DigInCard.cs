@@ -7,7 +7,8 @@ namespace WeirdWar.Core.Simulation
     /// <summary>
     /// The "Dig in" Card (CRD-028): places permanent trenches on a hex where one of the player's own Brigades stands. The target is
     /// "&lt;column,row&gt;". The trenches belong to the hex and to no Faction. Its CP cost is P-CRD-10, kept as the Card's cpCost in the
-    /// data. The defence bonus, who sees trenches and bombardment are other Stories. The own-Brigade check comes first, so a reason
+    /// data. Who sees them is in <see cref="FogOfWar.TrenchesInView"/>.
+    /// The defence bonus is another Story. The own-Brigade check comes first, so a reason
     /// never tells anything about a hex the player has no Brigade on.
     /// </summary>
     internal sealed class DigInCard : ICardEffect

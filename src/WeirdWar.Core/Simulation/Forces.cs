@@ -53,6 +53,14 @@ namespace WeirdWar.Core.Simulation
         internal void Remember(string locationId, string? owner, LocationType type) => _known[locationId] = new KnownLocation(owner, type);
 
         /// <summary>
+        /// The hexes whose trenches this Faction has seen (CRD-028, FOW-009). Trenches are permanent, so one is never removed.
+        /// Only this Faction's own sight and territory write here (MUL-014). In the hash.
+        /// </summary>
+        public IReadOnlyCollection<HexCoord> KnownTrenches => _knownTrenches;
+        private readonly HashSet<HexCoord> _knownTrenches = new HashSet<HexCoord>();
+        internal void RememberTrenches(HexCoord hex) => _knownTrenches.Add(hex);
+
+        /// <summary>
         /// The number this Faction gave each enemy Brigade it has seen, by Brigade id (FOW-018). Numbered per enemy Faction in the order
         /// first seen, fixed once given. Only this Faction's own sight writes here (MUL-014). In the hash.
         /// </summary>
