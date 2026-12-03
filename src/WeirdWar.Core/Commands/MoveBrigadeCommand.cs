@@ -19,7 +19,7 @@ namespace WeirdWar.Core.Commands
     /// hex, friendly or enemy (TRN-020); a path may pass through a friendly Brigade (TRN-023 lists only enemies as blocking).
     /// An order whose last hex holds an enemy Brigade is an attack: the Brigade walks to the hex before it and the battle starts at once
     /// (TRN-003, TRN-008, BIN-001). It costs P-TRN-02 SP on top of the walk (TRN-036). Being next to an enemy has no effect.
-    /// A Brigade with exactly 0 SP may limp 1 hex for free, once per turn (TRN-039).
+    /// A Brigade with exactly 0 SP may limp 1 hex for free, once per turn; the limp may be an attack on an adjacent enemy (TRN-039).
     /// A move may be split over the Actions phase (TRN-030) and a Brigade can move the turn it appears (TRN-032).
     /// </summary>
     public sealed class MoveBrigadeCommand : ICommand, IEquatable<MoveBrigadeCommand>
@@ -57,13 +57,13 @@ namespace WeirdWar.Core.Commands
         {
             public Brigade? Brigade;
             public List<Step> Steps = new List<Step>();
-            /// <summary>Hexes that count towards the Slow cap: the whole ordered path, less an attacked enemy hex (interim, BT1-318).</summary>
+            /// <summary>Hexes that count towards the Slow cap: the whole ordered path, less an attacked enemy hex (interim, BT1-318) unless it is a limp attack (TRN-039).</summary>
             public int PathLength;
             /// <summary>The enemy Brigade the battle is against, or null for no battle (TRN-008).</summary>
             public Brigade? Foe;
             /// <summary>SP paid for the attack, on top of the hexes walked (TRN-036, P-TRN-02); 0 for no battle.</summary>
             public int AttackCost;
-            /// <summary>True for the 0 SP limp move: one hex for 0 SP, once per turn (TRN-039).</summary>
+            /// <summary>True for the 0 SP limp: one hex, moved or attacked, for 0 SP, once per turn (TRN-039).</summary>
             public bool Limp;
         }
 
@@ -116,17 +116,15 @@ namespace WeirdWar.Core.Commands
                 if (onFrom != null) return "Hex " + from + " is held by Brigade " + onFrom.Id + "; an attack cannot come from it (TRN-008, TRN-020)";
             }
 
-            // TRN-039 (DEC-127): at exactly 0 SP a one-hex move is free, once per turn, and counts towards the Slow cap
-            // (P-SUP-10, PathLength). A one-hex order at an enemy has no step, so it is paid for as an attack below (TRN-036).
+            // TRN-039 (DEC-127, DEC-141): at exactly 0 SP a one-hex order is free, once per turn, and counts towards the Slow cap
+            // (P-SUP-10, PathLength). It may be at an adjacent enemy, which has no step and is not charged P-TRN-02 (TRN-036).
             if (mover.SP == 0)
             {
                 if (mover.LimpTurn == state.TurnNumber) return "Brigade " + mover.Id + " has 0 SP and has already used its limp move this turn (TRN-039)";
                 if (_path.Length != 1) return "A Brigade with 0 SP may limp 1 hex, not " + _path.Length + " (TRN-039)";
-                if (steps.Count > 0)
-                {
-                    w.Limp = true;
-                    steps[0] = new Step(steps[0].Hex, 0);
-                }
+                w.Limp = true;
+                w.PathLength = 1;
+                if (steps.Count > 0) steps[0] = new Step(steps[0].Hex, 0);
             }
 
             // SUP-005, SUP-006: the Brigade stops on the last hex its own SP pays for (SUP-015: never the reserve).
@@ -136,7 +134,7 @@ namespace WeirdWar.Core.Commands
             if (paid == 0 && steps.Count > 0) return "The Brigade has " + mover.SP + " SP and cannot pay " + steps[0].Cost + " for the first hex; SP may not go below 0 (SUP-006, SUP-015)";
 
             // TRN-036: the attack is paid after the whole walk. A Brigade that cannot pay both moves as far as it can and does not attack.
-            if (w.Foe != null)
+            if (w.Foe != null && !w.Limp)
             {
                 var cost = state.MovementRules.AttackCost;
                 if (paid == steps.Count && cost <= left) w.AttackCost = cost;
@@ -190,6 +188,8 @@ namespace WeirdWar.Core.Commands
                 b.MovedHexes++;
                 state.UpdateKnowledge(b.Faction); // FOW-013: spot from every hex entered, not only the last
             }
+            // TRN-039: the limp attack walks nothing, but its hex counts toward the Slow cap (P-SUP-10).
+            if (w.Limp && w.Foe != null) b.MovedHexes++;
             // TRN-036: the attack costs P-TRN-02 on top of the hexes walked.
             b.SP -= w.AttackCost;
             // TRN-003, TRN-008, BIN-001: "battle started", both Brigades on their own hexes, no outcome.

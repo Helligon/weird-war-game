@@ -164,21 +164,100 @@ public class LimpMoveTests
     }
 
     [Fact]
-    public void TRN_036_a_brigade_with_0_sp_cannot_attack_so_the_limp_move_does_not_let_it()
+    public void TRN_039_a_brigade_at_0_sp_ordered_onto_an_adjacent_enemy_starts_a_battle_and_is_charged_no_sp()
     {
         var game = NewGame();
+        East(game).Position = At(0, 1);
+
+        var result = Move(game, At(0, 1));
+
+        Assert.True(result.Accepted, result.Reason);
+        var battle = Assert.Single(game.Battles);
+        Assert.Equal((West(game).Id, East(game).Id), (battle.AttackerId, battle.DefenderId));
+        Assert.Equal(At(0, 0), West(game).Position);
+        Assert.Equal(At(0, 1), East(game).Position);
+        Assert.Equal(0, West(game).SP);
+    }
+
+    [Fact]
+    public void TRN_039_P_SUP_10_the_limp_attack_uses_the_turns_limp_and_its_hex_counts_toward_the_slow_cap()
+    {
+        var game = NewGame("thrall");
+        West(game).MovedTurn = game.TurnNumber;
+        West(game).MovedHexes = 1; // cap is 2
+        East(game).Position = At(0, 1);
+
+        Assert.True(Move(game, At(0, 1)).Accepted);
+
+        Assert.Equal(game.TurnNumber, West(game).LimpTurn);
+        Assert.Equal(2, West(game).HexesMovedIn(game.TurnNumber));
+        Assert.Single(game.Battles);
+    }
+
+    [Fact]
+    public void TRN_039_P_SUP_10_a_slow_brigade_at_the_cap_cannot_make_the_limp_attack()
+    {
+        var game = NewGame("thrall");
+        West(game).MovedTurn = game.TurnNumber;
+        West(game).MovedHexes = 2;
         East(game).Position = At(0, 1);
         var hash = game.ComputeHash();
 
         var result = Move(game, At(0, 1));
 
         Assert.False(result.Accepted);
-        Assert.Contains("TRN-036", result.Reason);
+        Assert.Contains("P-SUP-10", result.Reason);
         Assert.Empty(game.Battles);
         Assert.Equal(hash, game.ComputeHash());
-        // The refused attack did not use up the limp move.
-        East(game).Position = At(3, 9);
-        Assert.True(Move(game, At(0, 1)).Accepted);
+    }
+
+    [Fact]
+    public void TRN_039_an_attack_after_the_limp_was_already_used_this_turn_is_rejected()
+    {
+        var game = NewGame();
+        East(game).Position = At(0, 2);
+        Assert.True(Move(game, At(0, 1)).Accepted); // the limp
+        var hash = game.ComputeHash();
+
+        var result = Move(game, At(0, 2));
+
+        Assert.False(result.Accepted);
+        Assert.Contains("already used its limp move", result.Reason);
+        Assert.Empty(game.Battles);
+        Assert.Equal(hash, game.ComputeHash());
+    }
+
+    [Fact]
+    public void TRN_039_an_attack_order_of_more_than_one_hex_at_0_sp_is_rejected()
+    {
+        var game = NewGame();
+        East(game).Position = At(0, 2);
+        var hash = game.ComputeHash();
+
+        var result = Move(game, At(0, 1), At(0, 2));
+
+        Assert.False(result.Accepted);
+        Assert.Contains("limp 1 hex", result.Reason);
+        Assert.Empty(game.Battles);
+        Assert.Equal(hash, game.ComputeHash());
+    }
+
+    [Fact]
+    public void TEC_008_replaying_the_same_limp_attack_gives_the_same_pinned_hash()
+    {
+        // Pinned value computed independently in Python (scratchpad pin320.py), not from this code.
+        GameState Run()
+        {
+            var game = NewGame();
+            East(game).Position = At(0, 1);
+            Assert.True(Move(game, At(0, 1)).Accepted);
+            return game;
+        }
+
+        var first = Run();
+
+        Assert.Equal(first.ComputeHash(), Run().ComputeHash());
+        Assert.Equal("75678aa0e3e738ec5f186e1368c3c53aee238374aafea86489d4d7c1e67d1311", first.ComputeHash());
     }
 
     [Fact]
