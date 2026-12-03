@@ -213,7 +213,8 @@ public class BattleChoiceTests
     [Fact]
     public void TEC_008_the_hash_after_an_agreed_auto_resolve_is_pinned()
     {
-        // Pinned value computed independently in Python (scratchpad pin322.py: the pre-choice state with the mode, the declined reinforcement and the three log entries applied by hand), not from this code.
+        // First computed independently in Python (scratchpad pin322.py: the pre-choice state with the mode, the declined reinforcement and the three log entries applied by hand), not from this code.
+        // Re-pinned from the code in AR1-379 (only the parameter digest changed), so the current value is not an independent check.
         var game = Battle();
 
         Accept(game, Offer("east"));
@@ -291,7 +292,8 @@ public class BattleChoiceTests
     [Fact]
     public void FOW_016_TEC_008_that_the_attacker_insisted_is_part_of_the_pinned_state_hash()
     {
-        // Computed independently in Python (scratchpad pin345.py: the base code's canonical text after the same commands, with " offered" added after the mode).
+        // First computed independently in Python (scratchpad pin345.py: the base code's canonical text after the same commands, with " offered" added after the mode).
+        // Re-pinned from the code in AR1-379 (only the parameter digest changed), so the current value is not an independent check.
         var game = Battle();
 
         Accept(game, Offer("east"));

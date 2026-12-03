@@ -337,6 +337,7 @@ public class RandomBrigadeCardTests
     {
         var g = Played();
         Ok(Reroll(g, 1));
+        // Re-pinned from the code in AR1-379 (only the parameter digest changed), so the current value is not an independent check.
         Assert.Equal("3e19e3f3ccbf66ee746048dc4cf9fe5353c76320e2cd1260405a88c8ecb80d4a", g.ComputeHash());
     }
 

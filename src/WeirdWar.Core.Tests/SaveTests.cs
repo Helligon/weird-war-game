@@ -22,7 +22,8 @@ public class SaveTests
 
     internal const string Params = "P-BRG-01 = min=3 max=5\nP-BRG-07 = 7\nP-BRG-03 = base=1 step=1\nP-TAG-01 = 4\nP-UPK-01 = 0\nP-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2\nP-UPK-03 = min=0.10 max=0.20\nP-OFF-04 = 3\nP-DEP-02 = 2\nP-BIN-01 = 1\nP-MOR-01 = 50\nP-MOR-07 = 10\nP-BRG-06 = 1\nP-BRG-05 = 3\nP-BRG-09 = 90\nP-RES-05 = 5\nP-RES-06 = 0\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 1\nP-FOW-03 = hq=3 fob=2 major=2 command=1 supply=1\nP-MAP-02 = minus=1 min=1\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-09 = hq=40 fob=20\nP-MAP-11 = 0.10\nP-MAP-12 = 0.10\nP-MAP-01 = 0.5\nP-BOM-01 = fieldgun=5\nP-BOM-03 = hq=2 fieldgun=2\nP-BOM-02 = damage=6 morale=10 fieldgun=4\nP-BOM-05 = 0.25\nP-MAP-07 = 0.25\nP-BOM-04 = 1\nP-BOM-06 = 4\nP-MAP-03 = sp=5 cp=1 cpStep=1\nP-MAP-14 = 1\nP-CRD-01 = 5\nP-TRN-01 = 1\nP-CRD-02 = 1\nP-CRD-03 = 8";
 
-    // Derived independently in Python (scratchpad sv259.py), which first reproduces the digests pinned in CardTests.PinnedText.
+    // First derived independently in Python (scratchpad sv259.py), which first reproduces the digests pinned in CardTests.PinnedText.
+    // The two data versions were re-pinned from the code in AR1-379 (only the parameter digest changed), so they are not an independent check.
     private const string MapDigest = "9e42203dc85df636af50dbd2072184e378bafb5e4b3c8c8c1f089dcb0262202b";
     private const string DataVersionWithCards = "a54b39a4f7aa566a11a3be852b48c296277bd34025cb3dfd19fac4b732fa593c";
     private const string DataVersionNoCards = "858ffba993758ee2e3b50518ed14d59717b563973744b8ea99bf90fa3d387caa";
@@ -215,12 +216,14 @@ public class SaveTests
         Assert.Equal(registry.WriteSave(game, "front.json"), registry.WriteSave(replayed, "front.json"));
     }
 
-    // SV1-267: the state hash after the three commands below. Derived independently in Python (scratchpad sv267.py, re-derived after BS1 in sv283.py), which first reproduces the old
+    // SV1-267: the state hash after the three commands below. First derived independently in Python (scratchpad sv267.py, re-derived after BS1 in sv283.py), which first reproduces the old
     // pin and the digests above, then builds the canonical state text (seeded random, deck shuffle, chained log digest) and hashes it. It is not read back from C#.
     // The Iron Officers flag is not in the state text (OFF-009 interim), so the flag-on save holds the same value.
+    // Re-pinned from the code in AR1-379 (only the parameter digest changed), so the current value is not an independent check.
     private const string PinnedStateHash = "e1be3ef0a33cbc9607f6fa7be99b3efd7b17992ca66714eada7c9f16e2a26cb9";
 
-    // Derived independently in Python (scratchpad sv267.py, from sv261.py with the state hash added), which first reproduces the old pin without it.
+    // First derived independently in Python (scratchpad sv267.py, from sv261.py with the state hash added), which first reproduces the old pin without it.
+    // Re-pinned from the code in AR1-379 (only the parameter digest changed), so the current value is not an independent check.
     private const string PinnedSave =
         "{\"dataVersion\":\"" + DataVersionWithCards + "\",\"entries\":[" +
         "{\"command\":{\"faction\":\"west\",\"officer\":\"foch\",\"type\":\"pickOfficer\"},\"step\":0}," +
@@ -252,7 +255,8 @@ public class SaveTests
     [Fact]
     public void CMP_011_the_save_text_with_Iron_Officers_on_is_its_own_pinned_text_with_the_flag_true_and_the_same_state_hash()
     {
-        // Derived independently in Python (sv267.py): the same text with "ironOfficers":true.
+        // First derived independently in Python (sv267.py): the same text with "ironOfficers":true.
+        // Re-pinned from the code in AR1-379 (only the parameter digest changed), so the current value is not an independent check.
         var game = new GameState(7, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(Params), Unlocked(true), Cards());
         Assert.True(game.ApplyCommand(new PickOfficerCommand("west", "foch")).Accepted);
         Assert.True(game.ApplyCommand(new PickOfficerCommand("east", Officer.Generic)).Accepted);

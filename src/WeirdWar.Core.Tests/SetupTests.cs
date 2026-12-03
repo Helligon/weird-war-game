@@ -416,7 +416,8 @@ public class SetupTests
     [Fact]
     public void TRN_007_the_hash_after_the_first_faction_ends_its_turn_is_pinned()
     {
-        // Pinned value computed independently in Python: seed 7 gives west first; west ends its turn, east is active on turn 2.
+        // First computed independently in Python: seed 7 gives west first; west ends its turn, east is active on turn 2.
+        // Re-pinned from the code in AR1-379 (only the parameter digest changed), so the current value is not an independent check.
         var game = NewGame();
         Assert.True(game.ApplyCommand(new EndTurnCommand("west")).Accepted);
 

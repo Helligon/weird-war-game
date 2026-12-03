@@ -376,8 +376,9 @@ public class BattleResultTests
     [Fact]
     public void TEC_008_the_hash_after_an_attacker_win_is_pinned()
     {
-        // Pinned value computed independently in Python (scratchpad pin299.py: the pre-result state with the retreat draw, both moves,
+        // First computed independently in Python (scratchpad pin299.py: the pre-result state with the retreat draw, both moves,
         // the cleared battle, the log entry and both Brigades fought=1 applied by hand), not from this code.
+        // Re-pinned from the code in AR1-379 (only the parameter digest changed), so the current value is not an independent check.
         var game = Battle();
 
         Accept(game, Result("east", BattleOutcome.AttackerWins));
@@ -388,7 +389,8 @@ public class BattleResultTests
     [Fact]
     public void TEC_008_the_hash_after_a_result_is_pinned()
     {
-        // Pinned value computed independently in Python (scratchpad pin322.py and pin280.py: the pre-result state with the losses, the cleared battle, the log entry and both Brigades fought=1 applied by hand), not from this code.
+        // First computed independently in Python (scratchpad pin322.py and pin280.py: the pre-result state with the losses, the cleared battle, the log entry and both Brigades fought=1 applied by hand), not from this code.
+        // Re-pinned from the code in AR1-379 (only the parameter digest changed), so the current value is not an independent check.
         var game = Battle();
 
         Accept(game, Result("east", BattleOutcome.Draw, Loss(Attacker, 0, 4), Loss(Defender, 2, 10)));

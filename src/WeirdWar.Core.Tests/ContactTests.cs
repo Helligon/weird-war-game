@@ -404,7 +404,8 @@ public class ContactTests
     [Fact]
     public void TEC_008_the_hash_after_an_attack_is_pinned()
     {
-        // Pinned value computed independently in Python (scratchpad pin318c.py: it reproduces the earlier pin, then applies the attack's SP and log entry), not from this code.
+        // First computed independently in Python (scratchpad pin318c.py: it reproduces the earlier pin, then applies the attack's SP and log entry), not from this code.
+        // Re-pinned from the code in AR1-379 (only the parameter digest changed), so the current value is not an independent check.
         var game = EastAt(3);
         Assert.True(MoveDown(game, 3).Accepted);
 
