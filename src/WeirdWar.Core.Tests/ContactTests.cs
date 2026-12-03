@@ -129,7 +129,7 @@ public class ContactTests
     {
         var names = typeof(PendingBattle).GetProperties().Select(p => p.Name).OrderBy(n => n).ToArray();
 
-        Assert.Equal(new[] { "AttackerId", "DefenderId" }, names);
+        Assert.Equal(new[] { "AttackerId", "AttackerSupply", "DefenderId", "DefenderSupply" }, names);
     }
 
     [Fact]
@@ -406,10 +406,10 @@ public class ContactTests
         var game = EastAt(3);
         Assert.True(MoveDown(game, 2).Accepted);
 
-        Assert.Contains("brigade=2 faction=west sp=84 sections=infantry:10,infantry:10,infantry:10 at=0,2 moved=1:2\nbattle=2,1\nturn=1", game.CanonicalText());
+        Assert.Contains("brigade=2 faction=west sp=84 sections=infantry:10,infantry:10,infantry:10 at=0,2 moved=1:2\nbattle=2,1 supply=WellSupplied,WellSupplied\nturn=1", game.CanonicalText());
         Assert.Contains("label=west 1 east 1\nlastknown=east 2 0,2\nlastknown=west 1 0,3\nidentified=east 2", game.CanonicalText());
         Assert.Contains("identified=east 2 sections=infantry:10,infantry:10,infantry:10\nidentified=west 1 sections=infantry:10,infantry:10,infantry:10\n", game.CanonicalText());
-        Assert.Equal("0f3dd1258387b9c06b1ddb6991282d9b37baedbea7755c15871904d5d8121508", game.ComputeHash());
+        Assert.Equal("9d64139399edd79c7173240c60f372c6717fe006ed8afe2098a3539d97461902", game.ComputeHash());
     }
 
     // ---- BIN-012: a disbanded Brigade cancels its pending battle
@@ -551,6 +551,92 @@ public class ContactTests
         Assert.Empty(replayed.Battles);
         Assert.Equal(first.ComputeHash(), replayed.ComputeHash());
         Assert.Equal(first.ComputeHash(), Run().ComputeHash());
+    }
+
+    // ---- BIN-002: supply states are fixed when the battle starts. Capacity is 3 x 35 = 105: Well Supplied above 78.75, Overextended below 26.25.
+
+    /// <summary>West walks two hexes (6 SP) into contact with an east Brigade holding <paramref name="eastSp"/> SP.</summary>
+    private static GameState Contact(int westSp, int eastSp)
+    {
+        var game = EastAt(3);
+        West(game).SP = westSp; // set directly, as the position is
+        East(game).SP = eastSp;
+        var result = MoveDown(game, 2);
+        Assert.True(result.Accepted, result.Reason);
+        return game;
+    }
+
+    [Fact]
+    public void BIN_002_the_supply_state_of_each_brigade_at_the_moment_of_contact_is_stored_in_the_battle()
+    {
+        // West has 82 SP (Well Supplied) before the move and pays 6, so it is Supplied when the battle starts.
+        var battle = Assert.Single(Contact(82, 10).Battles);
+
+        Assert.Equal(SupplyState.Supplied, battle.AttackerSupply);
+        Assert.Equal(SupplyState.Overextended, battle.DefenderSupply);
+    }
+
+    [Fact]
+    public void BIN_002_a_change_of_sp_or_sections_while_the_battle_is_pending_does_not_change_the_stored_states()
+    {
+        var game = Contact(82, 10);
+
+        West(game).SP = 0;
+        East(game).SP = 105;
+        game.RemoveSectionFromBrigade(East(game), 0);
+
+        var battle = Assert.Single(game.Battles);
+        Assert.Equal((SupplyState.Supplied, SupplyState.Overextended), (battle.AttackerSupply, battle.DefenderSupply));
+        Assert.Contains("battle=2,1 supply=Supplied,Overextended\n", game.CanonicalText());
+    }
+
+    [Fact]
+    public void BIN_002_TEC_008_the_stored_supply_states_are_part_of_the_state_hash()
+    {
+        var low = Contact(90, 10);
+        var high = Contact(90, 90);
+        East(high).SP = 10; // the two games now differ only in what the battle stored (and what the other Faction never sees)
+
+        Assert.Contains("battle=2,1 supply=WellSupplied,Overextended\n", low.CanonicalText());
+        Assert.Contains("battle=2,1 supply=WellSupplied,WellSupplied\n", high.CanonicalText());
+        Assert.Equal(low.CanonicalText().Replace("supply=WellSupplied,Overextended", "supply=WellSupplied,WellSupplied"), high.CanonicalText());
+        Assert.NotEqual(low.ComputeHash(), high.ComputeHash());
+    }
+
+    [Fact]
+    public void BIN_002_BIN_012_a_disband_cancels_the_battle_and_leaves_no_supply_state_stored()
+    {
+        var game = Contact(82, 10);
+
+        Disband(game, East(game));
+
+        Assert.Empty(game.Battles);
+        Assert.DoesNotContain("battle=", game.CanonicalText());
+        Assert.DoesNotContain("supply=Supplied", game.CanonicalText());
+        Assert.Empty(game.FogOfWar!.ViewFor(game, "west").Battles);
+    }
+
+    // ---- FOW-016: both Factions in a pending battle see it, and no one else
+
+    [Fact]
+    public void FOW_016_both_factions_in_a_pending_battle_see_it_and_a_third_faction_sees_nothing_of_it()
+    {
+        var game = EastAt(3);
+        Assert.True(MoveDown(game, 2).Accepted);
+        Assert.Single(game.Battles);
+        // A map holds two Factions, so a third viewer is added to the state directly, with no Brigade of its own.
+        ((List<FactionState>)game.Factions).Add(new FactionState("north", 0, 0));
+        var hash = game.ComputeHash();
+
+        foreach (var (faction, own) in new[] { ("west", West(game).Id), ("east", East(game).Id) })
+        {
+            var seen = Assert.Single(game.FogOfWar!.ViewFor(game, faction).Battles);
+            Assert.Equal(("west", "east"), (seen.AttackerFaction, seen.DefenderFaction));
+            Assert.Equal((At(0, 2), At(0, 3)), (seen.AttackerPosition, seen.DefenderPosition));
+            Assert.Equal(own, seen.OwnBrigadeId);
+        }
+        Assert.Empty(game.FogOfWar!.ViewFor(game, "north").Battles);
+        Assert.Equal(hash, game.ComputeHash());
     }
 
     private const int HexCount = 6;

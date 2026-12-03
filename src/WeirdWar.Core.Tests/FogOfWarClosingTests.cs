@@ -242,6 +242,7 @@ public class FogOfWarClosingTests
 
         var expected = new List<string>
         {
+            "view.Battles=empty",         // FOW-016: no battle is pending
             "view.Cp=" + self.Cp,
             "view.EnemyBrigades=empty",
             "view.Faction=west",
@@ -267,7 +268,8 @@ public class FogOfWarClosingTests
     {
         var allowed = new Dictionary<Type, string[]>
         {
-            [typeof(FactionView)] = new[] { "Cp", "EnemyBrigades", "Faction", "IsDraw", "Locations", "OwnBrigades", "Reserve", "Terrain", "Winner" },
+            [typeof(FactionView)] = new[] { "Cp", "EnemyBrigades", "Faction", "IsDraw", "Locations", "OwnBrigades", "Reserve", "Terrain", "Winner", "Battles" },
+            [typeof(ViewBattle)] = new[] { "AttackerFaction", "AttackerPosition", "DefenderFaction", "DefenderPosition", "OwnBrigadeId" },
             [typeof(ViewHex)] = new[] { "Position", "Terrain" },
             [typeof(ViewLocation)] = new[] { "Id", "InSightNow", "Owner", "Position", "Type" },
             [typeof(ViewOwnBrigade)] = new[] { "Id", "Position", "SP", "Sections" },

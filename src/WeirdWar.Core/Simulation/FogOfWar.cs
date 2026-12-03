@@ -69,7 +69,7 @@ namespace WeirdWar.Core.Simulation
 
         /// <summary>
         /// The campaign map as one Faction may see it (FOW-001): all terrain (FOW-002), only the locations it has a record of
-        /// (FOW-003, FOW-009, FOW-010), its own Brigades in full, enemy Brigades as spotted or identified (FOW-012, FOW-017, FOW-019), and its own reserve and CP.
+        /// (FOW-003, FOW-009, FOW-010), its own Brigades in full, enemy Brigades as spotted or identified (FOW-012, FOW-017, FOW-019), and its own reserve and CP, and the pending battles it is in (FOW-016).
         /// A query: it changes nothing (MUL-014). The result is a copy and holds no reference into the state.
         /// </summary>
         public FactionView ViewFor(GameState state, string faction)
@@ -124,7 +124,18 @@ namespace WeirdWar.Core.Simulation
                 enemy.Add(new ViewEnemyBrigade(label.Faction, at, kept!.Count, label.ToString(), inRange, kept, title));
             }
 
-            return new FactionView(faction, terrain, locations, own, enemy, self.Reserve, self.Cp, state.Winner, state.IsDraw);
+            // FOW-016: a pending battle is seen by the two Factions in it and no one else.
+            var battles = new List<ViewBattle>();
+            foreach (var battle in state.Battles)
+            {
+                var attacker = state.Brigades.Single(b => b.Id == battle.AttackerId);
+                var defender = state.Brigades.Single(b => b.Id == battle.DefenderId);
+                if (attacker.Faction != faction && defender.Faction != faction) continue;
+                battles.Add(new ViewBattle(attacker.Faction, attacker.Position, defender.Faction, defender.Position,
+                    attacker.Faction == faction ? attacker.Id : defender.Id));
+            }
+
+            return new FactionView(faction, terrain, locations, own, enemy, self.Reserve, self.Cp, state.Winner, state.IsDraw, battles);
         }
 
         /// <summary>
