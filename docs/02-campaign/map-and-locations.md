@@ -121,7 +121,7 @@ The campaign is played on fixed, hand-made hex maps (about 50 wide by 30 tall to
 | P-MAP-03 | Supply ST→FOB upgrade cost. Keys (TEC-017), in this order: `sp` (standard SP cost), `cp` (CP cost of the first upgrade), `cpStep` (CP added for each upgrade the Faction has ever made, at least 1). CP cost = `cp` + `cpStep` × upgrades ever made (MAP-012) | standard SP + rising CP | decided (values open) |
 | P-MAP-04 | Starting map size | ~50×30 hexes (50 wide, 30 tall) | decided |
 | P-MAP-07 | Major ST bombardment defence | – | open |
-| P-MAP-08 | Defender morale/defence bonus by ST type | – | open |
+| P-MAP-08 | Defender morale/defence bonus by ST type, also used for a base and Dig in (CRD-028) (DEC-139) | +10% morale, +10% defence; the larger Major ST bonus (MAP-030) is not set (Q-MAP-22) | placeholder |
 | P-MAP-09 | HQ and FOB health | – | open |
 | P-MAP-10 | Assault damage (normal vs heavy weaponry) | very low / proper | decided (principle), open (values) |
 | P-MAP-11 | HQ/FOB health recovery per turn: a fraction of maximum health, rounded up, at least 1 (MAP-038) | placeholder in the data | open |
@@ -131,6 +131,7 @@ The campaign is played on fixed, hand-made hex maps (about 50 wide by 30 tall to
 | P-MAP-15 | Garrison Section SP cost | – | open |
 
 ## Open questions
+- Q-MAP-22: P-MAP-08 (DEC-139): what is the larger Major ST bonus (MAP-030)? And is each +10% a number of percentage points or a share of the current value (no defence value is defined yet)?
 - Q-MAP-01 (answered → MAP-017): Hex grid.
 - Q-MAP-02 (answered → MAP-012): Standard SP + rising CP; ready immediately; no Brigade needed; no limit.
 - Q-MAP-03 (answered → MAP-009, MAP-026): Half the build cost in SP + CP; imprisoned officers freed in the campaign.
