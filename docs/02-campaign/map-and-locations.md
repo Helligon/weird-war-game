@@ -45,7 +45,7 @@ The campaign is played on fixed, hand-made hex maps (about 50 wide by 30 tall to
 
 ### Assaulting and defending bases
 - **MAP-035** (`decided`): A Brigade adjacent to an enemy HQ or FOB MAY **assault** it. An assault MUST be an auto-resolved, one-sided attack: the HQ/FOB cannot fire back during it. A Brigade without heavy weaponry MUST do very little damage (P-MAP-10).
-- **MAP-036** (`decided`): An HQ or FOB MAY attack any enemy Brigade adjacent to it in a one-sided attack, so it can badly hurt a Brigade at its gates. (DEC-133) The damage to a Brigade is spread across its Sections (BRG-041).
+- **MAP-036** (`decided`): An HQ or FOB MAY attack any enemy Brigade adjacent to it in a one-sided attack, so it can badly hurt a Brigade at its gates. (DEC-133) The damage to a Brigade is spread across its Sections (BRG-041). (DEC-137) The damage MUST be the P-BOM-02 damage value, and the attack MUST NOT cost SP.
 - **MAP-042** (`decided`): "Heavy weaponry" MUST mean any Section with the Heavy or Artillery class tag.
 - **MAP-045** (`decided`): FOBs MUST NOT bombard. They are forward logistics and local defence; long-range fire comes from the HQ and Artillery Brigades (BOM-003).
 - **MAP-044** (`decided`): An HQ or FOB MUST attack adjacent enemies at most once per turn.
