@@ -2,7 +2,7 @@
 id: INDEX
 title: Weird War (working title): design docs
 status: decided
-updated: 2026-11-21
+updated: 2026-12-03
 tags: [meta, moc]
 ---
 
@@ -25,6 +25,8 @@ An alternate-history WW1 turn-based strategy game with steampunk/sci-fi weaponry
 - [[upkeep-and-desertion]]
 - [[map-and-locations]]: STs, HQ, FOBs, territory
 - [[fog-of-war]]
+- [[campaign-screen]]
+- [[demo-scenario]]
 
 ## Forces
 - [[hierarchy]]: Unit → Section → Brigade

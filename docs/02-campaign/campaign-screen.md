@@ -1,0 +1,65 @@
+---
+id: SCR
+title: Campaign screen
+status: decided
+phase: unassigned
+tags: [campaign, ui]
+related: ["[[demo-scenario]]", "[[fog-of-war]]", "[[bombardment]]", "[[platform-and-tech]]"]
+updated: 2026-12-03
+---
+
+# Campaign screen
+
+## Summary
+The first playable campaign screen in Unity. One person plays whichever side's turn it is. It must not look like a developer debug tool, and a guest must always have a way forward.
+
+![The approved mockup](campaign-screen-mockup.png)
+
+## Rules
+### General
+- **SCR-001** (`decided`, DEC-151): The screen MUST read the game from the core and send commands. It MUST NOT hold any rules (DLV-012, DLV-013). It MUST be a new Unity project under `src/`, using UI Toolkit for panels, with the map drawn from code, and nothing from `prototypes/` (TEC-013, TEC-015, TEC-020).
+- **SCR-002** (`decided`, DEC-151): It MUST run as a standalone Mac app, full screen.
+
+### What the player can do
+- **SCR-003** (`decided`, DEC-151): The player MUST be able to select an own Brigade and see its Sections, health, SP and supply state.
+- **SCR-004** (`decided`, DEC-151): An own HQ or FOB MUST be selectable, with its own panel, including its attack on an adjacent Brigade (MAP-043).
+- **SCR-005** (`decided`, DEC-151): The Bombard button MUST show only for an HQ (BOM-003) or a Brigade with an Artillery Section (BOM-008).
+- **SCR-006** (`decided`, DEC-151): The player MUST be able to move, form a Brigade (roll, re-roll with holds, confirm), reinforce, resupply, play and discard Cards, and end the turn. Cards include any Card that can be dealt, with its targets and any follow-up (CRD-031).
+- **SCR-007** (`decided`, DEC-151): In a battle, each side's choices MUST be asked on screen and the result typed into a form. The auto-resolve offer MUST NOT be shown, as there is no resolver.
+- **SCR-008** (`decided`, DEC-151): When the other side must choose, the view MUST switch to that side with a clear banner, and switch back afterwards.
+- **SCR-009** (`decided`, DEC-151): The screen MUST show the winner when the game ends, and offer a restart. Restart MUST make the game ready for the next person.
+
+### Layout and feedback
+- **SCR-010** (`decided`, DEC-151): A top bar MUST show whose turn it is, SP, the upkeep projection next to SP with Brigades about to suffer desertion highlighted (UPK-012), CP and End turn.
+- **SCR-011** (`decided`, DEC-151): The map MUST be on the left and a side panel on the right with the selection, its action buttons and the hand of Cards.
+- **SCR-012** (`decided`, DEC-151): A bottom bar MUST show one plain line saying what to do now, or why a command was refused: the core's reason with rule IDs removed.
+- **SCR-013** (`decided`, DEC-151): A short log of recent events MUST show only the current side's own actions and results, so it cannot leak through fog (FOW-001).
+- **SCR-014** (`decided`, DEC-151): The view MUST be that of the side whose turn it is (FOW-001), except as in SCR-008. A key MUST toggle revealing the whole map. There is no hand-over screen.
+- **SCR-015** (`decided`, DEC-151): The selected Brigade MUST have corner brackets. Hexes it can reach MUST have a solid gold outline and light tint, explained in the bottom bar. Fog MUST be darkened and dithered.
+- **SCR-016** (`decided`, DEC-151): Hexes MUST stay one size. A map bigger than the screen MUST scroll by drag and arrow keys, with no zoom. The view MUST jump to the selected Brigade and to the side whose turn it is. The bars and side panel MUST stay put.
+
+### Look
+- **SCR-017** (`decided`, DEC-151): The screen MUST use the retro pixel style and dark muted palette of the mockup, laid out at 1280x720 (16:9), letterboxed, with hard-edged (unsmoothed) scaling. The font MUST be Silkscreen (Open Font Licence).
+- **SCR-018** (`decided`, DEC-151): Hexes MUST be flat-topped, drawn in 2-pixel blocks, with blocky mountain and wave symbols and a distinct bridge symbol. HQs, FOBs and Strategic Territories MUST be shown as flags with short names.
+- **SCR-019** (`decided`, DEC-151): Every Brigade MUST be the same meeple-style figure in its Faction's colour. Its type is shown only by the label and side panel.
+
+### Labels
+- **SCR-020** (`decided`, DEC-151): An own Brigade's label MUST be an ordinal plus a short title ("1ST INF", "2ND ART", "3RD HVY", "1ST COMB"; "SUP" for Support, "STR" for Strange). The number MUST stay with the Brigade and MUST NOT change when another is lost.
+- **SCR-021** (`decided`, DEC-151): Enemy labels MUST show only what fog allows: a spotted Brigade its Faction name and number (FOW-012), an identified one its normal name marked as an enemy (FOW-017). The mockup's blue "1ST COMB" does not follow this and is not to be copied.
+- **SCR-022** (`decided`, DEC-151): A label MUST be about 0.75 of the side panel's text size and stay within the hex width. A label too long for a hex MUST be shortened on the map and shown in full in the side panel.
+
+## Parameters
+None.
+
+## Interactions
+- [[demo-scenario]]: the game the screen first runs.
+- [[fog-of-war]]: what the view may show.
+
+## Edge cases
+- Exact colours, sprite pixels, the battle and forming form layouts, the reveal key, log wording and the log's place in the side panel are left to the builder.
+
+## Open questions
+None.
+
+## Out of scope
+- AI opponent, sound, animation, zoom, Brigade assault on a base (MAP-035), menus, save and load buttons, Windows or web builds, real-time battles, auto-resolve, setup screens, transferring Sections, upgrading FOBs.

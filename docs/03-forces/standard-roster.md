@@ -5,7 +5,7 @@ status: decided
 phase: unassigned
 tags: [forces, content]
 related: ["[[unit-tags]]", "[[factions-overview]]", "[[vehicles]]"]
-updated: 2026-11-26
+updated: 2026-12-03
 ---
 
 # Standard roster
@@ -28,8 +28,10 @@ Every Faction has access to a standard set of Section types. Faction-specific Se
 | Machine gunners | Suppression | Infantry | proposed |
 | Flamethrowers | Area denial, trench clearing | Infantry | proposed |
 | Mortar team | Light artillery | Artillery | proposed |
-| Field gun | Basic artillery | Artillery | proposed |
+| Field gun | Basic artillery | Artillery | decided |
 | Light armoured car | Basic vehicle | Heavy | proposed |
+
+- **ROS-008** (`decided`, DEC-151): The **field gun** MUST be a standard roster Section of class Artillery, with the values in P-ROS-01. Like any roster Section it can turn up in randomly formed Brigades (BRG-031). This does not decide the mortar team, which stays `proposed`.
 
 ### Medic
 - **ROS-003** (`decided`): Medics MUST reduce damage taken and/or heal Units during battle.
@@ -41,8 +43,12 @@ Every Faction has access to a standard set of Section types. Faction-specific Se
 - **ROS-007** (`proposed`): Sappers MAY lay mines and wire automatically.
 
 ## Parameters
-- Stats per Section type (health, Units per Section, damage, range, speed, SP cost) are **open** and will be defined in a later balance pass.
+- Stats per Section type (health, Units per Section, damage, range, speed, SP cost) are **open** and will be defined in a later balance pass. The field gun has placeholders:
+
+| ID | Name | Value | Status |
+|---|---|---|---|
+| P-ROS-01 | Field gun Section values (TEC-017; keys in the order `cost`, `guns`, `health`, `sight`, `capacity`, `consumption`): SP cost, guns per Section, Section health (3 per gun), sight, supply capacity, supply per hex | cost=20 guns=3 health=9 sight=1 capacity=30 consumption=2 | placeholder |
 
 ## Open questions
-- Q-ROS-01: Final standard roster, including artillery and vehicles (the decided set has neither).
+- Q-ROS-01: Final standard roster, including artillery and vehicles (the field gun is decided, ROS-008; other artillery and vehicles are not).
 - Q-ROS-02: Medic mechanics: an aura, heal-over-time, or both?

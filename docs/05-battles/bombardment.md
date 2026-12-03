@@ -23,7 +23,7 @@ A second type of combat besides the standard battle. A bombardment is **one-side
 ### Who can bombard
 - **BOM-003** (`decided`): Artillery and HQs MUST be able to bombard a target several hexes away (P-BOM-01). FOBs MUST NOT bombard; they can only attack adjacent enemies (MAP-036).
 - **BOM-008** (`decided`): Any Brigade with at least one Artillery Section MAY bombard. Bombardment strength MUST increase with each extra Artillery Section.
-- **BOM-009** (`decided`): Range MUST depend on artillery type (e.g. mortars 2 hexes, field guns 3) (P-BOM-01).
+- **BOM-009** (`decided`): Range MUST depend on artillery type (e.g. mortars 2 hexes, field guns 5) (P-BOM-01). (DEC-151: the field gun's range changed from 3 to 5.)
 
 ### Cost and timing
 - **BOM-010** (`decided`): Bombarding MUST cost the Brigade SP (shells), less than a battle (P-BOM-03).
@@ -58,9 +58,9 @@ A second type of combat besides the standard battle. A bombardment is **one-side
 ## Parameters
 | ID | Name | Value | Status |
 |---|---|---|---|
-| P-BOM-01 | Bombardment range by source | mortar 2, field gun 3 (examples) | decided (examples), open (full list) |
-| P-BOM-02 | Damage and morale effect | Keys, in order: `damage`, `morale` (TEC-017, DEC-148). `morale` is in percentage points, placeholder 10 | open |
-| P-BOM-03 | SP cost per bombardment | less than a battle | decided (principle), open (value) |
+| P-BOM-01 | Bombardment range by source | field gun 5 (placeholder), mortar 2 (example) | decided (examples), open (full list) |
+| P-BOM-02 | Damage and morale effect | Keys, in order: `damage`, `morale` (TEC-017, DEC-148). `morale` is in percentage points, placeholder 10. For field guns, `damage` is a placeholder of 4 per gun Section (BOM-008, DEC-151) | open |
+| P-BOM-03 | SP cost per bombardment | less than a battle; placeholder 2 SP for a field gun Brigade (DEC-151) | decided (principle), open (value) |
 | P-BOM-04 | HQ bombardment cooldown | 1 turn | decided |
 | P-BOM-05 | Damage reduction on ST / Major ST; the ordinary ST share is also used for trenches (BOM-028, MAP-061) | – | open |
 | P-BOM-06 | HQ bombardment range | – | open |

@@ -12,6 +12,8 @@ Every tunable value in one place, generated from the **Parameters** tables in th
 
 | ID | Name | Value | Status | Note |
 |---|---|---|---|---|
+| P-DEM-01 | HQ and FOB health in the demo | 12 | placeholder | [[demo-scenario]] |
+| P-DEM-02 | Minimum demo map size, in hexes (width by height) | 20x12 | decided | [[demo-scenario]] |
 | P-FOW-01 | Sight per Section type | 1–3 hexes | decided (range), open (per type) | [[fog-of-war]] |
 | P-FOW-02 | Recon reveal duration | Current turn + the enemy's next turn | decided | [[fog-of-war]] |
 | P-FOW-03 | Location sight radius (per-type format, TEC-017; keys in the order `hq`, `fob`, `major`, `command`, `supply`) | hq=3 fob=2 major=2 command=1 supply=1 | decided | [[fog-of-war]] |
@@ -64,6 +66,7 @@ Every tunable value in one place, generated from the **Parameters** tables in th
 | P-BRG-06 | Bonus Section cap (Card or officer bonus) | +1 | decided | [[brigades]] |
 | P-HIE-01 | Max Units per Section, by type | – | open | [[hierarchy]] |
 | P-HIE-02 | Health per Unit, by type | – | open | [[hierarchy]] |
+| P-ROS-01 | Field gun Section values (TEC-017; keys in the order `cost`, `guns`, `health`, `sight`, `capacity`, `consumption`): SP cost, guns per Section, Section health (3 per gun), sight, supply capacity, supply per hex | cost=20 guns=3 health=9 sight=1 capacity=30 consumption=2 | placeholder | [[standard-roster]] |
 | P-TAG-01 | Threshold for "Strange Brigade" | – | 4 Sections (decided) | [[unit-tags]] |
 | P-VET-01 | Number of ranks | 3 | proposed | [[veterancy]] |
 | P-VET-02 | XP / battles per rank | – | open | [[veterancy]] |
@@ -72,9 +75,9 @@ Every tunable value in one place, generated from the **Parameters** tables in th
 | P-BIN-01 | Retreat SP cost, voluntary retreat only (DEC-138) | 1 | placeholder | [[battle-initiation]] |
 | P-BIN-02 | Retreat morale penalty (DEC-138) | Same as a beaten defender's base morale loss (P-MOR-07, a placeholder: 10 percentage points, DEC-140) | placeholder | [[battle-initiation]] |
 | P-BMP-01 | Infantry time to cross the map | 60–90 s | decided | [[battle-maps]] |
-| P-BOM-01 | Bombardment range by source | mortar 2, field gun 3 (examples) | decided (examples), open (full list) | [[bombardment]] |
-| P-BOM-02 | Damage and morale effect | Keys, in order: `damage`, `morale` (TEC-017, DEC-148). `morale` is in percentage points, placeholder 10 | open | [[bombardment]] |
-| P-BOM-03 | SP cost per bombardment | less than a battle | decided (principle), open (value) | [[bombardment]] |
+| P-BOM-01 | Bombardment range by source | field gun 5 (placeholder), mortar 2 (example) | decided (examples), open (full list) | [[bombardment]] |
+| P-BOM-02 | Damage and morale effect | Keys, in order: `damage`, `morale` (TEC-017, DEC-148). `morale` is in percentage points, placeholder 10. For field guns, `damage` is a placeholder of 4 per gun Section (BOM-008, DEC-151) | open | [[bombardment]] |
+| P-BOM-03 | SP cost per bombardment | less than a battle; placeholder 2 SP for a field gun Brigade (DEC-151) | decided (principle), open (value) | [[bombardment]] |
 | P-BOM-04 | HQ bombardment cooldown | 1 turn | decided | [[bombardment]] |
 | P-BOM-05 | Damage reduction on ST / Major ST; the ordinary ST share is also used for trenches (BOM-028, MAP-061) | – | open | [[bombardment]] |
 | P-BOM-06 | HQ bombardment range | – | open | [[bombardment]] |
