@@ -20,7 +20,7 @@ Every tunable value in one place, generated from the **Parameters** tables in th
 | P-MAP-03 | Supply ST→FOB upgrade cost. Keys (TEC-017), in this order: `sp` (standard SP cost), `cp` (CP cost of the first upgrade), `cpStep` (CP added for each upgrade the Faction has ever made, at least 1). CP cost = `cp` + `cpStep` × upgrades ever made (MAP-012) | standard SP + rising CP | decided (values open) | [[map-and-locations]] |
 | P-MAP-04 | Starting map size | ~50×30 hexes (50 wide, 30 tall) | decided | [[map-and-locations]] |
 | P-MAP-07 | Major ST bombardment defence | – | open | [[map-and-locations]] |
-| P-MAP-08 | Defender morale/defence bonus by ST type, also used for a base and Dig in (CRD-028) (DEC-139) | +10% morale, +10% defence; the larger Major ST bonus (MAP-030) is not set (Q-MAP-22) | placeholder | [[map-and-locations]] |
+| P-MAP-08 | Defender morale/defence bonus by ST type, also used for a base and Dig in (CRD-028) (DEC-139) | +10 percentage points morale, +10 percentage points defence; Major ST the same for now (MAP-030, DEC-140) | placeholder | [[map-and-locations]] |
 | P-MAP-09 | HQ and FOB health | – | open | [[map-and-locations]] |
 | P-MAP-10 | Assault damage (normal vs heavy weaponry) | very low / proper | decided (principle), open (values) | [[map-and-locations]] |
 | P-MAP-11 | HQ/FOB health recovery per turn: a fraction of maximum health, rounded up, at least 1 (MAP-038) | placeholder in the data | open | [[map-and-locations]] |
@@ -70,7 +70,7 @@ Every tunable value in one place, generated from the **Parameters** tables in th
 | P-VET-03 | Trait pool and magnitudes | – | open | [[veterancy]] |
 | P-VET-04 | Veterancy chance (winners / losers) | – | open | [[veterancy]] |
 | P-BIN-01 | Retreat SP cost, voluntary retreat only (DEC-138) | 1 | placeholder | [[battle-initiation]] |
-| P-BIN-02 | Retreat morale penalty (DEC-138) | Same as a beaten defender's base morale loss (P-MOR-07, a placeholder: Alex is thinking +10%, Q-MOR-07) | placeholder | [[battle-initiation]] |
+| P-BIN-02 | Retreat morale penalty (DEC-138) | Same as a beaten defender's base morale loss (P-MOR-07, a placeholder: 10 percentage points, DEC-140) | placeholder | [[battle-initiation]] |
 | P-BMP-01 | Infantry time to cross the map | 60–90 s | decided | [[battle-maps]] |
 | P-BOM-01 | Bombardment range by source | mortar 2, field gun 3 (examples) | decided (examples), open (full list) | [[bombardment]] |
 | P-BOM-02 | Damage and morale effect | – | open | [[bombardment]] |
@@ -96,13 +96,13 @@ Every tunable value in one place, generated from the **Parameters** tables in th
 | P-DEP-03 | Overextended reinforcement timer (longer than P-DEP-05; DEC-111 removed the separate Low tier and the longest-timer row; its number, 04, is not reused) | – | open | [[deployment]] |
 | P-DEP-05 | Well Supplied / Supplied reinforcement timer (short) | – | open | [[deployment]] |
 | P-DEP-06 | Deployment-zone depth | – | 15–20% of map depth (decided) | [[deployment]] |
-| P-MOR-01 | Default Brigade base morale | – | open | [[morale]] |
+| P-MOR-01 | Default Brigade base morale, out of 100 (DEC-142) | 50 | placeholder | [[morale]] |
 | P-MOR-02 | Rout threshold | 20% | decided | [[morale]] |
 | P-MOR-03 | Rout chance formula | 100 − 5 × morale | decided | [[morale]] |
 | P-MOR-04 | When the rout chance is rolled | On each morale-changing event | decided | [[morale]] |
 | P-MOR-05 | Morale change per event (catalogue) | – | open | [[morale]] |
 | P-MOR-06 | Natural morale recovery rate | – | open | [[morale]] |
-| P-MOR-07 | Base morale change after a win / loss (DEC-139) | Alex is thinking +10% (Q-MOR-07) | placeholder | [[morale]] |
+| P-MOR-07 | Base morale change after a win / loss (DEC-139) | 10 percentage points, up after a win and down after a loss (DEC-140) | placeholder | [[morale]] |
 | P-PCH-01 | Leaderless morale penalty | – | open | [[player-character]] |
 | P-VIC-01 | Escaped-rout health and morale penalty | – | open | [[victory-and-routing]] |
 | P-VIC-02 | Rout threshold (see P-MOR-02) | – | decided | [[victory-and-routing]] |

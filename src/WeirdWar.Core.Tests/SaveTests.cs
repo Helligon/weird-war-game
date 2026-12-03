@@ -20,12 +20,12 @@ public class SaveTests
         "\"setup\":{\"east\":{\"brigade\":{\"sections\":[\"infantry\",\"infantry\",\"infantry\"]}}," +
         "\"west\":{\"brigade\":{\"sections\":[\"infantry\",\"infantry\",\"infantry\"]}}}}";
 
-    internal const string Params = "P-BRG-01 = min=3 max=5\nP-BRG-07 = 7\nP-BRG-03 = base=1 step=1\nP-TAG-01 = 4\nP-UPK-01 = 0\nP-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2\nP-UPK-03 = min=0.10 max=0.20\nP-OFF-04 = 3\nP-DEP-02 = 2\nP-BRG-06 = 1\nP-BRG-05 = 3\nP-BRG-09 = 90\nP-RES-05 = 5\nP-RES-06 = 0\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 1\nP-FOW-03 = hq=3 fob=2 major=2 command=1 supply=1\nP-MAP-02 = minus=1 min=1\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-09 = hq=40 fob=20\nP-MAP-11 = 0.10\nP-MAP-12 = 0.10\nP-MAP-01 = 0.5\nP-MAP-03 = sp=5 cp=1 cpStep=1\nP-MAP-14 = 1\nP-CRD-01 = 5\nP-TRN-01 = 1\nP-CRD-02 = 1\nP-CRD-03 = 8";
+    internal const string Params = "P-BRG-01 = min=3 max=5\nP-BRG-07 = 7\nP-BRG-03 = base=1 step=1\nP-TAG-01 = 4\nP-UPK-01 = 0\nP-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2\nP-UPK-03 = min=0.10 max=0.20\nP-OFF-04 = 3\nP-DEP-02 = 2\nP-BRG-06 = 1\nP-BRG-05 = 3\nP-BRG-09 = 90\nP-RES-05 = 5\nP-RES-06 = 0\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 1\nP-FOW-03 = hq=3 fob=2 major=2 command=1 supply=1\nP-MAP-02 = minus=1 min=1\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-09 = hq=40 fob=20\nP-MAP-11 = 0.10\nP-MAP-12 = 0.10\nP-MAP-01 = 0.5\nP-BOM-03 = 2\nP-BOM-02 = 6\nP-BOM-05 = 0.25\nP-MAP-07 = 0.25\nP-BOM-04 = 1\nP-BOM-06 = 4\nP-MAP-03 = sp=5 cp=1 cpStep=1\nP-MAP-14 = 1\nP-CRD-01 = 5\nP-TRN-01 = 1\nP-CRD-02 = 1\nP-CRD-03 = 8";
 
     // Derived independently in Python (scratchpad sv259.py), which first reproduces the digests pinned in CardTests.PinnedText.
     private const string MapDigest = "9e42203dc85df636af50dbd2072184e378bafb5e4b3c8c8c1f089dcb0262202b";
-    private const string DataVersionWithCards = "c822bd454f94e4a561e1205510f8d6386d607990b33bce1b09b685dc8da4f3a3";
-    private const string DataVersionNoCards = "10adbbae966467641f03a26f0b2e143877154d20547ddf891e33518c63c55d90";
+    private const string DataVersionWithCards = "e8f31a06acae93328d47c680ddf4edb44531e269c6da484898fb099fd400a2ae";
+    private const string DataVersionNoCards = "6309afe31f37e1dfaaddb19b8390d8c4e2740bf115133c8723e853db6bf224ef";
 
     internal static OfficerSetup Unlocked(bool ironOfficers = false) => new OfficerSetup(new Dictionary<string, IReadOnlyList<string>> { ["west"] = new[] { "foch", "haig" } }, ironOfficers);
 
@@ -210,7 +210,7 @@ public class SaveTests
     // SV1-267: the state hash after the three commands below. Derived independently in Python (scratchpad sv267.py, re-derived after BS1 in sv283.py), which first reproduces the old
     // pin and the digests above, then builds the canonical state text (seeded random, deck shuffle, chained log digest) and hashes it. It is not read back from C#.
     // The Iron Officers flag is not in the state text (OFF-009 interim), so the flag-on save holds the same value.
-    private const string PinnedStateHash = "dca0e520a3a318ce0ac93844362bfa545fbd37f36ff3db683efdf9495dee60a5";
+    private const string PinnedStateHash = "c40f05a02ec51bc762bac660202cdba7a73e50b99c5a5a011e1cd5ce4c9661f1";
 
     // Derived independently in Python (scratchpad sv267.py, from sv261.py with the state hash added), which first reproduces the old pin without it.
     private const string PinnedSave =
@@ -223,12 +223,12 @@ public class SaveTests
 
     // The same text with the flag true, written out in full from sv267.py (not PinnedSave.Replace).
     private const string PinnedSaveIronOn =
-        "{\"dataVersion\":\"c822bd454f94e4a561e1205510f8d6386d607990b33bce1b09b685dc8da4f3a3\",\"entries\":[" +
+        "{\"dataVersion\":\"e8f31a06acae93328d47c680ddf4edb44531e269c6da484898fb099fd400a2ae\",\"entries\":[" +
         "{\"command\":{\"faction\":\"west\",\"officer\":\"foch\",\"type\":\"pickOfficer\"},\"step\":0}," +
         "{\"command\":{\"faction\":\"east\",\"officer\":\"generic\",\"type\":\"pickOfficer\"},\"step\":1}," +
         "{\"command\":{\"count\":3,\"faction\":\"west\",\"location\":\"hq-west\",\"type\":\"rollBrigade\"},\"step\":2}]," +
         "\"format\":\"weirdwar.save.v1\",\"ironOfficers\":true,\"map\":{\"digest\":\"9e42203dc85df636af50dbd2072184e378bafb5e4b3c8c8c1f089dcb0262202b\",\"name\":\"front.json\"}," +
-        "\"seed\":\"7\",\"stateHash\":\"dca0e520a3a318ce0ac93844362bfa545fbd37f36ff3db683efdf9495dee60a5\",\"unlockedOfficers\":{\"west\":[\"foch\",\"haig\"]}}";
+        "\"seed\":\"7\",\"stateHash\":\"c40f05a02ec51bc762bac660202cdba7a73e50b99c5a5a011e1cd5ce4c9661f1\",\"unlockedOfficers\":{\"west\":[\"foch\",\"haig\"]}}";
 
     [Fact]
     public void CMP_014_the_save_text_is_exactly_the_pinned_text_with_sorted_keys_and_no_embedded_map()

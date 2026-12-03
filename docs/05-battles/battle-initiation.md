@@ -11,50 +11,51 @@ updated: 2026-12-03
 # Battle initiation
 
 ## Summary
-A battle starts when a Brigade moves into contact with an enemy. Depending on the mode, the battle is either played in real time or auto-resolved.
+A battle starts when a Brigade attacks an enemy Brigade by moving onto its hex. Everything else waits until it is settled. Depending on the mode, the battle is either played in real time or auto-resolved.
 
 ## Rules
 - **BIN-001** (`decided`): A battle MUST start when a Brigade engages an enemy Brigade or attacks a defended location.
 - **BIN-002** (`decided`): The supply state of each Brigade MUST be fixed when the battle starts (see [[supply]]).
 - **BIN-003** (`decided`): Auto-resolve MUST always be available in the campaign.
-- **BIN-004** (`decided`): In 2-player mode, auto-resolve MUST only happen if both players agree.
-- **BIN-005** (`decided`): In 2-player mode, the **defender** picks one of:
+- **BIN-004** (`decided`, revised by DEC-141): In 2-player mode, auto-resolve MUST only happen if both players agree: after an offer, the attacker accepts or insists on fighting, before naming reinforcements. In single-player the human player MUST always choose between fighting and auto-resolve, whether attacking or defending.
+- **BIN-005** (`decided`, revised by DEC-141): The **defender** MUST first pick one of:
   1. **Fight**: play the battle in real time.
-  2. **Retreat**: only if the Brigade has enough SP to move one space (P-BIN-01). The attacker takes the position, and the retreating Brigade takes a morale hit (P-BIN-02). (DEC-137) The retreating Brigade MUST move by the same rules as a beaten defender (TRN-017 to TRN-022), except that a voluntary retreat MUST cost P-BIN-01 SP (a beaten defender's retreat is free, TRN-017). (DEC-138)
-  3. **Offer auto-resolve**: the attacker accepts or insists on fighting.
+  2. **Retreat**: only with P-BIN-01 SP, not Overextended (BIN-006) and with a usable hex (TRN-017). The defender picks the hex, the attacker moves into the vacated hex (TRN-011), and the retreating Brigade takes a morale hit (P-BIN-02).
+  3. **Offer auto-resolve**.
 - **BIN-006** (`decided`): An Overextended Brigade MUST NOT be able to retreat.
-- **BIN-010** (`decided`): The attacker MAY likewise choose one friendly Brigade adjacent to the attacking Brigade to join as reinforcements.
-- **BIN-009** (`decided`): The defender MAY choose one friendly Brigade **adjacent to the defending Brigade** to join the battle as reinforcements (max 2 Brigades per side, DEP-005).
-- **BIN-011** (`decided`, DEC-115): Interim rule until Q-BIN-05 is answered: when a Brigade makes contact next to several enemy Brigades, the defender MUST be the enemy Brigade with the lowest id.
-- **BIN-012** (`decided`, DEC-122): When a Brigade in a pending battle disbands, the battle MUST be cancelled.
-- **BIN-013** (`decided`, DEC-122): A Brigade in a pending battle MUST NOT give or receive Sections (BRG-016).
+- **BIN-010** (`decided`, revised by DEC-141): The attacker MAY then likewise name one friendly Brigade **adjacent to the attacked hex** as reinforcements.
+- **BIN-009** (`decided`, revised by DEC-141): Unless it retreats, the defender MAY then name one friendly Brigade **adjacent to the attacked hex** as reinforcements (max 2 Brigades per side, DEP-005).
+- ~~BIN-011~~ (struck, DEC-141): the attacker picks the defender by moving onto it.
+- ~~BIN-012~~ (struck, DEC-141): no Brigade can be disbanded while a battle is unsettled (BIN-014).
+- ~~BIN-013~~ (struck, DEC-141): no Sections can be moved while a battle is unsettled (BIN-014).
+- **BIN-014** (`decided`, DEC-141): From the attack until the battle is settled, every command that is not one of this battle's choices or its result MUST be rejected, including ending the turn.
+- **BIN-015** (`decided`, DEC-141): A reinforcing Brigade MUST NOT move on the campaign map as a result of the battle.
+- **BIN-016** (`decided`, DEC-142): After a defender's voluntary retreat (BIN-005), the attacker MUST count as having fought a battle that turn (TRN-031).
 - **BIN-007** (`proposed`): Battles between AI Factions SHOULD always be auto-resolved.
 - **BIN-008** (`proposed`): Auto-resolve SHOULD use a single combat formula, which also serves as the balance reference.
 
 ```mermaid
 flowchart TD
-    A[Brigade engages enemy] --> B{Mode}
-    B -->|Campaign| C{Player chooses}
-    C -->|Play| R[Real-time battle]
-    C -->|Auto-resolve| AR[Auto-resolve]
-    B -->|2-player| D{Defender}
-    D -->|Fight| R
-    D -->|Retreat, if SP and not Overextended| RT[Attacker takes position]
-    D -->|Offer auto-resolve| E{Attacker accepts?}
-    E -->|Yes| AR
-    E -->|No| R
+    A[Brigade moves onto enemy hex] --> D{Defender}
+    D -->|Retreat| RT[Attacker moves in]
+    D -->|Fight or offer auto-resolve| RD[Defender names reinforcements]
+    RD --> RA[Attacker answers any offer, then names reinforcements]
+    RA --> R[Real-time battle or auto-resolve]
 ```
 
 ## Parameters
 | ID | Name | Value | Status |
 |---|---|---|---|
 | P-BIN-01 | Retreat SP cost, voluntary retreat only (DEC-138) | 1 | placeholder |
-| P-BIN-02 | Retreat morale penalty (DEC-138) | Same as a beaten defender's base morale loss (P-MOR-07, a placeholder: Alex is thinking +10%, Q-MOR-07) | placeholder |
+| P-BIN-02 | Retreat morale penalty (DEC-138) | Same as a beaten defender's base morale loss (P-MOR-07, a placeholder: 10 percentage points, DEC-140) | placeholder |
 
 ## Open questions
 - Q-BIN-01 (deferred → working session): Auto-resolve formula and its inputs. To be designed in a dedicated session once Brigades and values exist.
-- Q-BIN-05: When a Brigade makes contact next to several enemy Brigades, which one defends? Decide properly here; BIN-011 (lowest id) is an interim rule (DEC-115). Alex accepted the current behaviour until the battle-initiation Feature decides it (DEC-122).
-- Q-BIN-06: Can a Brigade that is already in a pending battle be drawn into a second battle (for example as reinforcements under BIN-009 or BIN-010, or by another Brigade's contact)? Linked to Q-BIN-01 and TRN-037 (DEC-115). To be decided together with Q-BIN-01 (DEC-122).
+- Q-BIN-05 (answered → TRN-008): The attacker picks the defender by moving onto it.
+- Q-BIN-06 (answered → BIN-014): No. A battle is settled before anything else happens.
+- Q-BIN-08 (answered → TRN-041): The Brigade stops before the unseen enemy, and no battle starts.
+- Q-BIN-09 (answered → TRN-017): No exception for an HQ; the one retreat rule applies everywhere.
+- Q-BIN-10: When the defender retreats voluntarily, the attacker counts as having fought (BIN-016). Does that also change the attacker's base morale as a win would (MOR-015)?
 - Q-BIN-07 (answered → BIN-012, BIN-013): A disbanded Brigade cancels the pending battle; a Brigade in a pending battle cannot give or receive Sections.
 - Q-BIN-02 (answered → BIN-005, BIN-006): Defender chooses Fight / Retreat / Offer auto-resolve.
 - Q-BIN-03 (answered → BIN-009): The defender picks one adjacent friendly Brigade to join.

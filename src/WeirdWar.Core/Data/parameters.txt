@@ -35,6 +35,12 @@ P-MAP-11 = 0.10   # placeholder (open): HQ and FOB recovery per turn, fraction o
 P-MAP-12 = 0.10   # placeholder (open): Brigade healing per turn on a friendly HQ or FOB, fraction of the Brigade's maximum health, rounded up, at least 1 (MAP-039)
 P-MAP-01 = 0.5   # FOB-loss bonus: fraction of the first FOB upgrade cost (the base of P-MAP-03), in SP and CP, rounded up; decided, may need tweaking (MAP-009)
 P-MAP-03 = sp=5 cp=1 cpStep=1   # placeholder (open): FOB upgrade cost, standard SP, CP for the first upgrade, CP added per earlier upgrade
+P-BOM-02 = 6   # placeholder (open): health points a bombardment takes from its target
+P-BOM-05 = 0.25   # placeholder (open): share of bombardment damage taken off for a Brigade on an ST
+P-MAP-07 = 0.25   # placeholder (open): further share taken off on a Major ST, after P-BOM-05
+P-BOM-03 = 2   # placeholder (open): SP an HQ bombardment takes from the reserve, less than a battle
+P-BOM-04 = 1   # HQ bombardment cooldown, in the owner's turns (decided)
+P-BOM-06 = 4   # placeholder (open): HQ bombardment range, hexes
 P-MAP-14 = 1   # placeholder (proposed): SP an FOB pays per turn, equal to the Supply ST bonus
 P-CRD-01 = 5   # Starting hand size, Cards (decided)
 P-CRD-02 = 1   # Cards drawn per turn (decided)

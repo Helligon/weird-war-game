@@ -49,6 +49,7 @@ The campaign is played on fixed, hand-made hex maps (about 50 wide by 30 tall to
 - **MAP-042** (`decided`): "Heavy weaponry" MUST mean any Section with the Heavy or Artillery class tag.
 - **MAP-045** (`decided`): FOBs MUST NOT bombard. They are forward logistics and local defence; long-range fire comes from the HQ and Artillery Brigades (BOM-003).
 - **MAP-044** (`decided`): An HQ or FOB MUST attack adjacent enemies at most once per turn.
+- **MAP-060** (`decided`, DEC-142): An HQ or FOB MUST NOT attack a Brigade on its own hex. A base's attack on a Brigade MUST NOT lower its morale.
 - **MAP-043** (`decided`): An HQ's or FOB's attack on adjacent enemies MUST be triggered by the player, and MUST NOT have a reload (separate from the bombardment cooldown, BOM-012).
 - **MAP-037** (`decided`): An assault MUST use up the Brigade's turn (no further movement or actions for that Brigade) and MUST cost SP (P-MAP-13).
 
@@ -86,7 +87,7 @@ The campaign is played on fixed, hand-made hex maps (about 50 wide by 30 tall to
 
 ### Major ST defences
 - **MAP-029** (`decided`): Major STs MUST have stronger defences against bombardment than other STs (P-MAP-07).
-- **MAP-030** (`decided`): A Brigade defending a Major ST MUST get a larger morale and defence bonus than at other STs (P-MAP-08).
+- **MAP-030** (`decided`, revised by DEC-140): A Brigade defending a Major ST MUST get a morale and defence bonus (P-MAP-08). The bonus MUST be added as percentage points on the morale and defence values, not as a share of the current value. A larger bonus than at other STs is intended, but for now the Major ST bonus MUST be the same as at other STs. This is temporary.
 
 ### Territory
 - **MAP-016** (`decided`, revised by DEC-104 and DEC-127): A Faction's territory MUST be the hexes around the locations it owns, **including each location's own hex**. Every hex MUST count, including sea, mountain and river; only the map edge limits it. The one exception is a bridge hex (MAP-059). To be revisited when upkeep uses territory.
@@ -121,7 +122,7 @@ The campaign is played on fixed, hand-made hex maps (about 50 wide by 30 tall to
 | P-MAP-03 | Supply ST→FOB upgrade cost. Keys (TEC-017), in this order: `sp` (standard SP cost), `cp` (CP cost of the first upgrade), `cpStep` (CP added for each upgrade the Faction has ever made, at least 1). CP cost = `cp` + `cpStep` × upgrades ever made (MAP-012) | standard SP + rising CP | decided (values open) |
 | P-MAP-04 | Starting map size | ~50×30 hexes (50 wide, 30 tall) | decided |
 | P-MAP-07 | Major ST bombardment defence | – | open |
-| P-MAP-08 | Defender morale/defence bonus by ST type, also used for a base and Dig in (CRD-028) (DEC-139) | +10% morale, +10% defence; the larger Major ST bonus (MAP-030) is not set (Q-MAP-22) | placeholder |
+| P-MAP-08 | Defender morale/defence bonus by ST type, also used for a base and Dig in (CRD-028) (DEC-139) | +10 percentage points morale, +10 percentage points defence; Major ST the same for now (MAP-030, DEC-140) | placeholder |
 | P-MAP-09 | HQ and FOB health | – | open |
 | P-MAP-10 | Assault damage (normal vs heavy weaponry) | very low / proper | decided (principle), open (values) |
 | P-MAP-11 | HQ/FOB health recovery per turn: a fraction of maximum health, rounded up, at least 1 (MAP-038) | placeholder in the data | open |
@@ -131,7 +132,7 @@ The campaign is played on fixed, hand-made hex maps (about 50 wide by 30 tall to
 | P-MAP-15 | Garrison Section SP cost | – | open |
 
 ## Open questions
-- Q-MAP-22: P-MAP-08 (DEC-139): what is the larger Major ST bonus (MAP-030)? And is each +10% a number of percentage points or a share of the current value (no defence value is defined yet)?
+- Q-MAP-22 (answered → MAP-030, DEC-140): Each +10% is 10 percentage points on the morale or defence value. A Major ST uses the same bonus for now.
 - Q-MAP-01 (answered → MAP-017): Hex grid.
 - Q-MAP-02 (answered → MAP-012): Standard SP + rising CP; ready immediately; no Brigade needed; no limit.
 - Q-MAP-03 (answered → MAP-009, MAP-026): Half the build cost in SP + CP; imprisoned officers freed in the campaign.

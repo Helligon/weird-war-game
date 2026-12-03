@@ -5,7 +5,7 @@ status: decided
 phase: unassigned
 tags: [forces]
 related: ["[[brigades]]", "[[officers]]", "[[unit-tags]]"]
-updated: 2026-12-02
+updated: 2026-12-03
 ---
 
 # Force hierarchy: Unit → Section → Brigade
@@ -32,6 +32,7 @@ flowchart TD
 - **HIE-006** (`decided`): An Officer MUST be a separate Unit, not part of a Section.
 - **HIE-009** (`decided`): A hero, if present, MUST be a separate Unit that does not count towards the Section limit (HER-015).
 - **HIE-010** (`decided`): Unit count MUST be health rounded **up**, so a Section with any health left shows at least 1 Unit.
+- **HIE-011** (`decided`, DEC-142): Every Section MUST have a defence value, which determines the damage taken when an attack hits and gets through armour. The mechanics are open (Q-HIE-02).
 - **HIE-007** (`decided`): Commands are given to Sections, not individual Units (see [[commands]]).
 - **HIE-008** (`proposed`): Damage to a single-Unit Section SHOULD be shown on the model itself (smoke, limping, plates falling off).
 
@@ -47,3 +48,4 @@ flowchart TD
 
 ## Open questions
 - Q-HIE-01 (answered → HIE-010): Round up.
+- Q-HIE-02: The battle mechanics need defining better: how an attack hits, how armour is got through, how the defence value (HIE-011) sets the damage, its scale and values, and what "+10 percentage points defence" (P-MAP-08) means on it.

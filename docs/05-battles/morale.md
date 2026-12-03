@@ -45,20 +45,20 @@ Morale is a percentage. Each Brigade has a base morale that events on the map ch
 - **MOR-012** (`decided`): A routing Section MUST be able to rally if its morale climbs back above the rout threshold (P-MOR-02). It needs to reach cover to recover morale. Being near a friendly officer or hero SHOULD help it recover.
 - **MOR-013** (`decided`): A Section's morale MUST naturally recover over time, up to that Section's current maximum (P-MOR-06).
 - **MOR-014** (`decided`): A Section's current maximum MUST be the morale it started the battle with (its Brigade base). Recovery MUST only happen while the Section is not taking fire.
-- **MOR-015** (`decided`): After a battle, the Brigade's base morale MUST rise a little if it won and fall if it lost (P-MOR-07).
+- **MOR-015** (`decided`, revised by DEC-140): After a battle, the Brigade's base morale MUST rise a little if it won and fall if it lost (P-MOR-07). The change MUST be in percentage points of base morale, not a share of the current value, and the fall after a loss MUST be the same size as the rise after a win.
 - **MOR-016** (`decided`): Morale MUST be capped at 100%.
 - **MOR-009** (`decided`): A Section that routs MUST behave as described in [[victory-and-routing]] (VIC-002, VIC-003).
 
 ## Parameters
 | ID | Name | Value | Status |
 |---|---|---|---|
-| P-MOR-01 | Default Brigade base morale | – | open |
+| P-MOR-01 | Default Brigade base morale, out of 100 (DEC-142) | 50 | placeholder |
 | P-MOR-02 | Rout threshold | 20% | decided |
 | P-MOR-03 | Rout chance formula | 100 − 5 × morale | decided |
 | P-MOR-04 | When the rout chance is rolled | On each morale-changing event | decided |
 | P-MOR-05 | Morale change per event (catalogue) | – | open |
 | P-MOR-06 | Natural morale recovery rate | – | open |
-| P-MOR-07 | Base morale change after a win / loss (DEC-139) | Alex is thinking +10% (Q-MOR-07) | placeholder |
+| P-MOR-07 | Base morale change after a win / loss (DEC-139) | 10 percentage points, up after a win and down after a loss (DEC-140) | placeholder |
 
 ## Edge cases
 - A Section's morale is clamped between 0% and 100% (Q-MOR-04).
@@ -70,5 +70,5 @@ Morale is a percentage. Each Brigade has a base morale that events on the map ch
 - Q-MOR-03 (answered → MOR-012): Yes, by reaching cover and recovering morale.
 - Q-MOR-06 (answered → MOR-014): Yes to both.
 - Q-MOR-04 (answered → MOR-016): Capped at 100%.
-- Q-MOR-07: P-MOR-07 (DEC-139): Alex is thinking +10%. Is that 10 percentage points of base morale or 10% of the current base morale? Is the fall after a loss the same size as the rise after a win?
+- Q-MOR-07 (answered → MOR-015, DEC-140): 10 percentage points of base morale; a loss lowers it by the same amount.
 - Q-MOR-05: The event catalogue: what raises and lowers morale on the map and in battle, and by how much?

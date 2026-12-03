@@ -33,7 +33,7 @@ The campaign map has fog of war. Terrain is always visible; STs and enemy Brigad
 - **FOW-013** (`decided`, DEC-120): A Brigade MUST spot locations in **every hex along its path** while it moves, not only where its move ends.
 - **FOW-014** (`decided`, DEC-120): A remembered location (FOW-009) MUST keep its **type** as well as its owner, so an upgrade made out of sight stays hidden.
 - **FOW-015** (`decided`, DEC-120): The reserve and CP of other Factions MUST be hidden unless a Card reveals them.
-- **FOW-016** (`decided`, DEC-120): A pending battle MUST be seen by both Factions in it, and by no one else.
+- **FOW-016** (`decided`, DEC-120, revised by DEC-142): An unsettled battle (BIN-014) MUST be seen by the two Factions in it, and by no one else. Each MUST see the attacker and defender Factions, both hexes and its own Brigade. Supply states and the enemy Brigade's id MUST be hidden from it in this view of the battle.
 
 > [!note] Later
 > Certain Sections may later raise a Brigade's sight range. This is a note, not a rule.
@@ -49,6 +49,7 @@ The campaign map has fog of war. Terrain is always visible; STs and enemy Brigad
 - Q-FOW-01 (answered → FOW-006): The best of its Sections.
 - Q-FOW-02 (answered → FOW-007): HQ 3, FOB 2, ST 2.
 - Q-FOW-09 (answered → FOW-007): Sight by location type; Supply and Command STs 1, Major ST 2.
+- Q-FOW-10: What does each side see of the reinforcing Brigades named in a battle (BIN-009, BIN-010, FOW-016)?
 - Q-FOW-07 (answered → FOW-007): 2 hexes.
 - Q-FOW-03 (answered → FOW-008): This turn and the enemy's next turn.
 - Q-FOW-04 (answered → FOW-009): It stays, with its last-known owner.
