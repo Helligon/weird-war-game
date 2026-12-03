@@ -652,6 +652,9 @@ namespace WeirdWar.Core.Simulation
                 if (visible.Contains(l.Position)) f.Remember(l.Id, l.Owner, l.Type);
             // CRD-028 (DEC-146): trenches seen in territory or sight range are remembered like a location.
             foreach (var trench in FogOfWar.TrenchesInView(this, faction, visible)) f.RememberTrenches(trench);
+            // MAP-057, FOW-009: a spotted bridge's builder name is remembered. Map bridges have none, so nothing is kept for them.
+            foreach (var bridge in _bridges)
+                if (visible.Contains(bridge) && _bridgeBuilders.ContainsKey(bridge)) f.RememberBridge(bridge);
             // FOW-018: number each enemy Brigade in sight not yet labelled; lower id first when several appear at once.
             // A Brigade shown by a Recon reveal (FOW-005, FOW-012) is numbered like any other, and Recon never identifies it (FOW-017 below).
             foreach (var b in Brigades.Where(b => b.Faction != faction && visible.Contains(b.Position)).OrderBy(b => b.Id))
@@ -810,6 +813,13 @@ namespace WeirdWar.Core.Simulation
                 {
                     var (tc, tr) = trench.ToOffset();
                     sb.Append("knowntrench=").Append(f.Id).Append(' ').Append(tc.ToString(CultureInfo.InvariantCulture)).Append(',').Append(tr.ToString(CultureInfo.InvariantCulture)).Append('\n');
+                }
+            // MAP-057: the Card-built bridges each Faction has spotted. Written only once seen (TEC-019).
+            foreach (var f in Factions)
+                foreach (var bridge in _bridges.Where(f.KnownBridges.Contains))
+                {
+                    var (kc, kr) = bridge.ToOffset();
+                    sb.Append("knownbridge=").Append(f.Id).Append(' ').Append(kc.ToString(CultureInfo.InvariantCulture)).Append(',').Append(kr.ToString(CultureInfo.InvariantCulture)).Append('\n');
                 }
             // FOW-018: each viewer's enemy labels, viewers by Faction order then Brigade id. Integers and text only (TEC-019).
             foreach (var f in Factions)

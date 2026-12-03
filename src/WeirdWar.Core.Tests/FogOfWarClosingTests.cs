@@ -248,6 +248,8 @@ public class FogOfWarClosingTests
             "view.Faction=west",
             "view.Locations[0].Id=hq-west", "view.Locations[0].InSightNow=True", "view.Locations[0].Owner=west",
             "view.Locations[0].Position=" + Hex(5, 4), "view.Locations[0].Type=Hq",
+            "view.Locations[0].Health=40", "view.Locations[0].MaxHealth=40", // SCR-004: the own HQ
+            "view.Bridges=empty",         // FOW-002: the map has none
             "view.OwnBrigades[0].Id=" + west.Id, "view.OwnBrigades[0].Number=1", "view.OwnBrigades[0].Position=" + west.Position, "view.OwnBrigades[0].SP=" + west.SP,
             "view.Reserve=" + self.Reserve,
             "view.Winner=null",           // MAP-004, MUL-014: the end is public
@@ -273,10 +275,11 @@ public class FogOfWarClosingTests
     {
         var allowed = new Dictionary<Type, string[]>
         {
-            [typeof(FactionView)] = new[] { "Cp", "EnemyBrigades", "Faction", "IsDraw", "Locations", "OwnBrigades", "Reserve", "Terrain", "Winner", "Battles", "Trenches", "Upkeep", "Hand" },
+            [typeof(FactionView)] = new[] { "Cp", "EnemyBrigades", "Faction", "IsDraw", "Locations", "OwnBrigades", "Reserve", "Terrain", "Winner", "Battles", "Trenches", "Upkeep", "Hand", "Bridges" },
+            [typeof(ViewBridge)] = new[] { "Builder", "Position" },
             [typeof(ViewBattle)] = new[] { "AttackerAccepted", "AttackerFaction", "AttackerPosition", "DefenderChoice", "DefenderFaction", "DefenderPosition", "EnemyReinforcementPosition", "OwnBrigadeId" },
             [typeof(ViewHex)] = new[] { "Position", "Terrain" },
-            [typeof(ViewLocation)] = new[] { "Id", "InSightNow", "Owner", "Position", "Type" },
+            [typeof(ViewLocation)] = new[] { "Health", "Id", "InSightNow", "MaxHealth", "Owner", "Position", "Type" },
             [typeof(ViewOwnBrigade)] = new[] { "Id", "Number", "Position", "SP", "Sections", "SupplyState" },
             [typeof(ViewCard)] = new[] { "CpCost", "Id", "Name" },
             [typeof(UpkeepProjection)] = new[] { "DesertingBrigades", "TotalSp" },

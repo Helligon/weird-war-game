@@ -17,14 +17,27 @@ namespace WeirdWar.Core.Simulation
     /// <summary>A location a Faction has a record of (FOW-009, FOW-010). Owner and type are as last seen unless <see cref="InSightNow"/>.</summary>
     public sealed class ViewLocation
     {
-        internal ViewLocation(string id, HexCoord position, string? owner, LocationType type, bool inSightNow)
-        { Id = id; Position = position; Owner = owner; Type = type; InSightNow = inSightNow; }
+        internal ViewLocation(string id, HexCoord position, string? owner, LocationType type, bool inSightNow, int? health, int? maxHealth)
+        { Id = id; Position = position; Owner = owner; Type = type; InSightNow = inSightNow; Health = health; MaxHealth = maxHealth; }
         public string Id { get; }
         public HexCoord Position { get; }
         /// <summary>The last-known owner (null for neutral).</summary>
         public string? Owner { get; }
         public LocationType Type { get; }
         public bool InSightNow { get; }
+        /// <summary>An HQ's or FOB's health now (SCR-004). Null unless <see cref="InSightNow"/>, and for a location with no health.</summary>
+        public int? Health { get; }
+        /// <summary>The maximum health; null exactly when <see cref="Health"/> is.</summary>
+        public int? MaxHealth { get; }
+    }
+
+    /// <summary>A bridge, which is terrain and always shown (FOW-002, MAP-056).</summary>
+    public sealed class ViewBridge
+    {
+        internal ViewBridge(HexCoord position, string? builder) { Position = position; Builder = builder; }
+        public HexCoord Position { get; }
+        /// <summary>The Faction a Card-built bridge is named after (MAP-057); null for a map bridge or until the viewer has spotted it.</summary>
+        public string? Builder { get; }
     }
 
     /// <summary>A Section of the Faction's own Brigade, copied.</summary>
@@ -123,7 +136,8 @@ namespace WeirdWar.Core.Simulation
 
     /// <summary>
     /// The whole map as it is now, with no fog, for the reveal key (SCR-014). A copied snapshot, separate from <see cref="FactionView"/>:
-    /// reading it changes nothing and no Faction learns from it.
+    /// reading it changes nothing and no Faction learns from it. Every location here has <see cref="ViewLocation.InSightNow"/> true,
+    /// which says only that the values are current: it MUST NOT be used to lift fog or to infer what any Faction can see.
     /// </summary>
     public sealed class UnfoggedView
     {
@@ -148,14 +162,17 @@ namespace WeirdWar.Core.Simulation
     {
         internal FactionView(string faction, IReadOnlyList<ViewHex> terrain, IReadOnlyList<ViewLocation> locations,
             IReadOnlyList<ViewOwnBrigade> ownBrigades, IReadOnlyList<ViewEnemyBrigade> enemyBrigades, int reserve, int cp, string? winner, bool isDraw, IReadOnlyList<ViewBattle> battles, IReadOnlyList<HexCoord> trenches,
-            UpkeepProjection upkeep, IReadOnlyList<ViewCard> hand)
+            UpkeepProjection upkeep, IReadOnlyList<ViewCard> hand, IReadOnlyList<ViewBridge> bridges)
         {
+            Bridges = bridges;
             Upkeep = upkeep; Hand = hand;
             Trenches = trenches; Winner = winner; IsDraw = isDraw; Battles = battles; Faction = faction; Terrain = terrain; Locations = locations; OwnBrigades = ownBrigades; EnemyBrigades = enemyBrigades; Reserve = reserve; Cp = cp;
         }
         public string Faction { get; }
         /// <summary>Every hex of the map (FOW-002).</summary>
         public IReadOnlyList<ViewHex> Terrain { get; }
+        /// <summary>Every bridge, by column then row (FOW-002, MAP-054).</summary>
+        public IReadOnlyList<ViewBridge> Bridges { get; }
         /// <summary>Only locations this Faction has a record of, by id (FOW-003, FOW-010).</summary>
         public IReadOnlyList<ViewLocation> Locations { get; }
         /// <summary>

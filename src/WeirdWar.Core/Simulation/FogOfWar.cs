@@ -98,8 +98,8 @@ namespace WeirdWar.Core.Simulation
             var locations = new List<ViewLocation>();
             foreach (var l in state.Locations)
             {
-                if (visible.Contains(l.Position)) locations.Add(new ViewLocation(l.Id, l.Position, l.Owner, l.Type, true));
-                else if (self.KnownLocations.TryGetValue(l.Id, out var k)) locations.Add(new ViewLocation(l.Id, l.Position, k.Owner, k.Type, false));
+                if (visible.Contains(l.Position)) locations.Add(Current(state, l));
+                else if (self.KnownLocations.TryGetValue(l.Id, out var k)) locations.Add(new ViewLocation(l.Id, l.Position, k.Owner, k.Type, false, null, null));
             }
 
             var seenTrenches = new HashSet<HexCoord>(TrenchesInView(state, faction, visible));
@@ -157,8 +157,15 @@ namespace WeirdWar.Core.Simulation
                 return new ViewCard(card.Id, card.Name, card.CpCost);
             }).ToList();
 
+            // FOW-002: every bridge. MAP-057, FOW-009: its builder's name only once spotted (or the viewer's own).
+            var bridges = state.Bridges.Select(h =>
+            {
+                var builder = state.BridgeBuilder(h);
+                return new ViewBridge(h, builder == faction || visible.Contains(h) || self.KnownBridges.Contains(h) ? builder : null);
+            }).ToList();
+
             return new FactionView(faction, terrain, locations, own, enemy, self.Reserve, self.Cp, state.Winner, state.IsDraw, battles, trenches,
-                state.UpkeepRules!.Project(state, faction), hand);
+                state.UpkeepRules!.Project(state, faction), hand, bridges);
         }
 
         /// <summary>The whole map with no fog, for the reveal key (SCR-014). A read-only query: no state change and no random draw.</summary>
@@ -167,9 +174,17 @@ namespace WeirdWar.Core.Simulation
             if (state == null) throw new ArgumentNullException(nameof(state));
             var map = state.Map ?? throw new InvalidOperationException("The game has no map");
             return new UnfoggedView(TerrainOf(map), state.Bridges.ToList(), state.Trenches.ToList(),
-                state.Locations.Select(l => new ViewLocation(l.Id, l.Position, l.Owner, l.Type, true)).ToList(),
+                state.Locations.Select(l => Current(state, l)).ToList(),
                 state.Brigades.Select(b => new ViewUnfoggedBrigade(b.Id, b.Faction, b.Number, state.BrigadeTitles!.TitleOf(b), b.Position,
                     b.Sections.Select(s => new ViewSection(s.TypeId, s.Health)).ToList())).ToList());
+        }
+
+        // SCR-004: a location as it is now, with its health when it is an HQ or FOB.
+        private static ViewLocation Current(GameState state, LocationState l)
+        {
+            var isBase = BaseRules.HasHealth(l.Type);
+            return new ViewLocation(l.Id, l.Position, l.Owner, l.Type, true,
+                isBase ? l.Health : (int?)null, isBase ? state.BaseRules!.MaxHealth(l.Type) : (int?)null);
         }
 
         private static List<ViewHex> TerrainOf(HexMap map)
