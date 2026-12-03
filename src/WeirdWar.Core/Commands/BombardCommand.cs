@@ -11,7 +11,8 @@ namespace WeirdWar.Core.Commands
     /// An HQ bombards a hex (BOM-001, BOM-003, BOM-006). The hex must be within P-BOM-06 (BOM-003), in the Faction's view, Recon
     /// reveals included (BOM-007), and hold an enemy Brigade, HQ or FOB (BOM-013). It costs P-BOM-03 SP from the reserve
     /// (BOM-012, BOM-024) and starts the HQ's cooldown (BOM-012, P-BOM-04). It resolves at once: no battle and no return fire
-    /// (BOM-002, BOM-020). It does no damage yet; a later Story adds that.
+    /// (BOM-002, BOM-020). An enemy Brigade in the hex loses health (BOM-014, BOM-015,
+    /// BOM-017, BRG-041). HQs, FOBs and the Brigades standing on them take no damage yet (BB1-303).
     /// </summary>
     public sealed class BombardCommand : ICommand, IEquatable<BombardCommand>
     {
@@ -58,6 +59,12 @@ namespace WeirdWar.Core.Commands
             // The owner's turns come round every Factions.Count turns; it skips P-BOM-04 of them.
             state.Locations.Single(l => l.Id == LocationId).BombardReadyTurn =
                 state.TurnNumber + (state.BombardRules.Cooldown + 1) * state.Factions.Count;
+
+            var location = state.Locations.FirstOrDefault(l => l.Position.Equals(Target));
+            if (location != null && BaseRules.HasHealth(location.Type)) return;
+            var damage = state.BombardRules.DamageOn(location?.Type);
+            foreach (var b in state.Brigades.Where(b => b.Faction != Issuer && b.Position.Equals(Target)).ToList())
+                BaseRules.Damage(state, b, damage);
         }
 
         public Dictionary<string, object?> ToJson()

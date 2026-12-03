@@ -182,5 +182,36 @@ namespace WeirdWar.Core.Simulation
                 }
             }
         }
+
+        /// <summary>
+        /// Takes <paramref name="amount"/> points of health from a Brigade's Sections by BRG-041: an even whole-number share each, capped
+        /// at the Section's health, then the rest one each to the least damaged Sections still standing, ties by Section order, until
+        /// none is left or all are at 0. A Section at 0 is destroyed, and a Brigade with none left is wiped out (BOM-017, BRG-023,
+        /// UPK-004). No random draw. May only be called from inside a command's Apply (DLV-013).
+        /// </summary>
+        internal static void Damage(GameState state, Brigade b, int amount)
+        {
+            var n = b.Sections.Count;
+            if (n == 0) return;
+            var share = amount / n;
+            var pool = amount;
+            foreach (var s in b.Sections)
+            {
+                var take = Math.Min(share, s.Health);
+                s.Health -= take;
+                pool -= take;
+            }
+            // How far a Section is below its type's maximum; OrderBy is stable, so ties keep Section order.
+            int Taken(Section s) => state.SectionTypes!.Get(s.TypeId).Health - s.Health;
+            while (pool > 0 && b.Sections.Any(s => s.Health > 0))
+                foreach (var s in b.Sections.Where(s => s.Health > 0).OrderBy(Taken).ToList())
+                {
+                    if (pool == 0) break;
+                    s.Health--;
+                    pool--;
+                }
+            for (var i = b.Sections.Count - 1; i >= 0; i--)
+                if (b.Sections[i].Health == 0) state.RemoveSectionFromBrigade(b, i, wipedOut: true);
+        }
     }
 }
