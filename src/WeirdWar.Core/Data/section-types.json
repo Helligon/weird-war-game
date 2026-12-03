@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "status": "placeholder (open): the six decided standard-roster Sections (ROS-001). Every number below is a placeholder until the balance pass",
+  "status": "placeholder (open): the seven decided standard-roster Sections (ROS-001, ROS-008). Every number below is a placeholder until the balance pass",
   "placeholders": {
     "spCost": "placeholder (open): P-BRG-02 SP cost per Section type",
     "capacityContribution": "placeholder (open): P-SUP-09 supply profile",
@@ -9,7 +9,8 @@
     "maxUnits": "placeholder (open): P-HIE-01 max Units per Section",
     "healthPerUnit": "placeholder (open): P-HIE-02 health per Unit",
     "health": "placeholder (open): starting health, healthPerUnit times maxUnits",
-    "class.sappers": "placeholder (proposed): the Sapper class (Support) is proposed (DEC-104, ROS table)"
+    "class.sappers": "placeholder (proposed): the Sapper class (Support) is proposed (DEC-104, ROS table)",
+    "type.field-gun": "placeholder: every field-gun number is P-ROS-01 (ROS-008); maxUnits is the guns per Section, healthPerUnit the health per gun"
   },
   "sectionTypes": {
     "riflemen": { "class": "Infantry", "spCost": 10, "healthPerUnit": 2, "maxUnits": 5, "health": 10, "sight": 1, "capacityContribution": 35, "consumptionPerHex": 1 },
@@ -17,6 +18,7 @@
     "snipers": { "class": "Infantry", "spCost": 12, "healthPerUnit": 1, "maxUnits": 4, "health": 4, "sight": 3, "capacityContribution": 25, "consumptionPerHex": 1 },
     "sappers": { "class": "Support", "spCost": 10, "healthPerUnit": 2, "maxUnits": 3, "health": 6, "sight": 1, "capacityContribution": 30, "consumptionPerHex": 1 },
     "heavy-infantry": { "class": "Heavy", "spCost": 20, "healthPerUnit": 4, "maxUnits": 3, "health": 12, "sight": 1, "capacityContribution": 40, "consumptionPerHex": 2 },
-    "medic": { "class": "Support", "spCost": 8, "healthPerUnit": 2, "maxUnits": 3, "health": 6, "sight": 1, "capacityContribution": 30, "consumptionPerHex": 1 }
+    "medic": { "class": "Support", "spCost": 8, "healthPerUnit": 2, "maxUnits": 3, "health": 6, "sight": 1, "capacityContribution": 30, "consumptionPerHex": 1 },
+    "field-gun": { "class": "Artillery", "spCost": 20, "healthPerUnit": 3, "maxUnits": 3, "health": 9, "sight": 1, "capacityContribution": 30, "consumptionPerHex": 2 }
   }
 }
