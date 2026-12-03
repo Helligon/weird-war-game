@@ -40,10 +40,10 @@ A second type of combat besides the standard battle. A bombardment is **one-side
 - **BOM-025** (`decided`, DEC-137): An HQ's bombardment MUST count as heavy weaponry against bases (MAP-042), so it does full damage (P-BOM-02). A Brigade standing on an HQ or FOB MUST get the same damage reduction as on an ST (BOM-014, P-BOM-05): HQs and FOBs count as STs for that reduction.
 - **BOM-026** (`decided`, DEC-142): When the named target is a Brigade on an HQ or FOB, the base MUST be hit too. The Brigade gets its defence bonus for being in a base (BOM-019, BOM-025).
 - **BOM-027** (`decided`, DEC-142): The bombardment morale drop (BOM-015) MUST NOT be reduced on an ST, HQ or FOB.
-- **BOM-028** (`decided`, DEC-142): Trenches (CRD-028) MUST increase a Brigade's defence against bombardment. The amount and how it combines with other reductions are open (Q-BOM-15).
-- **BOM-029** (`decided`, DEC-142): A bombardment of a hex that holds anything of the attacker's own (a base or a Brigade) MUST be rejected. A Brigade or HQ MUST NOT bombard its own hex: the target MUST be at least adjacent.
+- **BOM-028** (`decided`, DEC-142, revised by DEC-143): Trenches (CRD-028) MUST increase a Brigade's defence against bombardment. (DEC-143) They MUST reduce its bombardment damage by the same share as an ordinary ST (P-BOM-05). This MUST NOT be combined with a base or ST reduction (BOM-014, BOM-025, BOM-030).
+- **BOM-029** (`decided`, DEC-142, revised by DEC-143): A bombardment of a hex that holds anything of the attacker's own (a base, an ST, a Brigade or a Garrison Section, MAP-047) MUST be rejected. (DEC-143) An own ST with no Brigade on it counts. A Brigade or HQ MUST NOT bombard its own hex: the target MUST be at least adjacent.
 - **BOM-030** (`decided`, DEC-142): On a Major ST, the ST and Major ST damage reductions (BOM-014) MUST multiply, and the result MUST be rounded down once. The values of P-BOM-05 and P-MAP-07 MUST be chosen so that a Brigade on a Major ST takes less damage than on another ST.
-- **BOM-031** (`decided`, DEC-142): Playing Continuous Shelling on an HQ that is not on cooldown (BOM-012) MUST be rejected, and no CP is spent.
+- **BOM-031** (`decided`, DEC-142, revised by DEC-143): Playing Continuous Shelling on an HQ that is not on cooldown (BOM-012) MUST be rejected, and no CP is spent. (DEC-143) It MUST also be rejected, with no CP spent, on an Artillery Brigade that has not fired this turn, and the player MUST be notified of that rejection.
 - **BOM-021** (`decided`): Brigades MAY also assault an adjacent HQ or FOB in a one-sided auto-resolved attack, but do little damage without heavy weaponry (MAP-035).
 - **BOM-022** (`decided`): The **Continuous Shelling** Card MUST reload an Artillery Brigade, an HQ or a Bomber Squadron, letting it fire again (ignores the cooldown; see [[cards]]).
 - **BOM-023** (`decided`): A Brigade MUST bombard at most once per turn. Continuous Shelling gives it a second shot that turn.
@@ -62,7 +62,7 @@ A second type of combat besides the standard battle. A bombardment is **one-side
 | P-BOM-02 | Damage and morale effect | – | open |
 | P-BOM-03 | SP cost per bombardment | less than a battle | decided (principle), open (value) |
 | P-BOM-04 | HQ bombardment cooldown | 1 turn | decided |
-| P-BOM-05 | Damage reduction on ST / Major ST | – | open |
+| P-BOM-05 | Damage reduction on ST / Major ST; the ordinary ST share is also used for trenches (BOM-028) | – | open |
 | P-BOM-06 | HQ bombardment range | – | open |
 
 ## Open questions
@@ -80,6 +80,6 @@ A second type of combat besides the standard battle. A bombardment is **one-side
 - Q-BOM-12 (answered → BOM-003): Moot; FOBs don't bombard.
 - Q-BOM-13 (answered → BOM-023, BOM-024): Once per turn; Continuous Shelling gives a second, also paid in SP.
 - Q-BOM-14 (answered → BOM-003): No. FOBs only attack adjacent enemies.
-- Q-BOM-15: How much do trenches reduce bombardment damage (BOM-028), and does that combine with the ST, HQ or FOB reduction (BOM-014, BOM-025) on the same hex?
-- Q-BOM-16: For BOM-029, do an own ST with no Brigade on it, or an own Garrison Section (MAP-047), count as "anything of yours"?
-- Q-BOM-17: Is Continuous Shelling also rejected on an Artillery Brigade that has not yet fired this turn (as BOM-031 does for an HQ)?
+- Q-BOM-15 (answered → BOM-028, DEC-143): The same share as an ordinary ST, not combined with a base or ST reduction.
+- Q-BOM-16 (answered → BOM-029, DEC-143): Yes, both count.
+- Q-BOM-17 (answered → BOM-031, DEC-143): Yes, rejected with no CP spent, and the player is notified.
