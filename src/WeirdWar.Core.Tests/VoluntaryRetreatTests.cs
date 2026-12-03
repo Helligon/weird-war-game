@@ -294,7 +294,7 @@ public class VoluntaryRetreatTests
     [Theory]
     [InlineData(50, 10, 40)]
     [InlineData(10, 10, 0)]
-    [InlineData(4, 10, 0)] // not below 0 (MOR-016)
+    [InlineData(4, 10, 0)] // not below 0 (morale.md edge case)
     [InlineData(50, 0, 50)]
     public void BIN_005_P_BIN_02_a_voluntary_retreat_lowers_the_retreating_brigades_morale_by_P_MOR_07(int start, int change, int after)
     {
