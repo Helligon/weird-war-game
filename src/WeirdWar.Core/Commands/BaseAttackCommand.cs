@@ -8,7 +8,7 @@ namespace WeirdWar.Core.Commands
 {
     /// <summary>
     /// An HQ or FOB attacks an adjacent enemy Brigade (MAP-006, MAP-036), when its owner orders it (MAP-043), at most once per turn
-    /// (MAP-044). One-sided: no SP, no battle, no damage to the base. The Brigade loses the P-BOM-02 damage with no defence
+    /// (MAP-044). One-sided: no SP, no battle, no damage to the base. The Brigade loses the P-BOM-02 damage reduced only by trenches (MAP-061), with no other defence
     /// reduction, spread by BRG-041, and may be wiped out (BRG-023). No reload, and separate from bombardment (BOM-012).
     /// </summary>
     public sealed class BaseAttackCommand : ICommand, IEquatable<BaseAttackCommand>
@@ -47,7 +47,9 @@ namespace WeirdWar.Core.Commands
         public void Apply(GameState state)
         {
             state.Locations.Single(l => l.Id == LocationId).AttackedTurn = state.TurnNumber;
-            BaseRules.Damage(state, state.Brigades.Single(b => b.Id == BrigadeId), state.BombardRules!.Damage);
+            var target = state.Brigades.Single(b => b.Id == BrigadeId);
+            // MAP-061: only trenches reduce it, so no location is passed.
+            BaseRules.Damage(state, target, state.BombardRules!.DamageOn(null, state.HasTrenches(target.Position)));
         }
 
         public Dictionary<string, object?> ToJson() =>

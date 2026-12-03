@@ -77,7 +77,7 @@ namespace WeirdWar.Core.Simulation
         {
             if (state.Trenches.Count == 0) return Enumerable.Empty<HexCoord>();
             var territory = new HashSet<HexCoord>(state.Territory!.HexesOf(state, faction));
-            return state.Trenches.Where(h => visible.Contains(h) || (territory.Contains(h) && !state.HasBridge(h)));
+            return state.Trenches.Where(h => visible.Contains(h) || territory.Contains(h));
         }
 
         /// <summary>

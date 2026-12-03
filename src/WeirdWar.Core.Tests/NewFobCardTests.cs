@@ -119,7 +119,7 @@ public class NewFobCardTests
     {
         var (g, f, b, _) = Setup();
         var hash = g.ComputeHash();
-        Assert.Contains(Hex(hex), g.Territory!.HexesOf(g, "east"));
+        Assert.Equal(hex == "5,3", g.Territory!.HexesOf(g, "east").Contains(Hex(hex))); // MAP-059: the bridged one is not territory
         AssertRejected(g, f, Play(g, b.Id + " " + hex), hash);
     }
 

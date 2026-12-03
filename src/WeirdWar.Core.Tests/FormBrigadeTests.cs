@@ -147,7 +147,7 @@ public class FormBrigadeTests
 
         Assert.Equal("west", game.ActiveFaction);
         AssertRejected(game, new ConfirmBrigadeCommand("west"), "no rolled Brigade");
-        AssertRejected(game, new RollBrigadeCommand("west", "supply-1", 3), "not owned");
+        AssertRejected(game, new RollBrigadeCommand("west", "supply-1", 3), "is not an HQ or FOB of west");
         Accept(game, new RollBrigadeCommand("west", "hq-west", 3));
         Accept(game, new ConfirmBrigadeCommand("west"));
         Assert.Equal(4, game.Brigades.Count);
@@ -274,7 +274,7 @@ public class FormBrigadeTests
     {
         var game = Seven();
         Loc(game, "supply-1").Owner = "west";
-        AssertRejected(game, new RollBrigadeCommand("west", "supply-1", 3), "HQ or an FOB");
+        AssertRejected(game, new RollBrigadeCommand("west", "supply-1", 3), "is not an HQ or FOB of west");
     }
 
     [Fact]
@@ -283,11 +283,11 @@ public class FormBrigadeTests
         var game = Seven();
         var fob = Loc(game, "supply-1");
         fob.Upgraded = true;
-        AssertRejected(game, new RollBrigadeCommand("west", "supply-1", 3), "not owned");
+        AssertRejected(game, new RollBrigadeCommand("west", "supply-1", 3), "is not an HQ or FOB of west");
         fob.Owner = "east";
-        AssertRejected(game, new RollBrigadeCommand("west", "supply-1", 3), "not owned");
-        AssertRejected(game, new RollBrigadeCommand("west", "hq-east", 3), "not owned");
-        AssertRejected(game, new RollBrigadeCommand("west", "nowhere", 3), "no location");
+        AssertRejected(game, new RollBrigadeCommand("west", "supply-1", 3), "is not an HQ or FOB of west");
+        AssertRejected(game, new RollBrigadeCommand("west", "hq-east", 3), "is not an HQ or FOB of west");
+        AssertRejected(game, new RollBrigadeCommand("west", "nowhere", 3), "is not an HQ or FOB of west");
     }
 
     [Fact]
@@ -300,7 +300,7 @@ public class FormBrigadeTests
         Accept(game, new RollBrigadeCommand("west", "supply-1", 3));
         fob.Owner = "east";
 
-        AssertRejected(game, new ConfirmBrigadeCommand("west"), "not owned");
+        AssertRejected(game, new ConfirmBrigadeCommand("west"), "is not an HQ or FOB of west");
     }
 
     [Fact]
