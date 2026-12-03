@@ -559,7 +559,7 @@ namespace WeirdWar.Core.Simulation
             // FOW-018: number each enemy Brigade in sight not yet labelled; lower id first when several appear at once.
             // A Brigade shown by a Recon reveal (FOW-005, FOW-012) is numbered like any other, and Recon never identifies it (FOW-017 below).
             foreach (var b in Brigades.Where(b => b.Faction != faction && visible.Contains(b.Position)).OrderBy(b => b.Id))
-                f.Label(b.Id, b.Faction);
+                f.Label(b.Id, b.Faction, Map?.FactionName(b.Faction) ?? b.Faction);
             // FOW-020, FOW-008: remember the hex of every enemy Brigade in view (sight or Recon), replacing the old one.
             foreach (var b in Brigades.Where(b => b.Faction != faction && visible.Contains(b.Position)))
                 f.SeenAt(b.Id, b.Position);

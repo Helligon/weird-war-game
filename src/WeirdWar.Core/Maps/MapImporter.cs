@@ -42,8 +42,8 @@ namespace WeirdWar.Core.Maps
             keys.Sort(StringComparer.Ordinal);
             foreach (var key in keys)
                 if (key != "version" && key != "width" && key != "height" && key != "terrain"
-                    && key != "factions" && key != "locations" && key != "setup" && key != "bridges")
-                    throw new MapFormatException("Unknown key \"" + key + "\" (expected version, width, height, terrain, factions, locations, setup, bridges)");
+                    && key != "factions" && key != "locations" && key != "setup" && key != "bridges" && key != "factionNames")
+                    throw new MapFormatException("Unknown key \"" + key + "\" (expected version, width, height, terrain, factions, locations, setup, bridges, factionNames)");
 
             var version = ReadInt(obj, "version", 1, int.MaxValue);
             if (version != CurrentVersion)
@@ -93,7 +93,23 @@ namespace WeirdWar.Core.Maps
             var locations = ReadLocations(obj, width, height, cells, factions);
             var setup = ReadSetup(obj, factions, maxSections);
             var bridges = ReadBridges(obj, width, height, cells);
-            return new HexMap(width, height, cells, factions, locations, setup, bridges);
+            var factionNames = ReadFactionNames(obj, factions);
+            return new HexMap(width, height, cells, factions, locations, setup, bridges, factionNames);
+        }
+
+        private static Dictionary<string, string> ReadFactionNames(Dictionary<string, object?> obj, List<string> factions)
+        {
+            var result = new Dictionary<string, string>();
+            if (!obj.TryGetValue("factionNames", out var v)) return result;
+            var o = v as Dictionary<string, object?> ?? throw new MapFormatException("\"factionNames\" must be an object of Faction id to display name");
+            foreach (var kv in o)
+            {
+                if (!factions.Contains(kv.Key)) throw new MapFormatException("\"factionNames\" names \"" + kv.Key + "\", which is not a listed Faction");
+                if (!(kv.Value is string name) || name.Trim().Length == 0)
+                    throw new MapFormatException("The display name of Faction \"" + kv.Key + "\" must be text that is not blank");
+                result[kv.Key] = name;
+            }
+            return result;
         }
 
         private static List<HexCoord> ReadBridges(Dictionary<string, object?> obj, int width, int height, TerrainType[] cells)

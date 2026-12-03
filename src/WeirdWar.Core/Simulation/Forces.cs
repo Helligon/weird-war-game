@@ -9,11 +9,12 @@ namespace WeirdWar.Core.Simulation
     /// <summary>A viewer's numbered label for one enemy Brigade (FOW-012, FOW-018): the enemy Faction and the number.</summary>
     public readonly struct EnemyLabel
     {
-        internal EnemyLabel(string faction, int number) { Faction = faction; Number = number; }
+        internal EnemyLabel(string faction, string name, int number) { Faction = faction; _name = name; Number = number; }
+        private readonly string _name;
         public string Faction { get; }
         public int Number { get; }
         /// <summary>"&lt;Faction name&gt; &lt;number&gt;", nothing else (FOW-012).</summary>
-        public override string ToString() => Faction + " " + Number.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        public override string ToString() => _name + " " + Number.ToString(System.Globalization.CultureInfo.InvariantCulture);
     }
 
     /// <summary>A Faction in a running game, with its SP reserve and CP (starting values from P-RES-05 and P-RES-06).</summary>
@@ -59,11 +60,11 @@ namespace WeirdWar.Core.Simulation
         private readonly Dictionary<int, EnemyLabel> _labels = new Dictionary<int, EnemyLabel>();
 
         /// <summary>Gives the Brigade the next number of its Faction unless it already has one (FOW-018).</summary>
-        internal void Label(int brigadeId, string brigadeFaction)
+        internal void Label(int brigadeId, string brigadeFaction, string? factionName = null)
         {
             if (_labels.ContainsKey(brigadeId)) return;
             var next = 1 + _labels.Values.Count(l => l.Faction == brigadeFaction);
-            _labels[brigadeId] = new EnemyLabel(brigadeFaction, next);
+            _labels[brigadeId] = new EnemyLabel(brigadeFaction, factionName ?? brigadeFaction, next);
         }
 
         /// <summary>

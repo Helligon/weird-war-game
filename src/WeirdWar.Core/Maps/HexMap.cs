@@ -31,8 +31,9 @@ namespace WeirdWar.Core.Maps
 
         internal HexMap(int width, int height, TerrainType[] cells,
             IReadOnlyList<string> factions, IReadOnlyList<Location> locations, IReadOnlyList<FactionSetup> setup,
-            IReadOnlyList<HexCoord>? bridges = null)
+            IReadOnlyList<HexCoord>? bridges = null, IReadOnlyDictionary<string, string>? factionNames = null)
         {
+            FactionNames = factionNames ?? new Dictionary<string, string>();
             Bridges = bridges ?? new List<HexCoord>();
             Width = width;
             Height = height;
@@ -44,6 +45,12 @@ namespace WeirdWar.Core.Maps
 
         /// <summary>Faction ids sorted ordinally: empty (a terrain-only map) or exactly two (MAP-003).</summary>
         public IReadOnlyList<string> Factions { get; }
+
+        /// <summary>Display name by Faction id, only for the Factions the map file names (FOW-012, FOW-018). A Faction without one shows its id.</summary>
+        public IReadOnlyDictionary<string, string> FactionNames { get; }
+
+        /// <summary>The Faction's display name from the map, or its id when the map gives none (FOW-012).</summary>
+        public string FactionName(string id) => FactionNames.TryGetValue(id, out var n) ? n : id;
 
         /// <summary>Every location (HQs and STs) sorted by id (MAP-022).</summary>
         public IReadOnlyList<Location> Locations { get; }
@@ -145,6 +152,9 @@ namespace WeirdWar.Core.Maps
                 var (bc, br) = b.ToOffset();
                 sb.Append("\nbridge=").Append(bc.ToString(CultureInfo.InvariantCulture)).Append(',').Append(br.ToString(CultureInfo.InvariantCulture));
             }
+            // Written only for a named Faction, so a map with no names has the digest it had before (FOW-018, TEC-008).
+            foreach (var f in Factions)
+                if (FactionNames.TryGetValue(f, out var fn)) sb.Append("\nfactionname=").Append(f).Append(' ').Append(fn.Length.ToString(CultureInfo.InvariantCulture)).Append(':').Append(fn);
             return sb.ToString();
         }
 
