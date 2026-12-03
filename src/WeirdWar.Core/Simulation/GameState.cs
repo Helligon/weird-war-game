@@ -164,7 +164,7 @@ namespace WeirdWar.Core.Simulation
             _handLimit = StartingValue(parameters, "P-CRD-03");
             if (cards.TryGet(GainSpCard.CardId, out _)) _gainSpAmount = StartingValue(parameters, "P-RES-07");
             if (cards.TryGet(FreeRerollsCard.CardId, out _)) _freeRerolls = StartingValue(parameters, "P-BRG-08");
-                if (cards.TryGet(RousingSpeechCard.CardId, out _)) _rousingSpeechBonus = StartingValue(parameters, "P-CRD-07");
+            if (cards.TryGet(RousingSpeechCard.CardId, out _)) _rousingSpeechBonus = StartingValue(parameters, "P-CRD-07");
             if (cards.TryGet(ForcedMarchCard.CardId, out _)) _forcedMarchHexes = StartingValue(parameters, "P-CRD-06");
             var second = NextFaction(ActiveFaction!);
             var deckSize = 0;
@@ -626,6 +626,8 @@ namespace WeirdWar.Core.Simulation
             var visible = new HashSet<HexCoord>(FogOfWar.VisibleHexes(this, faction));
             foreach (var l in Locations)
                 if (visible.Contains(l.Position)) f.Remember(l.Id, l.Owner, l.Type);
+            // CRD-028 (DEC-146): trenches seen in territory or sight range are remembered like a location.
+            foreach (var trench in FogOfWar.TrenchesInView(this, faction, visible)) f.RememberTrenches(trench);
             // FOW-018: number each enemy Brigade in sight not yet labelled; lower id first when several appear at once.
             // A Brigade shown by a Recon reveal (FOW-005, FOW-012) is numbered like any other, and Recon never identifies it (FOW-017 below).
             foreach (var b in Brigades.Where(b => b.Faction != faction && visible.Contains(b.Position)).OrderBy(b => b.Id))
@@ -776,6 +778,13 @@ namespace WeirdWar.Core.Simulation
                 foreach (var l in Locations)
                     if (f.KnownLocations.TryGetValue(l.Id, out var k))
                         sb.Append("known=").Append(f.Id).Append(' ').Append(l.Id).Append(" owner=").Append(k.Owner ?? "-").Append(" type=").Append(k.Type.ToString()).Append('\n');
+            // CRD-028: the trenches each Faction has seen, Factions in the order above, then hexes. Written only once seen (TEC-019).
+            foreach (var f in Factions)
+                foreach (var trench in _trenches.Where(f.KnownTrenches.Contains))
+                {
+                    var (tc, tr) = trench.ToOffset();
+                    sb.Append("knowntrench=").Append(f.Id).Append(' ').Append(tc.ToString(CultureInfo.InvariantCulture)).Append(',').Append(tr.ToString(CultureInfo.InvariantCulture)).Append('\n');
+                }
             // FOW-018: each viewer's enemy labels, viewers by Faction order then Brigade id. Integers and text only (TEC-019).
             foreach (var f in Factions)
                 foreach (var kv in f.EnemyLabels.OrderBy(x => x.Key))
