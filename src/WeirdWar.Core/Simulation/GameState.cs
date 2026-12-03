@@ -501,7 +501,9 @@ namespace WeirdWar.Core.Simulation
         /// </summary>
         public IReadOnlyList<PendingBattle> Battles => _battles;
         private readonly List<PendingBattle> _battles = new List<PendingBattle>();
-        internal void StartBattle(int attackerId, int defenderId) => _battles.Add(new PendingBattle(attackerId, defenderId));
+        internal void StartBattle(int attackerId, int defenderId)
+            => _battles.Add(new PendingBattle(attackerId, defenderId, SupplyStateNow(attackerId), SupplyStateNow(defenderId))); // BIN-002
+        private SupplyState SupplyStateNow(int brigadeId) => Supply!.StateOf(_brigades.Single(b => b.Id == brigadeId));
 
         /// <summary>
         /// The one random source. All random draws in the simulation MUST come from here (TEC-012).
@@ -753,7 +755,8 @@ namespace WeirdWar.Core.Simulation
             }
             // Written only while a battle is pending, so a game with none hashes as before (TRN-008).
             foreach (var battle in Battles)
-                sb.Append("battle=").Append(battle.AttackerId.ToString(CultureInfo.InvariantCulture)).Append(',').Append(battle.DefenderId.ToString(CultureInfo.InvariantCulture)).Append('\n');
+                sb.Append("battle=").Append(battle.AttackerId.ToString(CultureInfo.InvariantCulture)).Append(',').Append(battle.DefenderId.ToString(CultureInfo.InvariantCulture))
+                    .Append(" supply=").Append(battle.AttackerSupply.ToString()).Append(',').Append(battle.DefenderSupply.ToString()).Append('\n');
             // Written only while a Recon reveal lasts (FOW-005, FOW-008), so a game with none hashes as before. Insertion order is the play order.
             foreach (var r in _reconReveals)
             {
