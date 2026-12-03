@@ -504,13 +504,14 @@ namespace WeirdWar.Core.Simulation
         }
 
         /// <summary>
-        /// Battles that have started and not been resolved (TRN-003, TRN-008, TRN-036). CC1 only starts them (DEC-103), so
-        /// none ends. In the hash, so replay must reproduce it (TEC-008).
+        /// Battles that have started and not been resolved (TRN-003, TRN-008, TRN-036). The battle result command ends one. In the hash, so replay must reproduce it (TEC-008).
         /// </summary>
         public IReadOnlyList<PendingBattle> Battles => _battles;
         private readonly List<PendingBattle> _battles = new List<PendingBattle>();
         internal void StartBattle(int attackerId, int defenderId)
             => _battles.Add(new PendingBattle(attackerId, defenderId, SupplyStateNow(attackerId), SupplyStateNow(defenderId))); // BIN-002
+        /// <summary>Clears the battle attacked by this Brigade once it is settled. Call only from inside a command's Apply (DLV-013).</summary>
+        internal void EndBattle(int attackerId) => _battles.RemoveAll(b => b.AttackerId == attackerId);
         /// <summary>Records one side's reinforcement choice; null declines. Call only from inside a command's Apply (DLV-013).</summary>
         internal void SettleReinforcement(int attackerId, bool attackerSide, int? brigadeId)
         {
