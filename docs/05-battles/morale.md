@@ -45,7 +45,7 @@ Morale is a percentage. Each Brigade has a base morale that events on the map ch
 - **MOR-012** (`decided`): A routing Section MUST be able to rally if its morale climbs back above the rout threshold (P-MOR-02). It needs to reach cover to recover morale. Being near a friendly officer or hero SHOULD help it recover.
 - **MOR-013** (`decided`): A Section's morale MUST naturally recover over time, up to that Section's current maximum (P-MOR-06).
 - **MOR-014** (`decided`): A Section's current maximum MUST be the morale it started the battle with (its Brigade base). Recovery MUST only happen while the Section is not taking fire.
-- **MOR-015** (`decided`, revised by DEC-140 and DEC-143): After a battle, the Brigade's base morale MUST rise a little if it won and fall if it lost (P-MOR-07). The change MUST be in percentage points of base morale, not a share of the current value, and the fall after a loss MUST be the same size as the rise after a win. (DEC-143) A voluntary retreat is the exception: the attacker gets no rise (BIN-016).
+- **MOR-015** (`decided`, revised by DEC-140, DEC-143 and DEC-145): After a battle, the Brigade's base morale MUST rise a little if it won and fall if it lost (P-MOR-07). The change MUST be in percentage points of base morale, not a share of the current value, and the fall after a loss MUST be the same size as the rise after a win. (DEC-143) A voluntary retreat is the exception: the attacker gets no rise (BIN-016). (DEC-145) A reinforcing Brigade's (BIN-009, BIN-010) base morale MUST also rise or fall with its side's win or loss.
 - **MOR-016** (`decided`): Morale MUST be capped at 100%.
 - **MOR-009** (`decided`): A Section that routs MUST behave as described in [[victory-and-routing]] (VIC-002, VIC-003).
 
