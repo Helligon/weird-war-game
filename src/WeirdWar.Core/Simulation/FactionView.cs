@@ -162,13 +162,17 @@ namespace WeirdWar.Core.Simulation
     {
         internal FactionView(string faction, IReadOnlyList<ViewHex> terrain, IReadOnlyList<ViewLocation> locations,
             IReadOnlyList<ViewOwnBrigade> ownBrigades, IReadOnlyList<ViewEnemyBrigade> enemyBrigades, int reserve, int cp, string? winner, bool isDraw, IReadOnlyList<ViewBattle> battles, IReadOnlyList<HexCoord> trenches,
-            UpkeepProjection upkeep, IReadOnlyList<ViewCard> hand, IReadOnlyList<ViewBridge> bridges)
+            UpkeepProjection upkeep, IReadOnlyList<ViewCard> hand, IReadOnlyList<ViewBridge> bridges,
+            IReadOnlyList<EventEntry> events)
         {
             Bridges = bridges;
+            Events = events;
             Upkeep = upkeep; Hand = hand;
             Trenches = trenches; Winner = winner; IsDraw = isDraw; Battles = battles; Faction = faction; Terrain = terrain; Locations = locations; OwnBrigades = ownBrigades; EnemyBrigades = enemyBrigades; Reserve = reserve; Cp = cp;
         }
         public string Faction { get; }
+        /// <summary>The Faction's event log, oldest first: its own actions and results, and what the enemy did to it (SCR-013).</summary>
+        public IReadOnlyList<EventEntry> Events { get; }
         /// <summary>Every hex of the map (FOW-002).</summary>
         public IReadOnlyList<ViewHex> Terrain { get; }
         /// <summary>Every bridge, by column then row (FOW-002, MAP-054).</summary>
