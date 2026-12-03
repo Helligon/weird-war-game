@@ -22,7 +22,7 @@ The first playable campaign screen in Unity. One person plays whichever side's t
 
 ### What the player can do
 - **SCR-003** (`decided`, DEC-151): The player MUST be able to select an own Brigade and see its Sections, health, SP and supply state.
-- **SCR-004** (`decided`, DEC-151): An own HQ or FOB MUST be selectable, with its own panel, including its attack on an adjacent Brigade (MAP-043).
+- **SCR-004** (`decided`, DEC-151): An own HQ or FOB MUST be selectable, with its own panel, including its attack on an adjacent Brigade (MAP-043). (DEC-154) The panel MUST show the base's health. A seen enemy base's health MUST be shown too.
 - **SCR-005** (`decided`, DEC-151): The Bombard button MUST show only for an HQ (BOM-003) or a Brigade with an Artillery Section (BOM-008).
 - **SCR-006** (`decided`, DEC-151): The player MUST be able to move, form a Brigade (roll, re-roll with holds, confirm), reinforce, resupply, play and discard Cards, and end the turn. Cards include any Card that can be dealt, with its targets and any follow-up (CRD-031).
 - **SCR-007** (`decided`, DEC-151): In a battle, each side's choices MUST be asked on screen and the result typed into a form. The auto-resolve offer MUST NOT be shown, as there is no resolver.
@@ -32,8 +32,8 @@ The first playable campaign screen in Unity. One person plays whichever side's t
 ### Layout and feedback
 - **SCR-010** (`decided`, DEC-151): A top bar MUST show whose turn it is, SP, the upkeep projection next to SP with Brigades about to suffer desertion highlighted (UPK-012), CP and End turn.
 - **SCR-011** (`decided`, DEC-151): The map MUST be on the left and a side panel on the right with the selection, its action buttons and the hand of Cards.
-- **SCR-012** (`decided`, DEC-151): A bottom bar MUST show one plain line saying what to do now, or why a command was refused: the core's reason with rule IDs removed.
-- **SCR-013** (`decided`, DEC-151): A short log of recent events MUST show only the current side's own actions and results, so it cannot leak through fog (FOW-001).
+- **SCR-012** (`decided`, DEC-151): A bottom bar MUST show one plain line saying what to do now, or why a command was refused: the core's reason with rule IDs removed. (DEC-154) A reason MUST name Brigades as the screen does ("1ST INF"), not by internal id. Parameter IDs need not be removed.
+- **SCR-013** (`decided`, DEC-151): A short log of recent events MUST show only the current side's own actions and results, so it cannot leak through fog (FOW-001). (DEC-154) It MUST also show what the enemy did to that side, such as shelling, a base attack or sabotage, without revealing anything fog hides.
 - **SCR-014** (`decided`, DEC-151): The view MUST be that of the side whose turn it is (FOW-001), except as in SCR-008. A key MUST toggle revealing the whole map. There is no hand-over screen.
 - **SCR-015** (`decided`, DEC-151): The selected Brigade MUST have corner brackets. Hexes it can reach MUST have a solid gold outline and light tint, explained in the bottom bar. Fog MUST be darkened and dithered.
 - **SCR-016** (`decided`, DEC-151): Hexes MUST stay one size. A map bigger than the screen MUST scroll by drag and arrow keys, with no zoom. The view MUST jump to the selected Brigade and to the side whose turn it is. The bars and side panel MUST stay put.
@@ -45,7 +45,7 @@ The first playable campaign screen in Unity. One person plays whichever side's t
 
 ### Labels
 - **SCR-020** (`decided`, DEC-151): An own Brigade's label MUST be an ordinal plus a short title ("1ST INF", "2ND ART", "3RD HVY", "1ST COMB"; "SUP" for Support, "STR" for Strange). The number MUST stay with the Brigade and MUST NOT change when another is lost. (DEC-152) There is one count per side across all titles, and a number is never reused.
-- **SCR-021** (`decided`, DEC-151): Enemy labels MUST show only what fog allows: a spotted Brigade its Faction name and number (FOW-012), an identified one its normal name marked as an enemy (FOW-017). The mockup's blue "1ST COMB" does not follow this and is not to be copied.
+- **SCR-021** (`decided`, DEC-151): Enemy labels MUST show only what fog allows: a spotted Brigade its Faction name and number (FOW-012), an identified one its normal name marked as an enemy (FOW-017). The mockup's blue "1ST COMB" does not follow this and is not to be copied. (DEC-154) An identified enemy's name includes its number, like an own Brigade's.
 - **SCR-022** (`decided`, DEC-151): A label MUST be about 0.75 of the side panel's text size and stay within the hex width. A label too long for a hex MUST be shortened on the map and shown in full in the side panel.
 
 ## Parameters

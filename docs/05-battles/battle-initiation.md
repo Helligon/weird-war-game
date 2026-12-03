@@ -32,7 +32,7 @@ A battle starts when a Brigade attacks an enemy Brigade by moving onto its hex. 
 - **BIN-015** (`decided`, DEC-141): A reinforcing Brigade MUST NOT move on the campaign map as a result of the battle.
 - **BIN-016** (`decided`, DEC-142, revised by DEC-143): After a defender's voluntary retreat (BIN-005), the attacker MUST count as having fought a battle that turn (TRN-031). (DEC-143) The attacker MUST NOT get the winner's morale rise (MOR-015); only the retreating side loses morale (P-BIN-02).
 - **BIN-017** (`decided`, DEC-143): Until real battles exist, either Faction in the battle MAY send the placeholder battle result.
-- **BIN-018** (`decided`, DEC-143, revised by DEC-145): A reinforcing Brigade (BIN-009, BIN-010) MUST count as having fought that turn, so it cannot move again that turn (TRN-031). (DEC-145) A Brigade that has already fought this turn MAY still join a later battle as reinforcement. It still MUST NOT move (BIN-015, TRN-031).
+- **BIN-018** (`decided`, DEC-143, revised by DEC-145): A reinforcing Brigade (BIN-009, BIN-010) MUST count as having fought that turn, so it cannot move again that turn (TRN-031). (DEC-145) A Brigade that has already fought this turn MAY still join a later battle as reinforcement. It still MUST NOT move (BIN-015, TRN-031). (DEC-154) A Brigade that has bombarded this turn MAY still join a battle as reinforcement.
 - **BIN-007** (`proposed`): Battles between AI Factions SHOULD always be auto-resolved.
 - **BIN-008** (`proposed`): Auto-resolve SHOULD use a single combat formula, which also serves as the balance reference.
 
