@@ -29,7 +29,7 @@ public class DesertionTests
         "\"setup\":{\"east\":{\"brigade\":{\"sections\":[\"inf\",\"inf\",\"inf\"]}}," +
         "\"west\":{\"brigade\":{\"sections\":[\"inf\",\"inf\",\"inf\"]}}}}";
 
-    private const string Upkeep = "P-UPK-01 = 0\nP-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2\nP-UPK-03 = min=0.10 max=0.20\nP-OFF-04 = 3\nP-DEP-02 = 2\nP-BIN-01 = 1";
+    private const string Upkeep = "P-UPK-01 = 0\nP-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2\nP-UPK-03 = min=0.10 max=0.20\nP-OFF-04 = 3\nP-DEP-02 = 2\nP-BIN-01 = 1\nP-MOR-01 = 50\nP-MOR-07 = 10";
     private static string Params(string upkeep = Upkeep, string startingSp = "90")
         => "P-BRG-06 = 1\nP-BRG-01 = min=3 max=5\nP-BRG-07 = 7\nP-BRG-03 = base=1 step=1\nP-BRG-05 = 3\nP-BRG-09 = " + startingSp + "\nP-RES-05 = 50\nP-RES-06 = 0\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 3\nP-FOW-03 = hq=3 fob=2" +
            " major=2 command=1 supply=1\nP-MAP-02 = minus=1 min=1\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-09 = hq=40 fob=20\nP-MAP-11 = 0.10\nP-MAP-12 = 0.10\nP-MAP-01 = 0.5\nP-BOM-03 = 2\nP-BOM-02 = 6\nP-BOM-05 = 0.25\nP-MAP-07 = 0.25\nP-BOM-04 = 1\nP-BOM-06 = 4\nP-MAP-03 = sp=5 cp=1 cpStep=1\nP-MAP-14 = 1\nP-TAG-01 = 4\n" + upkeep;
@@ -98,7 +98,7 @@ public class DesertionTests
     [Fact]
     public void UPK_004_a_brigade_that_cannot_pay_suffers_desertion()
     {
-        var game = NewGame(Params("P-UPK-01 = 0\nP-UPK-02 = infantry=3 artillery=2 heavy=3 support=1 strange=4 combined=2\nP-UPK-03 = min=0.10 max=0.20\nP-OFF-04 = 3\nP-DEP-02 = 2\nP-BIN-01 = 1"));
+        var game = NewGame(Params("P-UPK-01 = 0\nP-UPK-02 = infantry=3 artillery=2 heavy=3 support=1 strange=4 combined=2\nP-UPK-03 = min=0.10 max=0.20\nP-OFF-04 = 3\nP-DEP-02 = 2\nP-BIN-01 = 1\nP-MOR-01 = 50\nP-MOR-07 = 10"));
         var b = Add(game, "west", 3, 1, At(5, 5), ("big", 20), ("big", 20), ("big", 20)); // owes 3, has 1
 
         EndTurn(game);
@@ -317,7 +317,7 @@ public class DesertionTests
         EndTurn(game);
 
         Assert.Contains("brigade=3 faction=west sp=0 sections=big:18,big:18,big:18 at=5,5\n", game.CanonicalText());
-        Assert.Equal("b4c939bcd5c63795d7857b8ddd84173b0f089feac6a0aed009bad9506778fdc1", game.ComputeHash());
+        Assert.Equal("25eb98d525e90f816974bc6b5e572852a139695d5b5d985d3ab517ea82a06e05", game.ComputeHash());
     }
 
     [Fact]

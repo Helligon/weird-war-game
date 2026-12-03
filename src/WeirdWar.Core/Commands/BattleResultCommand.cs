@@ -29,6 +29,8 @@ namespace WeirdWar.Core.Commands
     /// Faction in the battle may send it (BIN-017), once every battle choice is made (BIN-005). The losses come off the Sections' health, a Section left with none is removed,
     /// a Brigade left with no Sections is wiped out (BRG-023), and the battle is cleared. A defender win or a draw
     /// moves nobody and changes no capture (TRN-012, TRN-015, VIC-008). Every Brigade in the battle has then fought this turn (TRN-031, BIN-018).
+    /// With a winner, base morale rises on the winning side and falls as much on the losing side (MOR-015, MOR-016); a draw changes none
+    /// (VIC-008). Interim: reinforcing Brigades change with their side.
     /// When the attacker wins, the defender retreats or, with no usable hex, is destroyed (TRN-013, TRN-014), and the attacker moves
     /// into the vacated hex for no SP (TRN-011); a wiped-out attacker moves nowhere. Reinforcing Brigades never move (BIN-015).
     /// </summary>
@@ -82,7 +84,15 @@ namespace WeirdWar.Core.Commands
         {
             // TRN-031, BIN-018: every Brigade in the battle has fought, reinforcements included.
             var battle = state.Battles.Single(b => b.AttackerId == AttackerBrigadeId);
-            foreach (var b in state.Brigades.Where(b => battle.Involves(b.Id))) b.FoughtTurn = state.TurnNumber;
+            foreach (var b in state.Brigades.Where(b => battle.Involves(b.Id)))
+            {
+                b.FoughtTurn = state.TurnNumber;
+                // MOR-015; VIC-008: none for a draw. Interim: a reinforcing Brigade changes with its side.
+                if (Outcome == BattleOutcome.Draw) continue;
+                var attacking = b.Id == battle.AttackerId || b.Id == battle.AttackerReinforcementId;
+                var won = attacking == (Outcome == BattleOutcome.AttackerWins);
+                state.ChangeMorale(b, won ? state.BattleRules!.MoraleChange : -state.BattleRules!.MoraleChange);
+            }
             // Taken before the losses, which may remove either Brigade.
             var attacker = state.Brigades.Single(b => b.Id == battle.AttackerId);
             var defender = state.Brigades.Single(b => b.Id == battle.DefenderId);

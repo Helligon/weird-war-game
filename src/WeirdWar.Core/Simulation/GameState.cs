@@ -262,6 +262,13 @@ namespace WeirdWar.Core.Simulation
         /// <summary>Sections in a Faction's starting Brigade (P-BRG-05, BRG-001). Fixed for a game; not hashed (its parameter is in the digest).</summary>
         internal int StartingSections { get; }
 
+        /// <summary>The Brigade's base morale, a whole number from 0 to 100 (MOR-002, MOR-016, TEC-019).</summary>
+        public int MoraleOf(Brigade brigade) => brigade.ChangedMorale ?? BattleRules!.DefaultMorale;
+
+        /// <summary>Raises or, with a negative change, lowers base morale, kept from 0 to 100 (MOR-015, MOR-016). Call only from inside a command's Apply (DLV-013).</summary>
+        internal void ChangeMorale(Brigade brigade, int points) =>
+            brigade.ChangedMorale = (int)Math.Max(0, Math.Min(BattleRules.MaxMorale, (long)MoraleOf(brigade) + points));
+
         /// <summary>SP of a Faction's starting Brigade (P-BRG-09). Fixed for a game; not hashed (its parameter is in the digest).</summary>
         internal int StartingBrigadeSp { get; }
 
@@ -774,6 +781,9 @@ namespace WeirdWar.Core.Simulation
                 if (b.LimpTurn > 0) sb.Append(" limp=").Append(b.LimpTurn.ToString(CultureInfo.InvariantCulture));
                 // Written only once the Brigade has fought (TRN-031), so a game with no battle result hashes as before.
                 if (b.FoughtTurn > 0) sb.Append(" fought=").Append(b.FoughtTurn.ToString(CultureInfo.InvariantCulture));
+                // Written only when it is not P-MOR-01 (MOR-002, MOR-015), whose value is in the parameter digest. An integer (TEC-019).
+                if (b.ChangedMorale != null && b.ChangedMorale != BattleRules!.DefaultMorale)
+                    sb.Append(" morale=").Append(b.ChangedMorale.Value.ToString(CultureInfo.InvariantCulture));
                 sb.Append('\n');
             }
             // Written only while a Brigade is rolled and not confirmed (BRG-037), so a game with none hashes as before; the re-roll count only once above 0 (BRG-003).
