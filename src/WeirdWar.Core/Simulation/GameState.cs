@@ -455,6 +455,22 @@ namespace WeirdWar.Core.Simulation
             _bridges.Sort((a, b) => { var (ac, ar) = a.ToOffset(); var (bc, br) = b.ToOffset(); return ac != bc ? ac.CompareTo(bc) : ar.CompareTo(br); });
         }
 
+        /// <summary>
+        /// Hexes with trenches, sorted by column then row (CRD-028). Trenches are a terrain feature: permanent and owned by no Faction.
+        /// In the hash, only when there are any.
+        /// </summary>
+        public IReadOnlyList<HexCoord> Trenches => _trenches;
+        private readonly List<HexCoord> _trenches = new List<HexCoord>();
+
+        public bool HasTrenches(HexCoord hex) => _trenches.Contains(hex);
+
+        /// <summary>Adds trenches to a hex without any (CRD-028). May only be called from inside a command's Apply (DLV-013).</summary>
+        internal void AddTrenches(HexCoord hex)
+        {
+            _trenches.Add(hex);
+            _trenches.Sort((a, b) => { var (ac, ar) = a.ToOffset(); var (bc, br) = b.ToOffset(); return ac != bc ? ac.CompareTo(bc) : ar.CompareTo(br); });
+        }
+
         /// <summary>Brigades sorted by id. Ids start at 1.</summary>
         public IReadOnlyList<Brigade> Brigades => _brigades;
         private List<Brigade> _brigades = new List<Brigade>();
@@ -747,6 +763,12 @@ namespace WeirdWar.Core.Simulation
                 // Written only for a bridge a Card built (MAP-057), so a map bridge hashes as before.
                 if (_bridgeBuilders.TryGetValue(bridge, out var builder)) sb.Append(" builder=").Append(builder);
                 sb.Append('\n');
+            }
+            // Written only when there are trenches, so a game with none hashes as before (CRD-028). A hex only: no owner.
+            foreach (var trench in _trenches)
+            {
+                var (tc, tr) = trench.ToOffset();
+                sb.Append("trench=").Append(tc.ToString(CultureInfo.InvariantCulture)).Append(',').Append(tr.ToString(CultureInfo.InvariantCulture)).Append('\n');
             }
             Officers.AppendCanonical(sb);
             // FOW-009: what each Faction has spotted, Factions by id then locations by id. Integers and text only (TEC-019).

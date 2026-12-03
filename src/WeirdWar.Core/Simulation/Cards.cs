@@ -77,6 +77,7 @@ namespace WeirdWar.Core.Simulation
             [BigGunsCard.CardId] = new BigGunsCard(),
             [BridgelayerCard.CardId] = new BridgelayerCard(),
             [ContinuousShellingCard.CardId] = new ContinuousShellingCard(),
+            [DigInCard.CardId] = new DigInCard(),
             [Draw2Card.CardId] = new Draw2Card(),
             [ExtraSectionCard.CardId] = new ExtraSectionCard(),
             [FieldDepotCard.CardId] = new FieldDepotCard(),

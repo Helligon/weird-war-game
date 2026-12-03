@@ -84,13 +84,13 @@ public class CardTests
     }
 
     [Fact]
-    public void CRD_011_CRD_007_the_shipped_card_data_loads_with_Bridgelayer_Draw_2_Extra_Section_Field_depot_Gain_SP_New_FOB_Recon_Resupply_Sabotage_Forced_march_Hasty_Repairs_and_Fortified_Position_Call_In_The_Big_Guns_Free_re_rolls_Heal_Brigade_Continuous_Shelling_Rousing_Speech_and_a_game_on_it_deals_it()
+    public void CRD_011_CRD_007_the_shipped_card_data_loads_with_Bridgelayer_Draw_2_Extra_Section_Field_depot_Gain_SP_New_FOB_Recon_Resupply_Sabotage_Forced_march_Hasty_Repairs_and_Fortified_Position_Call_In_The_Big_Guns_Free_re_rolls_Heal_Brigade_Continuous_Shelling_Rousing_Speech_Dig_in_and_a_game_on_it_deals_it()
     {
         var cards = CardTable.LoadShipped();
-        Assert.Equal(new[] { "bigGuns", "bridgelayer", "continuousShelling", "draw2", "extraSection", "fieldDepot", "forcedMarch", "fortifiedPosition", "freeRerolls", "gainSp", "hastyRepairs", "healBrigade", "newFob", "recon", "resupply", "rousingSpeech", "sabotage" }, cards.All.Select(c => c.Id));
-        // CRD-026: with P-CRD-01 = 5 and P-TRN-01 = 1 the second player's 6 Cards are dealt from the shipped deck of 18.
+        Assert.Equal(new[] { "bigGuns", "bridgelayer", "continuousShelling", "digIn", "draw2", "extraSection", "fieldDepot", "forcedMarch", "fortifiedPosition", "freeRerolls", "gainSp", "hastyRepairs", "healBrigade", "newFob", "recon", "resupply", "rousingSpeech", "sabotage" }, cards.All.Select(c => c.Id));
+        // CRD-026: with P-CRD-01 = 5 and P-TRN-01 = 1 the second player's 6 Cards are dealt from the shipped deck of 19.
         var game = NewGame(7, ShippedCardParams(hand: 5, extra: 1), cards);
-        Assert.All(game.Factions, f => Assert.Equal(18, f.Deck.Count + f.Hand.Count));
+        Assert.All(game.Factions, f => Assert.Equal(19, f.Deck.Count + f.Hand.Count));
     }
 
     private static CardTable Deck(int copies)
@@ -124,12 +124,12 @@ public class CardTests
     }
 
     [Fact]
-    public void CRD_026_the_shipped_card_data_deals_the_decided_starting_hands_from_the_18_Card_deck()
+    public void CRD_026_the_shipped_card_data_deals_the_decided_starting_hands_from_the_19_Card_deck()
     {
-        // The shipped deck is 18 Cards (Forced march made it 6, Field depot 7, New FOB 8, Bridgelayer 9, Sabotage 10, Recon 11, Hasty Repairs 12, Fortified Position 13, Call In The Big Guns 14, Free re-rolls 15, Heal Brigade 16, Continuous Shelling 17, Rousing Speech 18), so it covers the second player's 6 (P-CRD-01 + P-TRN-01).
+        // The shipped deck is 19 Cards (Forced march made it 6, Field depot 7, New FOB 8, Bridgelayer 9, Sabotage 10, Recon 11, Hasty Repairs 12, Fortified Position 13, Call In The Big Guns 14, Free re-rolls 15, Heal Brigade 16, Continuous Shelling 17, Rousing Speech 18, Dig in 19), so it covers the second player's 6 (P-CRD-01 + P-TRN-01).
         // The failing case is still covered by the one-Card-short test above.
         var game = NewGame(7, ShippedCardParams(), CardTable.LoadShipped());
-        Assert.All(game.Factions, f => Assert.Equal(18, f.Deck.Count + f.Hand.Count));
+        Assert.All(game.Factions, f => Assert.Equal(19, f.Deck.Count + f.Hand.Count));
     }
 
     [Fact]
