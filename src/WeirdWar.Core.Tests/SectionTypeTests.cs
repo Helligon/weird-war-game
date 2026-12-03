@@ -14,12 +14,12 @@ public class SectionTypeTests
         Path.GetDirectoryName(typeof(SectionTypeTable).Assembly.Location)!, "Data", "section-types.json"));
 
     [Fact]
-    public void ROS_001_the_shipped_data_holds_exactly_the_six_decided_sections()
+    public void ROS_001_ROS_008_the_shipped_data_holds_exactly_the_seven_decided_sections()
     {
         var table = SectionTypeTable.LoadShipped();
 
-        Assert.Equal(new[] { "heavy-infantry", "medic", "riflemen", "sappers", "shotgunners", "snipers" }, table.All.Select(t => t.Id).OrderBy(i => i, StringComparer.Ordinal));
-        foreach (var gone in new[] { "machine-gunners", "flamethrowers", "mortar-team", "field-gun", "light-armoured-car", "infantry", "artillery", "recon" })
+        Assert.Equal(new[] { "field-gun", "heavy-infantry", "medic", "riflemen", "sappers", "shotgunners", "snipers" }, table.All.Select(t => t.Id).OrderBy(i => i, StringComparer.Ordinal));
+        foreach (var gone in new[] { "machine-gunners", "flamethrowers", "mortar-team", "light-armoured-car", "infantry", "artillery", "recon" })
             Assert.False(table.TryGet(gone, out _), gone);
         Assert.All(table.All, t =>
         {
@@ -42,6 +42,7 @@ public class SectionTypeTests
         Assert.Equal(SectionClass.Support, table.Get("sappers").Class);
         Assert.Equal(SectionClass.Heavy, table.Get("heavy-infantry").Class);
         Assert.Equal(SectionClass.Support, table.Get("medic").Class);
+        Assert.Equal(SectionClass.Artillery, table.Get("field-gun").Class);
     }
 
     [Theory]
@@ -208,6 +209,7 @@ public class SectionTypeTests
         foreach (var field in new[] { "spCost", "healthPerUnit", "maxUnits", "health", "sight", "capacityContribution", "consumptionPerHex" })
             Assert.Contains("placeholder (open)", markers.GetProperty(field).GetString());
         Assert.Contains("placeholder (proposed)", markers.GetProperty("class.sappers").GetString());
+        Assert.Contains("P-ROS-01", markers.GetProperty("type.field-gun").GetString());
         // Every field used by a type is covered by a marker, so a new value cannot slip in unmarked.
         foreach (var type in root.GetProperty("sectionTypes").EnumerateObject())
             foreach (var field in type.Value.EnumerateObject().Where(p => p.Name != "class"))
