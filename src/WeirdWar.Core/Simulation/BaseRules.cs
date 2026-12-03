@@ -68,14 +68,22 @@ namespace WeirdWar.Core.Simulation
 
         /// <summary>
         /// An HQ at 0 health ends the game (MAP-004, CMP-008, TRN-009), whoever or whatever took it there: the other Faction wins. If
-        /// every HQ is at 0 (both fell in one action, DEC-134) the Faction that dealt the damage wins. A neutral source (null) cannot
-        /// win, so the first HQ to fall decides (a gap: no rule covers it). Interim (BS1 Feature): later commands are rejected.
+        /// every HQ is at 0 (both fell in one action, DEC-134) the Faction that dealt the damage wins. If a neutral source (null) took
+        /// them all to 0 in one action the game is a draw (DEC-136). "One action" is the same log length; a later action does not change
+        /// the end. Interim (BS1 Feature): later commands are rejected.
         /// </summary>
         private static void HqFalls(GameState state, LocationState l, string? source)
         {
+            if (state.IsDraw) return; // a draw is final: nobody wins it (DEC-136)
             if (l.Owner == null) return;
-            if (state.Winner == null) state.Winner = state.Factions.First(f => f.Id != l.Owner).Id;
-            if (source != null && state.Locations.Where(x => x.Type == LocationType.Hq).All(x => x.Health == 0)) state.Winner = source;
+            if (state.Winner == null)
+            {
+                state.Winner = state.Factions.First(f => f.Id != l.Owner).Id;
+                state.NeutralWinnerAtLog = source == null ? state.Log.Count : -1;
+            }
+            if (!state.Locations.Where(x => x.Type == LocationType.Hq).All(x => x.Health == 0)) return;
+            if (source != null) state.Winner = source;
+            else if (state.NeutralWinnerAtLog == state.Log.Count) { state.Winner = null; state.IsDraw = true; }
         }
 
         /// <summary>
