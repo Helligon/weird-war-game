@@ -44,7 +44,7 @@ A Brigade is the army piece on the campaign map. You start with a random Brigade
 - **BRG-009** (`decided`): Sections from any nation within the same Faction MAY be mixed in one Brigade.
 
 - **BRG-016** (`decided`): Sections MAY be moved between Brigades. Officers stay with their Brigade (OFF-015).
-- **BRG-017** (`decided`, revised by DEC-122): Sections MUST only move between Brigades on adjacent hexes, and moving MUST NOT cost SP. A Brigade in a pending battle MUST NOT give or receive Sections (BIN-013).
+- **BRG-017** (`decided`, revised by DEC-122): Sections MUST only move between Brigades on adjacent hexes, and moving MUST NOT cost SP.
 - **BRG-019** (`decided`): If a Brigade's maximum capacity drops, it MUST keep any SP above the new maximum (**overflow**). Once its SP falls below the new maximum, it MUST NOT be resupplied above it again.
 - **BRG-020** (`decided`): The 3-Section minimum MUST apply only when forming a new Brigade. An existing Brigade MAY drop below 3 Sections (through losses or transfers).
 - **BRG-021** (`decided`): 5 Sections MUST be the hard maximum per Brigade, including through transfers (P-BRG-01).

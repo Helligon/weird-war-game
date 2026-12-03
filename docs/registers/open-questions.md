@@ -111,8 +111,10 @@ Generated from the **Open questions** sections of every feature note. The note i
 | Q-FAC-02 | [[factions-overview]] | No nation-wide bonuses; Sections may carry nation tags with modifiers. | answered → FAC-008, FAC-009 |
 | Q-WAL-01 | [[western-allies]] | Full faction-specific roster and stats. | open |
 | Q-BIN-01 | [[battle-initiation]] | Auto-resolve formula and its inputs. To be designed in a dedicated session once Brigades and values exist. | deferred → working session |
-| Q-BIN-05 | [[battle-initiation]] | When a Brigade makes contact next to several enemy Brigades, which one defends? Decide properly here; BIN-011 (lowest id) is an interim rule (DEC-115). Alex accepted the current behaviour until the battle-initiation Feature decides it (DEC-122). | open |
-| Q-BIN-06 | [[battle-initiation]] | Can a Brigade that is already in a pending battle be drawn into a second battle (for example as reinforcements under BIN-009 or BIN-010, or by another Brigade's contact)? Linked to Q-BIN-01 and TRN-037 (DEC-115). To be decided together with Q-BIN-01 (DEC-122). | open |
+| Q-BIN-05 | [[battle-initiation]] | The attacker picks the defender by moving onto it. | answered → TRN-008 |
+| Q-BIN-06 | [[battle-initiation]] | No. A battle is settled before anything else happens. | answered → BIN-014 |
+| Q-BIN-08 | [[battle-initiation]] | The Brigade stops before the unseen enemy, and no battle starts. | answered → TRN-041 |
+| Q-BIN-09 | [[battle-initiation]] | No exception for an HQ; the one retreat rule applies everywhere. | answered → TRN-017 |
 | Q-BIN-07 | [[battle-initiation]] | A disbanded Brigade cancels the pending battle; a Brigade in a pending battle cannot give or receive Sections. | answered → BIN-012, BIN-013 |
 | Q-BIN-02 | [[battle-initiation]] | Defender chooses Fight / Retreat / Offer auto-resolve. | answered → BIN-005, BIN-006 |
 | Q-BIN-03 | [[battle-initiation]] | The defender picks one adjacent friendly Brigade to join. | answered → BIN-009 |
