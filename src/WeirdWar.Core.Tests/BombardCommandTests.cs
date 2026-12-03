@@ -31,7 +31,7 @@ public class BombardCommandTests
         "{\"id\":\"hq-east\",\"type\":\"hq\",\"at\":[3,1],\"faction\":\"east\"}," +
         "{\"id\":\"hq-west\",\"type\":\"hq\",\"at\":[0,1],\"faction\":\"west\"}]," + Setup;
 
-    private const string Params = "P-BRG-01 = min=3 max=5\nP-BRG-06 = 1\nP-BRG-07 = 7\nP-BRG-03 = base=1 step=1\nP-BRG-05 = 3\nP-BRG-09 = 90\nP-RES-05 = 5\nP-RES-06 = 0\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 3\nP-FOW-03 = hq=3 fob=2 major=2 command=1 supply=1\nP-MAP-02 = minus=1 min=1\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-09 = hq=40 fob=20\nP-MAP-11 = 0.10\nP-MAP-12 = 0.10\nP-MAP-01 = 0.5\nP-BOM-03 = 2\nP-BOM-02 = 6\nP-BOM-05 = 0.25\nP-MAP-07 = 0.25\nP-BOM-04 = 1\nP-BOM-06 = 4\nP-MAP-03 = sp=5 cp=1 cpStep=1\nP-MAP-14 = 1\nP-TAG-01 = 4\nP-UPK-01 = 0\nP-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2\nP-UPK-03 = min=0.10 max=0.20\nP-OFF-04 = 3\nP-DEP-02 = 2\nP-BIN-01 = 1\nP-MOR-01 = 50\nP-MOR-07 = 10";
+    private const string Params = "P-BRG-01 = min=3 max=5\nP-BRG-06 = 1\nP-BRG-07 = 7\nP-BRG-03 = base=1 step=1\nP-BRG-05 = 3\nP-BRG-09 = 90\nP-RES-05 = 5\nP-RES-06 = 0\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 3\nP-FOW-03 = hq=3 fob=2 major=2 command=1 supply=1\nP-MAP-02 = minus=1 min=1\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-09 = hq=40 fob=20\nP-MAP-11 = 0.10\nP-MAP-12 = 0.10\nP-MAP-01 = 0.5\nP-BOM-03 = 2\nP-BOM-02 = damage=6 morale=10\nP-BOM-05 = 0.25\nP-MAP-07 = 0.25\nP-BOM-04 = 1\nP-BOM-06 = 4\nP-MAP-03 = sp=5 cp=1 cpStep=1\nP-MAP-14 = 1\nP-TAG-01 = 4\nP-UPK-01 = 0\nP-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2\nP-UPK-03 = min=0.10 max=0.20\nP-OFF-04 = 3\nP-DEP-02 = 2\nP-BIN-01 = 1\nP-MOR-01 = 50\nP-MOR-07 = 10";
 
     private static GameState NewGame(string parameters = Params, string map = MapJson)
     {
@@ -126,13 +126,50 @@ public class BombardCommandTests
         Assert.True(Fire(g, At(2)).Accepted);
     }
 
+    [Theory]
+    [InlineData("supply-1")]    // own FOB
+    [InlineData("hq-west")]     // own HQ
+    public void BOM_029_an_own_base_with_an_enemy_Brigade_on_it_is_rejected_with_no_SP_spent_or_cooldown(string id)
+    {
+        var g = NewGame();
+        var own = Loc(g, id);
+        own.Owner = "west";
+        if (id == "supply-1") own.Upgraded = true;
+        Of(g, "west").Position = At(4, 0);
+        Of(g, "east").Position = own.Position;
+        var reserve = Side(g, "west").Reserve;
+        Rejected(g, own.Position, "BOM-029");
+        Assert.Equal(reserve, Side(g, "west").Reserve);
+        Assert.Equal(0, Loc(g, "hq-west").BombardReadyTurn);
+    }
+
     [Fact]
-    public void BOM_013_an_own_Brigade_or_an_own_base_is_rejected()
+    public void BOM_029_a_hex_holding_an_own_Brigade_is_rejected()
     {
         var g = NewGame();
         Of(g, "west").Position = At(3);
-        Rejected(g, At(3), "BOM-013");
-        Rejected(g, At(0), "BOM-013");
+        Rejected(g, At(3), "BOM-029");
+    }
+
+    [Fact]
+    public void BOM_029_the_shooting_HQs_own_hex_is_rejected()
+    {
+        var g = NewGame();
+        Of(g, "west").Position = At(4, 0);
+        Rejected(g, At(0), "BOM-029");
+    }
+
+    [Theory]
+    [InlineData("supply-1")]
+    [InlineData("command-1")]
+    [InlineData("major-1")]
+    public void BOM_029_an_own_ST_with_no_own_Brigade_is_rejected_though_an_enemy_Brigade_is_on_it(string id)
+    {
+        var g = NewGame();
+        var st = Loc(g, id);
+        st.Owner = "west";
+        Of(g, "east").Position = st.Position;
+        Rejected(g, st.Position, "BOM-029");
     }
 
     [Theory]
