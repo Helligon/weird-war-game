@@ -137,7 +137,6 @@ public class RousingSpeechCardTests
         var shipped = ParameterTable.LoadShipped();
         Assert.True(shipped.GetInt("P-CRD-07") >= 0);
         Assert.True(shipped.IsPlaceholder("P-CRD-07"));
-        Assert.True(CardTable.LoadShipped().TryGet("rousingSpeech", out _));
     }
 
     [Fact]
@@ -161,5 +160,15 @@ public class RousingSpeechCardTests
             return;
         }
         Assert.Fail("No seed dealt the Card");
+    }
+
+    [Fact]
+    public void P_CRD_07_P_CRD_08_the_shipped_bonus_is_a_placeholder_20_and_the_deck_holds_2_copies_at_1_CP()
+    {
+        var shipped = ParameterTable.LoadShipped();
+        Assert.Equal(20, shipped.GetInt("P-CRD-07"));
+        Assert.True(shipped.IsPlaceholder("P-CRD-07"));
+        Assert.True(CardTable.LoadShipped().TryGet("rousingSpeech", out var card));
+        Assert.Equal((1, 2), (card.CpCost, card.Copies));
     }
 }
