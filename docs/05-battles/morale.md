@@ -5,7 +5,7 @@ status: decided
 phase: unassigned
 tags: [battle, campaign, forces]
 related: ["[[supply]]", "[[victory-and-routing]]", "[[player-character]]", "[[officers]]", "[[brigades]]"]
-updated: 2026-11-21
+updated: 2026-12-03
 ---
 
 # Morale
@@ -58,7 +58,7 @@ Morale is a percentage. Each Brigade has a base morale that events on the map ch
 | P-MOR-04 | When the rout chance is rolled | On each morale-changing event | decided |
 | P-MOR-05 | Morale change per event (catalogue) | – | open |
 | P-MOR-06 | Natural morale recovery rate | – | open |
-| P-MOR-07 | Base morale change after a win / loss | – | open |
+| P-MOR-07 | Base morale change after a win / loss (DEC-139) | Alex is thinking +10% (Q-MOR-07) | placeholder |
 
 ## Edge cases
 - A Section's morale is clamped between 0% and 100% (Q-MOR-04).
@@ -70,4 +70,5 @@ Morale is a percentage. Each Brigade has a base morale that events on the map ch
 - Q-MOR-03 (answered → MOR-012): Yes, by reaching cover and recovering morale.
 - Q-MOR-06 (answered → MOR-014): Yes to both.
 - Q-MOR-04 (answered → MOR-016): Capped at 100%.
+- Q-MOR-07: P-MOR-07 (DEC-139): Alex is thinking +10%. Is that 10 percentage points of base morale or 10% of the current base morale? Is the fall after a loss the same size as the rise after a win?
 - Q-MOR-05: The event catalogue: what raises and lowers morale on the map and in battle, and by how much?

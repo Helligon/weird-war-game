@@ -69,8 +69,8 @@ Cards are one-off effects played on the campaign map by paying CP. They work lik
 | Hasty Repairs | Restores 25% of an HQ's or FOB's **maximum** health (MAP-040), rounded up, at least 1; targets only your own HQ or FOB; cannot be played on a base at full health | CP | Core | decided |
 | Fortified Position | Restores 50% of an HQ's or FOB's **maximum** health (MAP-040), rounded up, at least 1; targets only your own HQ or FOB; cannot be played on a base at full health | CP | Core | decided |
 | Continuous Shelling | Reloads an Artillery Brigade, an HQ or a Bomber Squadron (deferred with air units), letting it fire again. The extra shot still costs SP | CP | Core | decided |
-| Free re-rolls | Gives a number of free re-rolls when forming a Brigade (P-BRG-08) | CP | Core | decided |
-| Call In The Big Guns | Form a Brigade by **choosing** its Sections (working title) | CP | Core | decided |
+| Free re-rolls | Gives a number of free re-rolls when forming a Brigade (P-BRG-08), kept until the next confirm; playing twice adds the counts (BRG-024) | CP | Core | decided |
+| Call In The Big Guns | Form a Brigade by **choosing** its Sections and officer; SP paid from the reserve (BRG-032) (working title) | CP | Core | decided |
 | Bridgelayer | Places a bridge (MAP-054) on a single river hex that has passable land on opposite sides (CRD-019) | CP | Core | decided |
 | Named Brigade Cards | Call in a special named Brigade with its own bonuses: Barnum's Brigade, Haig's Heroes, Australian Light Brigade, Helsing's Hunters, 5th Kaiservolk, Grand Duke's Guard, The Red Baron, Billy's Crack Shots, Angels of Mannequin Hill (working titles) | CP | Faction-specific? | decided |
 | Turn enemies | Converts routed enemy infantry into Thralls | CP | Central Powers | proposed |
@@ -95,7 +95,7 @@ Cards are one-off effects played on the campaign map by paying CP. They work lik
 - With three or more Factions, only the second Faction gets the extra starting Card (TRN-033). Revisit this when games with 3 or more Factions are designed (DEC-121). This is a note, not a rule.
 
 ## Open questions
-- Q-CRD-14 (answered → CRD-028, DEC-138): Dig in: an own Brigade must stand on the target hex; trenches last for good; enemy Brigades fighting from the hex get the bonus too; the bonus equals the base defender bonus; cost 1 CP for now; trenches stay when the hex changes owner. Still open: the bonus size, because P-MAP-08 is open.
+- Q-CRD-14 (answered → CRD-028, DEC-138): Dig in: an own Brigade must stand on the target hex; trenches last for good; enemy Brigades fighting from the hex get the bonus too; the bonus equals the base defender bonus; cost 1 CP for now; trenches stay when the hex changes owner. The bonus size is the P-MAP-08 placeholder (DEC-139; see Q-MAP-22).
 - Q-CRD-13: What data shape do the faction-only Card pools (CRD-011) take? To be decided when the first Faction Card is built (DEC-121).
 - Q-CRD-01 (answered → CRD-003 to CRD-006): Deck and hand.
 - Q-CRD-02 (answered → CRD-009): No limits or cooldowns; rarity comes from copies and CP.
