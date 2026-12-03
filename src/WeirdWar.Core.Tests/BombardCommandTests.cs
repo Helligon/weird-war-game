@@ -126,13 +126,50 @@ public class BombardCommandTests
         Assert.True(Fire(g, At(2)).Accepted);
     }
 
+    [Theory]
+    [InlineData("supply-1")]    // own FOB
+    [InlineData("hq-west")]     // own HQ
+    public void BOM_029_an_own_base_with_an_enemy_Brigade_on_it_is_rejected_with_no_SP_spent_or_cooldown(string id)
+    {
+        var g = NewGame();
+        var own = Loc(g, id);
+        own.Owner = "west";
+        if (id == "supply-1") own.Upgraded = true;
+        Of(g, "west").Position = At(4, 0);
+        Of(g, "east").Position = own.Position;
+        var reserve = Side(g, "west").Reserve;
+        Rejected(g, own.Position, "BOM-029");
+        Assert.Equal(reserve, Side(g, "west").Reserve);
+        Assert.Equal(0, Loc(g, "hq-west").BombardReadyTurn);
+    }
+
     [Fact]
-    public void BOM_013_an_own_Brigade_or_an_own_base_is_rejected()
+    public void BOM_029_a_hex_holding_an_own_Brigade_is_rejected()
     {
         var g = NewGame();
         Of(g, "west").Position = At(3);
-        Rejected(g, At(3), "BOM-013");
-        Rejected(g, At(0), "BOM-013");
+        Rejected(g, At(3), "BOM-029");
+    }
+
+    [Fact]
+    public void BOM_029_the_shooting_HQs_own_hex_is_rejected()
+    {
+        var g = NewGame();
+        Of(g, "west").Position = At(4, 0);
+        Rejected(g, At(0), "BOM-029");
+    }
+
+    [Theory]
+    [InlineData("supply-1")]
+    [InlineData("command-1")]
+    [InlineData("major-1")]
+    public void BOM_029_an_own_ST_with_no_own_Brigade_is_rejected_though_an_enemy_Brigade_is_on_it(string id)
+    {
+        var g = NewGame();
+        var st = Loc(g, id);
+        st.Owner = "west";
+        Of(g, "east").Position = st.Position;
+        Rejected(g, st.Position, "BOM-029");
     }
 
     [Theory]
