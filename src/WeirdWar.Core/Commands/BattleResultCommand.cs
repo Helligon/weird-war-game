@@ -29,7 +29,8 @@ namespace WeirdWar.Core.Commands
     /// Faction in the battle may send it (BIN-017), once every battle choice is made (BIN-005). The losses come off the Sections' health, a Section left with none is removed,
     /// a Brigade left with no Sections is wiped out (BRG-023), and the battle is cleared. A defender win or a draw
     /// moves nobody and changes no capture (TRN-012, TRN-015, VIC-008). Every Brigade in the battle has then fought this turn (TRN-031, BIN-018).
-    /// "Attacker wins" is rejected until BT1-299.
+    /// When the attacker wins, the defender retreats or, with no usable hex, is destroyed (TRN-013, TRN-014), and the attacker moves
+    /// into the vacated hex for no SP (TRN-011); a wiped-out attacker moves nowhere. Reinforcing Brigades never move (BIN-015).
     /// </summary>
     public sealed class BattleResultCommand : IBattleResponseCommand, IEquatable<BattleResultCommand>
     {
@@ -63,7 +64,6 @@ namespace WeirdWar.Core.Commands
             // The attacker names last, and only after every other choice (ReinforceCommand), so this one check covers them all.
             if (!battle.AttackerReinforcementSettled) return "The battle choices are not complete (BIN-005)";
             if (Outcome < BattleOutcome.AttackerWins || Outcome > BattleOutcome.Draw) return "There is no battle outcome " + (int)Outcome;
-            if (Outcome == BattleOutcome.AttackerWins) return "\"Attacker wins\" cannot be settled until the retreat is built (BT1-299)";
             var named = new HashSet<(int, int)>();
             foreach (var loss in Losses)
             {
@@ -83,6 +83,10 @@ namespace WeirdWar.Core.Commands
             // TRN-031, BIN-018: every Brigade in the battle has fought, reinforcements included.
             var battle = state.Battles.Single(b => b.AttackerId == AttackerBrigadeId);
             foreach (var b in state.Brigades.Where(b => battle.Involves(b.Id))) b.FoughtTurn = state.TurnNumber;
+            // Taken before the losses, which may remove either Brigade.
+            var attacker = state.Brigades.Single(b => b.Id == battle.AttackerId);
+            var defender = state.Brigades.Single(b => b.Id == battle.DefenderId);
+            var vacated = defender.Position;
             state.EndBattle(AttackerBrigadeId);
             // Highest Section first, so a removal does not shift the places still to be damaged.
             foreach (var loss in Losses.OrderByDescending(l => l.SectionIndex).ThenBy(l => l.BrigadeId))
@@ -92,6 +96,11 @@ namespace WeirdWar.Core.Commands
                 if (loss.Health >= section.Health) state.RemoveSectionFromBrigade(brigade, loss.SectionIndex, wipedOut: true);
                 else section.Health -= loss.Health;
             }
+            if (Outcome != BattleOutcome.AttackerWins) return;
+            // TRN-013, TRN-014: a defender that survived its losses retreats, away from the hex the attack came from.
+            if (state.Brigades.Contains(defender)) Retreat.AfterDefeat(state, defender, attacker.Position);
+            // TRN-011: no SP. An ST is then captured as usual (TRN-009); an HQ is not (TRN-009).
+            if (state.Brigades.Contains(attacker)) attacker.Position = vacated;
         }
 
         public Dictionary<string, object?> ToJson() => CommandRegistry.WithIssuer(
