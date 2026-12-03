@@ -9,9 +9,10 @@ namespace WeirdWar.Core.Simulation
     /// The "Forced march" Card (CRD-022, P-CRD-06): one move of up to P-CRD-06 hexes, played all at once. The target is
     /// "&lt;brigade id&gt; &lt;column,row&gt; ..." (the hexes entered, in order, as in the map file). The path rules are the move command's
     /// (adjacent hexes, map edge, impassable terrain and enemy-held hexes: TRN-023, TRN-024; no ending on an occupied hex: TRN-020),
-    /// and a Brigade in a pending battle cannot move (TRN-037). A path that would make contact (TRN-003) is rejected, so no battle starts.
+    /// and a Brigade in a pending battle cannot move (TRN-037). Being next to an enemy has no effect (TRN-003). A Forced march does not yet
+    /// end in an attack (CRD-022, BT1-320), so an enemy's hex still blocks it.
     /// Plain readings, for Alex to check: the hexes cost no SP ("free of SP" in the Card table), and they are not added to the hexes moved this
-    /// turn, so they never count toward the Slow cap (P-SUP-10). A start hex already next to an enemy is not contact.
+    /// turn, so they never count toward the Slow cap (P-SUP-10).
     /// </summary>
     internal sealed class ForcedMarchCard : ICardEffect
     {
@@ -56,9 +57,6 @@ namespace WeirdWar.Core.Simulation
                 if (!state.Map.Contains(hex)) return "Hex " + hex + " is beyond the map edge (TRN-023)";
                 if (state.TerrainCostFactor(hex) == null) return "Hex " + hex + " is impassable " + state.Map.TerrainAt(hex).ToString().ToLowerInvariant() + " (TRN-023, TRN-024)";
                 if (state.Brigades.Any(b => b.Id != mover.Id && b.Faction != mover.Faction && b.Position == hex)) return "Hex " + hex + " is held by an enemy Brigade (TRN-023)";
-                // TRN-003: contact is entering a hex next to an enemy Brigade. CRD-022: the Card's path may not make contact.
-                if (state.Brigades.Any(b => b.Faction != mover.Faction && b.Position.DistanceTo(hex) == 1))
-                    return "Hex " + hex + " is next to an enemy Brigade: a Forced march that makes contact is rejected (CRD-022)";
                 from = hex;
             }
             var onEnd = state.Brigades.FirstOrDefault(b => b.Id != mover.Id && b.Position == from);
