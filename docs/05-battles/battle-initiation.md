@@ -55,8 +55,8 @@ flowchart TD
 - Q-BIN-01 (deferred → working session): Auto-resolve formula and its inputs. To be designed in a dedicated session once Brigades and values exist.
 - Q-BIN-05 (answered → TRN-008): The attacker picks the defender by moving onto it.
 - Q-BIN-06 (answered → BIN-014): No. A battle is settled before anything else happens.
-- Q-BIN-08: A path runs into an enemy Brigade the player cannot see, either partway or at the end. Is it an attack, a rejection or a halt?
-- Q-BIN-09: Alex's earlier answer was that a Brigade beaten on its HQ is destroyed. Does that still hold, or does the retreat rule (TRN-017) apply there too?
+- Q-BIN-08 (answered → TRN-041): The Brigade stops before the unseen enemy, and no battle starts.
+- Q-BIN-09 (answered → TRN-017): No exception for an HQ; the one retreat rule applies everywhere.
 - Q-BIN-07 (answered → BIN-012, BIN-013): A disbanded Brigade cancels the pending battle; a Brigade in a pending battle cannot give or receive Sections.
 - Q-BIN-02 (answered → BIN-005, BIN-006): Defender chooses Fight / Retreat / Offer auto-resolve.
 - Q-BIN-03 (answered → BIN-009): The defender picks one adjacent friendly Brigade to join.

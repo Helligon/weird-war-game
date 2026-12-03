@@ -113,8 +113,8 @@ Generated from the **Open questions** sections of every feature note. The note i
 | Q-BIN-01 | [[battle-initiation]] | Auto-resolve formula and its inputs. To be designed in a dedicated session once Brigades and values exist. | deferred → working session |
 | Q-BIN-05 | [[battle-initiation]] | The attacker picks the defender by moving onto it. | answered → TRN-008 |
 | Q-BIN-06 | [[battle-initiation]] | No. A battle is settled before anything else happens. | answered → BIN-014 |
-| Q-BIN-08 | [[battle-initiation]] | A path runs into an enemy Brigade the player cannot see, either partway or at the end. Is it an attack, a rejection or a halt? | open |
-| Q-BIN-09 | [[battle-initiation]] | Alex's earlier answer was that a Brigade beaten on its HQ is destroyed. Does that still hold, or does the retreat rule (TRN-017) apply there too? | open |
+| Q-BIN-08 | [[battle-initiation]] | The Brigade stops before the unseen enemy, and no battle starts. | answered → TRN-041 |
+| Q-BIN-09 | [[battle-initiation]] | No exception for an HQ; the one retreat rule applies everywhere. | answered → TRN-017 |
 | Q-BIN-07 | [[battle-initiation]] | A disbanded Brigade cancels the pending battle; a Brigade in a pending battle cannot give or receive Sections. | answered → BIN-012, BIN-013 |
 | Q-BIN-02 | [[battle-initiation]] | Defender chooses Fight / Retreat / Offer auto-resolve. | answered → BIN-005, BIN-006 |
 | Q-BIN-03 | [[battle-initiation]] | The defender picks one adjacent friendly Brigade to join. | answered → BIN-009 |
