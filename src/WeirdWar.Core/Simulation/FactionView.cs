@@ -107,6 +107,39 @@ namespace WeirdWar.Core.Simulation
         public bool? AttackerAccepted { get; }
     }
 
+    /// <summary>A Brigade of any side as it is now, copied. For the reveal key only (SCR-014).</summary>
+    public sealed class ViewUnfoggedBrigade
+    {
+        internal ViewUnfoggedBrigade(int id, string faction, int number, BrigadeTitle title, HexCoord position, IReadOnlyList<ViewSection> sections)
+        { Id = id; Faction = faction; Number = number; Title = title; Position = position; Sections = sections; }
+        public int Id { get; }
+        public string Faction { get; }
+        /// <summary>The Brigade's number within its side (SCR-020).</summary>
+        public int Number { get; }
+        public BrigadeTitle Title { get; }
+        public HexCoord Position { get; }
+        public IReadOnlyList<ViewSection> Sections { get; }
+    }
+
+    /// <summary>
+    /// The whole map as it is now, with no fog, for the reveal key (SCR-014). A copied snapshot, separate from <see cref="FactionView"/>:
+    /// reading it changes nothing and no Faction learns from it.
+    /// </summary>
+    public sealed class UnfoggedView
+    {
+        internal UnfoggedView(IReadOnlyList<ViewHex> terrain, IReadOnlyList<HexCoord> bridges, IReadOnlyList<HexCoord> trenches,
+            IReadOnlyList<ViewLocation> locations, IReadOnlyList<ViewUnfoggedBrigade> brigades)
+        { Terrain = terrain; Bridges = bridges; Trenches = trenches; Locations = locations; Brigades = brigades; }
+        public IReadOnlyList<ViewHex> Terrain { get; }
+        /// <summary>Every bridge, which is terrain (MAP-054).</summary>
+        public IReadOnlyList<HexCoord> Bridges { get; }
+        public IReadOnlyList<HexCoord> Trenches { get; }
+        /// <summary>Every location by id, with its owner and type now.</summary>
+        public IReadOnlyList<ViewLocation> Locations { get; }
+        /// <summary>Every Brigade of every side, in Brigade id order.</summary>
+        public IReadOnlyList<ViewUnfoggedBrigade> Brigades { get; }
+    }
+
     /// <summary>
     /// What one Faction may see of the campaign map (FOW-001). A snapshot: it holds no reference into the live state, so later
     /// changes do not alter it (MUL-014, TEC-008).

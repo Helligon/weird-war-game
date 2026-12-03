@@ -93,13 +93,7 @@ namespace WeirdWar.Core.Simulation
             var self = state.Factions.Single(f => f.Id == faction);
             var visible = new HashSet<HexCoord>(VisibleHexes(state, faction));
 
-            var terrain = new List<ViewHex>();
-            for (var r = 0; r < map.Height; r++)
-                for (var c = 0; c < map.Width; c++)
-                {
-                    var hex = HexCoord.FromOffset(c, r);
-                    terrain.Add(new ViewHex(hex, map.TerrainAt(hex)));
-                }
+            var terrain = TerrainOf(map);
 
             var locations = new List<ViewLocation>();
             foreach (var l in state.Locations)
@@ -165,6 +159,29 @@ namespace WeirdWar.Core.Simulation
 
             return new FactionView(faction, terrain, locations, own, enemy, self.Reserve, self.Cp, state.Winner, state.IsDraw, battles, trenches,
                 state.UpkeepRules!.Project(state, faction), hand);
+        }
+
+        /// <summary>The whole map with no fog, for the reveal key (SCR-014). A read-only query: no state change and no random draw.</summary>
+        public UnfoggedView UnfoggedViewOf(GameState state)
+        {
+            if (state == null) throw new ArgumentNullException(nameof(state));
+            var map = state.Map ?? throw new InvalidOperationException("The game has no map");
+            return new UnfoggedView(TerrainOf(map), state.Bridges.ToList(), state.Trenches.ToList(),
+                state.Locations.Select(l => new ViewLocation(l.Id, l.Position, l.Owner, l.Type, true)).ToList(),
+                state.Brigades.Select(b => new ViewUnfoggedBrigade(b.Id, b.Faction, b.Number, state.BrigadeTitles!.TitleOf(b), b.Position,
+                    b.Sections.Select(s => new ViewSection(s.TypeId, s.Health)).ToList())).ToList());
+        }
+
+        private static List<ViewHex> TerrainOf(HexMap map)
+        {
+            var terrain = new List<ViewHex>();
+            for (var r = 0; r < map.Height; r++)
+                for (var c = 0; c < map.Width; c++)
+                {
+                    var hex = HexCoord.FromOffset(c, r);
+                    terrain.Add(new ViewHex(hex, map.TerrainAt(hex)));
+                }
+            return terrain;
         }
 
         private static DefenderChoice? ChoiceOf(PendingBattle battle) =>
