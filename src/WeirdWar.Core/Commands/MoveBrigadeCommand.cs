@@ -67,6 +67,10 @@ namespace WeirdWar.Core.Commands
             public int AttackCost;
             /// <summary>True for the 0 SP limp: one hex, moved or attacked, for 0 SP, once per turn (TRN-039).</summary>
             public bool Limp;
+            /// <summary>Input: judge the order as if unseen enemies were not there, without the cut before them (for <see cref="Probe"/>).</summary>
+            public bool AsIfUnseenAbsent;
+            /// <summary>Set when the only fault found by the walk is that the move would end on a friendly Brigade (TRN-020).</summary>
+            public bool EndHeld;
         }
 
         /// <summary>
@@ -156,11 +160,15 @@ namespace WeirdWar.Core.Commands
             {
                 var end = steps[steps.Count - 1].Hex;
                 var onEnd = state.Brigades.FirstOrDefault(b => b.Id != mover.Id && b.Faction == mover.Faction && b.Position == end);
-                if (onEnd != null) return "Hex " + end + " is held by Brigade " + onEnd.Id + "; two Brigades cannot share a hex (TRN-020)";
+                if (onEnd != null)
+                {
+                    w.EndHeld = true;
+                    return "Hex " + end + " is held by Brigade " + onEnd.Id + "; two Brigades cannot share a hex (TRN-020)";
+                }
             }
 
             // TRN-041: now cut the walk before the unseen enemy. No battle and no attack cost.
-            if (halt >= 0)
+            if (halt >= 0 && !w.AsIfUnseenAbsent)
             {
                 w.Foe = null;
                 w.AttackCost = 0;
@@ -173,7 +181,11 @@ namespace WeirdWar.Core.Commands
         {
             var w = new Walked();
             var reason = Walk(state, w);
-            if (reason != null) return reason;
+            return reason ?? CheckSlowCap(state, w);
+        }
+
+        private static string? CheckSlowCap(GameState state, Walked w)
+        {
             var b = w.Brigade!;
 
             if (b.Sections.Any(s => state.SectionTypes!.Get(s.TypeId).Slow))
@@ -185,6 +197,22 @@ namespace WeirdWar.Core.Commands
             }
 
             return null;
+        }
+
+        /// <summary>
+        /// For the reach query (SCR-015), by the same walk and checks as <see cref="Validate"/>, with unseen enemies taken as absent
+        /// (TRN-041). Null unless the whole path can be walked and paid for. CanEnd is false when it can only be passed through
+        /// (a friendly Brigade on its last hex, TRN-020). IsAttack is true when its last hex is attacked (TRN-008). Cost is the SP spent.
+        /// </summary>
+        internal (long Cost, bool CanEnd, bool IsAttack)? Probe(GameState state)
+        {
+            var w = new Walked { AsIfUnseenAbsent = true };
+            var reason = Walk(state, w);
+            if (reason != null && !w.EndHeld) return null;
+            if (CheckSlowCap(state, w) != null) return null;
+            var attack = w.Foe != null;
+            if (w.Steps.Count != _path.Length - (attack ? 1 : 0)) return null;
+            return (w.Steps.Sum(s => (long)s.Cost) + w.AttackCost, reason == null, attack);
         }
 
         public void Apply(GameState state)

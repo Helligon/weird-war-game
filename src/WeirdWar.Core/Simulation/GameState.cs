@@ -673,7 +673,7 @@ namespace WeirdWar.Core.Simulation
         /// TRN-006 and TRN-005: in a campaign only the active Faction may send commands, and a command that names a
         /// phase is accepted only in that phase. Runs before the command's own Validate. A state without a campaign has no turns.
         /// </summary>
-        private string? CheckTurn(ICommand command)
+        internal string? CheckTurn(ICommand command)
         {
             // MAP-004 (interim, BS1 Feature): once an HQ has fallen no command is accepted, whoever sends it.
             if (Winner != null) return "The game is over; " + Winner + " won (MAP-004)";
