@@ -32,7 +32,7 @@ public class BombardDamageTests
         "{\"id\":\"hq-east\",\"type\":\"hq\",\"at\":[3,1],\"faction\":\"east\"}," +
         "{\"id\":\"hq-west\",\"type\":\"hq\",\"at\":[0,1],\"faction\":\"west\"}]," + Setup;
 
-    private const string Params = "P-BRG-01 = min=3 max=5\nP-BRG-06 = 1\nP-BRG-07 = 7\nP-BRG-03 = base=1 step=1\nP-BRG-05 = 3\nP-BRG-09 = 90\nP-RES-05 = 5\nP-RES-06 = 0\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 3\nP-FOW-03 = hq=3 fob=2 major=2 command=1 supply=1\nP-MAP-02 = minus=1 min=1\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-09 = hq=40 fob=20\nP-MAP-11 = 0.10\nP-MAP-12 = 0.10\nP-MAP-01 = 0.5\nP-BOM-03 = 2\nP-BOM-02 = 6\nP-BOM-05 = 0.25\nP-MAP-07 = 0.25\nP-BOM-04 = 1\nP-BOM-06 = 4\nP-MAP-03 = sp=5 cp=1 cpStep=1\nP-MAP-14 = 1\nP-TAG-01 = 4\nP-UPK-01 = 0\nP-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2\nP-UPK-03 = min=0.10 max=0.20\nP-OFF-04 = 3\nP-DEP-02 = 2\nP-BIN-01 = 1\nP-MOR-01 = 50\nP-MOR-07 = 10";
+    private const string Params = "P-BRG-01 = min=3 max=5\nP-BRG-06 = 1\nP-BRG-07 = 7\nP-BRG-03 = base=1 step=1\nP-BRG-05 = 3\nP-BRG-09 = 90\nP-RES-05 = 5\nP-RES-06 = 0\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 3\nP-FOW-03 = hq=3 fob=2 major=2 command=1 supply=1\nP-MAP-02 = minus=1 min=1\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-09 = hq=40 fob=20\nP-MAP-11 = 0.10\nP-MAP-12 = 0.10\nP-MAP-01 = 0.5\nP-BOM-03 = 2\nP-BOM-02 = damage=6 morale=10\nP-BOM-05 = 0.25\nP-MAP-07 = 0.25\nP-BOM-04 = 1\nP-BOM-06 = 4\nP-MAP-03 = sp=5 cp=1 cpStep=1\nP-MAP-14 = 1\nP-TAG-01 = 4\nP-UPK-01 = 0\nP-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2\nP-UPK-03 = min=0.10 max=0.20\nP-OFF-04 = 3\nP-DEP-02 = 2\nP-BIN-01 = 1\nP-MOR-01 = 50\nP-MOR-07 = 10";
 
     private static GameState NewGame(string parameters = Params, string map = MapJson)
     {
@@ -79,7 +79,7 @@ public class BombardDamageTests
     [Fact]
     public void BRG_041_damage_9_over_3_Sections_takes_3_from_each()
     {
-        var g = Ready(With("P-BOM-02", "9"));
+        var g = Ready(With("P-BOM-02", "damage=9 morale=10"));
         Assert.True(Fire(g, At(3)).Accepted);
         Assert.Equal("7,7,7", Healths(Of(g, "east")));
     }
@@ -87,7 +87,7 @@ public class BombardDamageTests
     [Fact]
     public void BRG_041_the_leftover_point_goes_to_the_least_damaged_Section_ties_by_Section_order()
     {
-        var g = Ready(With("P-BOM-02", "4"));
+        var g = Ready(With("P-BOM-02", "damage=4 morale=10"));
         Damaged(Of(g, "east"), 10, 8, 10);
         Assert.True(Fire(g, At(3)).Accepted);
         Assert.Equal("8,7,9", Healths(Of(g, "east")));
@@ -96,7 +96,7 @@ public class BombardDamageTests
     [Fact]
     public void BRG_041_the_least_damaged_Section_is_chosen_over_an_earlier_more_damaged_one()
     {
-        var g = Ready(With("P-BOM-02", "4"));
+        var g = Ready(With("P-BOM-02", "damage=4 morale=10"));
         Damaged(Of(g, "east"), 8, 9, 10);
         Assert.True(Fire(g, At(3)).Accepted);
         Assert.Equal("7,8,8", Healths(Of(g, "east")));
@@ -105,7 +105,7 @@ public class BombardDamageTests
     [Fact]
     public void BRG_041_two_leftover_points_go_one_each_in_Section_order()
     {
-        var g = Ready(With("P-BOM-02", "5"));
+        var g = Ready(With("P-BOM-02", "damage=5 morale=10"));
         Assert.True(Fire(g, At(3)).Accepted);
         Assert.Equal("8,8,9", Healths(Of(g, "east")));
     }
@@ -113,7 +113,7 @@ public class BombardDamageTests
     [Fact]
     public void BRG_041_points_a_Section_cannot_take_pass_to_the_next_least_damaged_and_BOM_017_a_Section_at_0_is_removed()
     {
-        var g = Ready(With("P-BOM-02", "9"));
+        var g = Ready(With("P-BOM-02", "damage=9 morale=10"));
         Damaged(Of(g, "east"), 1, 10, 9);
         Assert.True(Fire(g, At(3)).Accepted);
         // Shares of 3: the first takes 1, leaving 2 over, given one each to the second (least damaged) and the third.
@@ -123,7 +123,7 @@ public class BombardDamageTests
     [Fact]
     public void BRG_041_points_left_over_are_passed_on_for_as_many_rounds_as_it_takes()
     {
-        var g = Ready(With("P-BOM-02", "9"));
+        var g = Ready(With("P-BOM-02", "damage=9 morale=10"));
         Damaged(Of(g, "east"), 1, 1, 10);
         Assert.True(Fire(g, At(3)).Accepted);
         // Shares take 1, 1 and 3, leaving 4 over: only the last Section has health left, so it takes them one round at a time.
@@ -133,8 +133,8 @@ public class BombardDamageTests
     [Fact]
     public void BRG_041_TEC_008_the_same_state_bombarded_twice_gives_the_same_result_with_no_random_draw()
     {
-        var a = Ready(With("P-BOM-02", "5"));
-        var b = Ready(With("P-BOM-02", "5"));
+        var a = Ready(With("P-BOM-02", "damage=5 morale=10"));
+        var b = Ready(With("P-BOM-02", "damage=5 morale=10"));
         var position = a.Random.Position;
         var before = a.ComputeHash();
         Assert.True(Fire(a, At(3)).Accepted);
@@ -161,7 +161,7 @@ public class BombardDamageTests
     [Fact]
     public void BOM_014_MAP_029_P_BOM_05_P_MAP_07_the_reductions_follow_the_data()
     {
-        var p = With("P-MAP-07", "0.5", With("P-BOM-05", "0.5", With("P-BOM-02", "12")));
+        var p = With("P-MAP-07", "0.5", With("P-BOM-05", "0.5", With("P-BOM-02", "damage=12 morale=10")));
         var g = NewGame(p);
         Of(g, "east").Position = At(2);
         Assert.True(Fire(g, At(2)).Accepted);
@@ -177,7 +177,7 @@ public class BombardDamageTests
     [InlineData("100")]
     public void BOM_017_BRG_023_damage_of_the_total_health_or_more_wipes_the_Brigade_out_and_frees_its_hex(string damage)
     {
-        var g = Ready(With("P-BOM-02", damage));
+        var g = Ready(With("P-BOM-02", "damage=" + damage + " morale=10"));
         var east = Of(g, "east");
         Assert.True(Fire(g, At(3)).Accepted);
         Assert.DoesNotContain(g.Brigades, b => b.Id == east.Id || b.Position.Equals(At(3)));
@@ -186,7 +186,7 @@ public class BombardDamageTests
     [Fact]
     public void BOM_017_UPK_004_the_officer_of_a_wiped_out_Brigade_is_wounded()
     {
-        var g = NewGame(With("P-BOM-02", "30"));
+        var g = NewGame(With("P-BOM-02", "damage=30 morale=10"));
         g.AddBrigade(new Brigade(g.TakeBrigadeId(), "east", 0, At(3), new List<Section> { new Section("infantry", 10) }, "haig"));
         Assert.True(Fire(g, At(3)).Accepted);
         Assert.Contains("haig", g.Officers.Wounded("east"));
@@ -272,7 +272,7 @@ public class BombardDamageTests
     [Fact]
     public void BOM_025_BOM_014_the_reduction_on_a_base_follows_P_BOM_05_and_takes_no_Major_ST_share()
     {
-        var g = NewGame(With("P-MAP-07", "0.9", With("P-BOM-05", "0.5", With("P-BOM-02", "12"))));
+        var g = NewGame(With("P-MAP-07", "0.9", With("P-BOM-05", "0.5", With("P-BOM-02", "damage=12 morale=10"))));
         var fob = EnemyFob(g);
         Of(g, "east").Position = At(2);
         Assert.True(Fire(g, At(2)).Accepted);
@@ -283,7 +283,7 @@ public class BombardDamageTests
     [Fact]
     public void BOM_019_BOM_025_BRG_041_a_Brigade_on_a_base_may_be_wiped_out_and_an_FOB_levelled_by_the_same_bombardment()
     {
-        var g = NewGame(With("P-BOM-02", "100"));
+        var g = NewGame(With("P-BOM-02", "damage=100 morale=10"));
         var fob = EnemyFob(g);
         var east = Of(g, "east");
         east.Position = At(2);
@@ -337,8 +337,12 @@ public class BombardDamageTests
     }
 
     [Theory]
-    [InlineData("P-BOM-02", "0")]
-    [InlineData("P-BOM-02", "1.5")]
+    [InlineData("P-BOM-02", "damage=0 morale=10")]
+    [InlineData("P-BOM-02", "damage=1.5 morale=10")]
+    [InlineData("P-BOM-02", "6")]
+    [InlineData("P-BOM-02", "damage=6 morale=0")]
+    [InlineData("P-BOM-02", "damage=6 morale=1.5")]
+    [InlineData("P-BOM-02", "damage=6")]
     [InlineData("P-BOM-05", "0")]
     [InlineData("P-BOM-05", "1")]
     [InlineData("P-MAP-07", "0")]
@@ -352,4 +356,67 @@ public class BombardDamageTests
     [InlineData("P-MAP-07")]
     public void DLV_014_the_shipped_damage_values_are_placeholders(string id) =>
         Assert.True(ParameterTable.LoadShipped().IsPlaceholder(id));
+
+    [Fact]
+    public void BOM_015_a_bombarded_Brigade_that_survives_loses_the_P_BOM_02_morale_and_keeps_the_loss()
+    {
+        var g = Ready();
+        Assert.True(Fire(g, At(3)).Accepted);
+        Assert.Equal(40, g.MoraleOf(Of(g, "east")));
+        Assert.Equal(50, g.MoraleOf(Of(g, "west")));
+        EndTurn(g);
+        EndTurn(g);
+        Assert.Equal(40, g.MoraleOf(Of(g, "east")));
+    }
+
+    [Theory]
+    [InlineData("50", 0)]
+    [InlineData("80", 0)]
+    [InlineData("49", 1)]
+    public void BOM_015_MOR_001_the_morale_fall_stops_at_0(string drop, int expected)
+    {
+        var g = Ready(With("P-BOM-02", "damage=6 morale=" + drop));
+        Assert.True(Fire(g, At(3)).Accepted);
+        Assert.Equal(expected, g.MoraleOf(Of(g, "east")));
+    }
+
+    // Supply ST, Command ST and Major ST; the damage differs between them, the morale fall does not.
+    [Theory]
+    [InlineData(2, 1)]
+    [InlineData(2, 0)]
+    [InlineData(2, 2)]
+    public void BOM_027_the_morale_fall_is_not_reduced_on_an_ST_or_Major_ST(int column, int row)
+    {
+        var g = NewGame();
+        Of(g, "east").Position = At(column, row);
+        Assert.True(Fire(g, At(column, row)).Accepted);
+        Assert.Equal(40, g.MoraleOf(Of(g, "east")));
+    }
+
+    [Fact]
+    public void BOM_019_BOM_026_BOM_027_a_Brigade_on_a_bombarded_FOB_loses_the_full_morale()
+    {
+        var g = NewGame();
+        EnemyFob(g);
+        Of(g, "east").Position = At(2);
+        Assert.True(Fire(g, At(2)).Accepted);
+        Assert.Equal(40, g.MoraleOf(Of(g, "east")));
+    }
+
+    [Fact]
+    public void BOM_026_BOM_027_DLV_014_TEC_008_the_fall_on_an_HQ_follows_the_data_and_replays_to_the_same_hash()
+    {
+        var p = With("P-BOM-02", "damage=6 morale=17");
+        var g = NewGame(p, NearMapJson);
+        var shooter = g.ActiveFaction!;
+        var enemy = shooter == "west" ? "east" : "west";
+        Assert.True(Fire(g, Loc(g, "hq-" + enemy).Position, "hq-" + shooter).Accepted);
+        Assert.Equal(33, g.MoraleOf(Of(g, enemy)));
+        Assert.Contains("morale=33", g.CanonicalText());
+
+        var replayed = StartedGame.Replay(7, g.Log, MapImporter.Parse(NearMapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(p));
+        Assert.Equal(g.ComputeHash(), replayed.ComputeHash());
+    }
+
+    private static void EndTurn(GameState g) => Assert.True(g.ApplyCommand(new EndTurnCommand(g.ActiveFaction)).Accepted);
 }
