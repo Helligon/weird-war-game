@@ -89,6 +89,7 @@ namespace WeirdWar.Core.Simulation
             FobRules = new FobRules(parameters);
             BaseRules = new BaseRules(parameters);
             OfficerRules = new OfficerRules(parameters);
+            BattleRules = new BattleRules(parameters);
             _parametersDigest = parameters.Digest();
             // A copy, so a later change to the caller's lists does not change the game definition a save keeps.
             _officerSetup = officers == null ? null : CopyOfficers(officers);
@@ -358,6 +359,9 @@ namespace WeirdWar.Core.Simulation
         /// <summary>Brigade size limit (P-BRG-01, BRG-021), built once at game start, or null when there is no map. Fixed for a game; not hashed (its parameter is in the digest).</summary>
         public BrigadeRules? BrigadeRules { get; }
 
+        /// <summary>Battle limits (P-DEP-02, DEP-005), or null when there is no map. Fixed for a game; not hashed (its parameter is in the digest).</summary>
+        public BattleRules? BattleRules { get; }
+
         /// <summary>Brigade titles (BRG-030, P-TAG-01), built once at game start, or null when there is no map. Fixed for a game; not hashed (its parameter is in the digest).</summary>
         public BrigadeTitles? BrigadeTitles { get; }
 
@@ -491,7 +495,7 @@ namespace WeirdWar.Core.Simulation
                 _brigades.Remove(brigade);
                 if (wipedOut) Officers.Wound(brigade.Faction, brigade.OfficerId, OfficerRules!.WipeOutCooldown);
                 else Officers.Return(brigade.Faction, brigade.OfficerId);
-                _battles.RemoveAll(b => b.AttackerId == brigade.Id || b.DefenderId == brigade.Id);
+                _battles.RemoveAll(b => b.Involves(brigade.Id));
             }
         }
 
@@ -503,6 +507,14 @@ namespace WeirdWar.Core.Simulation
         private readonly List<PendingBattle> _battles = new List<PendingBattle>();
         internal void StartBattle(int attackerId, int defenderId)
             => _battles.Add(new PendingBattle(attackerId, defenderId, SupplyStateNow(attackerId), SupplyStateNow(defenderId))); // BIN-002
+        /// <summary>Records one side's reinforcement choice; null declines. Call only from inside a command's Apply (DLV-013).</summary>
+        internal void SettleReinforcement(int attackerId, bool attackerSide, int? brigadeId)
+        {
+            var battle = _battles.Single(b => b.AttackerId == attackerId);
+            var supply = brigadeId == null ? (SupplyState?)null : SupplyStateNow(brigadeId.Value); // BIN-002
+            if (attackerSide) { battle.AttackerReinforcementSettled = true; battle.AttackerReinforcementId = brigadeId; battle.AttackerReinforcementSupply = supply; }
+            else { battle.DefenderReinforcementSettled = true; battle.DefenderReinforcementId = brigadeId; battle.DefenderReinforcementSupply = supply; }
+        }
         private SupplyState SupplyStateNow(int brigadeId) => Supply!.StateOf(_brigades.Single(b => b.Id == brigadeId));
 
         /// <summary>
@@ -601,14 +613,16 @@ namespace WeirdWar.Core.Simulation
                 return null;
             }
             if (command is ISetupOnlyCommand) return "The setup phase is over (BRG-038)";
-            if (command.Issuer != ActiveFaction)
+            // A battle starts during the attacker's turn (TRN-008), so the answers to it are not held to the turn order (BIN-009, BIN-010).
+            var answersBattle = command is IBattleResponseCommand;
+            if (!answersBattle && command.Issuer != ActiveFaction)
                 return "It is not " + (command.Issuer.Length == 0 ? "an unnamed Faction" : command.Issuer) + "'s turn; the active Faction is " + ActiveFaction;
-            if (command.RequiredPhase != null && command.RequiredPhase != Phase)
+            if (!answersBattle && command.RequiredPhase != null && command.RequiredPhase != Phase)
                 return "This command is only allowed in the " + command.RequiredPhase + " phase; the phase is " + Phase;
             // CRD-020, CRD-006, CRD-014: a hand over the limit must be discarded down before anything else is done.
             if (_cards != null && !(command is DiscardCommand))
             {
-                var held = Factions.Single(f => f.Id == command.Issuer).Hand.Count;
+                var held = Factions.FirstOrDefault(f => f.Id == command.Issuer)?.Hand.Count ?? 0;
                 if (held > _handLimit)
                     return command.Issuer + " holds " + held + " Cards; discard down to " + _handLimit + " first (CRD-020)";
             }
@@ -755,8 +769,14 @@ namespace WeirdWar.Core.Simulation
             }
             // Written only while a battle is pending, so a game with none hashes as before (TRN-008).
             foreach (var battle in Battles)
+            {
                 sb.Append("battle=").Append(battle.AttackerId.ToString(CultureInfo.InvariantCulture)).Append(',').Append(battle.DefenderId.ToString(CultureInfo.InvariantCulture))
-                    .Append(" supply=").Append(battle.AttackerSupply.ToString()).Append(',').Append(battle.DefenderSupply.ToString()).Append('\n');
+                    .Append(" supply=").Append(battle.AttackerSupply.ToString()).Append(',').Append(battle.DefenderSupply.ToString());
+                // Written only once a side has settled its reinforcements (BIN-009, BIN-010), so an unanswered battle hashes as before.
+                if (battle.AttackerReinforcementSettled) AppendReinforcement(sb, " attackerjoin=", battle.AttackerReinforcementId, battle.AttackerReinforcementSupply);
+                if (battle.DefenderReinforcementSettled) AppendReinforcement(sb, " defenderjoin=", battle.DefenderReinforcementId, battle.DefenderReinforcementSupply);
+                sb.Append('\n');
+            }
             // Written only while a Recon reveal lasts (FOW-005, FOW-008), so a game with none hashes as before. Insertion order is the play order.
             foreach (var r in _reconReveals)
             {
@@ -773,6 +793,13 @@ namespace WeirdWar.Core.Simulation
             sb.Append("log=").Append(Log.Count.ToString(CultureInfo.InvariantCulture)).Append('\n');
             sb.Append("digest=").Append(Hex(LogDigest)).Append('\n');
             return sb.ToString();
+        }
+
+        private static void AppendReinforcement(StringBuilder sb, string key, int? brigadeId, SupplyState? supply)
+        {
+            sb.Append(key);
+            if (brigadeId == null) sb.Append("none");
+            else sb.Append(brigadeId.Value.ToString(CultureInfo.InvariantCulture)).Append(':').Append(supply.ToString());
         }
 
         /// <summary>SHA-256 of <see cref="CanonicalText"/> (UTF-8), as lowercase hex.</summary>
