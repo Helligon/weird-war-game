@@ -261,6 +261,7 @@ public class BridgeTests
     {
         var game = NewGame();
         East(game).Position = At(0, 4);
+        game.AddReconReveal("west", At(0, 4)); // TRN-041: the enemy must be in view for this
 
         Assert.True(Move(game, At(0, 1), At(0, 2), At(0, 3), At(0, 4)).Accepted);
 

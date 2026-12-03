@@ -19,6 +19,7 @@ namespace WeirdWar.Core.Commands
     /// hex, friendly or enemy (TRN-020); a path may pass through a friendly Brigade (TRN-023 lists only enemies as blocking).
     /// An order whose last hex holds an enemy Brigade is an attack: the Brigade walks to the hex before it and the battle starts at once
     /// (TRN-003, TRN-008, BIN-001). It costs P-TRN-02 SP on top of the walk (TRN-036). Being next to an enemy has no effect.
+    /// A path that runs into an enemy the issuer cannot see is accepted: the Brigade stops before it and no battle starts (TRN-041).
     /// A Brigade with exactly 0 SP may limp 1 hex for free, once per turn; the limp may be an attack on an adjacent enemy (TRN-039).
     /// A Brigade that has fought a battle cannot be ordered to move again that turn, an attack order included (TRN-031).
     /// A move may be split over the Actions phase (TRN-030) and a Brigade can move the turn it appears (TRN-032).
@@ -58,7 +59,7 @@ namespace WeirdWar.Core.Commands
         {
             public Brigade? Brigade;
             public List<Step> Steps = new List<Step>();
-            /// <summary>Hexes that count towards the Slow cap: the whole ordered path, less an attacked enemy hex (interim, BT1-318) unless it is a limp attack (TRN-039).</summary>
+            /// <summary>Hexes that count towards the Slow cap: the whole ordered path, less an attacked (seen) enemy hex (interim, BT1-318) unless it is a limp attack (TRN-039).</summary>
             public int PathLength;
             /// <summary>The enemy Brigade the battle is against, or null for no battle (TRN-008).</summary>
             public Brigade? Foe;
@@ -85,6 +86,9 @@ namespace WeirdWar.Core.Commands
             var map = state.Map;
             var perHex = state.Supply.CostPerHexOf(mover);
             var from = mover.Position;
+            // TRN-041, FOW-003: the order is judged as if enemies the player cannot see were not there, so a rejection tells
+            // nothing about them. The walk is cut before the first one only at the end.
+            var halt = -1;
             for (var i = 0; i < _path.Length; i++)
             {
                 var hex = _path[i];
@@ -95,10 +99,15 @@ namespace WeirdWar.Core.Commands
                 var holder = state.Brigades.FirstOrDefault(b => b.Id != mover.Id && b.Position == hex);
                 if (holder != null && holder.Faction != mover.Faction)
                 {
+                    // TRN-041: "cannot see" is judged as the order is given.
+                    if (state.IsHidden(Issuer, hex)) { if (halt < 0) halt = i; }
                     // TRN-008: an enemy on the last hex is the attack's target, not walked. Anywhere else it blocks (TRN-023).
-                    if (i != _path.Length - 1) return "Hex " + hex + " is held by an enemy Brigade (TRN-023)";
-                    w.Foe = holder;
-                    break;
+                    else if (i != _path.Length - 1) return "Hex " + hex + " is held by an enemy Brigade (TRN-023)";
+                    else
+                    {
+                        w.Foe = holder;
+                        break;
+                    }
                 }
                 // TRN-020: passing through a friendly Brigade is allowed (TRN-023 lists only enemy Brigades as blocking).
                 w.Steps.Add(new Step(hex, perHex * factor.Value));
@@ -110,7 +119,7 @@ namespace WeirdWar.Core.Commands
             // TRN-008, TRN-020: the hex the attack comes from may not hold a friendly Brigade, however far SP would take the mover.
             if (w.Foe != null)
             {
-                var onFrom = state.Brigades.FirstOrDefault(b => b.Id != mover.Id && b.Position == from);
+                var onFrom = state.Brigades.FirstOrDefault(b => b.Id != mover.Id && b.Faction == mover.Faction && b.Position == from);
                 if (onFrom != null) return "Hex " + from + " is held by Brigade " + onFrom.Id + "; an attack cannot come from it (TRN-008, TRN-020)";
             }
 
@@ -146,8 +155,16 @@ namespace WeirdWar.Core.Commands
             if (steps.Count > 0)
             {
                 var end = steps[steps.Count - 1].Hex;
-                var onEnd = state.Brigades.FirstOrDefault(b => b.Id != mover.Id && b.Position == end);
+                var onEnd = state.Brigades.FirstOrDefault(b => b.Id != mover.Id && b.Faction == mover.Faction && b.Position == end);
                 if (onEnd != null) return "Hex " + end + " is held by Brigade " + onEnd.Id + "; two Brigades cannot share a hex (TRN-020)";
+            }
+
+            // TRN-041: now cut the walk before the unseen enemy. No battle and no attack cost.
+            if (halt >= 0)
+            {
+                w.Foe = null;
+                w.AttackCost = 0;
+                if (steps.Count > halt) steps.RemoveRange(halt, steps.Count - halt);
             }
             return null;
         }

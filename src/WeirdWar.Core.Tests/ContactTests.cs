@@ -386,6 +386,8 @@ public class ContactTests
                 path.Add(at);
             }
             Assert.True(game.ApplyCommand(new MoveBrigadeCommand("east", East(game).Id, path)).Accepted);
+            // TRN-041: west was out of view, so that order stopped short; now it is seen, a second order attacks it.
+            Assert.True(game.ApplyCommand(new MoveBrigadeCommand("east", East(game).Id, new[] { target })).Accepted);
             return game;
         }
 

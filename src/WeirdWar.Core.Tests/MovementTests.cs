@@ -489,6 +489,7 @@ public class MovementTests
     {
         var game = NewGame();
         PutEastAt(game, At(0, 4));
+        game.AddReconReveal("west", At(0, 4)); // TRN-041: the enemy must be in view for this
         var hash = game.ComputeHash();
         var west = West(game).Id;
         var rejected = new ICommand[]
