@@ -6,14 +6,17 @@
     "copies": "placeholder (open): P-CRD-08 copies per Card in the deck"
   },
   "cards": {
+    "bigGuns": { "name": "Call In The Big Guns", "pool": "Core", "cpCost": 2, "copies": 1 },
     "bridgelayer": { "name": "Bridgelayer", "pool": "Core", "cpCost": 1, "copies": 1 },
     "draw2": { "name": "Draw 2", "pool": "Core", "cpCost": 1, "copies": 2 },
     "extraSection": { "name": "Extra Section", "pool": "Core", "cpCost": 1, "copies": 1 },
     "fieldDepot": { "name": "Field depot", "pool": "Core", "cpCost": 1, "copies": 1, "singleUse": true },
     "forcedMarch": { "name": "Forced march", "pool": "Core", "cpCost": 1, "copies": 1 },
     "fortifiedPosition": { "name": "Fortified Position", "pool": "Core", "cpCost": 1, "copies": 1, "repairShare": 0.5 },
+    "freeRerolls": { "name": "Free re-rolls", "pool": "Core", "cpCost": 1, "copies": 1 },
     "gainSp": { "name": "Gain SP", "pool": "Core", "cpCost": 2, "copies": 1 },
     "hastyRepairs": { "name": "Hasty Repairs", "pool": "Core", "cpCost": 1, "copies": 1, "repairShare": 0.25 },
+    "healBrigade": { "name": "Heal Brigade", "pool": "Core", "cpCost": 1, "copies": 1, "healShare": 0.5 },
     "newFob": { "name": "New FOB", "pool": "Core", "cpCost": 1, "copies": 1, "singleUse": true },
     "recon": { "name": "Recon", "pool": "Core", "cpCost": 1, "copies": 1 },
     "resupply": { "name": "Resupply", "pool": "Core", "cpCost": 1, "copies": 1 },

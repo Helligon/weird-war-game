@@ -161,6 +161,7 @@ namespace WeirdWar.Core.Simulation
             _cardsPerTurn = StartingValue(parameters, "P-CRD-02");
             _handLimit = StartingValue(parameters, "P-CRD-03");
             if (cards.TryGet(GainSpCard.CardId, out _)) _gainSpAmount = StartingValue(parameters, "P-RES-07");
+            if (cards.TryGet(FreeRerollsCard.CardId, out _)) _freeRerolls = StartingValue(parameters, "P-BRG-08");
             if (cards.TryGet(ForcedMarchCard.CardId, out _)) _forcedMarchHexes = StartingValue(parameters, "P-CRD-06");
             var second = NextFaction(ActiveFaction!);
             var deckSize = 0;
@@ -205,6 +206,10 @@ namespace WeirdWar.Core.Simulation
         /// <summary>SP the Gain SP Card adds to the reserve (RES-007, P-RES-07). Read at game start when the Card is in the data; its parameter is in the digest.</summary>
         internal int GainSpAmount => _gainSpAmount;
         private int _gainSpAmount;
+
+        /// <summary>Free re-rolls the Free re-rolls Card gives (BRG-024, P-BRG-08). Read at game start when the Card is in the data; its parameter is in the digest.</summary>
+        internal int FreeRerollsPerCard => _freeRerolls;
+        private int _freeRerolls;
 
         /// <summary>The most hexes the Forced march Card moves (CRD-022, P-CRD-06). Read at game start when the Card is in the data; its parameter is in the digest.</summary>
         internal int ForcedMarchHexes => _forcedMarchHexes;
@@ -735,6 +740,9 @@ namespace WeirdWar.Core.Simulation
                 if (f.PendingRoll != null)
                     sb.Append("roll=").Append(f.Id).Append(" at=").Append(f.PendingRoll.LocationId).Append(" sections=").Append(string.Join(",", f.PendingRoll.SectionTypeIds))
                         .Append(f.PendingRoll.RerollCount > 0 ? " rerolls=" + f.PendingRoll.RerollCount.ToString(CultureInfo.InvariantCulture) : "").Append('\n');
+            // Written only while a Faction holds free re-rolls from the Card (BRG-024), so a game with none hashes as before.
+            foreach (var f in Factions)
+                if (f.FreeRerolls > 0) sb.Append("freererolls=").Append(f.Id).Append(' ').Append(f.FreeRerolls.ToString(CultureInfo.InvariantCulture)).Append('\n');
             // Written only during the setup phase (BRG-038), so a started game hashes as before.
             if (InSetup)
             {
