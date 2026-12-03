@@ -33,9 +33,9 @@ namespace WeirdWar.Core.Simulation
     /// <summary>Data for one Card: name, pool (CRD-011), CP cost and copies (P-CRD-08), and the single-use flag. Effects come with each Card's own Story.</summary>
     public sealed class CardType
     {
-        internal CardType(string id, string name, CardPool pool, int cpCost, int copies, bool singleUse, decimal repairShare = 0m)
+        internal CardType(string id, string name, CardPool pool, int cpCost, int copies, bool singleUse, decimal repairShare = 0m, decimal healShare = 0m)
         {
-            Id = id; Name = name; Pool = pool; CpCost = cpCost; Copies = copies; SingleUse = singleUse; RepairShare = repairShare;
+            Id = id; Name = name; Pool = pool; CpCost = cpCost; Copies = copies; SingleUse = singleUse; RepairShare = repairShare; HealShare = healShare;
         }
 
         public string Id { get; }
@@ -52,6 +52,9 @@ namespace WeirdWar.Core.Simulation
 
         /// <summary>The share of a base's maximum health a repair Card restores, as a fraction (MAP-040, TEC-018), or 0 for a Card that is not a repair.</summary>
         public decimal RepairShare { get; }
+
+        /// <summary>The share of a Brigade's maximum total health the Heal Brigade Card restores, as a fraction (CRD-001, TEC-018), or 0 for any other Card.</summary>
+        public decimal HealShare { get; }
 
         /// <summary>The Card's play condition and effect, or null for none. Attached from the fixed table when the Card table is built; not in the data file.</summary>
         public ICardEffect? Effect { get; internal set; }
@@ -78,6 +81,7 @@ namespace WeirdWar.Core.Simulation
             [FieldDepotCard.CardId] = new FieldDepotCard(),
             [ForcedMarchCard.CardId] = new ForcedMarchCard(),
             [FreeRerollsCard.CardId] = new FreeRerollsCard(),
+            [HealBrigadeCard.CardId] = new HealBrigadeCard(),
             [GainSpCard.CardId] = new GainSpCard(),
             [NewFobCard.CardId] = new NewFobCard(),
             [ReconCard.CardId] = new ReconCard(),
@@ -134,7 +138,7 @@ namespace WeirdWar.Core.Simulation
                 if (!MapIds.IsValid(kv.Key)) throw new CardFormatException("Card id \"" + kv.Key + "\" may only use letters, digits, - and _");
                 var o = kv.Value as Dictionary<string, object?> ?? throw new CardFormatException("Card \"" + kv.Key + "\" must be an object");
                 foreach (var key in o.Keys)
-                    if (key != "name" && key != "pool" && key != "cpCost" && key != "copies" && key != "singleUse" && key != "repairShare")
+                    if (key != "name" && key != "pool" && key != "cpCost" && key != "copies" && key != "singleUse" && key != "repairShare" && key != "healShare")
                         throw new CardFormatException("Unknown key \"" + key + "\" in Card \"" + kv.Key + "\"");
                 if (!o.TryGetValue("name", out var nv) || !(nv is string name) || name.Length == 0)
                     throw new CardFormatException("Card \"" + kv.Key + "\": missing \"name\"");
@@ -164,7 +168,18 @@ namespace WeirdWar.Core.Simulation
                 var isRepair = kv.Key == RepairCard.HastyRepairsId || kv.Key == RepairCard.FortifiedPositionId;
                 if (isRepair && repairShare == 0m) throw new CardFormatException("Card \"" + kv.Key + "\": a repair Card needs a \"repairShare\" above 0 (MAP-040)");
                 if (!isRepair && o.ContainsKey("repairShare")) throw new CardFormatException("Card \"" + kv.Key + "\": \"repairShare\" is only for the repair Cards (MAP-040)");
-                cards[kv.Key] = new CardType(kv.Key, name, CardPool.Core, cpCost, copies, singleUse, repairShare);
+                var healShare = 0m;
+                if (o.TryGetValue("healShare", out var hs))
+                {
+                    var d = hs is long l ? (double)l : hs is double dd ? dd : throw new CardFormatException("Card \"" + kv.Key + "\": \"healShare\" must be a number (a fraction, TEC-018)");
+                    if (!(d > 0)) throw new CardFormatException("Card \"" + kv.Key + "\": \"healShare\" must be above 0");
+                    if (d > 1) throw new CardFormatException("Card \"" + kv.Key + "\": \"healShare\" must be at most 1, a fraction not a percentage (TEC-018)");
+                    healShare = (decimal)d;
+                }
+                var isHeal = kv.Key == HealBrigadeCard.CardId;
+                if (isHeal && healShare == 0m) throw new CardFormatException("Card \"" + kv.Key + "\": the Heal Brigade Card needs a \"healShare\" above 0");
+                if (!isHeal && o.ContainsKey("healShare")) throw new CardFormatException("Card \"" + kv.Key + "\": \"healShare\" is only for the Heal Brigade Card");
+                cards[kv.Key] = new CardType(kv.Key, name, CardPool.Core, cpCost, copies, singleUse, repairShare, healShare);
             }
             return new CardTable(cards);
         }
@@ -198,7 +213,8 @@ namespace WeirdWar.Core.Simulation
                   .Append(" cp=").Append(t.CpCost.ToString(CultureInfo.InvariantCulture))
                   .Append(" copies=").Append(t.Copies.ToString(CultureInfo.InvariantCulture))
                   .Append(t.SingleUse ? " singleuse=1" : "")
-                  .Append(t.RepairShare > 0m ? " repair=" + t.RepairShare.ToString(CultureInfo.InvariantCulture) : "").Append('\n');
+                  .Append(t.RepairShare > 0m ? " repair=" + t.RepairShare.ToString(CultureInfo.InvariantCulture) : "")
+                  .Append(t.HealShare > 0m ? " heal=" + t.HealShare.ToString(CultureInfo.InvariantCulture) : "").Append('\n');
             return sb.ToString();
         }
     }
