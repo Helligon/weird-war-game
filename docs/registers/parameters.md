@@ -75,9 +75,9 @@ Every tunable value in one place, generated from the **Parameters** tables in th
 | P-BIN-01 | Retreat SP cost, voluntary retreat only (DEC-138) | 1 | placeholder | [[battle-initiation]] |
 | P-BIN-02 | Retreat morale penalty (DEC-138) | Same as a beaten defender's base morale loss (P-MOR-07, a placeholder: 10 percentage points, DEC-140) | placeholder | [[battle-initiation]] |
 | P-BMP-01 | Infantry time to cross the map | 60–90 s | decided | [[battle-maps]] |
-| P-BOM-01 | Bombardment range by source | field gun 5 (placeholder), mortar 2 (example) | decided (examples), open (full list) | [[bombardment]] |
-| P-BOM-02 | Damage and morale effect | Keys, in order: `damage`, `morale` (TEC-017, DEC-148). `morale` is in percentage points, placeholder 10. For field guns, `damage` is a placeholder of 4 per gun Section (BOM-008, DEC-151) | open | [[bombardment]] |
-| P-BOM-03 | SP cost per bombardment | less than a battle; placeholder 2 SP for a field gun Brigade (DEC-151) | decided (principle), open (value) | [[bombardment]] |
+| P-BOM-01 | Bombardment range by source | Keys, in order: `fieldgun` (TEC-017). field gun 5 (placeholder), mortar 2 (example) | decided (examples), open (full list) | [[bombardment]] |
+| P-BOM-02 | Damage and morale effect | Keys, in order: `damage`, `morale`, `fieldgun` (TEC-017, DEC-148). `damage` is the HQ's. `morale` applies to both shooters, in percentage points, placeholder 10. `fieldgun` is damage per surviving field gun Section, placeholder 4 (BOM-008, DEC-151) | open | [[bombardment]] |
+| P-BOM-03 | SP cost per bombardment | Keys, in order: `hq`, `fieldgun` (TEC-017). Less than a battle; placeholder 2 SP for a field gun Brigade (DEC-151). A Brigade pays from its own SP, an HQ from the reserve | decided (principle), open (value) | [[bombardment]] |
 | P-BOM-04 | HQ bombardment cooldown | 1 turn | decided | [[bombardment]] |
 | P-BOM-05 | Damage reduction on ST / Major ST; the ordinary ST share is also used for trenches (BOM-028, MAP-061) | – | open | [[bombardment]] |
 | P-BOM-06 | HQ bombardment range | – | open | [[bombardment]] |
