@@ -16,5 +16,22 @@ namespace WeirdWar.Core.Simulation
         public SupplyState AttackerSupply { get; }
         /// <summary>Fixed at the start (BIN-002).</summary>
         public SupplyState DefenderSupply { get; }
+
+        /// <summary>True once the attacker has named reinforcements or declined (BIN-010). The defender chooses after this.</summary>
+        public bool AttackerReinforcementSettled { get; internal set; }
+        /// <summary>The Brigade that joined the attacker (BIN-010), or null for none.</summary>
+        public int? AttackerReinforcementId { get; internal set; }
+        /// <summary>Fixed when the Brigade joins (BIN-002).</summary>
+        public SupplyState? AttackerReinforcementSupply { get; internal set; }
+        /// <summary>True once the defender has named reinforcements or declined (BIN-009).</summary>
+        public bool DefenderReinforcementSettled { get; internal set; }
+        /// <summary>The Brigade that joined the defender (BIN-009), or null for none.</summary>
+        public int? DefenderReinforcementId { get; internal set; }
+        /// <summary>Fixed when the Brigade joins (BIN-002).</summary>
+        public SupplyState? DefenderReinforcementSupply { get; internal set; }
+
+        /// <summary>True when the Brigade is in this battle, on either side, reinforcements included (TRN-037, BIN-012, BIN-013).</summary>
+        public bool Involves(int brigadeId) => AttackerId == brigadeId || DefenderId == brigadeId
+            || AttackerReinforcementId == brigadeId || DefenderReinforcementId == brigadeId;
     }
 }

@@ -18,6 +18,7 @@ P-OFF-04 = 3   # Roster cooldown after a Brigade is wiped out (value decided); c
 P-BRG-03 = base=1 step=1   # placeholder (open): CP cost of a re-roll while forming a Brigade during play, the first re-roll costs base and each later one adds step; free in setup
 P-BRG-08 = 2   # placeholder (open): free re-rolls the Free re-rolls Card gives while forming a Brigade; unused ones are lost at confirm
 P-BRG-06 = 1   # Bonus Section cap a Card or officer adds to one Brigade (decided)
+P-DEP-02 = 2   # Max Brigades per side in one battle (decided)
 P-BRG-05 = 3   # Starting Brigade size, Sections (decided)
 P-BRG-09 = 90  # Starting SP of each Faction's starting Brigade (decided)
 P-BRG-07 = 10  # placeholder (open): starting SP of a newly formed Brigade, "small" (BRG-025); not taken from the reserve

@@ -37,6 +37,7 @@ namespace WeirdWar.Core.Commands
             r.Register(RerollBrigadeCommand.TypeName, RerollBrigadeCommand.FromJson);
             r.Register(ConfirmBrigadeCommand.TypeName, ConfirmBrigadeCommand.FromJson);
             r.Register(PickOfficerCommand.TypeName, PickOfficerCommand.FromJson);
+            r.Register(ReinforceCommand.TypeName, ReinforceCommand.FromJson);
             return r;
         }
 
