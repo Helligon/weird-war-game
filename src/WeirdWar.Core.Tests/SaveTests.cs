@@ -153,6 +153,11 @@ public class SaveTests
         Assert.Matches("^[0-9a-f]{64}$", hash);
 
         var battle = Assert.Single(game.Battles); // BIN-014: settle it before play goes on
+        var attacker = game.ActiveFaction!;
+        var defender = game.Brigades.Single(b => b.Id == battle.DefenderId).Faction;
+        Assert.True(game.ApplyCommand(new ChooseBattleCommand(defender, battle.AttackerId, DefenderChoice.Fight)).Accepted);
+        Assert.True(game.ApplyCommand(new ReinforceCommand(defender, battle.AttackerId, null)).Accepted);
+        Assert.True(game.ApplyCommand(new ReinforceCommand(attacker, battle.AttackerId, null)).Accepted);
         Assert.True(game.ApplyCommand(new BattleResultCommand(game.ActiveFaction!, battle.AttackerId, BattleOutcome.Draw, new SectionLoss[0])).Accepted);
         Assert.True(game.ApplyCommand(new EndTurnCommand(game.ActiveFaction!)).Accepted);
         Assert.NotEqual(hash, (string)Parse(registry.WriteSave(game, "front.json"))["stateHash"]!);

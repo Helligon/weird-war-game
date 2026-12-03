@@ -292,6 +292,9 @@ public class TransferSectionTests
         };
         foreach (var command in commands) AssertRejected(game, command);
 
+        foreach (var command in new ICommand[] { new ChooseBattleCommand("west", enemy.Id, DefenderChoice.Fight),
+            new ReinforceCommand("west", enemy.Id, null), new ReinforceCommand("east", enemy.Id, null) })
+            Assert.True(game.ApplyCommand(command).Accepted);
         Assert.True(game.ApplyCommand(new BattleResultCommand("west", enemy.Id, BattleOutcome.Draw, new SectionLoss[0])).Accepted);
 
         foreach (var command in commands) Assert.True(game.ApplyCommand(command).Accepted);

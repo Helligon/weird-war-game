@@ -61,6 +61,14 @@ public class BattleLockTests
         Assert.True(result.Accepted, result.Reason);
     }
 
+    /// <summary>Makes every battle choice, with no reinforcements, so the result may follow (BIN-005).</summary>
+    private static void Choose(GameState game)
+    {
+        Accept(game, new ChooseBattleCommand("east", Attacker, DefenderChoice.Fight));
+        Accept(game, new ReinforceCommand("east", Attacker, null));
+        Accept(game, new ReinforceCommand("west", Attacker, null));
+    }
+
     private static void Locked(GameState game, ICommand command)
     {
         var text = game.CanonicalText();
@@ -124,8 +132,9 @@ public class BattleLockTests
     public void BIN_014_BIN_017_the_reinforcement_choices_and_the_result_are_accepted(string resultFrom)
     {
         var game = Battle();
-        Accept(game, new ReinforceCommand("west", Attacker, WestFriend));
+        Accept(game, new ChooseBattleCommand("east", Attacker, DefenderChoice.Fight));
         Accept(game, new ReinforceCommand("east", Attacker, EastFriend));
+        Accept(game, new ReinforceCommand("west", Attacker, WestFriend));
         Locked(game, new EndTurnCommand("west")); // the choices do not settle the battle
         Accept(game, Result(resultFrom));
         Assert.Empty(game.Battles);
@@ -135,6 +144,7 @@ public class BattleLockTests
     public void BIN_014_other_commands_are_accepted_again_once_the_battle_is_settled()
     {
         var game = Battle();
+        Choose(game);
         Accept(game, Result("east"));
 
         Accept(game, new LaterCommand("west"));
@@ -146,8 +156,7 @@ public class BattleLockTests
     public void BIN_014_TEC_008_a_log_with_a_battle_replays_to_the_same_hash()
     {
         var first = Battle();
-        Accept(first, new ReinforceCommand("west", Attacker, null));
-        Accept(first, new ReinforceCommand("east", Attacker, null));
+        Choose(first);
         Locked(first, new EndTurnCommand("west"));
         Accept(first, Result("west"));
         Accept(first, new EndTurnCommand("west"));
