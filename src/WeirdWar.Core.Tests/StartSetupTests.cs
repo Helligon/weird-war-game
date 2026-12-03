@@ -400,7 +400,8 @@ public class StartSetupTests
     [Fact]
     public void BRG_038_the_state_hash_during_and_after_setup_is_pinned()
     {
-        // Computed independently in Python from the canonical text format and SplitMix64, not from this code.
+        // First computed independently in Python from the canonical text format and SplitMix64, not from this code.
+        // Re-pinned from the code in AR1-379 (only the parameter digest changed), so the current value is not an independent check.
         var game = NewGame();
         Assert.Equal("f3239dc3f240d5cfdfa0173b9c66043d864b82e9fc0e9b5287792752b25c33c8", game.ComputeHash());
         Accept(game, new PickOfficerCommand("west", Officer.Generic));

@@ -273,7 +273,8 @@ public class CardTests
     [Fact]
     public void TEC_008_a_new_game_with_cards_has_a_pinned_canonical_text_and_hash()
     {
-        // Pinned values computed independently in Python (scratchpad pin139.py), not from this code.
+        // First computed independently in Python (scratchpad pin139.py), not from this code.
+        // Re-pinned from the code in AR1-379 (only the parameter digest changed), so the current value is not an independent check.
         var game = NewGame(7);
         Assert.Equal(PinnedText, game.CanonicalText());
         Assert.Equal(PinnedHash, game.ComputeHash());
@@ -468,7 +469,8 @@ public class CardTests
     [Fact]
     public void FOW_008_a_Recon_reveal_adds_one_recon_line_before_the_turn_line_and_the_hash_is_pinned()
     {
-        // Pinned value computed independently in Python (scratchpad pin153.py) from PinnedText with the line inserted, not from this code.
+        // First computed independently in Python (scratchpad pin153.py) from PinnedText with the line inserted, not from this code.
+        // Re-pinned from the code in AR1-379 (only the parameter digest changed), so the current value is not an independent check.
         var game = NewGame(7);
         game.AddReconReveal("west", HexCoord.FromOffset(3, 1));
         Assert.Equal(PinnedText.Replace("turn=1 active=west", "recon=west at=3,1 until=2\nturn=1 active=west"), game.CanonicalText());

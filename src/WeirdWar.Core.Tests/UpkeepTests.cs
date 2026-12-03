@@ -312,7 +312,8 @@ public class UpkeepTests
     [Fact]
     public void TEC_008_the_hash_after_an_upkeep_turn_is_pinned()
     {
-        // Pinned value computed independently in Python from the canonical text format, not from this code.
+        // First computed independently in Python from the canonical text format, not from this code.
+        // Re-pinned from the code in AR1-379 (only the parameter digest changed), so the current value is not an independent check.
         var game = NewGame();
         WestInf(game, 5, 5, sp: 40);
         EndTurn(game);

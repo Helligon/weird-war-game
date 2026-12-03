@@ -71,7 +71,7 @@ public class BrigadeBombardTests
     public void BOM_003_BOM_009_a_field_gun_shoots_5_hexes_and_not_6()
     {
         var g = Ready(6);
-        Rejected(g, At(6), "range");
+        Rejected(g, At(6), "BOM-009");
         Assert.True(Fire(Ready(5), At(5)).Accepted);
     }
 
@@ -191,8 +191,10 @@ public class BrigadeBombardTests
     public void DLV_013_a_command_naming_both_an_HQ_and_a_Brigade_is_rejected()
     {
         var g = Ready();
+        var before = g.ComputeHash();
         var r = g.ApplyCommand(new BombardCommand("west", "hq-west", At(5), Of(g, "west").Id));
         Assert.False(r.Accepted);
+        Assert.Equal(before, g.ComputeHash());
         Assert.Equal(0, g.Log.Count);
     }
 

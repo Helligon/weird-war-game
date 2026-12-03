@@ -562,7 +562,8 @@ public class UnseenEnemyTests
     [Fact]
     public void CRD_031_TEC_008_the_unspent_hexes_are_part_of_the_pinned_state_hash()
     {
-        // Computed independently in Python (scratchpad pin330.py): the base code's canonical text after the same march, with " march=1:2" added to the Brigade's line.
+        // First computed independently in Python (scratchpad pin330.py): the base code's canonical text after the same march, with " march=1:2" added to the Brigade's line.
+        // Re-pinned from the code in AR1-379 (only the parameter digest changed), so the current value is not an independent check.
         var (g, _, _, _) = Halted();
         Assert.Equal("22e90b5a53171c288c931dc459eb24f0b717ee7bf13703842edc3888e8e9af43", g.ComputeHash());
     }

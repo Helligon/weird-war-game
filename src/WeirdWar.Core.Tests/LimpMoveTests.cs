@@ -245,7 +245,8 @@ public class LimpMoveTests
     [Fact]
     public void TEC_008_replaying_the_same_limp_attack_gives_the_same_pinned_hash()
     {
-        // Pinned value computed independently in Python (scratchpad pin320.py), not from this code.
+        // First computed independently in Python (scratchpad pin320.py), not from this code.
+        // Re-pinned from the code in AR1-379 (only the parameter digest changed), so the current value is not an independent check.
         GameState Run()
         {
             var game = NewGame();
@@ -299,7 +300,8 @@ public class LimpMoveTests
     [Fact]
     public void TEC_008_the_hash_after_a_limp_move_is_pinned_and_includes_the_limp_turn()
     {
-        // Pinned value computed independently in Python (pin207.py) from the canonical text format, not from this code.
+        // First computed independently in Python (pin207.py) from the canonical text format, not from this code.
+        // Re-pinned from the code in AR1-379 (only the parameter digest changed), so the current value is not an independent check.
         var game = NewGame();
         var before = game.ComputeHash();
         Assert.True(Move(game, At(0, 1)).Accepted);

@@ -46,6 +46,7 @@ namespace WeirdWar.Core.Commands
             var rules = state.BombardRules;
             HexCoord from;
             int range, cost;
+            var rangeRule = "BOM-003";
             if (BrigadeId == null)
             {
                 var shooter = state.Locations.FirstOrDefault(l => l.Id == LocationId);
@@ -62,8 +63,9 @@ namespace WeirdWar.Core.Commands
                 if (shooter == null || shooter.Faction != Issuer) return "There is no Brigade " + BrigadeId; // FOW-021
                 if (Guns(shooter) == 0) return "Brigade " + BrigadeId + " has no field gun Section (BOM-008, P-BOM-01)";
                 (from, range, cost) = (shooter.Position, rules.FieldGunRange, rules.FieldGunSpCost);
+                rangeRule = "BOM-003, BOM-009";
             }
-            if (from.DistanceTo(Target) > range) return "Hex " + Target + " is beyond the bombardment range of " + range + " (BOM-003)";
+            if (from.DistanceTo(Target) > range) return "Hex " + Target + " is beyond the bombardment range of " + range + " (" + rangeRule + ")";
             // Before the target check, so a rejection tells nothing about a hex out of view.
             if (!state.FogOfWar!.VisibleHexes(state, Issuer).Contains(Target)) return "Hex " + Target + " is not in view (BOM-007)";
             // Looks only at the Faction's own things, so it tells nothing about the enemy. Garrison Sections (MAP-047) are not built.
@@ -125,7 +127,7 @@ namespace WeirdWar.Core.Commands
         {
             var (c, r) = Target.ToOffset();
             var json = new Dictionary<string, object?> { ["target"] = new List<object?> { (long)c, (long)r } };
-            // An HQ's shot is written as it always was, so existing saves still load.
+            // An HQ's shot is written as it always was, so the command format is unchanged (older saves are still rejected by data version, CMP-014).
             if (BrigadeId == null) json["location"] = LocationId;
             else json["brigade"] = (long)BrigadeId.Value;
             return CommandRegistry.WithIssuer(json, Issuer);

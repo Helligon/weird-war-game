@@ -245,7 +245,8 @@ public class BridgeTests
     [Fact]
     public void MAP_054_the_hash_of_a_state_with_a_file_bridge_and_a_built_bridge_is_pinned()
     {
-        // Pinned values computed independently in Python (scratchpad pin206.py), not from this code.
+        // First computed independently in Python (scratchpad pin206.py), not from this code.
+        // Re-pinned from the code in AR1-379 (only the parameter digest changed), so the current value is not an independent check.
         var fileOnly = NewGame();
         Assert.Equal("bb8d4f2f06e9f1b239bba914396692e25529ad614c8a87406cc7f9c7ffed02ea", fileOnly.ComputeHash());
 
