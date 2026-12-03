@@ -49,7 +49,7 @@ flowchart TD
 | ID | Name | Value | Status |
 |---|---|---|---|
 | P-BIN-01 | Retreat SP cost, voluntary retreat only (DEC-138) | 1 | placeholder |
-| P-BIN-02 | Retreat morale penalty (DEC-138) | Same as a beaten defender's base morale loss (P-MOR-07, a placeholder: Alex is thinking +10%, Q-MOR-07) | placeholder |
+| P-BIN-02 | Retreat morale penalty (DEC-138) | Same as a beaten defender's base morale loss (P-MOR-07, a placeholder: 10 percentage points, DEC-140) | placeholder |
 
 ## Open questions
 - Q-BIN-01 (deferred → working session): Auto-resolve formula and its inputs. To be designed in a dedicated session once Brigades and values exist.
