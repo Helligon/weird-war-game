@@ -201,6 +201,9 @@ namespace WeirdWar.Core.Simulation
 
         /// <summary>The first turn number on which this HQ may bombard again (BOM-012, P-BOM-04), or 0 if it never has. In the hash once set.</summary>
         public int BombardReadyTurn { get; internal set; }
+
+        /// <summary>The turn number on which this HQ or FOB last attacked an adjacent Brigade (MAP-044), or 0 if it never has. In the hash once set.</summary>
+        public int AttackedTurn { get; internal set; }
     }
 
     /// <summary>
