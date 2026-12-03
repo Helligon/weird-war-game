@@ -38,14 +38,25 @@ namespace WeirdWar.Core.Simulation
     /// <summary>One of the Faction's own Brigades, in full and copied.</summary>
     public sealed class ViewOwnBrigade
     {
-        internal ViewOwnBrigade(int id, int number, int sp, HexCoord position, IReadOnlyList<ViewSection> sections)
-        { Number = number; Id = id; SP = sp; Position = position; Sections = sections; }
+        internal ViewOwnBrigade(int id, int number, int sp, HexCoord position, IReadOnlyList<ViewSection> sections, SupplyState supplyState)
+        { SupplyState = supplyState; Number = number; Id = id; SP = sp; Position = position; Sections = sections; }
         public int Id { get; }
         /// <summary>The Brigade's number within its side, for its label (SCR-020).</summary>
         public int Number { get; }
         public int SP { get; }
         public HexCoord Position { get; }
         public IReadOnlyList<ViewSection> Sections { get; }
+        /// <summary>The Brigade's supply state now (SUP-004, SCR-003).</summary>
+        public SupplyState SupplyState { get; }
+    }
+
+    /// <summary>A Card in the Faction's own hand (SCR-011).</summary>
+    public sealed class ViewCard
+    {
+        internal ViewCard(string id, string name, int cpCost) { Id = id; Name = name; CpCost = cpCost; }
+        public string Id { get; }
+        public string Name { get; }
+        public int CpCost { get; }
     }
 
     /// <summary>
@@ -103,8 +114,10 @@ namespace WeirdWar.Core.Simulation
     public sealed class FactionView
     {
         internal FactionView(string faction, IReadOnlyList<ViewHex> terrain, IReadOnlyList<ViewLocation> locations,
-            IReadOnlyList<ViewOwnBrigade> ownBrigades, IReadOnlyList<ViewEnemyBrigade> enemyBrigades, int reserve, int cp, string? winner, bool isDraw, IReadOnlyList<ViewBattle> battles, IReadOnlyList<HexCoord> trenches)
+            IReadOnlyList<ViewOwnBrigade> ownBrigades, IReadOnlyList<ViewEnemyBrigade> enemyBrigades, int reserve, int cp, string? winner, bool isDraw, IReadOnlyList<ViewBattle> battles, IReadOnlyList<HexCoord> trenches,
+            UpkeepProjection upkeep, IReadOnlyList<ViewCard> hand)
         {
+            Upkeep = upkeep; Hand = hand;
             Trenches = trenches; Winner = winner; IsDraw = isDraw; Battles = battles; Faction = faction; Terrain = terrain; Locations = locations; OwnBrigades = ownBrigades; EnemyBrigades = enemyBrigades; Reserve = reserve; Cp = cp;
         }
         public string Faction { get; }
@@ -126,6 +139,10 @@ namespace WeirdWar.Core.Simulation
         public int Reserve { get; }
         /// <summary>The Faction's own CP. Other Factions' CP is not in the view.</summary>
         public int Cp { get; }
+        /// <summary>What ending the Faction's turn will cost its own Brigades, and which will desert (UPK-012, SCR-010).</summary>
+        public UpkeepProjection Upkeep { get; }
+        /// <summary>The Faction's own hand, in hand order; empty in a game without Cards (SCR-011). No other hand and no deck is in the view.</summary>
+        public IReadOnlyList<ViewCard> Hand { get; }
         /// <summary>The Faction that won, or null while the game is on. Both Factions see the end (MUL-014, MAP-004).</summary>
         public string? Winner { get; }
         /// <summary>True when the game ended in a draw: neutral damage took both HQs to 0 in one action (CMP-008, DEC-136). Winner is null then.</summary>

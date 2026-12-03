@@ -253,6 +253,10 @@ public class FogOfWarClosingTests
             "view.Winner=null",           // MAP-004, MUL-014: the end is public
             "view.IsDraw=False",          // CMP-008, DEC-136: so is a draw
             "view.Trenches=empty",        // CRD-028: none has been dug
+            "view.Hand=empty",            // SCR-011: the game has no Cards
+            "view.OwnBrigades[0].SupplyState=WellSupplied",
+            "view.Upkeep.TotalSp=0",
+            "view.Upkeep.DesertingBrigades=empty",
         };
         // What is left is terrain (one entry per hex) and the three own Sections, and nothing else.
         var rest = lines.Where(l => !expected.Contains(l) && !l.StartsWith("view.Terrain[") && !l.StartsWith("view.OwnBrigades[0].Sections[")).ToList();
@@ -269,11 +273,13 @@ public class FogOfWarClosingTests
     {
         var allowed = new Dictionary<Type, string[]>
         {
-            [typeof(FactionView)] = new[] { "Cp", "EnemyBrigades", "Faction", "IsDraw", "Locations", "OwnBrigades", "Reserve", "Terrain", "Winner", "Battles", "Trenches" },
+            [typeof(FactionView)] = new[] { "Cp", "EnemyBrigades", "Faction", "IsDraw", "Locations", "OwnBrigades", "Reserve", "Terrain", "Winner", "Battles", "Trenches", "Upkeep", "Hand" },
             [typeof(ViewBattle)] = new[] { "AttackerAccepted", "AttackerFaction", "AttackerPosition", "DefenderChoice", "DefenderFaction", "DefenderPosition", "EnemyReinforcementPosition", "OwnBrigadeId" },
             [typeof(ViewHex)] = new[] { "Position", "Terrain" },
             [typeof(ViewLocation)] = new[] { "Id", "InSightNow", "Owner", "Position", "Type" },
-            [typeof(ViewOwnBrigade)] = new[] { "Id", "Number", "Position", "SP", "Sections" },
+            [typeof(ViewOwnBrigade)] = new[] { "Id", "Number", "Position", "SP", "Sections", "SupplyState" },
+            [typeof(ViewCard)] = new[] { "CpCost", "Id", "Name" },
+            [typeof(UpkeepProjection)] = new[] { "DesertingBrigades", "TotalSp" },
             [typeof(ViewSection)] = new[] { "Health", "TypeId" },
             [typeof(ViewEnemyBrigade)] = new[] { "Faction", "InIdentifyingRange", "IsEnemy", "Label", "Name", "Number", "Position", "SectionCount", "Sections", "Title" },
         };

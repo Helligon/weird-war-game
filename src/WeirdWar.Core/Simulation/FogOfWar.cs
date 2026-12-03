@@ -82,7 +82,7 @@ namespace WeirdWar.Core.Simulation
 
         /// <summary>
         /// The campaign map as one Faction may see it (FOW-001): all terrain (FOW-002), only the locations it has a record of
-        /// (FOW-003, FOW-009, FOW-010), only the trenches it sees or remembers (CRD-028), its own Brigades in full, enemy Brigades as spotted or identified (FOW-012, FOW-017, FOW-019), and its own reserve and CP, and the pending battles it is in (FOW-016).
+        /// (FOW-003, FOW-009, FOW-010), only the trenches it sees or remembers (CRD-028), its own Brigades in full, enemy Brigades as spotted or identified (FOW-012, FOW-017, FOW-019), its own reserve, CP, upkeep projection and hand, and the pending battles it is in (FOW-016).
         /// A query: it changes nothing (MUL-014). The result is a copy and holds no reference into the state.
         /// </summary>
         public FactionView ViewFor(GameState state, string faction)
@@ -113,7 +113,7 @@ namespace WeirdWar.Core.Simulation
             var trenches = state.Trenches.Where(seenTrenches.Contains).ToList();
 
             var own = state.Brigades.Where(b => b.Faction == faction)
-                .Select(b => new ViewOwnBrigade(b.Id, b.Number, b.SP, b.Position, b.Sections.Select(s => new ViewSection(s.TypeId, s.Health)).ToList()))
+                .Select(b => new ViewOwnBrigade(b.Id, b.Number, b.SP, b.Position, b.Sections.Select(s => new ViewSection(s.TypeId, s.Health)).ToList(), state.Supply!.StateOf(b)))
                 .ToList();
             var enemy = new List<ViewEnemyBrigade>();
             // FOW-019: identified Brigades stay listed with their last-seen values even if they no longer exist (a disband out of
@@ -157,7 +157,14 @@ namespace WeirdWar.Core.Simulation
                     attacking ? attacker.Id : defender.Id, joinedAt, ChoiceOf(battle), AnswerTo(battle)));
             }
 
-            return new FactionView(faction, terrain, locations, own, enemy, self.Reserve, self.Cp, state.Winner, state.IsDraw, battles, trenches);
+            var hand = self.Hand.Select(id =>
+            {
+                if (!state.Cards!.TryGet(id, out var card)) throw new InvalidOperationException("There is no Card " + id);
+                return new ViewCard(card.Id, card.Name, card.CpCost);
+            }).ToList();
+
+            return new FactionView(faction, terrain, locations, own, enemy, self.Reserve, self.Cp, state.Winner, state.IsDraw, battles, trenches,
+                state.UpkeepRules!.Project(state, faction), hand);
         }
 
         private static DefenderChoice? ChoiceOf(PendingBattle battle) =>
