@@ -6,8 +6,8 @@ namespace WeirdWar.Core.Tests;
 
 public class ReinforcementTests
 {
-    // The map of ContactTests. West attacks from (0,0) at east on (0,1). Brigade 3 (west) is next to the attacker only,
-    // Brigade 4 (east) next to the defender only. They are placed directly: no command places a Brigade.
+    // The map of ContactTests. West attacks from (0,0) at east on (0,1), the attacked hex. Brigades 3 (west) and 4 (east) are
+    // next to the attacked hex. They are placed directly: no command places a Brigade.
     private const string TypesJson =
         "{\"version\":1,\"sectionTypes\":{" +
         "\"infantry\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":10,\"health\":10,\"sight\":1,\"capacityContribution\":35,\"consumptionPerHex\":1}," +
@@ -52,6 +52,17 @@ public class ReinforcementTests
     private static ReinforceCommand West(int? brigade) => new ReinforceCommand("west", Attacker, brigade);
     private static ReinforceCommand East(int? brigade) => new ReinforceCommand("east", Attacker, brigade);
 
+    private static ChooseBattleCommand Fight() => new ChooseBattleCommand("east", Attacker, DefenderChoice.Fight);
+    private static ChooseBattleCommand Offer() => new ChooseBattleCommand("east", Attacker, DefenderChoice.OfferAutoResolve);
+
+    /// <summary>A pending battle in which the defender has chosen Fight, so it names its reinforcements next.</summary>
+    private static GameState Chosen(string parameters = Params)
+    {
+        var game = Battle(parameters);
+        Accept(game, Fight());
+        return game;
+    }
+
     private static void Accept(GameState game, ICommand command)
     {
         var result = game.ApplyCommand(command);
@@ -70,87 +81,178 @@ public class ReinforcementTests
     }
 
     [Fact]
-    public void BIN_010_the_attacker_names_an_adjacent_brigade_which_joins_the_attacking_side()
+    public void BIN_005_BIN_009_neither_side_may_name_before_the_defender_has_chosen()
     {
         var game = Battle();
-
-        Accept(game, West(WestFriend));
-
-        var battle = Assert.Single(game.Battles);
-        Assert.True(battle.AttackerReinforcementSettled);
-        Assert.Equal(WestFriend, battle.AttackerReinforcementId);
-        Assert.Null(battle.DefenderReinforcementId);
-        Assert.Contains("battle=2,1 supply=WellSupplied,WellSupplied attackerjoin=3:WellSupplied\n", game.CanonicalText());
+        Rejected(game, East(EastFriend), "defender chooses Fight or Offer auto-resolve first");
+        Rejected(game, East(null), "defender chooses Fight or Offer auto-resolve first");
+        Rejected(game, West(WestFriend), "defender chooses Fight or Offer auto-resolve first");
+        Rejected(game, West(null), "defender chooses Fight or Offer auto-resolve first");
     }
 
-    [Fact]
-    public void BIN_009_the_defender_names_an_adjacent_brigade_during_the_attackers_turn_and_it_joins_the_defending_side()
+    [Theory]
+    [InlineData(DefenderChoice.Fight)]
+    [InlineData(DefenderChoice.OfferAutoResolve)]
+    public void BIN_009_after_either_choice_the_defender_names_before_the_attacker_during_the_attackers_turn(DefenderChoice choice)
     {
         var game = Battle();
-        Accept(game, West(null));
+        Accept(game, new ChooseBattleCommand("east", Attacker, choice));
+        Rejected(game, West(WestFriend), "defender names its reinforcements first");
+        Rejected(game, West(null), "defender names its reinforcements first");
         Assert.Equal("west", game.ActiveFaction);
 
         Accept(game, East(EastFriend));
 
         Assert.Equal(EastFriend, game.Battles[0].DefenderReinforcementId);
-        Assert.Contains("attackerjoin=none defenderjoin=4:Overextended\n", game.CanonicalText());
+        Assert.Null(game.Battles[0].AttackerReinforcementId);
+        Assert.Contains(" defenderjoin=4:Overextended\n", game.CanonicalText());
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void BIN_004_BIN_010_the_attacker_answers_an_offer_after_the_defenders_reinforcement_and_before_its_own(bool accept)
+    {
+        var game = Battle();
+        Accept(game, Offer());
+        var answer = new AnswerAutoResolveCommand("west", Attacker, accept);
+        Rejected(game, answer, "defender names its reinforcements first");
+        Accept(game, East(null));
+        Rejected(game, West(WestFriend), "answers the offer");
+        Rejected(game, West(null), "answers the offer");
+
+        Accept(game, answer);
+        Accept(game, West(WestFriend));
+
+        Assert.Equal(WestFriend, game.Battles[0].AttackerReinforcementId);
     }
 
     [Fact]
-    public void BIN_009_BIN_010_a_brigade_that_is_not_adjacent_to_its_sides_brigade_is_rejected()
+    public void BIN_010_the_attacker_names_a_brigade_next_to_the_attacked_hex_even_if_not_next_to_the_attacking_brigade()
     {
-        var game = Battle();
-        Get(game, WestFriend).Position = At(0, 2 + 3);
-        Rejected(game, West(WestFriend), "not adjacent");
-        Accept(game, West(null));
+        var game = Chosen();
+        Get(game, WestFriend).Position = At(1, 1);
+        Assert.Equal(1, At(1, 1).DistanceTo(At(0, 1)));
+        Assert.NotEqual(1, At(1, 1).DistanceTo(At(0, 0)));
+        Accept(game, East(null));
+
+        Accept(game, West(WestFriend));
+
+        Assert.Equal(WestFriend, game.Battles[0].AttackerReinforcementId);
+        Assert.Contains("battle=2,1 supply=WellSupplied,WellSupplied mode=Fight attackerjoin=3:WellSupplied defenderjoin=none\n", game.CanonicalText());
+    }
+
+    [Fact]
+    public void BIN_010_a_brigade_next_to_the_attacking_brigade_but_not_the_attacked_hex_is_rejected()
+    {
+        var game = Chosen();
+        Accept(game, East(null));
+        Get(game, WestFriend).Position = At(0, -1); // set directly: the map has no such hex
+        Assert.Equal(1, At(0, -1).DistanceTo(At(0, 0)));
+        Assert.Equal(2, At(0, -1).DistanceTo(At(0, 1)));
+
+        Rejected(game, West(WestFriend), "not adjacent to the attacked hex");
+    }
+
+    [Fact]
+    public void BIN_009_the_defenders_reinforcement_must_be_next_to_the_attacked_hex()
+    {
+        var game = Chosen();
         Get(game, EastFriend).Position = At(0, 5);
-        Rejected(game, East(EastFriend), "not adjacent");
+        Rejected(game, East(EastFriend), "not adjacent to the attacked hex");
+    }
+
+    [Fact]
+    public void BIN_009_BIN_010_a_brigade_already_in_the_battle_cannot_be_named_as_reinforcements()
+    {
+        var game = Chosen();
+        Rejected(game, East(Defender), "already in this battle");
+        Accept(game, East(null));
+        Rejected(game, West(Attacker), "already in this battle"); // it stands next to the attacked hex
     }
 
     [Fact]
     public void BIN_009_BIN_010_another_factions_brigade_an_unknown_brigade_or_battle_and_an_outsider_are_rejected()
     {
-        var game = Battle();
-        Rejected(game, West(EastFriend), "belongs to east");
-        Rejected(game, West(99), "no Brigade 99");
-        Rejected(game, new ReinforceCommand("west", WestFriend, null), "no pending battle");
-        Rejected(game, new ReinforceCommand("north", Attacker, null), "not in this battle");
-        Accept(game, West(null));
+        var game = Chosen();
         Rejected(game, East(WestFriend), "belongs to west");
-    }
-
-    [Fact]
-    public void BIN_009_the_defender_cannot_choose_before_the_attacker_has()
-    {
-        var game = Battle();
-        Rejected(game, East(EastFriend), "attacker chooses its reinforcements first");
-        Rejected(game, East(null), "attacker chooses its reinforcements first");
+        Rejected(game, East(99), "no Brigade 99");
+        Rejected(game, new ReinforceCommand("east", WestFriend, null), "no pending battle");
+        Rejected(game, new ReinforceCommand("north", Attacker, null), "not in this battle");
+        Accept(game, East(null));
+        Rejected(game, West(EastFriend), "belongs to east");
     }
 
     [Fact]
     public void BIN_009_BIN_010_each_side_chooses_only_once_whether_it_added_or_declined()
     {
-        var game = Battle();
-        Place(game, 5, "west", At(0, 1).Neighbours().First(n => n.DistanceTo(At(0, 0)) == 1 && n != At(1, 0)));
+        var game = Chosen();
+        Place(game, 5, "east", At(1, 1));
+        Accept(game, East(EastFriend));
+        Rejected(game, East(5), "already made its reinforcement choice");
+        Rejected(game, East(null), "already made its reinforcement choice");
+        Accept(game, West(null));
+        Rejected(game, West(WestFriend), "already made its reinforcement choice");
+    }
+
+    [Fact]
+    public void BIN_015_a_reinforcing_brigade_does_not_move_when_the_battle_is_settled()
+    {
+        var game = Chosen();
+        Accept(game, East(EastFriend));
         Accept(game, West(WestFriend));
-        Rejected(game, West(5), "already made its reinforcement choice");
-        Rejected(game, West(null), "already made its reinforcement choice");
+
+        Accept(game, new BattleResultCommand("west", Attacker, BattleOutcome.Draw, new SectionLoss[0]));
+
+        Assert.Empty(game.Battles);
+        Assert.Equal(At(1, 0), Get(game, WestFriend).Position);
+        Assert.Equal(At(0, 2), Get(game, EastFriend).Position);
+    }
+
+    [Theory]
+    [InlineData("west", "east")]
+    [InlineData("east", "west")]
+    public void FOW_016_a_faction_sees_the_other_sides_reinforcing_brigades_hex_and_nothing_more_of_it(string viewer, string other)
+    {
+        var game = Chosen();
+        ViewBattle Seen() => Assert.Single(game.FogOfWar!.ViewFor(game, viewer).Battles);
+        Assert.Null(Seen().EnemyReinforcementPosition);
+        Accept(game, East(EastFriend));
+        Accept(game, West(WestFriend));
+        var hash = game.ComputeHash();
+
+        var seen = Seen();
+
+        Assert.Equal(Get(game, other == "west" ? WestFriend : EastFriend).Position, seen.EnemyReinforcementPosition);
+        Assert.Equal(viewer == "west" ? Attacker : Defender, seen.OwnBrigadeId);
+        // FOW-016, DEC-143: the whole of the battle view. No supply state, no enemy Brigade id, nothing else of the reinforcement.
+        Assert.Equal(new[] { "AttackerFaction", "AttackerPosition", "DefenderFaction", "DefenderPosition", "EnemyReinforcementPosition", "OwnBrigadeId" },
+            typeof(ViewBattle).GetProperties().Select(p => p.Name).OrderBy(n => n, StringComparer.Ordinal).ToArray());
+        Assert.Equal(hash, game.ComputeHash());
+    }
+
+    [Fact]
+    public void FOW_016_a_side_that_declined_shows_no_reinforcement()
+    {
+        var game = Chosen();
         Accept(game, East(null));
-        Rejected(game, East(EastFriend), "already made its reinforcement choice");
+        Accept(game, West(null));
+        foreach (var faction in new[] { "west", "east" })
+            Assert.Null(Assert.Single(game.FogOfWar!.ViewFor(game, faction).Battles).EnemyReinforcementPosition);
     }
 
     [Fact]
     public void DEP_005_DLV_014_the_limit_follows_p_dep_02_from_the_data()
     {
-        var one = Battle(Params.Replace("P-DEP-02 = 2", "P-DEP-02 = 1"));
-        Rejected(one, West(WestFriend), "P-DEP-02");
-        Accept(one, West(null));
+        var one = Chosen(Params.Replace("P-DEP-02 = 2", "P-DEP-02 = 1"));
         Rejected(one, East(EastFriend), "P-DEP-02");
+        Accept(one, East(null));
+        Rejected(one, West(WestFriend), "P-DEP-02");
 
         // A higher limit still lets each side name only one (BIN-009, BIN-010).
-        var three = Battle(Params.Replace("P-DEP-02 = 2", "P-DEP-02 = 3"));
-        Accept(three, West(WestFriend));
-        Rejected(three, West(null), "already made its reinforcement choice");
+        var three = Chosen(Params.Replace("P-DEP-02 = 2", "P-DEP-02 = 3"));
+        Accept(three, East(EastFriend));
+        Rejected(three, East(null), "already made its reinforcement choice");
     }
 
     [Fact]
@@ -164,10 +266,10 @@ public class ReinforcementTests
     [Fact]
     public void BIN_002_the_supply_state_of_a_joining_brigade_is_fixed_when_it_joins()
     {
-        var game = Battle();
+        var game = Chosen();
         Get(game, WestFriend).SP = 50; // changed after contact, before joining: the state at joining counts
-        Accept(game, West(WestFriend));
         Accept(game, East(EastFriend));
+        Accept(game, West(WestFriend));
 
         Get(game, WestFriend).SP = 0;
         Get(game, EastFriend).SP = 105;
@@ -181,8 +283,10 @@ public class ReinforcementTests
     public void BIN_009_TEC_008_the_commands_are_logged_survive_json_and_replay_to_the_same_hash()
     {
         var first = Battle();
+        Accept(first, Offer());
+        Accept(first, East(EastFriend));
+        Accept(first, new AnswerAutoResolveCommand("west", Attacker, false));
         Accept(first, West(WestFriend));
-        Accept(first, East(null));
         var registry = CommandRegistry.CreateDefault();
         var log = registry.ReadLog(registry.WriteLog(first.Seed, first.Log)).Log;
         Assert.Equal(first.Log.Entries.Select(e => e.Command), log.Entries.Select(e => e.Command));
@@ -192,6 +296,6 @@ public class ReinforcementTests
         foreach (var entry in log.Entries.Skip(second.Log.Count)) Accept(second, entry.Command);
 
         Assert.Equal(first.ComputeHash(), second.ComputeHash());
-        Assert.Equal(3, first.Log.Count);
+        Assert.Equal(5, first.Log.Count);
     }
 }

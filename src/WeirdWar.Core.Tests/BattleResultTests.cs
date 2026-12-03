@@ -38,8 +38,18 @@ public class BattleResultTests
         return b;
     }
 
+    /// <summary>A pending battle with every choice made (BIN-005): fight, and the named reinforcements or none.</summary>
+    private static GameState Battle(OfficerSetup? officers = null, Dictionary<string, string>? leaders = null, int? eastJoins = null, int? westJoins = null)
+    {
+        var game = Contact(officers, leaders);
+        Accept(game, new ChooseBattleCommand("east", Attacker, DefenderChoice.Fight));
+        Accept(game, new ReinforceCommand("east", Attacker, eastJoins));
+        Accept(game, new ReinforceCommand("west", Attacker, westJoins));
+        return game;
+    }
+
     /// <summary>A game with a pending battle: Brigade 2 (west) attacks Brigade 1 (east).</summary>
-    private static GameState Battle(OfficerSetup? officers = null, Dictionary<string, string>? leaders = null)
+    private static GameState Contact(OfficerSetup? officers = null, Dictionary<string, string>? leaders = null)
     {
         var map = MapImporter.Parse(MapJson("\"infantry\",\"infantry\",\"infantry\""));
         var types = SectionTypeTable.Parse(TypesJson);
@@ -158,14 +168,34 @@ public class BattleResultTests
     [Fact]
     public void BIN_017_reinforcing_brigades_can_take_losses()
     {
-        var game = Battle();
-        Accept(game, new ReinforceCommand("west", Attacker, WestFriend));
-        Accept(game, new ReinforceCommand("east", Attacker, EastFriend));
+        var game = Battle(eastJoins: EastFriend, westJoins: WestFriend);
 
         Accept(game, Result("east", BattleOutcome.DefenderWins, Loss(WestFriend, 1, 5), Loss(EastFriend, 0, 10)));
 
         Assert.Equal(new[] { 10, 5, 10 }, Health(game, WestFriend));
         Assert.Equal(new[] { 10, 10 }, Health(game, EastFriend));
+        Assert.Empty(game.Battles);
+    }
+
+    [Fact]
+    public void BIN_005_a_result_is_rejected_until_every_battle_choice_is_made()
+    {
+        var game = Contact();
+        void NotYet()
+        {
+            Rejected(game, Result("west", BattleOutcome.Draw), "BIN-005");
+            Rejected(game, Result("east", BattleOutcome.Draw, Loss(Attacker, 0, 1)), "BIN-005");
+        }
+        NotYet(); // the defender has not chosen
+        Accept(game, new ChooseBattleCommand("east", Attacker, DefenderChoice.OfferAutoResolve));
+        NotYet(); // nobody has named reinforcements
+        Accept(game, new ReinforceCommand("east", Attacker, null));
+        NotYet(); // the offer awaits the attacker's answer
+        Accept(game, new AnswerAutoResolveCommand("west", Attacker, true));
+        NotYet(); // the attacker has not named reinforcements
+        Accept(game, new ReinforceCommand("west", Attacker, null));
+
+        Accept(game, Result("west", BattleOutcome.Draw));
         Assert.Empty(game.Battles);
     }
 
@@ -232,7 +262,7 @@ public class BattleResultTests
         foreach (var entry in log.Entries.Skip(second.Log.Count)) Accept(second, entry.Command);
 
         Assert.Equal(first.ComputeHash(), second.ComputeHash());
-        Assert.Equal(2, first.Log.Count);
+        Assert.Equal(5, first.Log.Count);
     }
 
     [Theory]
@@ -247,11 +277,11 @@ public class BattleResultTests
     [Fact]
     public void TEC_008_the_hash_after_a_result_is_pinned()
     {
-        // Pinned value computed independently in Python (scratchpad pin279.py: the pre-result state with the losses, the cleared battle and the log entry applied by hand), not from this code.
+        // Pinned value computed independently in Python (scratchpad pin322.py: the pre-result state with the losses, the cleared battle and the log entry applied by hand), not from this code.
         var game = Battle();
 
         Accept(game, Result("east", BattleOutcome.Draw, Loss(Attacker, 0, 4), Loss(Defender, 2, 10)));
 
-        Assert.Equal("2dad0b4f9b06429ec65ad82615a6e830f2acaab09f3574b8383a7d1c4ef236c6", game.ComputeHash());
+        Assert.Equal("f00c8496871d693d4b617344fa502d92266b708b2bd6791dbee0afbbc1a74999", game.ComputeHash());
     }
 }

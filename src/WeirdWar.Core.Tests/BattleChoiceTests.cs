@@ -54,6 +54,8 @@ public class BattleChoiceTests
     private static ChooseBattleCommand Offer(string faction) => new(faction, Attacker, DefenderChoice.OfferAutoResolve);
     private static AnswerAutoResolveCommand Answer(string faction, bool accept) => new(faction, Attacker, accept);
 
+    private static ReinforceCommand NoReinforcement(string faction) => new(faction, Attacker, null);
+
     private static void Rejected(GameState game, ICommand command, string reason)
     {
         var text = game.CanonicalText();
@@ -83,6 +85,8 @@ public class BattleChoiceTests
 
         Assert.Equal(BattleMode.Fight, Assert.Single(game.Battles).Mode);
         Assert.Contains("battle=2,1 supply=WellSupplied,WellSupplied mode=Fight\n", game.CanonicalText());
+        Accept(game, NoReinforcement("east"));
+        Accept(game, NoReinforcement("west"));
         Accept(game, new BattleResultCommand("west", Attacker, BattleOutcome.Draw, new SectionLoss[0]));
         Assert.Empty(game.Battles);
     }
@@ -105,10 +109,12 @@ public class BattleChoiceTests
     {
         var game = Battle();
         Accept(game, Offer("east"));
+        Accept(game, NoReinforcement("east"));
 
         Accept(game, Answer("west", accept));
 
         Assert.Equal(expected, Assert.Single(game.Battles).Mode);
+        Accept(game, NoReinforcement("west"));
         Accept(game, new BattleResultCommand("east", Attacker, BattleOutcome.Draw, new SectionLoss[0]));
         Assert.Empty(game.Battles);
     }
@@ -155,6 +161,7 @@ public class BattleChoiceTests
 
         var offer = Battle();
         Accept(offer, Offer("east"));
+        Accept(offer, NoReinforcement("east"));
         Rejected(offer, Offer("east"), "already chosen");
         Rejected(offer, Fight("east"), "already chosen");
         Accept(offer, Answer("west", false));
@@ -176,6 +183,7 @@ public class BattleChoiceTests
     {
         var game = Battle();
         Accept(game, Offer("east"));
+        Accept(game, NoReinforcement("east"));
         Accept(game, Answer("west", true));
         Rejected(game, new EndTurnCommand("west"), "BIN-014");
     }
@@ -185,6 +193,7 @@ public class BattleChoiceTests
     {
         var first = Battle();
         Accept(first, Offer("east"));
+        Accept(first, NoReinforcement("east"));
         Accept(first, Answer("west", true));
         var registry = CommandRegistry.CreateDefault();
         Assert.Equal("{\"attacker\":2,\"choice\":\"offerAutoResolve\",\"faction\":\"east\",\"type\":\"chooseBattle\"}", registry.WriteCommand(Offer("east")));
@@ -192,7 +201,7 @@ public class BattleChoiceTests
         foreach (var command in new ICommand[] { Fight("east"), Offer("east"), Answer("west", true), Answer("west", false) })
             Assert.Equal(command, registry.ReadCommand(registry.WriteCommand(command)));
         var log = registry.ReadLog(registry.WriteLog(first.Seed, first.Log)).Log;
-        Assert.Equal(3, log.Entries.Count);
+        Assert.Equal(4, log.Entries.Count);
 
         // The extra Brigades are placed directly, so replay onto the same set-up rather than a bare new game.
         var second = NewGame();
@@ -204,13 +213,14 @@ public class BattleChoiceTests
     [Fact]
     public void TEC_008_the_hash_after_an_agreed_auto_resolve_is_pinned()
     {
-        // Pinned value computed independently in Python (scratchpad pin278.py: the pre-choice state with the mode and the two log entries applied by hand), not from this code.
+        // Pinned value computed independently in Python (scratchpad pin322.py: the pre-choice state with the mode, the declined reinforcement and the three log entries applied by hand), not from this code.
         var game = Battle();
 
         Accept(game, Offer("east"));
+        Accept(game, NoReinforcement("east"));
         Accept(game, Answer("west", true));
 
-        Assert.Equal("8f61676a78c581d369d6715fefacd19c0f6afc3fd798ca5f5655f343bf6a366d", game.ComputeHash());
+        Assert.Equal("edadbe72e8538816963af985dad5ba6c5b2f17042b172138a893ea330604f9f1", game.ComputeHash());
     }
 
     [Theory]

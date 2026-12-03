@@ -131,8 +131,12 @@ namespace WeirdWar.Core.Simulation
                 var attacker = state.Brigades.Single(b => b.Id == battle.AttackerId);
                 var defender = state.Brigades.Single(b => b.Id == battle.DefenderId);
                 if (attacker.Faction != faction && defender.Faction != faction) continue;
+                var attacking = attacker.Faction == faction;
+                // FOW-016 (DEC-143): of the other side's reinforcement, only its hex and that it joined.
+                var joinedId = attacking ? battle.DefenderReinforcementId : battle.AttackerReinforcementId;
+                var joinedAt = joinedId == null ? (HexCoord?)null : state.Brigades.Single(b => b.Id == joinedId).Position;
                 battles.Add(new ViewBattle(attacker.Faction, attacker.Position, defender.Faction, defender.Position,
-                    attacker.Faction == faction ? attacker.Id : defender.Id));
+                    attacking ? attacker.Id : defender.Id, joinedAt));
             }
 
             return new FactionView(faction, terrain, locations, own, enemy, self.Reserve, self.Cp, state.Winner, state.IsDraw, battles);

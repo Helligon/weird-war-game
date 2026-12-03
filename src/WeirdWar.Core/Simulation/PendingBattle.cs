@@ -26,7 +26,7 @@ namespace WeirdWar.Core.Simulation
         /// <summary>The defender's choice and the attacker's answer to it (BIN-004, BIN-005).</summary>
         public BattleMode Mode { get; internal set; }
 
-        /// <summary>True once the attacker has named reinforcements or declined (BIN-010). The defender chooses after this.</summary>
+        /// <summary>True once the attacker has named reinforcements or declined (BIN-010). It is the last battle choice.</summary>
         public bool AttackerReinforcementSettled { get; internal set; }
         /// <summary>The Brigade that joined the attacker (BIN-010), or null for none.</summary>
         public int? AttackerReinforcementId { get; internal set; }

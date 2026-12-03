@@ -129,9 +129,12 @@ public class DiscardTests
         for (var i = 0; i < 9; i++) side._hand.Add("alpha");
 
         AssertRejectedUnchanged(g, new DiscardCommand(side.Id, "alpha")); // BIN-014
-        if (!attacker) Assert.True(g.ApplyCommand(new ReinforceCommand(mine.Faction, mine.Id, null)).Accepted);
-        var choice = g.ApplyCommand(new ReinforceCommand(side.Id, mine.Id, null));
-        Assert.True(choice.Accepted, choice.Reason);
+        foreach (var command in new ICommand[] { new ChooseBattleCommand(theirs.Faction, mine.Id, DefenderChoice.Fight),
+            new ReinforceCommand(theirs.Faction, mine.Id, null), new ReinforceCommand(mine.Faction, mine.Id, null) })
+        {
+            var choice = g.ApplyCommand(command);
+            Assert.True(choice.Accepted, choice.Reason);
+        }
         var result = g.ApplyCommand(new BattleResultCommand(side.Id, mine.Id, BattleOutcome.Draw, new SectionLoss[0]));
         Assert.True(result.Accepted, result.Reason);
         Assert.Empty(g.Battles);
