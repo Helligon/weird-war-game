@@ -504,7 +504,7 @@ public class UnseenEnemyTests
     public void CRD_031_only_the_owner_may_give_the_further_order()
     {
         var (g, _, b, enemy) = Halted();
-        RejectedUnchanged(g, g.ApplyCommand(new ForcedMarchContinueCommand(g.ActiveFaction, enemy.Id, Row(8))), g.ComputeHash(), "belongs to");
+        RejectedUnchanged(g, g.ApplyCommand(new ForcedMarchContinueCommand(g.ActiveFaction, enemy.Id, Row(8))), g.ComputeHash(), "There is no Brigade " + enemy.Id);
     }
 
     [Theory] // TRN-023, TRN-020: the march's path rules hold for the further order

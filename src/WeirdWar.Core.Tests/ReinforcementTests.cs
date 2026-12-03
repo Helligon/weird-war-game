@@ -175,12 +175,12 @@ public class ReinforcementTests
     public void BIN_009_BIN_010_another_factions_brigade_an_unknown_brigade_or_battle_and_an_outsider_are_rejected()
     {
         var game = Chosen();
-        Rejected(game, East(WestFriend), "belongs to west");
+        Rejected(game, East(WestFriend), "no Brigade 3");
         Rejected(game, East(99), "no Brigade 99");
         Rejected(game, new ReinforceCommand("east", WestFriend, null), "no pending battle");
-        Rejected(game, new ReinforceCommand("north", Attacker, null), "not in this battle");
+        Rejected(game, new ReinforceCommand("north", Attacker, null), "no pending battle"); // FOW-021
         Accept(game, East(null));
-        Rejected(game, West(EastFriend), "belongs to east");
+        Rejected(game, West(EastFriend), "no Brigade 4");
     }
 
     [Fact]

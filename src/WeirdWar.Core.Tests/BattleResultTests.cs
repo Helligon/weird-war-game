@@ -163,7 +163,7 @@ public class BattleResultTests
     [InlineData("north")]
     [InlineData("")]
     public void BIN_017_a_faction_not_in_the_battle_is_rejected(string faction)
-        => Rejected(Battle(), Result(faction, BattleOutcome.Draw, Loss(Attacker, 0, 1)), "not in this battle");
+        => Rejected(Battle(), Result(faction, BattleOutcome.Draw, Loss(Attacker, 0, 1)), "no pending battle"); // FOW-021
 
     [Fact]
     public void BIN_017_reinforcing_brigades_can_take_losses()

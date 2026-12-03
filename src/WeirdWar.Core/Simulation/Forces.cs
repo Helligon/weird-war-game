@@ -53,6 +53,14 @@ namespace WeirdWar.Core.Simulation
         internal void Remember(string locationId, string? owner, LocationType type) => _known[locationId] = new KnownLocation(owner, type);
 
         /// <summary>
+        /// The hexes whose trenches this Faction has seen (CRD-028, FOW-009). Trenches are permanent, so one is never removed.
+        /// Only this Faction's own sight and territory write here (MUL-014). In the hash.
+        /// </summary>
+        public IReadOnlyCollection<HexCoord> KnownTrenches => _knownTrenches;
+        private readonly HashSet<HexCoord> _knownTrenches = new HashSet<HexCoord>();
+        internal void RememberTrenches(HexCoord hex) => _knownTrenches.Add(hex);
+
+        /// <summary>
         /// The number this Faction gave each enemy Brigade it has seen, by Brigade id (FOW-018). Numbered per enemy Faction in the order
         /// first seen, fixed once given. Only this Faction's own sight writes here (MUL-014). In the hash.
         /// </summary>
@@ -105,14 +113,18 @@ namespace WeirdWar.Core.Simulation
     {
         private readonly List<string> _sectionTypeIds;
 
-        internal PendingRoll(string locationId, List<string> sectionTypeIds)
+        internal PendingRoll(string locationId, List<string> sectionTypeIds, string? cardId = null)
         {
+            CardId = cardId;
             LocationId = locationId;
             _sectionTypeIds = sectionTypeIds;
             SectionTypeIds = new ReadOnlyCollection<string>(sectionTypeIds);
         }
 
-        /// <summary>The HQ or FOB the Brigade forms at.</summary>
+        /// <summary>The Card whose draw this is (BRG-008), or null for a rolled Brigade (BRG-037).</summary>
+        public string? CardId { get; }
+
+        /// <summary>The HQ or FOB the Brigade forms at; "" for a Card's draw, which has no location until confirm (BRG-008).</summary>
         public string LocationId { get; }
 
         /// <summary>The rolled Section types, one per Section.</summary>

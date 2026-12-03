@@ -39,7 +39,7 @@ P-MAP-12 = 0.10   # placeholder (open): Brigade healing per turn on a friendly H
 P-MAP-01 = 0.5   # FOB-loss bonus: fraction of the first FOB upgrade cost (the base of P-MAP-03), in SP and CP, rounded up; decided, may need tweaking (MAP-009)
 P-MAP-03 = sp=5 cp=1 cpStep=1   # placeholder (open): FOB upgrade cost, standard SP, CP for the first upgrade, CP added per earlier upgrade
 P-BOM-02 = damage=6 morale=10   # placeholder (open): health points a bombardment takes from its target, and percentage points of base morale it takes from a bombarded Brigade
-P-BOM-05 = 0.25   # placeholder (open): share of bombardment damage taken off for a Brigade on an ST
+P-BOM-05 = 0.25   # placeholder (open): share of bombardment damage taken off for a Brigade on an ST, also used for trenches (BOM-028)
 P-MAP-07 = 0.25   # placeholder (open): further share taken off on a Major ST, after P-BOM-05
 P-BOM-03 = 2   # placeholder (open): SP an HQ bombardment takes from the reserve, less than a battle
 P-BOM-04 = 1   # HQ bombardment cooldown, in the owner's turns (decided)
@@ -49,5 +49,7 @@ P-CRD-01 = 5   # Starting hand size, Cards (decided)
 P-CRD-02 = 1   # Cards drawn per turn (decided)
 P-CRD-03 = 8   # Hand limit, Cards (decided)
 P-CRD-06 = 3   # Forced march distance, hexes (decided)
+P-CRD-09 = 3    # placeholder (open): Sections in the random small Brigade Card (BRG-008)
+P-CRD-07 = 20   # placeholder (open): percentage points of base morale the Rousing Speech Card adds (CRD-030)
 P-TRN-01 = 1   # Extra starting Cards for the second player (decided)
 P-TRN-02 = 1   # placeholder (proposed)

@@ -26,7 +26,7 @@ namespace WeirdWar.Core.Simulation
         /// <summary>Null if the Card may be played now with this target (CRD-010), otherwise the reason it may not. MUST NOT change the state.</summary>
         string? CanPlay(GameState state, FactionState player, string target);
 
-        /// <summary>Carries out the Card's effect. CP has been spent and the Card has left the hand when this runs.</summary>
+        /// <summary>Carries out the Card's effect. CP has been spent and the Card has left the hand when this runs (except the random small Brigade Card, CRD-025).</summary>
         void Apply(GameState state, FactionState player, string target);
     }
 
@@ -77,6 +77,7 @@ namespace WeirdWar.Core.Simulation
             [BigGunsCard.CardId] = new BigGunsCard(),
             [BridgelayerCard.CardId] = new BridgelayerCard(),
             [ContinuousShellingCard.CardId] = new ContinuousShellingCard(),
+            [DigInCard.CardId] = new DigInCard(),
             [Draw2Card.CardId] = new Draw2Card(),
             [ExtraSectionCard.CardId] = new ExtraSectionCard(),
             [FieldDepotCard.CardId] = new FieldDepotCard(),
@@ -85,10 +86,12 @@ namespace WeirdWar.Core.Simulation
             [HealBrigadeCard.CardId] = new HealBrigadeCard(),
             [GainSpCard.CardId] = new GainSpCard(),
             [NewFobCard.CardId] = new NewFobCard(),
+            [RandomBrigadeCard.CardId] = new RandomBrigadeCard(),
             [ReconCard.CardId] = new ReconCard(),
             [RepairCard.HastyRepairsId] = new RepairCard(RepairCard.HastyRepairsId),
             [RepairCard.FortifiedPositionId] = new RepairCard(RepairCard.FortifiedPositionId),
             [ResupplyCard.CardId] = new ResupplyCard(),
+            [RousingSpeechCard.CardId] = new RousingSpeechCard(),
             [SabotageCard.CardId] = new SabotageCard(),
         };
 

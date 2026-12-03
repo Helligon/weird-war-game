@@ -69,8 +69,20 @@ namespace WeirdWar.Core.Simulation
         }
 
         /// <summary>
+        /// CRD-028: the trenches a Faction sees now: those on a hex it can see (<paramref name="visible"/>) or in its territory
+        /// (MAP-016, MAP-027), which never takes a bridge hex (MAP-059). Trenches have no owner, so every Faction is treated alike.
+        /// Sorted as <see cref="GameState.Trenches"/>.
+        /// </summary>
+        internal IEnumerable<HexCoord> TrenchesInView(GameState state, string faction, HashSet<HexCoord> visible)
+        {
+            if (state.Trenches.Count == 0) return Enumerable.Empty<HexCoord>();
+            var territory = new HashSet<HexCoord>(state.Territory!.HexesOf(state, faction));
+            return state.Trenches.Where(h => visible.Contains(h) || (territory.Contains(h) && !state.HasBridge(h)));
+        }
+
+        /// <summary>
         /// The campaign map as one Faction may see it (FOW-001): all terrain (FOW-002), only the locations it has a record of
-        /// (FOW-003, FOW-009, FOW-010), its own Brigades in full, enemy Brigades as spotted or identified (FOW-012, FOW-017, FOW-019), and its own reserve and CP, and the pending battles it is in (FOW-016).
+        /// (FOW-003, FOW-009, FOW-010), only the trenches it sees or remembers (CRD-028), its own Brigades in full, enemy Brigades as spotted or identified (FOW-012, FOW-017, FOW-019), and its own reserve and CP, and the pending battles it is in (FOW-016).
         /// A query: it changes nothing (MUL-014). The result is a copy and holds no reference into the state.
         /// </summary>
         public FactionView ViewFor(GameState state, string faction)
@@ -95,6 +107,10 @@ namespace WeirdWar.Core.Simulation
                 if (visible.Contains(l.Position)) locations.Add(new ViewLocation(l.Id, l.Position, l.Owner, l.Type, true));
                 else if (self.KnownLocations.TryGetValue(l.Id, out var k)) locations.Add(new ViewLocation(l.Id, l.Position, k.Owner, k.Type, false));
             }
+
+            var seenTrenches = new HashSet<HexCoord>(TrenchesInView(state, faction, visible));
+            seenTrenches.UnionWith(self.KnownTrenches);
+            var trenches = state.Trenches.Where(seenTrenches.Contains).ToList();
 
             var own = state.Brigades.Where(b => b.Faction == faction)
                 .Select(b => new ViewOwnBrigade(b.Id, b.SP, b.Position, b.Sections.Select(s => new ViewSection(s.TypeId, s.Health)).ToList()))
@@ -140,7 +156,7 @@ namespace WeirdWar.Core.Simulation
                     attacking ? attacker.Id : defender.Id, joinedAt, ChoiceOf(battle), AnswerTo(battle)));
             }
 
-            return new FactionView(faction, terrain, locations, own, enemy, self.Reserve, self.Cp, state.Winner, state.IsDraw, battles);
+            return new FactionView(faction, terrain, locations, own, enemy, self.Reserve, self.Cp, state.Winner, state.IsDraw, battles, trenches);
         }
 
         private static DefenderChoice? ChoiceOf(PendingBattle battle) =>

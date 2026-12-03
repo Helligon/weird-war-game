@@ -77,9 +77,8 @@ namespace WeirdWar.Core.Commands
         {
             if (state.Map == null || state.Supply == null || state.MovementRules == null) return "There is no campaign to move in";
             var mover = state.Brigades.FirstOrDefault(b => b.Id == BrigadeId);
-            if (mover == null) return "There is no Brigade " + BrigadeId;
+            if (mover == null || mover.Faction != Issuer) return "There is no Brigade " + BrigadeId; // FOW-021
             w.Brigade = mover;
-            if (mover.Faction != Issuer) return "Brigade " + BrigadeId + " belongs to " + mover.Faction + ", not " + Issuer;
             if (mover.HasFoughtIn(state.TurnNumber)) return "Brigade " + mover.Id + " has fought a battle this turn and cannot move again (TRN-031)";
             if (_path.Length == 0) return "A move must enter at least one hex";
 

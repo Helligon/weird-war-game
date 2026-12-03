@@ -164,7 +164,14 @@ namespace WeirdWar.Core.Simulation
             _handLimit = StartingValue(parameters, "P-CRD-03");
             if (cards.TryGet(GainSpCard.CardId, out _)) _gainSpAmount = StartingValue(parameters, "P-RES-07");
             if (cards.TryGet(FreeRerollsCard.CardId, out _)) _freeRerolls = StartingValue(parameters, "P-BRG-08");
+            if (cards.TryGet(RousingSpeechCard.CardId, out _)) _rousingSpeechBonus = StartingValue(parameters, "P-CRD-07");
             if (cards.TryGet(ForcedMarchCard.CardId, out _)) _forcedMarchHexes = StartingValue(parameters, "P-CRD-06");
+            if (cards.TryGet(RandomBrigadeCard.CardId, out _))
+            {
+                _randomBrigadeSections = StartingValue(parameters, "P-CRD-09");
+                if (_randomBrigadeSections < 1 || _randomBrigadeSections > BrigadeRules!.MaxSections)
+                    throw new ParameterFormatException("P-CRD-09 = " + _randomBrigadeSections + " must be from 1 to the P-BRG-01 maximum (BRG-008, BRG-021).");
+            }
             var second = NextFaction(ActiveFaction!);
             var deckSize = 0;
             foreach (var card in cards.All) deckSize += card.Copies;
@@ -213,9 +220,17 @@ namespace WeirdWar.Core.Simulation
         internal int FreeRerollsPerCard => _freeRerolls;
         private int _freeRerolls;
 
+        /// <summary>Percentage points the Rousing Speech Card adds (CRD-030, P-CRD-07). Read at game start when the Card is in the data; its parameter is in the digest.</summary>
+        internal int RousingSpeechBonus => _rousingSpeechBonus;
+        private int _rousingSpeechBonus;
+
         /// <summary>The most hexes the Forced march Card moves (CRD-022, P-CRD-06). Read at game start when the Card is in the data; its parameter is in the digest.</summary>
         internal int ForcedMarchHexes => _forcedMarchHexes;
         private int _forcedMarchHexes;
+
+        /// <summary>Sections the random small Brigade Card draws (BRG-008, P-CRD-09). Read at game start when the Card is in the data; its parameter is in the digest.</summary>
+        internal int RandomBrigadeSections => _randomBrigadeSections;
+        private int _randomBrigadeSections;
 
         private static int StartingValue(ParameterTable parameters, string id)
         {
@@ -450,6 +465,22 @@ namespace WeirdWar.Core.Simulation
             _bridges.Sort((a, b) => { var (ac, ar) = a.ToOffset(); var (bc, br) = b.ToOffset(); return ac != bc ? ac.CompareTo(bc) : ar.CompareTo(br); });
         }
 
+        /// <summary>
+        /// Hexes with trenches, sorted by column then row (CRD-028). Trenches are a terrain feature: permanent and owned by no Faction.
+        /// In the hash, only when there are any.
+        /// </summary>
+        public IReadOnlyList<HexCoord> Trenches => _trenches;
+        private readonly List<HexCoord> _trenches = new List<HexCoord>();
+
+        public bool HasTrenches(HexCoord hex) => _trenches.Contains(hex);
+
+        /// <summary>Adds trenches to a hex without any (CRD-028). May only be called from inside a command's Apply (DLV-013).</summary>
+        internal void AddTrenches(HexCoord hex)
+        {
+            _trenches.Add(hex);
+            _trenches.Sort((a, b) => { var (ac, ar) = a.ToOffset(); var (bc, br) = b.ToOffset(); return ac != bc ? ac.CompareTo(bc) : ar.CompareTo(br); });
+        }
+
         /// <summary>Brigades sorted by id. Ids start at 1.</summary>
         public IReadOnlyList<Brigade> Brigades => _brigades;
         private List<Brigade> _brigades = new List<Brigade>();
@@ -542,6 +573,14 @@ namespace WeirdWar.Core.Simulation
             if (attackerSide) { battle.AttackerReinforcementSettled = true; battle.AttackerReinforcementId = brigadeId; battle.AttackerReinforcementSupply = supply; }
             else { battle.DefenderReinforcementSettled = true; battle.DefenderReinforcementId = brigadeId; battle.DefenderReinforcementSupply = supply; }
         }
+        /// <summary>
+        /// The pending battle attacked by this Brigade, if the Faction is one of its two sides. Null otherwise, so that to anyone else
+        /// an enemy Brigade's battle reads exactly like an unknown Brigade id (FOW-016, FOW-021).
+        /// </summary>
+        internal PendingBattle? BattleSeenBy(string faction, int attackerId) => _battles.FirstOrDefault(battle =>
+            battle.AttackerId == attackerId
+            && _brigades.Any(b => (b.Id == battle.AttackerId || b.Id == battle.DefenderId) && b.Faction == faction));
+
         private SupplyState SupplyStateNow(int brigadeId) => Supply!.StateOf(_brigades.Single(b => b.Id == brigadeId));
 
         /// <summary>
@@ -605,6 +644,8 @@ namespace WeirdWar.Core.Simulation
             var visible = new HashSet<HexCoord>(FogOfWar.VisibleHexes(this, faction));
             foreach (var l in Locations)
                 if (visible.Contains(l.Position)) f.Remember(l.Id, l.Owner, l.Type);
+            // CRD-028 (DEC-146): trenches seen in territory or sight range are remembered like a location.
+            foreach (var trench in FogOfWar.TrenchesInView(this, faction, visible)) f.RememberTrenches(trench);
             // FOW-018: number each enemy Brigade in sight not yet labelled; lower id first when several appear at once.
             // A Brigade shown by a Recon reveal (FOW-005, FOW-012) is numbered like any other, and Recon never identifies it (FOW-017 below).
             foreach (var b in Brigades.Where(b => b.Faction != faction && visible.Contains(b.Position)).OrderBy(b => b.Id))
@@ -743,12 +784,25 @@ namespace WeirdWar.Core.Simulation
                 if (_bridgeBuilders.TryGetValue(bridge, out var builder)) sb.Append(" builder=").Append(builder);
                 sb.Append('\n');
             }
+            // Written only when there are trenches, so a game with none hashes as before (CRD-028). A hex only: no owner.
+            foreach (var trench in _trenches)
+            {
+                var (tc, tr) = trench.ToOffset();
+                sb.Append("trench=").Append(tc.ToString(CultureInfo.InvariantCulture)).Append(',').Append(tr.ToString(CultureInfo.InvariantCulture)).Append('\n');
+            }
             Officers.AppendCanonical(sb);
             // FOW-009: what each Faction has spotted, Factions by id then locations by id. Integers and text only (TEC-019).
             foreach (var f in Factions)
                 foreach (var l in Locations)
                     if (f.KnownLocations.TryGetValue(l.Id, out var k))
                         sb.Append("known=").Append(f.Id).Append(' ').Append(l.Id).Append(" owner=").Append(k.Owner ?? "-").Append(" type=").Append(k.Type.ToString()).Append('\n');
+            // CRD-028: the trenches each Faction has seen, Factions in the order above, then hexes. Written only once seen (TEC-019).
+            foreach (var f in Factions)
+                foreach (var trench in _trenches.Where(f.KnownTrenches.Contains))
+                {
+                    var (tc, tr) = trench.ToOffset();
+                    sb.Append("knowntrench=").Append(f.Id).Append(' ').Append(tc.ToString(CultureInfo.InvariantCulture)).Append(',').Append(tr.ToString(CultureInfo.InvariantCulture)).Append('\n');
+                }
             // FOW-018: each viewer's enemy labels, viewers by Faction order then Brigade id. Integers and text only (TEC-019).
             foreach (var f in Factions)
                 foreach (var kv in f.EnemyLabels.OrderBy(x => x.Key))
@@ -800,7 +854,8 @@ namespace WeirdWar.Core.Simulation
             // Written only while a Brigade is rolled and not confirmed (BRG-037), so a game with none hashes as before; the re-roll count only once above 0 (BRG-003).
             foreach (var f in Factions)
                 if (f.PendingRoll != null)
-                    sb.Append("roll=").Append(f.Id).Append(" at=").Append(f.PendingRoll.LocationId).Append(" sections=").Append(string.Join(",", f.PendingRoll.SectionTypeIds))
+                    // A Card's draw has no location (BRG-008): its line names the Card in place of "at=".
+                    sb.Append("roll=").Append(f.Id).Append(f.PendingRoll.CardId == null ? " at=" + f.PendingRoll.LocationId : " card=" + f.PendingRoll.CardId).Append(" sections=").Append(string.Join(",", f.PendingRoll.SectionTypeIds))
                         .Append(f.PendingRoll.RerollCount > 0 ? " rerolls=" + f.PendingRoll.RerollCount.ToString(CultureInfo.InvariantCulture) : "").Append('\n');
             // Written only while a Faction holds free re-rolls from the Card (BRG-024), so a game with none hashes as before.
             foreach (var f in Factions)

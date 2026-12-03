@@ -99,15 +99,20 @@ namespace WeirdWar.Core.Simulation
     public sealed class FactionView
     {
         internal FactionView(string faction, IReadOnlyList<ViewHex> terrain, IReadOnlyList<ViewLocation> locations,
-            IReadOnlyList<ViewOwnBrigade> ownBrigades, IReadOnlyList<ViewEnemyBrigade> enemyBrigades, int reserve, int cp, string? winner, bool isDraw, IReadOnlyList<ViewBattle> battles)
+            IReadOnlyList<ViewOwnBrigade> ownBrigades, IReadOnlyList<ViewEnemyBrigade> enemyBrigades, int reserve, int cp, string? winner, bool isDraw, IReadOnlyList<ViewBattle> battles, IReadOnlyList<HexCoord> trenches)
         {
-            Winner = winner; IsDraw = isDraw; Battles = battles; Faction = faction; Terrain = terrain; Locations = locations; OwnBrigades = ownBrigades; EnemyBrigades = enemyBrigades; Reserve = reserve; Cp = cp;
+            Trenches = trenches; Winner = winner; IsDraw = isDraw; Battles = battles; Faction = faction; Terrain = terrain; Locations = locations; OwnBrigades = ownBrigades; EnemyBrigades = enemyBrigades; Reserve = reserve; Cp = cp;
         }
         public string Faction { get; }
         /// <summary>Every hex of the map (FOW-002).</summary>
         public IReadOnlyList<ViewHex> Terrain { get; }
         /// <summary>Only locations this Faction has a record of, by id (FOW-003, FOW-010).</summary>
         public IReadOnlyList<ViewLocation> Locations { get; }
+        /// <summary>
+        /// The hexes with trenches the Faction sees now or has seen (CRD-028, FOW-009), by column then row. A hex only: trenches
+        /// have no owner. Trenches never seen are not in the view.
+        /// </summary>
+        public IReadOnlyList<HexCoord> Trenches { get; }
         public IReadOnlyList<ViewOwnBrigade> OwnBrigades { get; }
         /// <summary>Enemy Brigades in view now, or identified before (FOW-019), in Brigade id order.</summary>
         public IReadOnlyList<ViewEnemyBrigade> EnemyBrigades { get; }

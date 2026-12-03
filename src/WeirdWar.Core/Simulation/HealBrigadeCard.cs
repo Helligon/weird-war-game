@@ -21,8 +21,7 @@ namespace WeirdWar.Core.Simulation
         {
             if (state.SectionTypes == null || state.Cards == null) return "There is no campaign with Brigades to heal";
             var b = Find(state, target);
-            if (b == null) return "Heal Brigade needs the id of one of your Brigades as its target";
-            if (b.Faction != player.Id) return "Brigade " + b.Id + " belongs to " + b.Faction + ", not " + player.Id + " (CRD-010)";
+            if (b == null || b.Faction != player.Id) return "Heal Brigade needs the id of one of your Brigades as its target"; // FOW-021
             if (b.Sections.Sum(s => s.Health) >= BaseRules.MaxTotal(b, state.SectionTypes)) return "Brigade " + b.Id + " is already at full health";
             return null;
         }
