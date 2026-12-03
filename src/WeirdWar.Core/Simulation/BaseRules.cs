@@ -54,7 +54,7 @@ namespace WeirdWar.Core.Simulation
         /// <summary>
         /// Takes <paramref name="amount"/> off a base's health, not below 0 (MAP-032). <paramref name="source"/> is the Faction that
         /// dealt the damage, or null when a Brigade of a neutral faction did (MAP-009; the core has two Factions only, so a neutral
-        /// source is this marker until a rule adds neutral Brigades). Nothing calls it in play until BB1. An FOB that reaches 0 is
+        /// source is this marker until a rule adds neutral Brigades). Bombardment calls it (BOM-016). An FOB that reaches 0 is
         /// levelled (MAP-010): see <see cref="Level"/>.
         /// </summary>
         internal void ReduceHealth(GameState state, LocationState l, int amount, string? source)

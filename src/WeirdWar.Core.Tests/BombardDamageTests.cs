@@ -5,8 +5,9 @@ using WeirdWar.Core.Simulation;
 namespace WeirdWar.Core.Tests;
 
 /// <summary>
-/// Bombardment damage to a Brigade (BOM-014, BOM-015 health part, BOM-017, BRG-041). Test values: 6 damage, a quarter off on an ST
-/// and another quarter off on a Major ST. Bases and the Brigades on them are BB1-303.
+/// Bombardment damage to a Brigade (BOM-014, BOM-015 health part, BOM-017, BRG-041), and to HQs, FOBs and the
+/// Brigades on them (BOM-016, BOM-019, BOM-025, BOM-026). Test values: 6 damage, a quarter off on an ST
+/// and another quarter off on a Major ST.
 /// </summary>
 public class BombardDamageTests
 {
@@ -191,16 +192,119 @@ public class BombardDamageTests
         Assert.Contains("haig", g.Officers.Wounded("east"));
     }
 
+    /// <summary>An enemy FOB 2 from the west HQ, with the enemy Brigade moved off or onto it by the caller.</summary>
+    private static LocationState EnemyFob(GameState g)
+    {
+        var fob = Loc(g, "supply-1");
+        fob.Owner = "east";
+        fob.Upgraded = true;
+        fob.Health = 20;
+        return fob;
+    }
+
     [Fact]
-    public void BOM_025_a_Brigade_on_an_enemy_FOB_is_not_damaged_by_this_Story()   // BB1-303
+    public void BOM_016_BOM_025_a_bombarded_FOB_takes_the_full_P_BOM_02_damage()
     {
         var g = NewGame();
-        var st = Loc(g, "supply-1");
-        st.Owner = "east";
-        st.Upgraded = true;
+        var fob = EnemyFob(g);
+        Assert.True(Fire(g, At(2)).Accepted);
+        Assert.Equal(14, fob.Health);
+    }
+
+    [Fact]
+    public void BOM_016_BOM_025_a_bombarded_HQ_takes_the_full_P_BOM_02_damage()
+    {
+        var g = NewGame(map: NearMapJson);
+        var shooter = g.ActiveFaction!;
+        var enemy = shooter == "west" ? "east" : "west";
+        Of(g, enemy).Position = At(1, 0);
+        Assert.True(Fire(g, Loc(g, "hq-" + enemy).Position, "hq-" + shooter).Accepted);
+        Assert.Equal(34, Loc(g, "hq-" + enemy).Health);
+        Assert.Equal(40, Loc(g, "hq-" + shooter).Health);
+        Assert.Equal("10,10,10", Healths(Of(g, enemy)));
+    }
+
+    [Fact]
+    public void BOM_016_MAP_009_MAP_010_an_FOB_bombarded_to_0_is_levelled_and_the_bombarding_Faction_gets_the_bonus()
+    {
+        var g = NewGame();
+        var fob = EnemyFob(g);
+        fob.Health = 6;
+        var west = Side(g, "west");
+        var (reserve, cp, eastReserve) = (west.Reserve, west.Cp, Side(g, "east").Reserve);
+        Assert.True(Fire(g, At(2)).Accepted);
+        Assert.Equal(LocationType.Supply, fob.Type);
+        Assert.Null(fob.Owner);
+        // 2 SP for the shot; the bonus is half of sp=5 cp=1, rounded up.
+        Assert.Equal(reserve - 2 + 3, west.Reserve);
+        Assert.Equal(cp + 1, west.Cp);
+        Assert.Equal(eastReserve, Side(g, "east").Reserve);
+    }
+
+    [Fact]
+    public void BOM_016_MAP_004_an_HQ_bombarded_to_0_loses_its_owner_the_game()
+    {
+        var g = NewGame(map: NearMapJson);
+        var shooter = g.ActiveFaction!;
+        var enemy = shooter == "west" ? "east" : "west";
+        var hq = Loc(g, "hq-" + enemy);
+        hq.Health = 6;
+        Assert.True(Fire(g, hq.Position, "hq-" + shooter).Accepted);
+        Assert.Equal(0, hq.Health);
+        Assert.Equal(shooter, g.Winner);
+        Assert.True(g.IsGameOver);
+    }
+
+    [Fact]
+    public void BOM_019_BOM_026_BOM_025_one_bombardment_hits_an_FOB_in_full_and_the_Brigade_on_it_reduced_as_on_an_ST()
+    {
+        var g = NewGame();
+        var fob = EnemyFob(g);
+        Of(g, "east").Position = At(2);
+        var reserve = Side(g, "west").Reserve;
+        Assert.True(Fire(g, At(2)).Accepted);
+        Assert.Equal(14, fob.Health);
+        Assert.Equal("8,9,9", Healths(Of(g, "east")));   // 6 less a quarter, rounded down: 4
+        Assert.Equal(reserve - 2, Side(g, "west").Reserve);
+        Assert.Equal(1, g.Log.Count);
+    }
+
+    [Fact]
+    public void BOM_025_BOM_014_the_reduction_on_a_base_follows_P_BOM_05_and_takes_no_Major_ST_share()
+    {
+        var g = NewGame(With("P-MAP-07", "0.9", With("P-BOM-05", "0.5", With("P-BOM-02", "12"))));
+        var fob = EnemyFob(g);
         Of(g, "east").Position = At(2);
         Assert.True(Fire(g, At(2)).Accepted);
-        Assert.Equal("10,10,10", Healths(Of(g, "east")));
+        Assert.Equal(8, fob.Health);
+        Assert.Equal("8,8,8", Healths(Of(g, "east")));
+    }
+
+    [Fact]
+    public void BOM_019_BOM_025_BRG_041_a_Brigade_on_a_base_may_be_wiped_out_and_an_FOB_levelled_by_the_same_bombardment()
+    {
+        var g = NewGame(With("P-BOM-02", "100"));
+        var fob = EnemyFob(g);
+        var east = Of(g, "east");
+        east.Position = At(2);
+        Assert.True(Fire(g, At(2)).Accepted);
+        Assert.DoesNotContain(g.Brigades, b => b.Id == east.Id);
+        Assert.Equal(LocationType.Supply, fob.Type);
+    }
+
+    [Fact]
+    public void BOM_026_TEC_008_TEC_019_an_HQ_and_the_Brigade_on_it_stay_whole_and_replay_to_the_same_hash()
+    {
+        var g = NewGame(map: NearMapJson);
+        var shooter = g.ActiveFaction!;
+        var enemy = shooter == "west" ? "east" : "west";
+        var hq = Loc(g, "hq-" + enemy);   // the starting Brigade stands on its own HQ
+        Assert.True(Fire(g, hq.Position, "hq-" + shooter).Accepted);
+        Assert.Equal(34, hq.Health);
+        Assert.Equal("8,9,9", Healths(Of(g, enemy)));
+
+        var replayed = StartedGame.Replay(7, g.Log, MapImporter.Parse(NearMapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(Params));
+        Assert.Equal(g.ComputeHash(), replayed.ComputeHash());
     }
 
     [Fact]
