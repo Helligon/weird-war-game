@@ -52,11 +52,11 @@ namespace WeirdWar.Core.Simulation
             var most = state.ForcedMarchHexes;
             if (path.Count > most) return "Forced march moves up to " + most + " hexes (P-CRD-06) and this path has " + path.Count;
 
-            var problemOnPath = Walk(state, mover, path, out var walked, out _);
+            var problemOnPath = Walk(state, mover, path, out var walked, out _, out _);
             if (problemOnPath != null) return problemOnPath;
             // The Brigade ends, or attacks from, the last hex it walks to.
             var end = walked.Count > 0 ? walked[walked.Count - 1] : mover.Position;
-            var onEnd = state.Brigades.FirstOrDefault(b => b.Id != mover.Id && b.Position == end);
+            var onEnd = state.Brigades.FirstOrDefault(b => b.Id != mover.Id && b.Faction == mover.Faction && b.Position == end);
             if (onEnd != null) return "Hex " + end + " is held by Brigade " + onEnd.Id + "; two Brigades cannot share a hex (TRN-008, TRN-020)";
             return null;
         }
@@ -65,7 +65,12 @@ namespace WeirdWar.Core.Simulation
         {
             TryParse(state, target, out var brigade, out var path);
             var mover = brigade!;
-            Walk(state, mover, path, out var walked, out var foe);
+            Walk(state, mover, path, out var walked, out var foe, out var halt);
+            if (halt >= 0) // CRD-031, TRN-041: stop before the unseen enemy; no battle, no reroute
+            {
+                foe = null;
+                walked.RemoveRange(halt, walked.Count - halt);
+            }
             foreach (var hex in walked)
             {
                 mover.Position = hex;
@@ -75,14 +80,14 @@ namespace WeirdWar.Core.Simulation
         }
 
         /// <summary>
-        /// The single walk along the path, used by CanPlay and Apply. It changes nothing. Gives the hexes the Brigade enters and the
-        /// enemy attacked, if any; returns why the path is refused, or null.
+        /// The single walk along the path, used by CanPlay and Apply. It changes nothing. Reads the path as if enemies the player
+        /// cannot see were not there (FOW-003): gives the hexes entered, the seen enemy attacked if any, and the index of the first hex
+        /// holding an unseen enemy (-1 for none), where Apply cuts the walk. Returns why the path is refused, or null.
         /// </summary>
-        private static string? Walk(GameState state, Brigade mover, List<HexCoord> path, out List<HexCoord> walked, out Brigade? foe)
+        private static string? Walk(GameState state, Brigade mover, List<HexCoord> path, out List<HexCoord> walked, out Brigade? foe, out int halt)
         {
-            walked = new List<HexCoord>(); foe = null;
+            walked = new List<HexCoord>(); foe = null; halt = -1;
             var from = mover.Position;
-            var halted = false; // CRD-031, TRN-041: the march has run into an enemy the player cannot see
             for (var i = 0; i < path.Count; i++)
             {
                 var hex = path[i];
@@ -92,16 +97,16 @@ namespace WeirdWar.Core.Simulation
                 var enemy = EnemyAt(state, mover, hex);
                 if (enemy != null)
                 {
-                    if (state.IsHidden(mover.Faction, hex)) halted = true; // CRD-031: no battle, no reroute
+                    if (state.IsHidden(mover.Faction, hex)) { if (halt < 0) halt = i; } // TRN-041: judged as the order is given
                     // TRN-008: an enemy on the last hex is the attack's target. Anywhere else it blocks (TRN-023).
                     else if (i != path.Count - 1) return "Hex " + hex + " is held by an enemy Brigade (TRN-023)";
                     else
                     {
-                        if (!halted) foe = enemy;
+                        foe = enemy;
                         break;
                     }
                 }
-                if (!halted) walked.Add(hex);
+                walked.Add(hex);
                 from = hex;
             }
             return null;

@@ -28,14 +28,14 @@ public class UnseenEnemyTests
     private const string Params =
         "P-BRG-01 = min=3 max=5\nP-BRG-07 = 7\nP-BRG-03 = base=1 step=1\nP-TAG-01 = 4\nP-UPK-01 = 0\nP-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2\nP-UPK-03 = min=0.10 max=0.20\nP-OFF-04 = 3\nP-DEP-02 = 2\nP-BIN-01 = 1\nP-MOR-01 = 50\nP-MOR-07 = 10\nP-BRG-06 = 1\nP-BRG-05 = 3\nP-BRG-09 = 90\nP-RES-05 = 50\nP-RES-06 = 0\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 3\n" +
         "P-FOW-03 = hq=3 fob=2 major=2 command=1 supply=1\nP-MAP-02 = minus=1 min=1\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-09 = hq=40 fob=20\nP-MAP-11 = 0.10\nP-MAP-12 = 0.10\nP-MAP-01 = 0.5\nP-BOM-03 = 2\nP-BOM-02 = 6\nP-BOM-05 = 0.25\nP-MAP-07 = 0.25\nP-BOM-04 = 1\nP-BOM-06 = 4\nP-MAP-03 = sp=5 cp=1 cpStep=1\nP-MAP-14 = 1\n" +
-        "P-CRD-01 = 5\nP-TRN-01 = 1\nP-CRD-02 = 1\nP-CRD-03 = 8\nP-CRD-06 = 3";
+        "P-CRD-01 = 5\nP-TRN-01 = 1\nP-CRD-02 = 1\nP-CRD-03 = 8\nP-CRD-06 = ";
 
     private static HexCoord At(int c, int r) => HexCoord.FromOffset(c, r);
 
     // The active Faction's Brigade stands at (5,3) with sight 1. The enemy Brigade stands on (enemyColumn,3), out of its sight.
-    private static (GameState g, FactionState f, Brigade b, Brigade enemy) Setup(int enemyColumn = 8, string section = "infantry", (int, int)? st = null)
+    private static (GameState g, FactionState f, Brigade b, Brigade enemy) Setup(int enemyColumn = 8, string section = "infantry", (int, int)? st = null, int distance = 3)
     {
-        var g = StartedGame.New(7, MapImporter.Parse(MapJson(section, st)), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(Params), CardTable.Parse(CardsJson));
+        var g = StartedGame.New(7, MapImporter.Parse(MapJson(section, st)), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(Params + distance), CardTable.Parse(CardsJson));
         var f = g.Factions.Single(x => x.Id == g.ActiveFaction);
         f._hand.Clear();
         f._hand.AddRange(new[] { "forcedMarch", "alpha" });
@@ -177,6 +177,74 @@ public class UnseenEnemyTests
 
         Assert.DoesNotContain(At(spot.c, spot.r), g.FogOfWar!.VisibleHexes(g, f.Id));
         Assert.Contains("st", f.KnownLocations.Keys);
+    }
+
+    private static void AddFriend(GameState g, FactionState f, int column)
+        => g.AddBrigade(new Brigade(3, f.Id, 40, At(column, 3), new List<Section> { new Section("infantry", 10) }));
+
+    // FOW-003: whether an order is rejected must not show whether an unseen enemy is on its path.
+    [Theory]
+    [InlineData(false, new[] { 6, 7, 8, 9 }, 9, null, null)]    // ends on a friendly Brigade (TRN-020)
+    [InlineData(true, new[] { 6, 7, 8, 9 }, 9, null, null)]
+    [InlineData(false, new[] { 6, 7, 8, 9, 10 }, 9, 10, null)]  // attacks a seen enemy from a friendly-held hex (TRN-008)
+    [InlineData(true, new[] { 6, 7, 8, 9, 10 }, 9, 10, null)]
+    [InlineData(false, new[] { 6, 7, 8, 9, 10 }, 9, null, 4)]   // SP runs out on a friendly Brigade (SUP-006, TRN-020)
+    public void TRN_041_TRN_020_an_order_is_rejected_the_same_with_and_without_an_unseen_enemy(bool march, int[] path, int friend, int? target, int? hexesOfSp)
+    {
+        foreach (var enemyColumn in new[] { 7, 11 }) // on the path, and out of the way
+        {
+            var (g, f, b, enemy) = Setup(enemyColumn, distance: 5);
+            AddFriend(g, f, friend);
+            if (target != null) g.AddBrigade(new Brigade(4, enemy.Faction, 40, At(target.Value, 3), new List<Section> { new Section("infantry", 10) }));
+            if (hexesOfSp != null) b.SP = hexesOfSp.Value * g.Supply!.CostPerHexOf(b);
+            Assert.False(Sees(g, enemy));
+            var hash = g.ComputeHash();
+
+            var result = march ? March(g, b, path) : Move(g, b, path);
+
+            Assert.False(result.Accepted, "enemy at column " + enemyColumn);
+            Assert.Equal(hash, g.ComputeHash());
+        }
+    }
+
+    // Without the unseen enemy the SP would run out on its hex: that hex counts as empty, so the order stands and halts.
+    [Fact]
+    public void TRN_041_SUP_006_an_order_whose_sp_would_run_out_on_the_unseen_enemys_hex_is_accepted_and_halts()
+    {
+        var (g, _, b, _) = Setup(enemyColumn: 7);
+        b.SP = 2 * g.Supply!.CostPerHexOf(b);
+        var result = Move(g, b, 6, 7, 8);
+        Assert.True(result.Accepted, result.Reason);
+        Assert.Equal(At(6, 3), b.Position);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TRN_041_CRD_031_a_halt_starts_no_battle_with_a_seen_enemy_on_the_last_hex(bool march)
+    {
+        var (g, f, b, enemy) = Setup(enemyColumn: 7, distance: 5);
+        g.AddBrigade(new Brigade(4, enemy.Faction, 40, At(9, 3), new List<Section> { new Section("infantry", 10) }));
+        g.AddReconReveal(f.Id, At(9, 3));
+        Assert.False(Sees(g, enemy));
+        var sp = b.SP;
+
+        var result = march ? March(g, b, 6, 7, 8, 9) : Move(g, b, 6, 7, 8, 9);
+
+        Assert.True(result.Accepted, result.Reason);
+        Assert.Equal(At(6, 3), b.Position);
+        Assert.Empty(g.Battles);
+        Assert.Equal(march ? sp : sp - g.Supply!.CostPerHexOf(b), b.SP);
+    }
+
+    [Fact]
+    public void CRD_031_TRN_023_a_bad_hex_after_the_unseen_enemy_still_rejects_the_march()
+    {
+        var (g, f, b, _) = Setup(enemyColumn: 7);
+        var hash = g.ComputeHash();
+        Assert.False(March(g, b, 6, 7, 9).Accepted);
+        Assert.Equal(hash, g.ComputeHash());
+        Assert.Contains("forcedMarch", f.Hand);
     }
 
     [Theory]
