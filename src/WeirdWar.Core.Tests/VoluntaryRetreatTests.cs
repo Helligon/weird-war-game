@@ -211,12 +211,12 @@ public class VoluntaryRetreatTests
     public void TRN_017_TRN_019_a_hex_that_is_not_a_usable_retreat_hex_is_rejected(int c, int r)
         => Rejected(Battle(), Run(At(c, r)), "TRN-017");
 
-    [Theory]
-    [InlineData("west")]
-    [InlineData("north")]
-    [InlineData("")]
-    public void BIN_005_TRN_019_only_the_defender_may_retreat(string faction)
-        => Rejected(Battle(), Run(Open, faction), "TRN-019");
+    [Theory] // FOW-021: a Faction outside the battle is told what an unknown Brigade id would get
+    [InlineData("west", "TRN-019")]
+    [InlineData("north", "no pending battle")]
+    [InlineData("", "no pending battle")]
+    public void BIN_005_TRN_019_only_the_defender_may_retreat(string faction, string reason)
+        => Rejected(Battle(), Run(Open, faction), reason);
 
     [Fact]
     public void BIN_005_a_retreat_with_no_such_battle_is_rejected()

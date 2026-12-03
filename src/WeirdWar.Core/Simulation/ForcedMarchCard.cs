@@ -47,7 +47,7 @@ namespace WeirdWar.Core.Simulation
             var problem = TryParse(state, target, out var brigade, out var path);
             if (problem != null) return problem;
             var mover = brigade!;
-            if (mover.Faction != player.Id) return "Brigade " + mover.Id + " belongs to " + mover.Faction + ", not " + player.Id;
+            if (mover.Faction != player.Id) return "There is no Brigade " + mover.Id; // FOW-021
             var most = state.ForcedMarchHexes;
             if (mover.HasFoughtIn(state.TurnNumber)) return Fought(mover);
             if (path.Count > most) return "Forced march moves up to " + most + " hexes (P-CRD-06) and this path has " + path.Count;

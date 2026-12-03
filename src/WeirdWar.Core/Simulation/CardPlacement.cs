@@ -51,7 +51,7 @@ namespace WeirdWar.Core.Simulation
         {
             var problem = TryParse(state, cardName, target, out var brigade, out hex);
             if (problem != null) return problem;
-            if (brigade!.Faction != player.Id) return "Brigade " + brigade.Id + " belongs to " + brigade.Faction + ", not " + player.Id;
+            if (brigade!.Faction != player.Id) return "There is no Brigade " + brigade.Id; // FOW-021
             if (brigade.Position.DistanceTo(hex) > 1) return "Hex " + hex + " is not on or next to Brigade " + brigade.Id + " (" + ruleId + ")";
             return null;
         }

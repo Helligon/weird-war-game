@@ -34,7 +34,7 @@ namespace WeirdWar.Core.Commands
         public string? Validate(GameState state)
         {
             if (state.Map == null || state.BattleRules == null) return "There is no campaign to fight in";
-            var battle = state.Battles.FirstOrDefault(b => b.AttackerId == AttackerBrigadeId);
+            var battle = state.BattleSeenBy(Issuer, AttackerBrigadeId); // BIN-017, FOW-016, FOW-021
             if (battle == null) return "There is no pending battle attacked by Brigade " + AttackerBrigadeId;
             var attacker = state.Brigades.Single(b => b.Id == battle.AttackerId);
             var defender = state.Brigades.Single(b => b.Id == battle.DefenderId);
@@ -43,19 +43,17 @@ namespace WeirdWar.Core.Commands
                 if (battle.Mode == BattleMode.Undecided) return "The defender chooses Fight or Offer auto-resolve first (BIN-005)";
                 if (battle.DefenderReinforcementSettled) return "The defender has already made its reinforcement choice (BIN-009)";
             }
-            else if (Issuer == attacker.Faction)
+            else // BattleSeenBy: the issuer is the attacker
             {
                 if (battle.Mode == BattleMode.Undecided) return "The defender chooses Fight or Offer auto-resolve first (BIN-005)";
                 if (!battle.DefenderReinforcementSettled) return "The defender names its reinforcements first (BIN-009)";
                 if (battle.Mode == BattleMode.AutoResolveOffered) return "The attacker answers the offer to auto-resolve first (BIN-004)";
                 if (battle.AttackerReinforcementSettled) return "The attacker has already made its reinforcement choice (BIN-010)";
             }
-            else return (Issuer.Length == 0 ? "An unnamed Faction" : Issuer) + " is not in this battle";
             if (BrigadeId == null) return null;
 
             var joining = state.Brigades.FirstOrDefault(b => b.Id == BrigadeId);
-            if (joining == null) return "There is no Brigade " + BrigadeId;
-            if (joining.Faction != Issuer) return "Brigade " + BrigadeId + " belongs to " + joining.Faction + ", not " + Issuer;
+            if (joining == null || joining.Faction != Issuer) return "There is no Brigade " + BrigadeId; // FOW-021
             // The attacking Brigade stands next to the attacked hex but is already fighting.
             if (battle.Involves(joining.Id)) return "Brigade " + BrigadeId + " is already in this battle (BIN-009, BIN-010)";
             // The defender stands on the attacked hex.

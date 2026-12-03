@@ -40,11 +40,9 @@ namespace WeirdWar.Core.Commands
             if (state.Map == null || state.BrigadeRules == null)
                 return "There is no campaign to transfer Sections in";
             var source = state.Brigades.FirstOrDefault(b => b.Id == SourceBrigadeId);
-            if (source == null) return "There is no Brigade " + SourceBrigadeId;
+            if (source == null || source.Faction != Issuer) return "There is no Brigade " + SourceBrigadeId; // FOW-021
             var target = state.Brigades.FirstOrDefault(b => b.Id == TargetBrigadeId);
-            if (target == null) return "There is no Brigade " + TargetBrigadeId;
-            if (source.Faction != Issuer) return "Brigade " + SourceBrigadeId + " belongs to " + source.Faction + ", not " + Issuer;
-            if (target.Faction != Issuer) return "Brigade " + TargetBrigadeId + " belongs to " + target.Faction + ", not " + Issuer;
+            if (target == null || target.Faction != Issuer) return "There is no Brigade " + TargetBrigadeId;
             if (source == target) return "A Section cannot be moved to the Brigade it is already in";
             if (SectionIndex < 0 || SectionIndex >= source.Sections.Count)
                 return "Brigade " + SourceBrigadeId + " has no Section " + SectionIndex;

@@ -37,8 +37,7 @@ namespace WeirdWar.Core.Commands
         {
             if (state.Map == null) return "There is no campaign to march in";
             var mover = state.Brigades.FirstOrDefault(b => b.Id == BrigadeId);
-            if (mover == null) return "There is no Brigade " + BrigadeId;
-            if (mover.Faction != Issuer) return "Brigade " + BrigadeId + " belongs to " + mover.Faction + ", not " + Issuer;
+            if (mover == null || mover.Faction != Issuer) return "There is no Brigade " + BrigadeId; // FOW-021
             if (mover.HasFoughtIn(state.TurnNumber)) return ForcedMarchCard.Fought(mover);
             var left = mover.MarchHexesLeftIn(state.TurnNumber);
             if (left == 0) return "Brigade " + BrigadeId + " has no unspent Forced march hexes (CRD-031)";
