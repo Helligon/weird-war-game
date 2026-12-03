@@ -111,6 +111,104 @@ public class ForcedMarchCardTests
         AssertRejected(g, Play(g, b, "6,3 7,3 8,3"), hash);
     }
 
+    [Theory]
+    [InlineData("6,3", 5, 3)]
+    [InlineData("6,3 7,3 8,3", 7, 3)]
+    public void CRD_022_TRN_008_a_march_whose_last_hex_holds_an_enemy_walks_to_the_hex_before_it_and_attacks_for_no_sp(string path, int c, int r)
+    {
+        var (g, f, b, enemy) = Setup();
+        var last = path.Split(' ')[^1].Split(',');
+        var target = At(int.Parse(last[0]), int.Parse(last[1]));
+        enemy.Position = target;
+        var sp = b.SP;
+
+        var result = Play(g, b, path);
+
+        Assert.True(result.Accepted, result.Reason);
+        Assert.Equal(At(c, r), b.Position);
+        Assert.Equal(target, enemy.Position);
+        var battle = Assert.Single(g.Battles);
+        Assert.Equal((b.Id, enemy.Id), (battle.AttackerId, battle.DefenderId));
+        Assert.Equal(sp, b.SP);
+        Assert.Contains("forcedMarch", f.Discard);
+    }
+
+    [Fact]
+    public void CRD_022_a_brigade_with_0_sp_may_attack_with_the_card_and_keeps_its_limp()
+    {
+        var (g, _, b, enemy) = Setup();
+        b.SP = 0;
+        enemy.Position = At(6, 3);
+
+        Assert.True(Play(g, b, "6,3").Accepted);
+
+        Assert.Single(g.Battles);
+        Assert.Equal(0, b.SP);
+        Assert.Equal(0, b.LimpTurn);
+    }
+
+    [Fact]
+    public void CRD_022_P_SUP_10_the_march_attack_does_not_count_toward_the_slow_cap()
+    {
+        var (g, _, b, enemy) = Setup(section: "thrall");
+        b.MovedTurn = g.TurnNumber;
+        b.MovedHexes = 2; // at the cap
+        enemy.Position = At(7, 3);
+
+        Assert.True(Play(g, b, "6,3 7,3").Accepted);
+
+        Assert.Single(g.Battles);
+        Assert.Equal(2, b.HexesMovedIn(g.TurnNumber));
+    }
+
+    [Theory]
+    [InlineData(3, "6,3 7,3 8,3 9,3", 9)]
+    [InlineData(2, "6,3 7,3 8,3", 8)]
+    public void CRD_022_P_CRD_06_an_attack_that_needs_more_than_the_most_hexes_is_rejected(int most, string path, int enemyColumn)
+    {
+        var (g, _, b, enemy) = Setup(distance: most);
+        enemy.Position = At(enemyColumn, 3);
+        var hash = g.ComputeHash();
+
+        var result = Play(g, b, path);
+
+        AssertRejected(g, result, hash);
+        Assert.Contains("P-CRD-06", result.Reason);
+        Assert.Empty(g.Battles);
+    }
+
+    [Fact]
+    public void CRD_022_TRN_008_an_attack_from_a_friendly_held_hex_is_rejected()
+    {
+        var (g, f, b, enemy) = Setup();
+        g.AddBrigade(new Brigade(3, f.Id, 40, At(6, 3), new List<Section> { new Section("infantry", 10) }));
+        enemy.Position = At(7, 3);
+        var hash = g.ComputeHash();
+
+        var result = Play(g, b, "6,3 7,3");
+
+        AssertRejected(g, result, hash);
+        Assert.Contains("TRN-008", result.Reason);
+        Assert.Empty(g.Battles);
+    }
+
+    [Fact]
+    public void CRD_022_TEC_008_replaying_a_march_attack_gives_the_same_hash()
+    {
+        var registry = CommandRegistry.CreateDefault();
+        var (g, _, b, enemy) = Setup();
+        enemy.Position = At(7, 3);
+        Assert.True(Play(g, b, "6,3 7,3").Accepted);
+        var run = registry.ReadLog(registry.WriteLog(7, g.Log));
+        var (g2, _, _, enemy2) = Setup();
+        enemy2.Position = At(7, 3);
+
+        foreach (var e in run.Log.Entries) Assert.True(g2.ApplyCommand(e.Command).Accepted);
+
+        Assert.Single(g2.Battles);
+        Assert.Equal(g.ComputeHash(), g2.ComputeHash());
+    }
+
     [Fact]
     public void CRD_022_TRN_020_a_path_may_pass_a_friendly_brigade_but_not_end_on_one()
     {
