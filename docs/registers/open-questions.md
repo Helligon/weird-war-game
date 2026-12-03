@@ -61,8 +61,8 @@ Generated from the **Open questions** sections of every feature note. The note i
 | Q-SUP-02 | [[supply]] | The same hex or an adjacent hex. | answered → SUP-017 |
 | Q-SUP-03 | [[supply]] | Yes. | answered → SUP-012 |
 | Q-SUP-04 | [[supply]] | Free; limited only by proximity. | answered → SUP-018 |
-| Q-TRN-10 | [[turn-structure]] | A Brigade with exactly 0 SP may move 1 hex, once per turn. It may make contact but not attack, and the hex counts toward the Slow cap (DEC-127). | answered → TRN-039 |
-| Q-TRN-05 | [[turn-structure]] | 1 hex, free, only towards the nearest HQ/FOB. | answered → TRN-017, TRN-018 |
+| Q-TRN-10 | [[turn-structure]] | A Brigade with exactly 0 SP may move 1 hex, once per turn. It may attack an adjacent enemy for no SP (DEC-141), and the hex counts toward the Slow cap (DEC-127). | answered → TRN-039 |
+| Q-TRN-05 | [[turn-structure]] | 1 hex, free after a defeat, away from the attack (DEC-141). | answered → TRN-017 |
 | Q-TRN-06 | [[turn-structure]] | No sharing; a retreating Brigade passes through a friendly one, moving 1 extra hex. | answered → TRN-020, TRN-021 |
 | Q-TRN-07 | [[turn-structure]] | Terrain, the map edge, enemy Brigades. | answered → TRN-023 |
 | Q-TRN-08 | [[turn-structure]] | Mountains, sea, rivers; marsh maybe. | answered → TRN-024 |
@@ -161,7 +161,7 @@ Generated from the **Open questions** sections of every feature note. The note i
 | Q-PCH-02 | [[player-character]] | No. | answered → PCH-008 |
 | Q-VIC-01 | [[victory-and-routing]] | Morale model and rout chance. | answered → [[morale]] |
 | Q-VIC-02 | [[victory-and-routing]] | Yes. | answered → MOR-012 |
-| Q-VIC-03 | [[victory-and-routing]] | Defenders retreat towards the nearest HQ/FOB, attackers fall back, and a Brigade that can't retreat is destroyed. | answered → TRN-010 to TRN-016 |
+| Q-VIC-03 | [[victory-and-routing]] | Defenders retreat away from the attack (TRN-017, DEC-141), attackers stay put, and a defender that can't retreat is destroyed. | answered → TRN-010 to TRN-016 |
 | Q-VIC-04 | [[victory-and-routing]] | A draw: neither side wins, and the outcome is `Draw`. | answered → VIC-007 |
 | Q-ARO-01 | [[aro-progression]] | The auto-resolve strength ratio. | answered → ARO-006 |
 | Q-ARO-02 | [[aro-progression]] | Which base stats does "lesson learned" affect, exactly? | open |
@@ -202,7 +202,7 @@ Generated from the **Open questions** sections of every feature note. The note i
 | Q-CRD-09 | [[cards]] | Shuffle the discards back in. | answered → CRD-015 |
 | Q-CRD-10 | [[cards]] | Yes. | answered → CRD-017 |
 | Q-CRD-11 | [[cards]] | 3 hexes. | answered → Card list |
-| Q-CRD-12 | [[cards]] | Free, on top of normal movement, ignores Slow, can't be used to start a battle. | answered → Card list |
+| Q-CRD-12 | [[cards]] | Free, on top of normal movement, ignores Slow; it may end in an attack (CRD-022, DEC-141). | answered → Card list |
 | Q-AIO-01 | [[ai-opponents]] | Both. | answered → AIO-006 |
 | Q-AIO-02 | [[ai-opponents]] | Yes. | answered → AIO-007 |
 | Q-CMP-01 | [[campaign-mode]] | A story told through hand-made maps, with branching mission choices. | answered → CMP-006, CMP-007 |

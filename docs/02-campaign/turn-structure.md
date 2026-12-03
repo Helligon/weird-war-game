@@ -82,8 +82,8 @@ flowchart LR
 - A path whose last hex holds a friendly Brigade is accepted when the Brigade runs out of SP (SUP-006) before reaching it and stops earlier on an empty hex. Only a move that would actually end on the occupied hex is rejected (TRN-020, DEC-113). An attack from a hex held by a friendly Brigade is still rejected (TRN-008).
 
 ## Open questions
-- Q-TRN-10 (answered → TRN-039): A Brigade with exactly 0 SP may move 1 hex, once per turn. It may make contact but not attack, and the hex counts toward the Slow cap (DEC-127).
-- Q-TRN-05 (answered → TRN-017, TRN-018): 1 hex, free, only towards the nearest HQ/FOB.
+- Q-TRN-10 (answered → TRN-039): A Brigade with exactly 0 SP may move 1 hex, once per turn. It may attack an adjacent enemy for no SP (DEC-141), and the hex counts toward the Slow cap (DEC-127).
+- Q-TRN-05 (answered → TRN-017): 1 hex, free after a defeat, away from the attack (DEC-141).
 - Q-TRN-06 (answered → TRN-020, TRN-021): No sharing; a retreating Brigade passes through a friendly one, moving 1 extra hex.
 - Q-TRN-07 (answered → TRN-023): Terrain, the map edge, enemy Brigades.
 - Q-TRN-08 (answered → TRN-024): Mountains, sea, rivers; marsh maybe.

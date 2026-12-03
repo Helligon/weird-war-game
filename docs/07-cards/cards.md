@@ -28,7 +28,7 @@ Cards are one-off effects played on the campaign map by paying CP. They work lik
 
 ### Playing Cards
 - **CRD-001** (`decided`): Playing a Card MUST cost CP. A Card MAY also cost SP if its text says so.
-- **CRD-008** (`decided`, revised by DEC-121): Cards MUST only be played on the campaign map, never during a battle. A pending battle MUST NOT count as "during a battle", so Cards MAY be played in the Actions phase.
+- **CRD-008** (`decided`, revised by DEC-121): Cards MUST only be played on the campaign map, never during a battle. While a battle is unsettled no Card can be played (BIN-014, DEC-141).
 - **CRD-009** (`decided`): There MUST be no limit on Cards played per turn and no cooldowns. Rarity comes from the number of copies in the deck and from CP cost.
 - **CRD-010** (`decided`): A Card MAY have play conditions, e.g. "only on a Brigade on a Supply ST/HQ/FOB" or "only on a Brigade that has been in battle this turn".
 
@@ -111,4 +111,4 @@ Cards are one-off effects played on the campaign map by paying CP. They work lik
 - Q-CRD-09 (answered → CRD-015): Shuffle the discards back in.
 - Q-CRD-10 (answered → CRD-017): Yes.
 - Q-CRD-11 (answered → Card list): 3 hexes.
-- Q-CRD-12 (answered → Card list): Free, on top of normal movement, ignores Slow, can't be used to start a battle.
+- Q-CRD-12 (answered → Card list): Free, on top of normal movement, ignores Slow; it may end in an attack (CRD-022, DEC-141).

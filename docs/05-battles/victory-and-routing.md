@@ -32,7 +32,7 @@ A battle is won by destroying or routing every enemy Unit. There is no time limi
 ## Open questions
 - Q-VIC-01 (answered → [[morale]]): Morale model and rout chance.
 - Q-VIC-02 (answered → MOR-012): Yes.
-- Q-VIC-03 (answered → TRN-010 to TRN-016): Defenders retreat towards the nearest HQ/FOB, attackers fall back, and a Brigade that can't retreat is destroyed.
+- Q-VIC-03 (answered → TRN-010 to TRN-016): Defenders retreat away from the attack (TRN-017, DEC-141), attackers stay put, and a defender that can't retreat is destroyed.
 - Q-VIC-04 (answered → VIC-007): A draw: neither side wins, and the outcome is `Draw`.
 
 ## Out of scope
