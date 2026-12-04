@@ -8,10 +8,11 @@ public class FrameTests
     [Theory]
     [InlineData(1280, 720, 1f, 0, 0, 1280, 720)]
     [InlineData(2560, 1440, 2f, 0, 0, 2560, 1440)]
-    [InlineData(1920, 1200, 1.5f, 0, 60, 1920, 1080)]   // 16:10: bars above and below
+    [InlineData(1920, 1200, 1f, 320, 240, 1280, 720)]  // not 1.5: a whole number only
+    [InlineData(2880, 1864, 2f, 160, 212, 2560, 1440)]  // the laptop: not 2.25
     [InlineData(3440, 1440, 2f, 440, 0, 2560, 1440)]    // ultrawide: bars left and right
     [InlineData(640, 480, 0.5f, 0, 60, 640, 360)]
-    public void SCR_017_the_layout_is_scaled_to_fit_and_letterboxed(
+    public void SCR_017_the_layout_is_scaled_by_a_whole_number_where_it_can_be_and_letterboxed(
         int w, int h, float scale, int x, int y, int width, int height)
     {
         var box = ScreenLayout.Fit(w, h);
@@ -25,7 +26,7 @@ public class FrameTests
     {
         var box = ScreenLayout.Fit(1920, 1200);
 
-        Assert.Equal((0f, 0f), box.ToLayout(0, 60));
+        Assert.Equal((0f, 0f), box.ToLayout(320, 240));
         Assert.Equal((640f, 360f), box.ToLayout(960, 600));
     }
 

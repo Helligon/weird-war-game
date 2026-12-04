@@ -115,7 +115,8 @@ public class ScrollTests
     [InlineData(2560, 1440, 200, 1240, 100, 100)]
     [InlineData(1280, 800, 100, 660, 100, 100)]    // 40px bars above and below
     [InlineData(1600, 720, 260, 620, 100, 100)]    // 160px bars left and right
-    [InlineData(1920, 1200, 150, 990, 100, 100)]   // scale 1.5, 60px bars
+    [InlineData(1920, 1200, 420, 860, 100, 100)]   // scale 1, bars all round
+    [InlineData(2880, 1864, 360, 1452, 100, 100)]  // scale 2, bars all round
     public void SCR_017_SCR_016_a_pointer_maps_to_the_layout_with_y_turned_over(int width, int height, int px, int py, int x, int y)
     {
         var (lx, ly) = ScreenLayout.Fit(width, height).FromPointer(px, py, height);
@@ -124,16 +125,18 @@ public class ScrollTests
         Assert.Equal(y, ly, 3);
     }
 
-    [Fact]
-    public void SCR_017_SCR_003_a_click_high_in_a_letterboxed_window_selects_the_brigade_drawn_there()
+    [Theory]
+    [InlineData(1920, 1200)]
+    [InlineData(2880, 1864)]
+    public void SCR_017_SCR_003_a_click_high_in_a_letterboxed_window_selects_the_brigade_drawn_there(int width, int height)
     {
         var s = new CampaignSession(DemoGame.Start());
         var (cx, cy) = HexLayout.Centre(2, 5);
-        var box = ScreenLayout.Fit(1920, 1200);
+        var box = ScreenLayout.Fit(width, height);
         var windowX = box.X + (cx - s.Scroll.X) * box.Scale;
         var fromTop = box.Y + (ScreenLayout.PanelY + cy - s.Scroll.Y) * box.Scale;
 
-        var (x, y) = box.FromPointer(windowX, 1200 - fromTop, 1200);
+        var (x, y) = box.FromPointer(windowX, height - fromTop, height);
         s.PointerDown(x, y);
         s.PointerUp(x, y);
 
