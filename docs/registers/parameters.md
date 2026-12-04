@@ -120,6 +120,7 @@ Every tunable value in one place, generated from the **Parameters** tables in th
 | P-PCH-01 | Leaderless morale penalty | – | open | [[player-character]] |
 | P-VIC-01 | Escaped-rout health (at most 25% of full) and morale penalty (open) | – | placeholder | [[victory-and-routing]] |
 | P-VIC-02 | Rout threshold (see P-MOR-02) | – | decided | [[victory-and-routing]] |
+| P-VIC-03 | Brigade base morale lost per escaped routed Section: 2 points | – | placeholder | [[victory-and-routing]] |
 | P-ARO-01 | Battles as ARO | 5 | decided | [[aro-progression]] |
 | P-ARO-02 | Bonus options per victory | 3–4 | decided | [[aro-progression]] |
 | P-ARO-03 | Lesson learned per loss | +1–2% to several stats | decided | [[aro-progression]] |
