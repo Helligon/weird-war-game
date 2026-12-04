@@ -10,7 +10,7 @@
     "healthPerUnit": "placeholder: P-HIE-02 health per Unit",
     "health": "placeholder (open): starting health, healthPerUnit times maxUnits",
     "attack": "placeholder (open): P-BIN-03 attack value per Section type",
-    "defence": "placeholder (open): P-HIE-04 defence value per Section type, a fraction (TEC-018)",
+    "defence": "placeholder: P-HIE-04 defence value per Section type, a fraction (TEC-018)",
     "target": "decided (HIE-013, DEC-166): only heavy-infantry is armoured",
     "weapon": "decided (HIE-013, DEC-166): sappers and field-gun are anti-armour",
     "class.sappers": "placeholder (proposed): the Sapper class (Support) is proposed (DEC-104, ROS table)",
