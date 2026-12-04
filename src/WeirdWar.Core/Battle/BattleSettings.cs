@@ -12,8 +12,13 @@ namespace WeirdWar.Core.Battle
     {
         private readonly SortedDictionary<string, int> _walkSpeeds;
 
-        private BattleSettings(int stepsPerSecond, int maxWaypoints, SortedDictionary<string, int> walkSpeeds)
+        private readonly SortedDictionary<string, int> _sprintSpeeds;
+
+        private BattleSettings(int stepsPerSecond, int maxWaypoints, int coverDistance,
+            SortedDictionary<string, int> walkSpeeds, SortedDictionary<string, int> sprintSpeeds)
         {
+            CoverDistance = coverDistance;
+            _sprintSpeeds = sprintSpeeds;
             StepsPerSecond = stepsPerSecond;
             MaxWaypoints = maxWaypoints;
             _walkSpeeds = walkSpeeds;
@@ -25,27 +30,43 @@ namespace WeirdWar.Core.Battle
         /// <summary>Most waypoints a Section has queued (CMD-005, CMD-020, P-CMD-01).</summary>
         public int MaxWaypoints { get; }
 
+        /// <summary>How close to cover's edge a waypoint counts as next to it, in metres (CMD-005, P-CMD-04).</summary>
+        public int CoverDistance { get; }
+
         /// <summary>Walking speed of a Section type, in centimetres per second (P-CMD-10).</summary>
-        public int WalkSpeed(string typeId) => _walkSpeeds.TryGetValue(typeId, out var speed)
-            ? speed
-            : throw new FormatException("Battle settings have no P-CMD-10 walking speed for Section type \"" + typeId + "\".");
+        public int WalkSpeed(string typeId) => Speed(_walkSpeeds, "P-CMD-10 walking", typeId);
+
+        /// <summary>Sprint speed of a Section type, in centimetres per second (CMD-024, P-CMD-09).</summary>
+        public int SprintSpeed(string typeId) => Speed(_sprintSpeeds, "P-CMD-09 sprint", typeId);
+
+        private static int Speed(SortedDictionary<string, int> speeds, string name, string typeId) =>
+            speeds.TryGetValue(typeId, out var speed)
+                ? speed
+                : throw new FormatException("Battle settings have no " + name + " speed for Section type \"" + typeId + "\".");
 
         public static BattleSettings Parse(string json)
         {
             var values = Json.Parse(json) as Dictionary<string, object?>
                 ?? throw new FormatException("Battle settings must be a JSON object.");
-            if (!values.TryGetValue("P-CMD-10", out var list) || !(list is Dictionary<string, object?> byType))
-                throw new FormatException("Battle settings need \"P-CMD-10\": a walking speed for each Section type.");
-            var speeds = new SortedDictionary<string, int>(StringComparer.Ordinal);
             var stepsPerSecond = Positive(values, "stepsPerSecond", MaxStepsPerSecond);
+            return new BattleSettings(stepsPerSecond, Positive(values, "P-CMD-01", int.MaxValue),
+                Positive(values, "P-CMD-04", MaxCoverDistance),
+                Speeds(values, "P-CMD-10", stepsPerSecond), Speeds(values, "P-CMD-09", stepsPerSecond));
+        }
+
+        private static SortedDictionary<string, int> Speeds(Dictionary<string, object?> values, string id, int stepsPerSecond)
+        {
+            if (!values.TryGetValue(id, out var list) || !(list is Dictionary<string, object?> byType))
+                throw new FormatException("Battle settings need \"" + id + "\": a speed for each Section type.");
+            var speeds = new SortedDictionary<string, int>(StringComparer.Ordinal);
             foreach (var type in byType.Keys)
             {
-                speeds[type] = Positive(byType, type, MaxWalkSpeed);
+                speeds[type] = Positive(byType, type, MaxSpeed);
                 // Under 2 raw units a step, both parts of a diagonal step can round down to 0.
                 if (StepDistance(speeds[type], stepsPerSecond).Raw < 2)
-                    throw new FormatException("Battle settings: the speed of \"" + type + "\" is too slow to move it each step.");
+                    throw new FormatException("Battle settings: " + id + " for \"" + type + "\" is too slow to move it each step.");
             }
-            return new BattleSettings(stepsPerSecond, Positive(values, "P-CMD-01", int.MaxValue), speeds);
+            return speeds;
         }
 
         /// <summary>The distance per step for a speed in centimetres per second, rounded down.</summary>
@@ -54,7 +75,8 @@ namespace WeirdWar.Core.Battle
 
         // Range limits, not tunables: they keep every step's movement within Fixed.
         private const int MaxStepsPerSecond = 1000;
-        private const int MaxWalkSpeed = 10000;
+        private const int MaxSpeed = 10000;
+        private const int MaxCoverDistance = 16384;
 
         private static int Positive(Dictionary<string, object?> values, string key, int max)
         {

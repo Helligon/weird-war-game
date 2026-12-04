@@ -11,16 +11,20 @@ namespace WeirdWar.Core.Battle
     /// </summary>
     public sealed class BattleSetup
     {
-        public BattleSetup(SideSetup first, SideSetup second)
+        public BattleSetup(SideSetup first, SideSetup second, BattleMap map)
         {
+            Map = map ?? throw new ArgumentNullException(nameof(map));
             Sides = Array.AsReadOnly(new[]
             {
                 first ?? throw new ArgumentNullException(nameof(first)),
                 second ?? throw new ArgumentNullException(nameof(second)),
             });
+            if (!Sides.SelectMany(s => s.Brigades).All(b => map.Contains(b.Officer.Position) && b.Sections.All(s => map.Contains(s.Position))))
+                throw new ArgumentException("Every Section and Officer must start on the map.");
         }
 
         public IReadOnlyList<SideSetup> Sides { get; }
+        public BattleMap Map { get; }
 
         internal static string Id(string id, string name) =>
             id != null && MapIds.IsValid(id) ? id : throw new ArgumentException("Ids may only use letters, digits, - and _", name);

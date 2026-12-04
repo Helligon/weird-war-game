@@ -36,6 +36,7 @@ namespace WeirdWar.Core.Battle
             Settings = settings ?? throw new ArgumentNullException(nameof(settings));
             Sides = BattleForces.Build(setup ?? throw new ArgumentNullException(nameof(setup)),
                 types ?? throw new ArgumentNullException(nameof(types)), settings);
+            Map = setup.Map;
             Seed = seed;
             Random = new SeededRandom(seed);
             Log = _log.AsReadOnly();
@@ -43,6 +44,7 @@ namespace WeirdWar.Core.Battle
 
         public BattleSettings Settings { get; }
         public ulong Seed { get; }
+        public BattleMap Map { get; }
 
         /// <summary>The two sides, in setup order.</summary>
         public IReadOnlyList<BattleSide> Sides { get; }
@@ -105,6 +107,11 @@ namespace WeirdWar.Core.Battle
             var text = new StringBuilder(string.Format(CultureInfo.InvariantCulture,
                 "weirdwar.battle.v1\nstepspersecond={0}\nmaxwaypoints={6}\nseed={1}\nstep={2}\nrandom={3}\nlog={4}\ndigest={5}\n",
                 Settings.StepsPerSecond, Seed, Step, Random.Position, _log.Count, _logDigest, Settings.MaxWaypoints));
+            text.Append(string.Format(CultureInfo.InvariantCulture, "coverdistance={0}\nmap={1},{2} {3},{4} edges={5},{6}\n",
+                Settings.CoverDistance, Map.Min.X.Raw, Map.Min.Y.Raw, Map.Max.X.Raw, Map.Max.Y.Raw, Map.SideEdges[0], Map.SideEdges[1]));
+            foreach (var c in Map.Cover)
+                text.Append(string.Format(CultureInfo.InvariantCulture, "cover={0},{1} {2},{3}\n",
+                    c.Min.X.Raw, c.Min.Y.Raw, c.Max.X.Raw, c.Max.Y.Raw));
             foreach (var side in Sides)
             {
                 text.Append("side=").Append(side.FactionId).Append('\n');
@@ -118,10 +125,16 @@ namespace WeirdWar.Core.Battle
                         text.Append(string.Format(CultureInfo.InvariantCulture,
                             "section={0} type={1} health={2} max={3} hpu={4} x={5} y={6} facing={7}\n",
                             s.Id, s.TypeId, s.Health.Raw, s.MaxHealth.Raw, s.HealthPerUnit.Raw, s.Position.X.Raw, s.Position.Y.Raw, s.Facing.Raw));
-                        text.Append(string.Format(CultureInfo.InvariantCulture, "order={0} stoppending={1} stepdistance={2}",
-                            s.Order, s.StopPending ? 1 : 0, s.StepDistance.Raw));
-                        foreach (var w in s.Waypoints)
-                            text.Append(string.Format(CultureInfo.InvariantCulture, " {0},{1}", w.X.Raw, w.Y.Raw));
+                        // Cover is hashed by its place in the map's list, or -1 for none.
+                        var cover = -1;
+                        for (var i = 0; i < Map.Cover.Count; i++)
+                            if (Map.Cover[i] == s.Cover) cover = i;
+                        text.Append(string.Format(CultureInfo.InvariantCulture,
+                            "order={0} stoppending={1} stepdistance={2} sprintdistance={3} cover={4}",
+                            s.Order, s.StopPending ? 1 : 0, s.StepDistance.Raw, s.SprintDistance.Raw, cover));
+                        for (var i = 0; i < s.Waypoints.Count; i++)
+                            text.Append(string.Format(CultureInfo.InvariantCulture, " {0},{1},{2}",
+                                s.Waypoints[i].X.Raw, s.Waypoints[i].Y.Raw, s.Sprints[i] ? 1 : 0));
                         text.Append('\n');
                     }
                 }

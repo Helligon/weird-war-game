@@ -7,7 +7,7 @@ public class BattleOrderTests
 {
     // 10 steps a second at 1000 cm/s: one whole unit of distance per step.
     private static BattleSettings Settings() =>
-        BattleSettings.Parse("{\"stepsPerSecond\":10,\"P-CMD-01\":2,\"P-CMD-10\":{\"riflemen\":1000}}");
+        BattleSettings.Parse("{\"stepsPerSecond\":10,\"P-CMD-01\":2,\"P-CMD-04\":3,\"P-CMD-09\":{\"riflemen\":2000},\"P-CMD-10\":{\"riflemen\":1000}}");
 
     private static FixedVector2 At(int x, int y) => new(Fixed.FromInt(x), Fixed.FromInt(y));
 
@@ -16,7 +16,8 @@ public class BattleOrderTests
         BrigadeSetup Brigade() => new(
             new[] { new SectionSetup("riflemen", 10, start, default) },
             new BattleOfficerSetup("generic", default, default));
-        return new BattleSetup(new SideSetup("red", new[] { Brigade() }), new SideSetup("blue", new[] { Brigade() }));
+        return new BattleSetup(new SideSetup("red", new[] { Brigade() }), new SideSetup("blue", new[] { Brigade() }),
+            new BattleMap(new(Fixed.FromInt(-16384), Fixed.FromInt(-16384)), new(Fixed.FromInt(16384), Fixed.FromInt(16384)), BattleEdge.West, BattleEdge.East));
     }
 
     private static BattleState Battle(FixedVector2 start = default) =>
@@ -81,7 +82,7 @@ public class BattleOrderTests
     {
         Rejected(Battle(), new MoveCommand(0, At(20000, 0)));
         Rejected(Battle(), new MoveCommand(0, At(0, -20000)));
-        Rejected(Battle(At(30000, 0)), new MoveCommand(0, At(0, 0)));
+        Assert.Throws<ArgumentException>(() => Battle(At(30000, 0)));
 
         var corner = Battle(At(-16384, -16384));
         Do(corner, new MoveCommand(0, At(16384, 16384)));
@@ -244,7 +245,7 @@ public class BattleOrderTests
     public void DLV_014_P_CMD_10_a_speed_too_slow_to_move_a_section_each_step_is_rejected()
     {
         static BattleSettings Slowest(int stepsPerSecond) => BattleSettings.Parse(
-            "{\"stepsPerSecond\":" + stepsPerSecond + ",\"P-CMD-01\":2,\"P-CMD-10\":{\"riflemen\":1}}");
+            "{\"stepsPerSecond\":" + stepsPerSecond + ",\"P-CMD-01\":2,\"P-CMD-04\":3,\"P-CMD-09\":{\"riflemen\":300},\"P-CMD-10\":{\"riflemen\":1}}");
 
         Assert.Throws<FormatException>(() => Slowest(1000)); // rounds down to no movement
         Assert.Throws<FormatException>(() => Slowest(400)); // too small to move on a diagonal
