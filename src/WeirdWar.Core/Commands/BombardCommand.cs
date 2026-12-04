@@ -44,32 +44,8 @@ namespace WeirdWar.Core.Commands
 
         public string? Validate(GameState state)
         {
-            if (state.Map == null || state.BombardRules == null) return "There is no campaign to bombard in";
-            var rules = state.BombardRules;
-            HexCoord from;
-            int range, cost;
-            var rangeRule = "BOM-003";
-            if (BrigadeId == null)
-            {
-                var shooter = state.Locations.FirstOrDefault(l => l.Id == LocationId);
-                // FOW-023: one reason for a missing location and for one that is not the issuer's.
-                if (shooter == null || shooter.Owner != Issuer) return "There is no location " + LocationId + ", or it is not owned by " + Issuer;
-                if (shooter.Type != LocationType.Hq) return "Only an HQ bombards; " + LocationId + " is " + shooter.Type + " (BOM-003, MAP-045)";
-                if (state.TurnNumber < shooter.BombardReadyTurn) return LocationId + " is still reloading (BOM-012, P-BOM-04)";
-                (from, range, cost) = (shooter.Position, rules.HqRange, rules.HqSpCost);
-            }
-            else
-            {
-                if (LocationId != "") return "A bombardment has one shooter: an HQ or a Brigade";
-                var shooter = state.Brigades.FirstOrDefault(b => b.Id == BrigadeId);
-                if (shooter == null || shooter.Faction != Issuer) return "There is no Brigade " + BrigadeId; // FOW-021
-                if (Guns(shooter) == 0) return "Brigade " + BrigadeId + " has no field gun Section (BOM-008, P-BOM-01)";
-                if (shooter.HasBombardedIn(state.TurnNumber) && !shooter.IsReloadedIn(state.TurnNumber)) return "Brigade " + BrigadeId + " has already bombarded this turn (BOM-023)";
-                if (shooter.HasFoughtIn(state.TurnNumber)) return "Brigade " + BrigadeId + " has fought a battle this turn and cannot bombard (BOM-033)";
-                if (!GunsReady(shooter, state.TurnNumber).Any()) return "Every field gun Section of Brigade " + BrigadeId + " has already fired or fought this turn (BOM-034)";
-                (from, range, cost) = (shooter.Position, rules.FieldGunRange, rules.FieldGunSpCost);
-                rangeRule = "BOM-003, BOM-009";
-            }
+            var refusal = CheckShooter(state, out var from, out var range, out var rangeRule);
+            if (refusal != null) return refusal;
             if (from.DistanceTo(Target) > range) return "Hex " + Target + " is beyond the bombardment range of " + range + " (" + rangeRule + ")";
             // Before the target check, so a rejection tells nothing about a hex out of view.
             if (!state.FogOfWar!.VisibleHexes(state, Issuer).Contains(Target)) return "Hex " + Target + " is not in view (BOM-007)";
@@ -80,15 +56,58 @@ namespace WeirdWar.Core.Commands
             if (!state.Brigades.Any(b => b.Faction != Issuer && b.Position.Equals(Target))
                 && !state.Locations.Any(l => l.Position.Equals(Target) && l.Owner != null && l.Owner != Issuer && BaseRules.HasHealth(l.Type)))
                 return "Hex " + Target + " holds no enemy Brigade, HQ or FOB (BOM-013)";
+            return CheckCost(state);
+        }
+
+        /// <summary>
+        /// Why the shooter cannot fire now whatever the target, or null (SCR-012). <see cref="Target"/> is not looked at.
+        /// A query: it changes nothing.
+        /// </summary>
+        public string? ShooterRefusal(GameState state)
+            => state.CheckTurn(this) ?? CheckShooter(state, out _, out _, out _) ?? CheckCost(state);
+
+        private string? CheckShooter(GameState state, out HexCoord from, out int range, out string rangeRule)
+        {
+            (from, range, rangeRule) = (default, 0, "BOM-003");
+            if (state.Map == null || state.BombardRules == null) return "There is no campaign to bombard in";
+            var rules = state.BombardRules;
+            if (BrigadeId == null)
+            {
+                var shooter = state.Locations.FirstOrDefault(l => l.Id == LocationId);
+                // FOW-023: one reason for a missing location and for one that is not the issuer's.
+                if (shooter == null || shooter.Owner != Issuer) return "There is no location " + LocationId + ", or it is not owned by " + Issuer;
+                if (shooter.Type != LocationType.Hq) return "Only an HQ bombards; " + LocationId + " is " + shooter.Type + " (BOM-003, MAP-045)";
+                if (state.TurnNumber < shooter.BombardReadyTurn) return LocationId + " is still reloading (BOM-012, P-BOM-04)";
+                (from, range) = (shooter.Position, rules.HqRange);
+            }
+            else
+            {
+                if (LocationId != "") return "A bombardment has one shooter: an HQ or a Brigade";
+                var shooter = state.Brigades.FirstOrDefault(b => b.Id == BrigadeId);
+                if (shooter == null || shooter.Faction != Issuer) return "There is no Brigade " + BrigadeId; // FOW-021
+                if (Guns(shooter) == 0) return "Brigade " + BrigadeId + " has no field gun Section (BOM-008, P-BOM-01)";
+                if (shooter.HasBombardedIn(state.TurnNumber) && !shooter.IsReloadedIn(state.TurnNumber)) return "Brigade " + BrigadeId + " has already bombarded this turn (BOM-023)";
+                if (shooter.HasFoughtIn(state.TurnNumber)) return "Brigade " + BrigadeId + " has fought a battle this turn and cannot bombard (BOM-033)";
+                if (!GunsReady(shooter, state.TurnNumber).Any()) return "Every field gun Section of Brigade " + BrigadeId + " has already fired or fought this turn (BOM-034)";
+                (from, range) = (shooter.Position, rules.FieldGunRange);
+                rangeRule = "BOM-003, BOM-009";
+            }
+            return null;
+        }
+
+        /// <summary>Whether the shooter can pay (BOM-024). Only for a shooter that passed <see cref="CheckShooter"/>.</summary>
+        private string? CheckCost(GameState state)
+        {
+            var rules = state.BombardRules!;
             if (BrigadeId == null)
             {
                 var reserve = state.Factions.Single(f => f.Id == Issuer).Reserve;
-                if (reserve < cost) return "A bombardment costs " + cost + " SP and the reserve has " + reserve + " (BOM-024)";
+                if (reserve < rules.HqSpCost) return "A bombardment costs " + rules.HqSpCost + " SP and the reserve has " + reserve + " (BOM-024)";
             }
             else
             {
                 var sp = state.Brigades.Single(b => b.Id == BrigadeId).SP;
-                if (sp < cost) return "A bombardment costs " + cost + " SP and the Brigade has " + sp + " (BOM-010, BOM-024)";
+                if (sp < rules.FieldGunSpCost) return "A bombardment costs " + rules.FieldGunSpCost + " SP and the Brigade has " + sp + " (BOM-010, BOM-024)";
             }
             return null;
         }

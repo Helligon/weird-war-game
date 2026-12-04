@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Linq;
 using System.Text.RegularExpressions;
+using WeirdWar.Core.Maps;
 
 namespace WeirdWar.Core.Simulation
 {
@@ -33,6 +34,9 @@ namespace WeirdWar.Core.Simulation
             // "There is no Brigade 5" has no Brigade to name.
             text = Regex.Replace(text, @"\bno (enemy )?Brigade \d+", "no such $1Brigade");
             text = Regex.Replace(text, @"\bBrigade (\d+)", m => Name(m.Groups[1].Value));
+            // The side's own HQ is named, not given by its id.
+            foreach (var hq in state.Locations.Where(l => l.Owner == faction && l.Type == LocationType.Hq))
+                text = Regex.Replace(text, "^" + Regex.Escape(hq.Id) + @"(?![\w-])", "Your HQ");
             return text.StartsWith("that ", System.StringComparison.Ordinal) ? "T" + text.Substring(1) : text;
         }
 
