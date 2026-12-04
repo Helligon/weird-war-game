@@ -68,6 +68,14 @@ step "Screenshot from the built app"
 "$root/scripts/screenshot.sh" "$out/rolled.png" start -click 2,6 -press form -press form-count-5 -press form-roll -press form-hold-0 -press form-reroll
 "$root/scripts/screenshot.sh" "$out/forming.png" start -click 2,6 -press form -press form-roll -press form-close
 "$root/scripts/screenshot.sh" "$out/formed.png" saved -click 2,6 -press form -press form-roll -press form-close -press form -press form-confirm
+# Resupply: the amount picker, and the Brigade after confirming.
+"$root/scripts/screenshot.sh" "$out/resupply.png" resupply -click 2,5 -press resupply -press amount-less
+"$root/scripts/screenshot.sh" "$out/resupplied.png" resupply -click 2,5 -press resupply -press play
+# Cards: a confirmation, one played, a Brigade target being picked, and one with no valid target.
+"$root/scripts/screenshot.sh" "$out/card-confirm.png" start -press card-0
+"$root/scripts/screenshot.sh" "$out/card-played.png" start -press card-0 -press play
+"$root/scripts/screenshot.sh" "$out/card-targeting.png" start -press card-5
+"$root/scripts/screenshot.sh" "$out/card-refused.png" start -press card-3
 # The winner screen, and the starting position again after pressing restart on it.
 "$root/scripts/screenshot.sh" "$out/won.png" won
 "$root/scripts/screenshot.sh" "$out/restarted.png" won -press restart
@@ -79,4 +87,4 @@ step "Screenshot from the built app"
 "$root/scripts/screenshot.sh" "$out/letterbox-wide.png" few-turns -window 1500x720 -press card-8 -press end-turn
 
 echo
-echo "All Unity checks passed. Screenshots: $out/start.png (east), $out/west.png (west), contact.png, spotted.png, revealed.png, selected.png, selected-five.png, moved.png, targeting.png, gun-targeting.png, no-target.png, base.png, base-targeting.png, enemy-hq.png, form.png, rolled.png, forming.png, formed.png, won.png, restarted.png, few-turns.png, desertion.png, ended.png, discarded.png, letterbox-tall.png, letterbox-wide.png"
+echo "All Unity checks passed. Screenshots: $out/start.png (east), $out/west.png (west), contact.png, spotted.png, revealed.png, selected.png, selected-five.png, moved.png, targeting.png, gun-targeting.png, no-target.png, base.png, base-targeting.png, enemy-hq.png, form.png, rolled.png, forming.png, formed.png, resupply.png, resupplied.png, card-confirm.png, card-played.png, card-targeting.png, card-refused.png, won.png, restarted.png, few-turns.png, desertion.png, ended.png, discarded.png, letterbox-tall.png, letterbox-wide.png"
