@@ -5,7 +5,7 @@ status: decided
 phase: unassigned
 tags: [battle]
 related: ["[[commands]]", "[[veterancy]]", "[[cross-faction-units]]"]
-updated: 2026-12-03
+updated: 2026-12-04
 ---
 
 # Victory and routing
@@ -26,7 +26,7 @@ A battle is won by destroying or routing every enemy Unit. There is no time limi
 ## Parameters
 | ID | Name | Status |
 |---|---|---|
-| P-VIC-01 | Escaped-rout health and morale penalty | open |
+| P-VIC-01 | Escaped-rout health (at most 25% of full) and morale penalty (open) | placeholder |
 | P-VIC-02 | Rout threshold (see P-MOR-02) | decided |
 
 ## Open questions
