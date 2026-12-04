@@ -67,8 +67,8 @@ Every tunable value in one place, generated from the **Parameters** tables in th
 | P-BRG-09 | Starting SP of each Faction's starting Brigade | 90 | decided | [[brigades]] |
 | P-BRG-08 | Free re-rolls from the Card | – | open | [[brigades]] |
 | P-BRG-06 | Bonus Section cap (Card or officer bonus) | +1 | decided | [[brigades]] |
-| P-HIE-01 | Max Units per Section, by type | – | open | [[hierarchy]] |
-| P-HIE-02 | Health per Unit, by type | – | open | [[hierarchy]] |
+| P-HIE-01 | Max Units per Section, by type | `riflemen=5 shotgunners=5 snipers=4 sappers=3 heavy-infantry=3 medic=3 field-gun=3` | placeholder | [[hierarchy]] |
+| P-HIE-02 | Health per Unit, by type | `riflemen=2 shotgunners=2 snipers=1 sappers=2 heavy-infantry=4 medic=2 field-gun=3` | placeholder | [[hierarchy]] |
 | P-HIE-03 | Share of damage an ordinary weapon does to an armoured target: 25% (DEC-166) | – | placeholder | [[hierarchy]] |
 | P-HIE-04 | Defence value per Section type, as a percentage | – | open | [[hierarchy]] |
 | P-ROS-01 | Field gun Section values (TEC-017; keys in the order `cost`, `guns`, `health`, `sight`, `capacity`, `consumption`): SP cost, guns per Section, Section health (3 per gun), sight, supply capacity, supply per hex | cost=20 guns=3 health=9 sight=1 capacity=30 consumption=2 | placeholder | [[standard-roster]] |

@@ -42,12 +42,12 @@ flowchart TD
 - **HIE-008** (`proposed`): Damage to a single-Unit Section SHOULD be shown on the model itself (smoke, limping, plates falling off).
 
 ## Parameters
-| ID | Name | Status |
-|---|---|---|
-| P-HIE-01 | Max Units per Section, by type | open |
-| P-HIE-02 | Health per Unit, by type | open |
-| P-HIE-03 | Share of damage an ordinary weapon does to an armoured target: 25% (DEC-166) | placeholder |
-| P-HIE-04 | Defence value per Section type, as a percentage | open |
+| ID | Name | Value | Status |
+|---|---|---|---|
+| P-HIE-01 | Max Units per Section, by type | `riflemen=5 shotgunners=5 snipers=4 sappers=3 heavy-infantry=3 medic=3 field-gun=3` | placeholder |
+| P-HIE-02 | Health per Unit, by type | `riflemen=2 shotgunners=2 snipers=1 sappers=2 heavy-infantry=4 medic=2 field-gun=3` | placeholder |
+| P-HIE-03 | Share of damage an ordinary weapon does to an armoured target: 25% (DEC-166) | – | placeholder |
+| P-HIE-04 | Defence value per Section type, as a percentage | – | open |
 
 ## Edge cases
 - A Section whose health falls to 0 is destroyed.
