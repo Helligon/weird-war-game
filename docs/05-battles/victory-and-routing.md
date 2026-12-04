@@ -26,7 +26,7 @@ A battle is won by destroying or routing every enemy Unit. There is no time limi
 ## Parameters
 | ID | Name | Status |
 |---|---|---|
-| P-VIC-01 | Escaped-rout health and morale penalty | health: at most 25% of full; morale penalty open | placeholder |
+| P-VIC-01 | Escaped-rout health (at most 25% of full) and morale penalty (open) | placeholder |
 | P-VIC-02 | Rout threshold (see P-MOR-02) | decided |
 
 ## Open questions

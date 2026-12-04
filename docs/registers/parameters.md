@@ -117,7 +117,7 @@ Every tunable value in one place, generated from the **Parameters** tables in th
 | P-MOR-06 | Natural morale recovery rate | – | open | [[morale]] |
 | P-MOR-07 | Base morale change after a win / loss (DEC-139) | 10 percentage points, up after a win and down after a loss (DEC-140) | placeholder | [[morale]] |
 | P-PCH-01 | Leaderless morale penalty | – | open | [[player-character]] |
-| P-VIC-01 | Escaped-rout health and morale penalty | health: at most 25% of full; morale penalty open | placeholder | [[victory-and-routing]] |
+| P-VIC-01 | Escaped-rout health (at most 25% of full) and morale penalty (open) | – | placeholder | [[victory-and-routing]] |
 | P-VIC-02 | Rout threshold (see P-MOR-02) | – | decided | [[victory-and-routing]] |
 | P-ARO-01 | Battles as ARO | 5 | decided | [[aro-progression]] |
 | P-ARO-02 | Bonus options per victory | 3–4 | decided | [[aro-progression]] |
