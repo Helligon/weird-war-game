@@ -21,7 +21,7 @@ namespace WeirdWar.Screen
                 [Start] = Array.Empty<Func<GameState, ICommand?>>(),
                 ["second-turn"] = new Func<GameState, ICommand?>[] { End },
                 // East sees one identified enemy now and remembers another at its last known hex.
-                ["contact"] = new[]
+                ["contact"] = new Func<GameState, ICommand?>[]
                 {
                     End,
                     Move(5, (14, 5), (13, 4), (12, 4), (11, 3), (10, 3), (9, 3)),
@@ -38,7 +38,7 @@ namespace WeirdWar.Screen
                     Move(1, (8, 6)),
                 },
                 // A west Brigade in sight of east's HQ only, so spotted and not identified.
-                ["spotted"] = new[]
+                ["spotted"] = new Func<GameState, ICommand?>[]
                 {
                     Move(1, (4, 5), (4, 4), (5, 3), (5, 2), (6, 2)),
                     End,
@@ -48,7 +48,7 @@ namespace WeirdWar.Screen
                     End, DiscardIfOver,
                 },
                 // A west Brigade in range and sight of east's gun Brigade (2ND), which has not moved.
-                ["gun-target"] = new[]
+                ["gun-target"] = new Func<GameState, ICommand?>[]
                 {
                     Move(1, (4, 5), (4, 4), (5, 3), (5, 2), (6, 2)),
                     End,
@@ -58,7 +58,7 @@ namespace WeirdWar.Screen
                     End, DiscardIfOver,
                 },
                 // Three turns each, with moves and discards: east is to move with a log and a hand over the limit.
-                ["few-turns"] = new[]
+                ["few-turns"] = new Func<GameState, ICommand?>[]
                 {
                     Move(1, (4, 5), (4, 4), (5, 3), (5, 2), (6, 2)),
                     End, DiscardIfOver, End, DiscardIfOver,
@@ -68,7 +68,7 @@ namespace WeirdWar.Screen
                     End, DiscardIfOver, End,
                 },
                 // East's gun Brigade (2ND), with the 1ST as its eyes, has shelled west's HQ until it fell.
-                ["won"] = new[]
+                ["won"] = new Func<GameState, ICommand?>[]
                 {
                     Move(1, (5, 5), (6, 5), (7, 4), (8, 4), (9, 3), (10, 3)),
                     Move(2, (3, 4), (4, 4), (5, 3), (6, 3), (7, 2), (8, 2)),
@@ -83,7 +83,7 @@ namespace WeirdWar.Screen
                     ShellWestHq,
                 },
                 // A west Brigade at the gates of east's HQ, which has not attacked yet.
-                ["base-attack"] = new[]
+                ["base-attack"] = new Func<GameState, ICommand?>[]
                 {
                     Move(1, (4, 5), (4, 4), (5, 3), (5, 2), (6, 2)),
                     End,
@@ -95,7 +95,7 @@ namespace WeirdWar.Screen
                     End, DiscardIfOver,
                 },
                 // East's Brigades have marched to within sight of west's HQ.
-                ["enemy-hq"] = new[]
+                ["enemy-hq"] = new Func<GameState, ICommand?>[]
                 {
                     Move(1, (5, 5), (6, 5), (7, 4), (8, 4), (9, 3), (10, 3)),
                     Move(2, (3, 4), (4, 4), (5, 3), (6, 3), (7, 2), (8, 2)),
@@ -109,7 +109,7 @@ namespace WeirdWar.Screen
                 // East is to move holding Random small Brigade.
                 ["random-brigade"] = Turns(14),
                 // East's gun Brigade (2ND), beside the HQ, is short of SP after marching out and back.
-                ["resupply"] = new[]
+                ["resupply"] = new Func<GameState, ICommand?>[]
                 {
                     Move(2, (3, 4), (2, 5)),
                     End, DiscardIfOver, End, DiscardIfOver,
@@ -117,7 +117,7 @@ namespace WeirdWar.Screen
                 // Ten turns on: east is to move with the SP to form a Brigade.
                 ["saved"] = Turns(10),
                 // East holds a Forced march, and a west Brigade it cannot see stands two hexes from its gun Brigade (2ND).
-                ["march"] = Turns(10).Concat(new[]
+                ["march"] = Turns(10).Concat(new Func<GameState, ICommand?>[]
                 {
                     Move(2, (3, 4), (4, 4), (5, 3), (6, 3), (7, 2), (8, 2)),
                     End, DiscardIfOver,
@@ -127,7 +127,7 @@ namespace WeirdWar.Screen
                 // East's 1st Brigade has marched far outside its territory and back and forth until its SP is spent.
                 ["desertion"] = Marched(),
                 // East's 2nd Brigade gives all its Sections away and is disbanded.
-                ["brigade-lost"] = new[]
+                ["brigade-lost"] = new Func<GameState, ICommand?>[]
                 {
                     Move(1, (4, 5), (3, 4), (2, 4)),
                     Transfer(2, 1),

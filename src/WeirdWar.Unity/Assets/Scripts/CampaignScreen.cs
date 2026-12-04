@@ -21,6 +21,7 @@ namespace WeirdWar.Unity
         public const string UpkeepLabelName = "upkeep";
         public const string CpLabelName = "cp";
         public const string EndTurnName = "end-turn";
+        public const string EndTurnTextName = "end-turn-text";
         public const string MapName = "map";
         public const string MapPictureName = "map-picture";
         public const string FlagLabelClass = "flag-name";
@@ -140,12 +141,8 @@ namespace WeirdWar.Unity
                     redraw = true;
                 }
                 // SCR-004, SCR-005: a second way out of targeting, besides the button.
-                if (keys.escapeKey.wasPressedThisFrame)
-                {
-                    session.CancelTargeting();
-                    // SCR-006: and a way out of the form.
-                    session.CloseForm();
-                }
+                // SCR-006: and a way out of the form.
+                if (keys.escapeKey.wasPressedThisFrame) session.Escape();
                 // SCR-016
                 session.Arrows(Axis(keys.leftArrowKey, keys.rightArrowKey), Axis(keys.upArrowKey, keys.downArrowKey),
                     Time.unscaledDeltaTime);
@@ -259,7 +256,10 @@ namespace WeirdWar.Unity
 
             var endTurn = ButtonBox(root, EndTurnName, 1162, 0, ScreenLayout.Width - 1162, ScreenLayout.BarHeight,
                 PixelStyle.ButtonFill, () => session.EndTurn());
-            Write(endTurn, null, "END TURN", 7, TextTop - 2, PixelStyle.Text);
+            // SCR-012: once the game is won it is not live, and does not look it.
+            var live = session.GameOver == null;
+            if (!live) Border(endTurn, 2, PixelStyle.FrameInner);
+            Write(endTurn, EndTurnTextName, "END TURN", 7, TextTop - 2, live ? PixelStyle.Text : PixelStyle.MutedText);
 
             var map = Place(root, MapName, 0, ScreenLayout.PanelY, ScreenLayout.MapWidth, ScreenLayout.PanelHeight);
             map.style.overflow = Overflow.Hidden;
@@ -313,10 +313,15 @@ namespace WeirdWar.Unity
 
             if (battle.FightText != null) Wide(FightName, battle.FightText, () => session.Fight());
             if (battle.RetreatText != null) Wide(RetreatName, battle.RetreatText, session.PickRetreat);
-            for (var i = 0; i < battle.Reinforcements.Count; i++)
+            var places = BattleLayout.Reinforcements(battle.Reinforcements.Count, y);
+            for (var i = 0; i < places.Count; i++)
             {
                 var index = i;
-                Wide(ReinforceName + "-" + i, battle.Reinforcements[i], () => session.Reinforce(index));
+                var (px, py, width) = places[i];
+                var button = ButtonBox(parent, ReinforceName + "-" + i, px, py, width, 24, PixelStyle.ButtonFill,
+                    () => session.Reinforce(index));
+                Write(button, null, battle.Reinforcements[i], width < PanelContentWidth ? 3 : 7, TextTop, PixelStyle.Text);
+                y = py + 28;
             }
             if (battle.Restart) Wide(RestartName, "RESTART", () => restarted?.Invoke(session.Restart()));
             DrawHandAndLog(side, session);
@@ -840,25 +845,39 @@ namespace WeirdWar.Unity
                     yield break;
                 }
             }
-            foreach (var name in options.Presses)
+            foreach (var press in options.Presses)
             {
+                // "ok:name" is a button whose command the core must accept, not merely one that does something.
+                var mustAccept = press.StartsWith("ok:", StringComparison.Ordinal);
+                var name = mustAccept ? press.Substring(3) : press;
                 // "hex:column,row" clicks the map in among the presses, as when picking a Card's target.
                 if (name.StartsWith("hex:", StringComparison.Ordinal))
                 {
                     var at = name.Substring(4).Split(',');
+                    var hex = (int.Parse(at[0]), int.Parse(at[1]));
+                    // A miss also changes the screen, by backing out, so the hex must be a marked one.
+                    var marked = false;
+                    foreach (var target in session.TargetHexes) marked |= target == hex;
                     var revisionBefore = session.Revision;
-                    yield return Click((int.Parse(at[0]), int.Parse(at[1])));
+                    if (marked) yield return Click(hex);
                     if (session.Revision != revisionBefore) continue;
-                    Debug.LogError("Clicking " + name + " did nothing");
+                    Debug.LogError("Clicking " + name + " did nothing, or it is not a marked hex");
                     Application.Quit(1);
                     yield break;
                 }
                 var button = GetComponent<UIDocument>().rootVisualElement.Q<Button>(name);
                 var (before, revision) = (session, session.Revision);
+                var commands = session.State.Log.Count;
                 if (button != null) yield return ClickAt(button.worldBound.center.x, button.worldBound.center.y);
                 if (session == before && session.Revision == revision)
                 {
                     Debug.LogError("Pressing " + name + " did nothing");
+                    Application.Quit(1);
+                    yield break;
+                }
+                if (mustAccept && session.State.Log.Count == commands)
+                {
+                    Debug.LogError("Pressing " + name + " sent no accepted command: " + session.BottomLine);
                     Application.Quit(1);
                     yield break;
                 }

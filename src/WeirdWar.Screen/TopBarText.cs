@@ -14,6 +14,8 @@ namespace WeirdWar.Screen
             Cp = cp;
         }
 
+        private const int MostNamed = 10;
+
         public string Turn { get; }
         /// <summary>The side's reserve.</summary>
         public string Sp { get; }
@@ -24,15 +26,17 @@ namespace WeirdWar.Screen
 
         /// <summary>
         /// The Brigades the projection says will suffer desertion (UPK-012, SCR-010), to be highlighted beside the upkeep
-        /// figure. Null when there are none. Too many names for the bar are counted instead.
+        /// figure. Null when there are none. Over four, the titles are dropped so that each is still named; past what the bar
+        /// holds, the rest are counted.
         /// </summary>
         public static string? Desertion(FactionView view, BrigadeTitles titles)
         {
-            var names = view.OwnBrigades.Where(b => view.Upkeep.DesertingBrigades.Contains(b.Id))
-                .Select(b => ScreenText.Label(b.Number, titles.TitleOf(b.Sections.Select(s => s.TypeId).ToList())))
-                .ToList();
-            if (names.Count == 0) return null;
-            return "DESERTING: " + (names.Count <= 4 ? string.Join(", ", names) : names.Count + " BRIGADES");
+            var deserting = view.OwnBrigades.Where(b => view.Upkeep.DesertingBrigades.Contains(b.Id)).ToList();
+            if (deserting.Count == 0) return null;
+            var names = deserting.Take(MostNamed).Select(b => ScreenText.Label(b.Number,
+                deserting.Count <= 4 ? titles.TitleOf(b.Sections.Select(s => s.TypeId).ToList()) : BrigadeTitle.None));
+            return "DESERTING: " + string.Join(", ", names)
+                + (deserting.Count > MostNamed ? " + " + (deserting.Count - MostNamed) + " MORE" : "");
         }
 
         public static TopBarText For(FactionView view) => new TopBarText(

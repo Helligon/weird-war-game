@@ -65,7 +65,8 @@ namespace WeirdWar.Screen
         /// <summary>The reveal key is on (SCR-014).</summary>
         public bool Reveal { get; private set; }
 
-        public void ToggleReveal() => Reveal = !Reveal;
+        // SCR-012: once the game is won, restart is the only step offered, so R and the arrows do nothing.
+        public void ToggleReveal() => Reveal ^= GameOver == null;
 
         /// <summary>The winner screen's words once the core says the game has ended, otherwise null (SCR-009).</summary>
         public string? GameOver => GameOverText.For(View().Winner, View().IsDraw);
@@ -142,7 +143,8 @@ namespace WeirdWar.Screen
         /// The hexes of a pending battle to mark besides the attacked one: the attacker's, and the other side's
         /// reinforcement's once it has joined (FOW-016).
         /// </summary>
-        public IReadOnlyList<(int Column, int Row)> BattleHexes => Choice() == null
+        // Not while a retreat hex is picked: the brackets would look like a choice.
+        public IReadOnlyList<(int Column, int Row)> BattleHexes => Choice() == null || _aim == Aim.Retreat
             ? Array.Empty<(int, int)>()
             : View().Battles.SelectMany(b => new[] { b.AttackerPosition, b.EnemyReinforcementPosition })
                 .OfType<HexCoord>().Select(h => h.ToOffset()).ToList();
@@ -625,6 +627,8 @@ namespace WeirdWar.Screen
 
         public void PickCount(int count)
         {
+            // The count already picked keeps the Sections chosen for it.
+            if (Guns() is BigGunsChoices choices && count == GunCount(choices)) return;
             _count = count;
             _guns.Clear();
             _refusal = null;
@@ -774,7 +778,8 @@ namespace WeirdWar.Screen
                 if (halted != null)
                     return Title(halted.BrigadeId) + " HAS " + halted.HexesLeft + " FORCED MARCH HEX" + (halted.HexesLeft == 1 ? "" : "ES")
                         + " LEFT: " + (_selected != null ? "PRESS MARCH" : "SELECT IT AND PRESS MARCH");
-                if (_selected == null && (Rolled() != null || Draw() != null))
+                // It must not hide an HQ's or FOB's hints, nor ask for a confirm the core would refuse.
+                if (_selected == null && _base == null && CanConfirmWaiting())
                     return "A ROLLED BRIGADE IS WAITING: PRESS FORMING TO CONFIRM IT";
                 if (HqSelected) return CanAttack
                     ? "YOUR HQ: PRESS BOMBARD OR ATTACK, OR CLICK A BRIGADE"
@@ -790,6 +795,14 @@ namespace WeirdWar.Screen
                     : attacks ? "RED HEX: CLICK TO ATTACK WITH " + panel.Title
                     : panel.Title + " CANNOT MOVE NOW. CLICK ANOTHER BRIGADE";
             }
+        }
+
+        private bool CanConfirmWaiting()
+        {
+            var command = Draw() is CardRoll draw
+                ? new ConfirmBrigadeCommand(State.ActiveFaction, DrawOfficer(draw), DrawPlace(draw))
+                : Rolled() != null ? new ConfirmBrigadeCommand(State.ActiveFaction) : null;
+            return command != null && command.Validate(State) == null;
         }
 
         /// <summary>Sends a command to the core. A refusal goes to the bottom bar (SCR-012). True if accepted.</summary>
@@ -864,7 +877,17 @@ namespace WeirdWar.Screen
         }
 
         /// <summary>Held arrow keys: dx and dy are -1, 0 or 1, y downwards.</summary>
-        public void Arrows(int dx, int dy, float seconds) => Scroll.By(dx * ArrowSpeed * seconds, dy * ArrowSpeed * seconds);
+        public void Arrows(int dx, int dy, float seconds)
+        {
+            if (GameOver == null) Scroll.By(dx * ArrowSpeed * seconds, dy * ArrowSpeed * seconds);
+        }
+
+        /// <summary>The Esc key: backs out of targeting and puts the form away (SCR-006).</summary>
+        public void Escape()
+        {
+            CancelTargeting();
+            CloseForm();
+        }
 
         // A bottom bar grown to two lines covers the foot of the map.
         private bool OnMap(float x, float y) =>
