@@ -71,7 +71,7 @@ namespace WeirdWar.Core.Simulation
         { CardId = cardId; Targets = targets; BigGuns = bigGuns; }
 
         public string CardId { get; }
-        /// <summary>Every accepted play. A Card that takes no target has one, with an empty target. Empty for Call In The Big Guns.</summary>
+        /// <summary>Every accepted play; a Brigade's march paths are listed shortest first. A Card that takes no target has one, with an empty target. Empty for Call In The Big Guns.</summary>
         public IReadOnlyList<CardTarget> Targets { get; }
         /// <summary>The choices of Call In The Big Guns when it can be played, else null.</summary>
         public BigGunsChoices? BigGuns { get; }
@@ -92,6 +92,7 @@ namespace WeirdWar.Core.Simulation
         internal MarchFollowUp(int brigadeId, int hexesLeft, IReadOnlyList<MarchOrder> orders) { BrigadeId = brigadeId; HexesLeft = hexesLeft; Orders = orders; }
         public int BrigadeId { get; }
         public int HexesLeft { get; }
+        /// <summary>Every accepted further order, shortest path first.</summary>
         public IReadOnlyList<MarchOrder> Orders { get; }
     }
 
@@ -138,13 +139,14 @@ namespace WeirdWar.Core.Simulation
             var player = state.Factions.FirstOrDefault(f => f.Id == faction);
             // The command's own reason says what is wrong, unless it would only be that no target was named.
             if (player == null || state.Cards == null || !state.Cards.TryGet(cardId, out var card)
-                || !player.Hand.Contains(cardId) || player.Cp < card.CpCost || TakesNoTarget(cardId))
+                || !player.Hand.Contains(cardId) || player.Cp < card.CpCost || TakesNoTarget(state, player, cardId))
                 return play.Validate(state);
             return card.Name + " has no valid target now";
         }
 
-        private static bool TakesNoTarget(string cardId) => cardId == Draw2Card.CardId || cardId == FreeRerollsCard.CardId
-            || cardId == GainSpCard.CardId || cardId == RandomBrigadeCard.CardId;
+        // Such a Card's one candidate names nothing. Call In The Big Guns has its own choices instead of candidates.
+        private static bool TakesNoTarget(GameState state, FactionState player, string cardId) =>
+            cardId != BigGunsCard.CardId && Candidates(state, player, cardId).Any(t => t.Command.Target.Length == 0);
 
         private static IEnumerable<CardTarget> Candidates(GameState state, FactionState player, string cardId)
         {

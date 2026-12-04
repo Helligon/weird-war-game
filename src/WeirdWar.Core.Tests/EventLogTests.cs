@@ -182,6 +182,7 @@ public class EventLogTests
         Assert.Equal(EventAction.EnemySabotage, entry.Action);
         Assert.Equal("supply-1", entry.LocationId);
         Assert.Null(entry.CardId);
+        Assert.Null(entry.CardName);
         Assert.Equal(EventResultKind.IncomeSabotaged, Assert.Single(entry.Results).Kind);
         Assert.Equal("sabotage", Assert.Single(Events(g, "west")).CardId);
     }
