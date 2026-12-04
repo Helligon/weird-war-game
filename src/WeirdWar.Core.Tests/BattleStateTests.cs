@@ -9,10 +9,11 @@ public class BattleStateTests
     private static BattleSettings Settings() => BattleSettings.Parse(SettingsJson(30));
 
     private static string SettingsJson(int stepsPerSecond) =>
-        "{\"stepsPerSecond\":" + stepsPerSecond + ",\"P-CMD-01\":2,\"P-CMD-10\":{\"riflemen\":150}}";
+        "{\"stepsPerSecond\":" + stepsPerSecond + ",\"P-CMD-01\":2,\"P-CMD-04\":3,\"P-CMD-09\":{\"riflemen\":300},\"P-CMD-10\":{\"riflemen\":150}}";
 
     private static BattleSetup NoForces() =>
-        new(new SideSetup("red", Array.Empty<BrigadeSetup>()), new SideSetup("blue", Array.Empty<BrigadeSetup>()));
+        new(new SideSetup("red", Array.Empty<BrigadeSetup>()), new SideSetup("blue", Array.Empty<BrigadeSetup>()),
+            new BattleMap(new(Fixed.FromInt(-16384), Fixed.FromInt(-16384)), new(Fixed.FromInt(16384), Fixed.FromInt(16384)), BattleEdge.West, BattleEdge.East));
 
     private static SectionTypeTable Types() => SectionTypeTable.LoadShipped();
 

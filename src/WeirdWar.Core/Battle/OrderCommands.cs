@@ -34,17 +34,20 @@ namespace WeirdWar.Core.Battle
     /// <summary>Move (CMD-005): waypoints to walk to in order, added to any already queued (CMD-020).</summary>
     public sealed class MoveCommand : SectionCommand
     {
-        // A range limit, not a tunable: no distance between two points inside it overflows Fixed.
-        private const int CoordinateLimit = 16384;
+        public MoveCommand(int sectionId, params FixedVector2[] waypoints) : this(sectionId, false, waypoints) { }
 
-        public MoveCommand(int sectionId, params FixedVector2[] waypoints) : base(sectionId)
+        /// <summary>A Move whose waypoints are sprinted to when <paramref name="sprint"/> is on (CMD-024).</summary>
+        public MoveCommand(int sectionId, bool sprint, params FixedVector2[] waypoints) : base(sectionId)
         {
+            Sprint = sprint;
             Waypoints = Array.AsReadOnly((FixedVector2[])(waypoints ?? throw new ArgumentNullException(nameof(waypoints))).Clone());
         }
 
         public IReadOnlyList<FixedVector2> Waypoints { get; }
 
-        public override string Canonical => Name("move") + string.Concat(Waypoints.Select(w =>
+        public bool Sprint { get; }
+
+        public override string Canonical => Name("move") + (Sprint ? " sprint" : "") + string.Concat(Waypoints.Select(w =>
             string.Format(CultureInfo.InvariantCulture, " {0},{1}", w.X.Raw, w.Y.Raw)));
 
         private protected override string? Validate(BattleState state, BattleSection section)
@@ -52,17 +55,11 @@ namespace WeirdWar.Core.Battle
             if (Waypoints.Count == 0) return "A Move needs at least one waypoint.";
             if (Waypoints.Count > state.Settings.MaxWaypoints - section.Waypoints.Count)
                 return "A Section can have at most " + state.Settings.MaxWaypoints.ToString(CultureInfo.InvariantCulture) + " waypoints.";
-            if (!InRange(section.Position) || !Waypoints.All(InRange)) return "That is too far off the battlefield.";
+            if (!Waypoints.All(state.Map.Contains)) return "That is off the battlefield.";
             return null;
         }
 
-        private protected override void Apply(BattleSection section) => section.Move(Waypoints);
-
-        private static bool InRange(FixedVector2 point)
-        {
-            var limit = Fixed.FromInt(CoordinateLimit);
-            return point.X >= -limit && point.X <= limit && point.Y >= -limit && point.Y <= limit;
-        }
+        private protected override void Apply(BattleSection section) => section.Move(Waypoints, Sprint);
     }
 
     /// <summary>Stop (CMD-006): finish the waypoints, then hold; with none, hold here.</summary>
@@ -83,5 +80,15 @@ namespace WeirdWar.Core.Battle
         public override string Canonical => Name("clearwaypoints");
 
         private protected override void Apply(BattleSection section) => section.ClearWaypoints();
+    }
+
+    /// <summary>Fall back (CMD-011): drop the waypoints, go to the own side's edge and hold. Not a rout.</summary>
+    public sealed class FallBackCommand : SectionCommand
+    {
+        public FallBackCommand(int sectionId) : base(sectionId) { }
+
+        public override string Canonical => Name("fallback");
+
+        private protected override void Apply(BattleSection section) => section.FallBack();
     }
 }
