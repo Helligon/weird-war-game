@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Usage: scripts/screenshot.sh <out.png> [situation]
+# Usage: scripts/screenshot.sh <out.png> [situation] [-reveal]
 # Runs the already built app, which saves a PNG and quits, then checks the PNG. Needs a logged-in Mac session.
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -11,7 +11,7 @@ binary=("$app/Contents/MacOS/"*)
 
 rm -f "$png"
 # The alarm stops a hung app (macOS has no "timeout" command).
-if ! perl -e 'alarm shift; exec @ARGV' 120 "${binary[0]}" -screenshot "$png" -situation "$situation" -logFile "$log" >/dev/null; then
+if ! perl -e 'alarm shift; exec @ARGV' 120 "${binary[0]}" -screenshot "$png" -situation "$situation" "${@:3}" -logFile "$log" >/dev/null; then
   echo "The app did not exit cleanly: $log"; exit 1
 fi
 if grep -q "Exception" "$log"; then
