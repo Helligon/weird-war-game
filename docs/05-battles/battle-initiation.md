@@ -42,6 +42,10 @@ A battle starts when a Brigade attacks an enemy Brigade by moving onto its hex. 
 - **BIN-021** (`decided`, DEC-166): A side MUST lose by morale breaking, as in a real battle: losses lower Section morale, Sections can rout (MOR-007, MOR-008), and a side with no Section left standing loses. Routed Sections survive (VIC-003).
 - **BIN-022** (`decided`, DEC-166): Auto-resolve MUST also count Brigade morale and supply state (MOR-004, SUP-003), the defender's territory, base and trench bonuses (P-MAP-08, CRD-028), and reinforcing Brigades, which MUST join after the first round or two. Officer bonuses (OFF-007) MUST count once officers have them.
 - **BIN-023** (`decided`, DEC-166): The player MUST NOT be shown a likely outcome before agreeing. After the battle they MUST see the result and a short summary.
+- **BIN-024** (`decided`, DEC-167): Each round each Section MUST pick one enemy Section at random (seeded) to shoot, preferring ones it can hurt: anti-armour Sections go for armoured targets.
+- **BIN-025** (`decided`, DEC-167): If no side has lost after P-BIN-05 rounds, the side with less total health left MUST lose, and retreats as a beaten side does (TRN-013, TRN-015). Equal totals MUST be a draw (VIC-008).
+- **BIN-026** (`decided`, DEC-167): A Section MUST lose morale in proportion to the health it loses (a quarter of its health costs 25 points), and a smaller amount when a friendly Section is destroyed (P-BIN-06).
+- **BIN-027** (`decided`, DEC-167): After a round in which a Section took no damage, a Medic in its Brigade MUST give it a little health back (ROS-009, P-ROS-02). A destroyed Section MUST NOT be revived.
 
 ```mermaid
 flowchart TD
@@ -58,6 +62,8 @@ flowchart TD
 | P-BIN-01 | Retreat SP cost, voluntary retreat only (DEC-138) | 1 | placeholder |
 | P-BIN-03 | Attack value per Section type | – | open |
 | P-BIN-04 | Most that auto-resolve damage varies either way | 20% | placeholder |
+| P-BIN-05 | Most rounds in an auto-resolve | 6 | placeholder |
+| P-BIN-06 | Morale lost by each friendly Section when one is destroyed | 10 points | placeholder |
 | P-BIN-02 | Retreat morale penalty (DEC-138) | Same as a beaten defender's base morale loss (P-MOR-07, a placeholder: 10 percentage points, DEC-140) | placeholder |
 
 ## Open questions

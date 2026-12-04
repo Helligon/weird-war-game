@@ -81,6 +81,8 @@ Every tunable value in one place, generated from the **Parameters** tables in th
 | P-BIN-01 | Retreat SP cost, voluntary retreat only (DEC-138) | 1 | placeholder | [[battle-initiation]] |
 | P-BIN-03 | Attack value per Section type | – | open | [[battle-initiation]] |
 | P-BIN-04 | Most that auto-resolve damage varies either way | 20% | placeholder | [[battle-initiation]] |
+| P-BIN-05 | Most rounds in an auto-resolve | 6 | placeholder | [[battle-initiation]] |
+| P-BIN-06 | Morale lost by each friendly Section when one is destroyed | 10 points | placeholder | [[battle-initiation]] |
 | P-BIN-02 | Retreat morale penalty (DEC-138) | Same as a beaten defender's base morale loss (P-MOR-07, a placeholder: 10 percentage points, DEC-140) | placeholder | [[battle-initiation]] |
 | P-BMP-01 | Infantry time to cross the map | 60–90 s | decided | [[battle-maps]] |
 | P-BOM-01 | Bombardment range by source | Keys, in order: `fieldgun` (TEC-017). field gun 5 (placeholder), mortar 2 (example) | decided (examples), open (full list) | [[bombardment]] |
