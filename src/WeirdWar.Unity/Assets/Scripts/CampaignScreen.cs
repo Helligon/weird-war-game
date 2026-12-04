@@ -677,7 +677,8 @@ namespace WeirdWar.Unity
         private static void DrawMap(VisualElement map, CampaignSession session)
         {
             var model = session.Map();
-            var image = MapPainter.Paint(model, session.SelectedHex, session.MoveHexes, session.TargetHexes);
+            var image = MapPainter.Paint(model, session.SelectedHex, session.MoveHexes, session.TargetHexes,
+                session.BattleHexes);
             // Only one map is on screen, so the last picture is finished with.
             if (mapTexture != null) DestroyImmediate(mapTexture);
             mapTexture = ToTexture(image);

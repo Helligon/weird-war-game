@@ -106,9 +106,14 @@ namespace WeirdWar.Screen
                 {
                     battle.AttackerFaction.ToUpperInvariant() + " ATTACKS " + battle.DefenderFaction.ToUpperInvariant(),
                 };
-                if (choice.Faction == null)
+                // FOW-016 (DEC-143, DEC-145): what each side is told of the other. An offer is not shown (SCR-007).
+                if (battle.DefenderChoice == DefenderChoice.Fight)
+                    lines.Add(battle.DefenderFaction.ToUpperInvariant() + " CHOSE TO FIGHT");
+                if (battle.EnemyReinforcementPosition != null) lines.Add("AN ENEMY BRIGADE JOINED");
+                // The screen never makes an offer, so it has no answer to one.
+                if (choice.Faction == null || choice.Step == BattleStep.AnswerOffer)
                 {
-                    lines.Add("THE BATTLE IS TO BE FOUGHT.");
+                    if (choice.Faction == null) lines.Add("THE BATTLE IS TO BE FOUGHT.");
                     lines.Add("ITS RESULT CANNOT BE ENTERED YET.");
                     return new BattlePanel(lines, null, null, Array.Empty<string>(), restart: true);
                 }
@@ -132,6 +137,15 @@ namespace WeirdWar.Screen
                     Array.Empty<string>(), restart: false);
             }
         }
+
+        /// <summary>
+        /// The hexes of a pending battle to mark besides the attacked one: the attacker's, and the other side's
+        /// reinforcement's once it has joined (FOW-016).
+        /// </summary>
+        public IReadOnlyList<(int Column, int Row)> BattleHexes => Choice() == null
+            ? Array.Empty<(int, int)>()
+            : View().Battles.SelectMany(b => new[] { b.AttackerPosition, b.EnemyReinforcementPosition })
+                .OfType<HexCoord>().Select(h => h.ToOffset()).ToList();
 
         /// <summary>The defender picks Fight (BIN-005). True if accepted.</summary>
         public bool Fight() => Choice()?.Fight is ChooseBattleCommand fight && Send(fight);

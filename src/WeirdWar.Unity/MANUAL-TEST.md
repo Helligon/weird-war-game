@@ -106,6 +106,7 @@ Keys: R reveals the whole map and back, arrow keys scroll, Esc cancels bombard, 
 - [ ] West is offered FIGHT and RETREAT, with the retreat's cost, and never auto-resolve.
 - [ ] Press RETREAT: the hexes are marked; CANCEL and Esc back out. Pick one: the view comes back to East with a banner, and East's log says the enemy retreated. A map click clears the banner.
 - [ ] Again, press FIGHT: West is asked for a reinforcement or none, then the view comes back and East is asked the same.
+- [ ] East's panel then says West chose to fight, and the attacker's hex has red brackets. If a West Brigade joined, the panel says so and its hex has red brackets too.
 - [ ] After both, the panel and bottom bar say the result cannot be entered yet; RESTART there gives a fresh game.
 - [ ] During a battle, map and Card clicks change nothing, and END TURN is refused in plain words.
 - [ ] A Forced march ending on a marked enemy also starts a battle.

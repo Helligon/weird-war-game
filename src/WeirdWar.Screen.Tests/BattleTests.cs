@@ -135,6 +135,120 @@ public class BattleTests
         Assert.Null(s.Banner);
     }
 
+    // The "contact" attack with a second west Brigade beside the attacked hex, which then reinforces.
+    private static (CampaignSession Session, (int Column, int Row) Joined) Reinforced()
+    {
+        var s = Attacked();
+        var battle = ViewOf(s, "west").Battles[0];
+        var friend = s.State.Brigades.First(b => b.Faction == "west" && b.Position != battle.DefenderPosition);
+        friend.Position = battle.DefenderPosition.Neighbours()
+            .First(h => s.State.TerrainCostFactor(h) != null && s.State.Brigades.All(b => b.Position != h));
+        Assert.True(s.Fight());
+        Assert.Equal(2, s.Battle!.Reinforcements.Count);
+        Assert.True(s.Reinforce(0));
+        return (s, friend.Position.ToOffset());
+    }
+
+    [Fact]
+    public void FOW_016_before_the_defender_chooses_only_the_attackers_hex_is_marked_besides_the_attacked_one()
+    {
+        var s = Attacked();
+        var battle = ViewOf(s, "west").Battles[0];
+
+        Assert.Equal(new[] { battle.AttackerPosition.ToOffset() }, s.BattleHexes);
+        Assert.Equal(battle.DefenderPosition.ToOffset(), s.SelectedHex);
+        Assert.DoesNotContain(s.Battle!.Lines, l => l.Contains("CHOSE") || l.Contains("JOINED"));
+    }
+
+    [Fact]
+    public void FOW_016_the_attacker_is_told_the_defender_chose_to_fight_and_that_a_Brigade_joined_at_a_marked_hex()
+    {
+        var (s, joined) = Reinforced();
+
+        Assert.Equal("east", s.Viewer);
+        Assert.Contains("WEST CHOSE TO FIGHT", s.Battle!.Lines);
+        Assert.Contains("AN ENEMY BRIGADE JOINED", s.Battle.Lines);
+        Assert.Contains(joined, s.BattleHexes);
+        var (x, y) = HexLayout.Centre(joined.Column, joined.Row);
+        var painted = MapPainter.Paint(s.Map(), s.SelectedHex, null, null, s.BattleHexes);
+        Assert.Equal(MapPainter.TargetRed, painted.At(x - 17 * MapPainter.Block, y - 20 * MapPainter.Block));
+
+        // Still said once every choice is made.
+        Assert.True(s.Reinforce(s.Battle.Reinforcements.Count - 1));
+        Assert.Contains("WEST CHOSE TO FIGHT", s.Battle!.Lines);
+        Assert.Contains("AN ENEMY BRIGADE JOINED", s.Battle.Lines);
+        Assert.Contains(joined, s.BattleHexes);
+    }
+
+    [Fact]
+    public void FOW_016_with_no_enemy_reinforcement_none_is_said_to_have_joined()
+    {
+        var s = Attacked();
+        s.Fight();
+        s.Reinforce(s.Battle!.Reinforcements.Count - 1);
+
+        Assert.Contains("WEST CHOSE TO FIGHT", s.Battle!.Lines);
+        Assert.DoesNotContain("AN ENEMY BRIGADE JOINED", s.Battle.Lines);
+        Assert.Single(s.BattleHexes);
+    }
+
+    [Fact]
+    public void SCR_007_an_offer_made_outside_the_screen_shows_no_dead_button()
+    {
+        var s = Attacked();
+        var id = s.State.Battles[0].AttackerId;
+        Assert.True(s.Send(new ChooseBattleCommand("west", id, DefenderChoice.OfferAutoResolve)));
+        Assert.True(s.Reinforce(s.Battle!.Reinforcements.Count - 1));
+        Assert.Equal(BattleStep.AnswerOffer, BattleChoices.Next(s.State)!.Step);
+
+        var panel = s.Battle!;
+        Assert.Empty(panel.Reinforcements);
+        Assert.Null(panel.FightText);
+        Assert.Null(panel.RetreatText);
+        Assert.True(panel.Restart);
+        Assert.DoesNotContain("AUTO", string.Join(" ", panel.Lines) + s.BottomLine);
+    }
+
+    [Fact]
+    public void BIN_005_SCR_007_a_defender_that_cannot_retreat_is_told_why_and_offered_only_fight()
+    {
+        var s = Attacked();
+        var battle = ViewOf(s, "west").Battles[0];
+        s.State.Brigades.Single(b => b.Position == battle.DefenderPosition).SP = 0;
+
+        var panel = s.Battle!;
+        Assert.Contains("NO RETREAT:", panel.Lines);
+        Assert.Contains(panel.Lines, l => l.StartsWith("A RETREAT COSTS", StringComparison.OrdinalIgnoreCase));
+        Assert.Equal("FIGHT", panel.FightText);
+        Assert.Null(panel.RetreatText);
+        Assert.Equal("YOU ARE ATTACKED: PRESS FIGHT", s.BottomLine);
+        s.PickRetreat();
+        Assert.Empty(s.TargetHexes);
+    }
+
+    [Fact]
+    public void SCR_014_SCR_008_the_reveal_key_stays_as_set_across_a_switch_and_back()
+    {
+        var s = Contact();
+        s.ToggleReveal();
+        var own = ViewOf(s, "east").OwnBrigades.First(b => Reach.Of(s.State, "east", b.Id).Attacks.Count > 0);
+        Click(s, own.Position.ToOffset());
+        Click(s, s.TargetHexes[0]);
+
+        Assert.Equal("west", s.Viewer);
+        Assert.True(s.Reveal);
+        Assert.All(s.Map().Hexes, h => Assert.False(h.Fogged));
+        s.ToggleReveal();
+        AssertSeesOnly(s, "west");
+
+        s.PickRetreat();
+        Click(s, s.TargetHexes[0]);
+
+        Assert.Equal("east", s.Viewer);
+        Assert.False(s.Reveal);
+        AssertSeesOnly(s, "east");
+    }
+
     [Fact]
     public void SCR_007_a_forced_march_into_a_seen_enemy_starts_a_battle()
     {
