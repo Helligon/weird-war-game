@@ -151,7 +151,6 @@ namespace WeirdWar.Core.Simulation
             return card.Name + " has no valid target now";
         }
 
-        // The command's reason for the cheapest Brigade at an HQ or FOB: too little SP, or no free hex.
         // The own HQ or FOB to ask a refusal of when none accepts: one with a free forming hex first, so that a full one
         // does not hide the real reason (SCR-012).
         private static string? RefusalLocation(GameState state, string faction) =>
@@ -159,6 +158,7 @@ namespace WeirdWar.Core.Simulation
                 .Select(l => l.Id).OrderBy(id => RollBrigadeCommand.FormingPlace(state, faction, id).Reason == null ? 0 : 1)
                 .ThenBy(id => id, StringComparer.Ordinal).FirstOrDefault();
 
+        // The command's reason for the cheapest Brigade at an HQ or FOB: too little SP, or no free hex.
         private static string? BigGunsRefusal(GameState state, FactionState player)
         {
             var at = RefusalLocation(state, player.Id);
