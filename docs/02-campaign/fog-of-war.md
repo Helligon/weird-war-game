@@ -5,7 +5,7 @@ status: decided
 phase: unassigned
 tags: [campaign, map]
 related: ["[[map-and-locations]]", "[[cards]]", "[[standard-roster]]"]
-updated: 2026-12-03
+updated: 2026-12-04
 ---
 
 # Fog of war
@@ -33,7 +33,7 @@ The campaign map has fog of war. Terrain is always visible; STs and enemy Brigad
 - **FOW-013** (`decided`, DEC-120): A Brigade MUST spot locations in **every hex along its path** while it moves, not only where its move ends.
 - **FOW-014** (`decided`, DEC-120): A remembered location (FOW-009) MUST keep its **type** as well as its owner, so an upgrade made out of sight stays hidden.
 - **FOW-015** (`decided`, DEC-120): The reserve and CP of other Factions MUST be hidden unless a Card reveals them.
-- **FOW-016** (`decided`, DEC-120, revised by DEC-142, DEC-143 and DEC-145): An unsettled battle (BIN-014) MUST be seen by the two Factions in it, and by no one else. Each MUST see the attacker and defender Factions, both hexes and its own Brigade. Supply states and the enemy Brigade's id MUST be hidden from it in this view of the battle. (DEC-143) Of the other side's reinforcing Brigade (BIN-009, BIN-010), each MUST see its hex and that it joined, and nothing more. (DEC-145) Both Factions in the battle MUST also see the defender's choice when it is Fight or Offer auto-resolve (BIN-005), and the attacker's answer to an offer (BIN-004).
+- **FOW-016** (`decided`, DEC-120, revised by DEC-142, DEC-143 and DEC-145): An unsettled battle (BIN-014) MUST be seen by the two Factions in it, and by no one else. Each MUST see the attacker and defender Factions, both hexes and its own Brigade. Supply states and the enemy Brigade's id MUST be hidden from it in this view of the battle. (DEC-143) Of the other side's reinforcing Brigade (BIN-009, BIN-010), each MUST see its hex and that it joined, and nothing more. (DEC-145) Both Factions in the battle MUST also see the defender's choice when it is Fight or Offer auto-resolve (BIN-005), and the attacker's answer to an offer (BIN-004). (DEC-159) The campaign screen's battle result form is an exception (SCR-007).
 - **FOW-021** (`decided`, DEC-149): When a command is rejected because the Brigade it names is an enemy's, the reason MUST be the same as for an unknown Brigade, so the rejection reveals nothing unseen. This covers every command, including the Heal Brigade and placement Cards.
 - **FOW-022** (`decided`, DEC-154): A Faction MUST always see when its own HQ, FOB or ST is taken from it, even out of sight: its map MUST then show the change.
 - **FOW-023** (`decided`, DEC-155): When a command targets a location the player cannot see, the refusal MUST be the same whatever stands there and whoever owns it, so it reveals nothing unseen. This includes the Sabotage Card (CRD-024).
