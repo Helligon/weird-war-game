@@ -119,7 +119,7 @@ The steps below cover every Card. Where no situation is named and the Card is no
 - [ ] With four or more reinforcement candidates the buttons sit three to a row, above CARDS (no demo position reaches this).
 - [ ] During a battle, map and Card clicks change nothing, and END TURN is refused in plain words.
 - [ ] A Forced march ending on a marked enemy also starts a battle.
-- [ ] Judge the looks: the banner the battle panel and the result form.
+- [ ] Judge the looks: the banner, the battle panel and the result form.
 
 ## 10. Winning and restarting
 - [ ] Play a whole game to a win by shelling the enemy HQ: march east's gun Brigade, the 2ND SUP, to within five hexes of it, keep it in sight (another Brigade close by helps), then Bombard it each turn.
