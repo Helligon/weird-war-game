@@ -33,6 +33,9 @@ jobs:
       - name: Test the production simulation core (TEC-016)
         working-directory: src
         run: dotnet test WeirdWar.Core.Tests
+      - name: Test the campaign screen's plain C# (SCR-001)
+        working-directory: src
+        run: dotnet test WeirdWar.Screen.Tests
 
   core:
     name: Core tests

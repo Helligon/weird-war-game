@@ -1,0 +1,371 @@
+using System.Linq;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.UIElements;
+using WeirdWar.Core.Commands;
+using WeirdWar.Core.Simulation;
+using WeirdWar.Screen;
+using WeirdWar.Unity.Editor;
+
+namespace WeirdWar.Unity.Tests
+{
+    public sealed class CampaignScreenTests
+    {
+        [Test]
+        public void TEC_016_the_editor_loads_the_core_dll_and_the_demo_game_finds_its_data()
+        {
+            StringAssert.EndsWith("WeirdWar.Core.dll", typeof(DemoGame).Assembly.Location);
+            Assert.AreEqual("east", DemoGame.Start().ActiveFaction);
+        }
+
+        [Test]
+        public void SCR_001_the_screen_shows_whose_turn_the_core_says_it_is()
+        {
+            var root = new VisualElement();
+
+            CampaignScreen.Show(root, new CampaignSession(DemoGame.Start()));
+
+            Assert.AreEqual("EAST'S TURN", root.Q<Label>(CampaignScreen.TurnLabelName).text);
+        }
+
+        [Test]
+        public void SCR_017_the_frame_is_1280x720_with_point_filtering()
+        {
+            var texture = PixelStyle.CreateFrameTexture();
+
+            Assert.AreEqual(new Vector2Int(1280, 720), new Vector2Int(texture.width, texture.height));
+            Assert.AreEqual(FilterMode.Point, texture.filterMode);
+            Object.DestroyImmediate(texture);
+        }
+
+        [Test]
+        public void SCR_017_the_screen_uses_the_silkscreen_font_unsmoothed()
+        {
+            var root = new VisualElement();
+
+            CampaignScreen.Show(root, new CampaignSession(DemoGame.Start()));
+
+            var font = root.style.unityFontDefinition.value.fontAsset;
+            Assert.AreEqual("Silkscreen", font.faceInfo.familyName);
+            Assert.AreEqual(FilterMode.Point, font.atlasTexture.filterMode);
+        }
+
+        [Test]
+        public void SCR_010_the_top_bar_shows_what_the_view_reports_and_an_end_turn_button()
+        {
+            var state = DemoGame.Start();
+            var text = TopBarText.For(state.FogOfWar.ViewFor(state, state.ActiveFaction));
+            var root = new VisualElement();
+
+            CampaignScreen.Show(root, new CampaignSession(state));
+
+            var top = root.Q(CampaignScreen.TopBarName);
+            Assert.AreEqual(text.Sp, top.Q<Label>(CampaignScreen.SpLabelName).text);
+            Assert.AreEqual(text.Upkeep, top.Q<Label>(CampaignScreen.UpkeepLabelName).text);
+            Assert.AreEqual(text.Cp, top.Q<Label>(CampaignScreen.CpLabelName).text);
+            Assert.AreEqual("END TURN", root.Q(CampaignScreen.EndTurnName).Q<Label>().text);
+        }
+
+        [Test]
+        public void SCR_011_the_map_is_on_the_left_and_the_side_panel_has_its_three_places()
+        {
+            var root = new VisualElement();
+
+            CampaignScreen.Show(root, new CampaignSession(DemoGame.Start()));
+
+            var side = root.Q(CampaignScreen.SidePanelName);
+            Assert.AreEqual(0f, root.Q(CampaignScreen.MapName).style.left.value.value);
+            Assert.AreEqual((float)ScreenLayout.PanelX, side.style.left.value.value);
+            Assert.NotNull(side.Q(CampaignScreen.SelectionName));
+            Assert.NotNull(side.Q(CampaignScreen.ActionsName));
+            Assert.NotNull(side.Q(CampaignScreen.HandName));
+            Assert.NotNull(root.Q(CampaignScreen.BottomBarName));
+        }
+
+        [Test]
+        public void SCR_001_the_map_picture_is_the_painted_model_the_right_way_up()
+        {
+            var state = DemoGame.Start();
+            var image = MapPainter.Paint(MapModel.For(state));
+            var root = new VisualElement();
+
+            CampaignScreen.Show(root, new CampaignSession(state));
+
+            var texture = root.Q(CampaignScreen.MapPictureName).style.backgroundImage.value.texture;
+            Assert.AreEqual(new Vector2Int(image.Width, image.Height), new Vector2Int(texture.width, texture.height));
+            Assert.AreEqual(FilterMode.Point, texture.filterMode);
+            // A point whose mirrored row differs, so that an upside-down picture fails.
+            var (x, y) = Enumerable.Range(0, image.Width * image.Height)
+                .Select(i => (X: i % image.Width, Y: i / image.Width))
+                .First(p => image.At(p.X, p.Y) != image.At(p.X, image.Height - 1 - p.Y));
+            // Texture rows count from the bottom.
+            Color32 seen = texture.GetPixel(x, texture.height - 1 - y);
+            var expected = image.At(x, y);
+            Assert.AreEqual(expected, (seen.r << 16) | (seen.g << 8) | seen.b);
+        }
+
+        [Test]
+        public void SCR_018_each_flag_in_the_view_is_named_and_no_other()
+        {
+            var state = DemoGame.Start();
+            var model = MapModel.For(state);
+            var root = new VisualElement();
+
+            CampaignScreen.Show(root, new CampaignSession(state));
+
+            var names = root.Q(CampaignScreen.MapName).Query<Label>(className: CampaignScreen.FlagLabelClass).ToList();
+            CollectionAssert.AreEqual(model.Flags.Select(f => f.Name).ToList(), names.Select(l => l.text).ToList());
+        }
+
+        [Test]
+        public void SCR_020_each_brigade_in_the_view_has_its_label_on_the_map()
+        {
+            var state = Situations.Build("contact");
+            var root = new VisualElement();
+
+            CampaignScreen.Show(root, new CampaignSession(state));
+
+            CollectionAssert.AreEqual(MapModel.For(state).Brigades.Select(b => b.Label).ToList(), BrigadeLabels(root));
+        }
+
+        [Test]
+        public void SCR_014_every_redraw_keeps_the_reveal_until_it_is_toggled_off()
+        {
+            var session = new CampaignSession(DemoGame.Start());
+            var root = new VisualElement();
+            var revealed = MapModel.For(session.State, true).Brigades.Count;
+
+            session.ToggleReveal();
+            CampaignScreen.Show(root, session);
+            Assert.AreEqual(revealed, BrigadeLabels(root).Count);
+
+            // A redraw for another reason: a selection.
+            Select(session, 4, 6);
+            CampaignScreen.Show(root, session);
+            Assert.AreEqual(revealed, BrigadeLabels(root).Count);
+
+            session.ToggleReveal();
+            CampaignScreen.Show(root, session);
+            Assert.AreEqual(MapModel.For(session.State).Brigades.Count, BrigadeLabels(root).Count);
+        }
+
+        [Test]
+        public void SCR_003_SCR_022_a_selected_brigade_fills_the_side_panel()
+        {
+            var session = new CampaignSession(DemoGame.Start());
+            var root = new VisualElement();
+            Select(session, 4, 6);
+            var panel = session.Panel;
+
+            CampaignScreen.Show(root, session);
+
+            var selection = root.Q(CampaignScreen.SelectionName);
+            Assert.AreEqual("1ST INFANTRY", selection.Q<Label>(CampaignScreen.BrigadeTitleName).text);
+            Assert.AreEqual(panel.SupplyLine, selection.Q<Label>(CampaignScreen.SupplyLineName).text);
+            CollectionAssert.AreEqual(panel.Sections.Select(r => r.Name).ToList(),
+                selection.Query<Label>(className: CampaignScreen.SectionNameClass).ToList().Select(l => l.text).ToList());
+            CollectionAssert.AreEqual(panel.Sections.Select(r => r.HealthText).ToList(),
+                selection.Query<Label>(className: CampaignScreen.SectionHealthClass).ToList().Select(l => l.text).ToList());
+            Assert.AreEqual(panel.Sections.Sum(r => r.Health),
+                selection.Query(className: CampaignScreen.HealthSegmentClass).ToList().Count);
+            Assert.AreEqual(panel.Sections.Sum(r => r.MaxHealth - r.Health),
+                selection.Query(className: CampaignScreen.MissingSegmentClass).ToList().Count);
+        }
+
+        [Test]
+        public void SCR_012_SCR_015_the_bottom_bar_says_what_the_session_says()
+        {
+            var session = new CampaignSession(DemoGame.Start());
+            var root = new VisualElement();
+            Select(session, 4, 6);
+
+            CampaignScreen.Show(root, session);
+
+            var line = root.Q(CampaignScreen.BottomBarName).Q<Label>(CampaignScreen.BottomLineName);
+            Assert.AreEqual("GOLD OUTLINE: WHERE 1ST INFANTRY CAN MOVE", line.text);
+        }
+
+        [Test]
+        public void SCR_016_scrolling_moves_the_map_picture_and_nothing_else()
+        {
+            var session = new CampaignSession(DemoGame.Start());
+            var root = new VisualElement();
+            CampaignScreen.Show(root, session);
+            var picture = root.Q(CampaignScreen.MapPictureName);
+            Assert.AreEqual(-session.Scroll.Y, picture.style.top.value.value);
+
+            session.Arrows(1, -1, 0.1f);
+            CampaignScreen.Scroll(picture, session);
+
+            Assert.AreEqual(-session.Scroll.X, picture.style.left.value.value);
+            Assert.AreEqual(-session.Scroll.Y, picture.style.top.value.value);
+            Assert.AreEqual(0f, root.Q(CampaignScreen.MapName).style.left.value.value);
+            Assert.AreEqual((float)ScreenLayout.PanelX, root.Q(CampaignScreen.SidePanelName).style.left.value.value);
+        }
+
+        [Test]
+        public void SCR_011_SCR_013_the_hand_shows_each_card_with_its_cost_and_the_log_is_under_it()
+        {
+            var session = new CampaignSession(Situations.Build("few-turns"));
+            var root = new VisualElement();
+
+            CampaignScreen.Show(root, session);
+
+            var cards = root.Q(CampaignScreen.HandName).Query(className: CampaignScreen.CardClass).ToList();
+            Assert.AreEqual(session.Hand.Count, cards.Count);
+            for (var i = 0; i < cards.Count; i++)
+            {
+                var words = cards[i].Query<Label>().ToList().Select(l => l.text).ToList();
+                CollectionAssert.Contains(words, session.Hand[i].Name.ToUpperInvariant());
+                CollectionAssert.Contains(words, session.Hand[i].CpCost + " CP");
+            }
+            var lines = root.Q(CampaignScreen.LogName).Query<Label>(className: CampaignScreen.LogLineClass).ToList();
+            Assert.IsNotEmpty(lines);
+            CollectionAssert.AreEqual(session.Log(284).Take(lines.Count).ToList(), lines.Select(l => l.text).ToList());
+        }
+
+        [Test]
+        public void SCR_006_cards_are_buttons_only_while_one_must_be_discarded()
+        {
+            var root = new VisualElement();
+
+            CampaignScreen.Show(root, new CampaignSession(DemoGame.Start()));
+            Assert.IsEmpty(root.Q(CampaignScreen.HandName).Query<Button>().ToList());
+
+            var over = new CampaignSession(Situations.Build("few-turns"));
+            CampaignScreen.Show(root, over);
+            Assert.AreEqual(over.Hand.Count, root.Q(CampaignScreen.HandName).Query<Button>().ToList().Count);
+            Assert.NotNull(root.Q<Button>(CampaignScreen.EndTurnName));
+        }
+
+        [Test]
+        public void SCR_010_UPK_012_deserting_brigades_are_named_beside_the_upkeep_figure()
+        {
+            var state = Situations.Build("desertion");
+            var root = new VisualElement();
+
+            CampaignScreen.Show(root, new CampaignSession(state));
+
+            var view = state.FogOfWar.ViewFor(state, state.ActiveFaction);
+            Assert.AreEqual(TopBarText.Desertion(view, state.BrigadeTitles),
+                root.Q(CampaignScreen.TopBarName).Q<Label>(CampaignScreen.DesertionName).text);
+        }
+
+        // A command the core refuses with a reason too long for one line.
+        private sealed class LongRefusal : ICommand
+        {
+            public string Type => "longRefusal";
+            public string Issuer => "east";
+            public TurnPhase? RequiredPhase => null;
+            public string Validate(GameState state) => string.Join(" ", Enumerable.Repeat("WORDS", 60));
+            public void Apply(GameState state) { }
+            public System.Collections.Generic.Dictionary<string, object> ToJson() =>
+                new System.Collections.Generic.Dictionary<string, object>();
+        }
+
+        [Test]
+        public void SCR_012_a_long_refusal_is_drawn_on_two_lines_above_which_the_log_ends()
+        {
+            var session = new CampaignSession(DemoGame.Start());
+            var root = new VisualElement();
+            session.Send(new LongRefusal());
+
+            CampaignScreen.Show(root, session);
+
+            var bar = root.Q(CampaignScreen.BottomBarName);
+            Assert.AreEqual((float)session.BottomBarHeight, bar.style.height.value.value);
+            Assert.AreEqual((float)(ScreenLayout.Height - session.BottomBarHeight), bar.style.top.value.value);
+            StringAssert.Contains("\n", bar.Q<Label>(CampaignScreen.BottomLineName).text);
+            var log = root.Q(CampaignScreen.LogName);
+            Assert.LessOrEqual(ScreenLayout.PanelY + 2 + log.style.top.value.value + log.style.height.value.value,
+                bar.style.top.value.value);
+        }
+
+        private static void Select(CampaignSession session, int column, int row)
+        {
+            var (x, y) = HexLayout.Centre(column, row);
+            session.PointerDown(x - session.Scroll.X, ScreenLayout.PanelY + y - session.Scroll.Y);
+            session.PointerUp(x - session.Scroll.X, ScreenLayout.PanelY + y - session.Scroll.Y);
+        }
+
+        [Test]
+        public void SCR_022_the_label_widths_are_those_of_the_font()
+        {
+            const string characters = " .-0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+            var font = PixelStyle.Font;
+            font.TryAddCharacters(characters);
+
+            foreach (var c in characters)
+                Assert.AreEqual(MapLabels.Advance(c) * PixelStyle.FontSize / 1000f,
+                    font.characterLookupTable[c].glyph.metrics.horizontalAdvance, 0.01f, "'" + c + "'");
+        }
+
+        private static System.Collections.Generic.List<string> BrigadeLabels(VisualElement root) =>
+            root.Query<Label>(className: CampaignScreen.BrigadeLabelClass).ToList().Select(l => l.text).ToList();
+
+        [Test]
+        public void SCR_005_the_bombard_button_shows_only_for_a_shooter_and_reads_cancel_while_targeting()
+        {
+            var session = new CampaignSession(Situations.Build("spotted"));
+            var root = new VisualElement();
+            CampaignScreen.Show(root, session);
+            Assert.IsNull(root.Q(CampaignScreen.BombardName));
+
+            var (x, y) = HexLayout.Centre(2, 6);
+            session.Scroll.CentreOn((x, y));
+            session.PointerDown(x - session.Scroll.X, ScreenLayout.PanelY + y - session.Scroll.Y);
+            session.PointerUp(x - session.Scroll.X, ScreenLayout.PanelY + y - session.Scroll.Y);
+            CampaignScreen.Show(root, session);
+
+            Assert.AreEqual("BOMBARD", root.Q(CampaignScreen.BombardName).Q<Label>().parent.Query<Label>().Last().text);
+            Assert.AreEqual("HQ", root.Q<Label>(CampaignScreen.HqTitleName).text);
+
+            session.Bombard();
+            CampaignScreen.Show(root, session);
+
+            Assert.AreEqual("CANCEL", root.Q(CampaignScreen.BombardName).Query<Label>().Last().text);
+        }
+
+        [Test]
+        public void SCR_009_a_finished_game_shows_who_won_and_offers_restart()
+        {
+            var session = new CampaignSession(Situations.Build("won"));
+            var root = new VisualElement();
+
+            CampaignScreen.Show(root, session);
+
+            var box = root.Q(CampaignScreen.GameOverName);
+            Assert.AreEqual("EAST WINS", box.Q<Label>(CampaignScreen.GameOverTitleName).text);
+            Assert.NotNull(box.Q<Button>(CampaignScreen.RestartName));
+
+            CampaignScreen.Show(root, session.Restart());
+
+            Assert.IsNull(root.Q(CampaignScreen.GameOverName));
+        }
+
+        [Test]
+        public void SCR_001_the_built_scene_holds_the_screen_with_a_ui_toolkit_panel()
+        {
+            EditorSceneManager.OpenScene(MacBuild.Scene);
+
+            var screen = Object.FindFirstObjectByType<CampaignScreen>();
+
+            Assert.NotNull(screen);
+            var panel = screen.GetComponent<UIDocument>().panelSettings;
+            Assert.NotNull(panel);
+            Assert.NotNull(panel.themeStyleSheet);
+            Assert.AreEqual(new Vector2Int(1280, 720), panel.referenceResolution);
+        }
+
+        [Test]
+        public void SCR_002_the_player_is_set_to_start_full_screen_on_the_mono_backend()
+        {
+            Assert.AreEqual(FullScreenMode.FullScreenWindow, PlayerSettings.fullScreenMode);
+            Assert.IsTrue(PlayerSettings.defaultIsNativeResolution);
+            Assert.AreEqual(ScriptingImplementation.Mono2x,
+                PlayerSettings.GetScriptingBackend(UnityEditor.Build.NamedBuildTarget.Standalone));
+        }
+    }
+}

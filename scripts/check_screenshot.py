@@ -1,0 +1,106 @@
+#!/usr/bin/env python3
+"""Check a screenshot is a non-blank PNG of the screen's layout: 1280x720, or a whole multiple on a Retina display."""
+import struct
+import sys
+import zlib
+
+WIDTH, HEIGHT = 1280, 720
+CHANNELS = {2: 3, 6: 4}  # 8-bit RGB and RGBA, which Unity writes
+
+
+def read_pixels(data, points=()):
+    """Return (width, height, set of distinct pixel values, pixels at the layout points) for an 8-bit, non-interlaced RGB(A) PNG."""
+    if data[:8] != b"\x89PNG\r\n\x1a\n":
+        raise ValueError("not a PNG")
+    pos, idat, header = 8, b"", None
+    while pos < len(data):
+        length, kind = struct.unpack(">I4s", data[pos:pos + 8])
+        body = data[pos + 8:pos + 8 + length]
+        if kind == b"IHDR":
+            header = struct.unpack(">IIBBBBB", body)
+        elif kind == b"IDAT":
+            idat += body
+        pos += 12 + length
+    width, height, depth, colour, _, _, interlace = header
+    if depth != 8 or colour not in CHANNELS or interlace:
+        raise ValueError("unsupported PNG format")
+    bpp = CHANNELS[colour]
+    stride = width * bpp
+    raw = zlib.decompress(idat)
+    previous = bytearray(stride)
+    colours = set()
+    scale = max(width // WIDTH, 1)
+    sampled = {}
+    for y in range(height):
+        start = y * (stride + 1)
+        method = raw[start]
+        line = bytearray(raw[start + 1:start + 1 + stride])
+        for i in range(stride):
+            left = line[i - bpp] if i >= bpp else 0
+            up = previous[i]
+            corner = previous[i - bpp] if i >= bpp else 0
+            if method == 1:
+                line[i] = (line[i] + left) & 255
+            elif method == 2:
+                line[i] = (line[i] + up) & 255
+            elif method == 3:
+                line[i] = (line[i] + (left + up) // 2) & 255
+            elif method == 4:
+                guess = left + up - corner
+                pa, pb, pc = abs(guess - left), abs(guess - up), abs(guess - corner)
+                line[i] = (line[i] + (left if pa <= pb and pa <= pc else up if pb <= pc else corner)) & 255
+        if len(colours) < 2:
+            colours.update(bytes(line[i:i + 3]) for i in range(0, stride, bpp))
+        for point in points:
+            if point[1] * scale == y:
+                i = point[0] * scale * bpp
+                sampled[point] = bytes(line[i:i + 3])
+        previous = line
+    return width, height, colours, sampled
+
+
+def problem(data):
+    """Why the screenshot is not acceptable, or None."""
+    try:
+        width, height, colours, _ = read_pixels(data)
+    except ValueError as error:
+        return str(error)
+    scale = width // WIDTH
+    if scale < 1 or (width, height) != (WIDTH * scale, HEIGHT * scale):
+        return f"size {width}x{height} is not {WIDTH}x{HEIGHT} or a whole multiple of it"
+    if len(colours) < 2:
+        return "blank: every pixel is the same colour"
+    return None
+
+
+# Layout points that show the mockup's bars, side panel and palette (SCR-010, SCR-011, SCR-017).
+BACKGROUND, FILL, FRAME, BUTTON = 0x121218, 0x1e1e28, 0x786a46, 0x4a3422
+FRAME_POINTS = {
+    (700, 0): FRAME, (700, 12): FILL, (700, 23): FRAME, (700, 25): BACKGROUND,  # top bar
+    (1166, 5): BUTTON,  # End turn
+    (961, 360): BACKGROUND, (964, 360): FRAME, (970, 680): FILL, (1279, 360): FRAME,  # side panel
+    (700, 695): BACKGROUND, (700, 696): FRAME, (700, 708): FILL, (700, 719): FRAME,  # bottom bar
+}
+
+
+def frame_problem(data):
+    """Why the bars and side panel are not where the mockup has them, in its colours, or None."""
+    sampled = read_pixels(data, FRAME_POINTS)[3]
+    for point, expected in FRAME_POINTS.items():
+        seen = sampled[point]
+        wanted = expected.to_bytes(3, "big")
+        if any(abs(a - b) > 2 for a, b in zip(seen, wanted)):
+            return f"at {point} expected #{wanted.hex()}, found #{seen.hex()}"
+    return None
+
+
+def main(argv):
+    with open(argv[1], "rb") as file:
+        data = file.read()
+    error = problem(data) or frame_problem(data)
+    print(f"{argv[1]}: {error or 'OK'}")
+    return 1 if error else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

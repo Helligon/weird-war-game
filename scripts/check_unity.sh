@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+# Local checks for the campaign screen (CI has no Unity licence). Needs a logged-in Mac session, and the
+# Unity editor must not have src/WeirdWar.Unity open. Exits non-zero on any failure.
+set -euo pipefail
+root="$(cd "$(dirname "$0")/.." && pwd)"
+project="$root/src/WeirdWar.Unity"
+out="$project/Logs/check"
+unity="${UNITY:-/Applications/Unity/Hub/Editor/6000.3.29f1/Unity.app/Contents/MacOS/Unity}"
+
+rm -rf "$out" "$project/Builds"
+mkdir -p "$out"
+
+step() { echo; echo "== $*"; }
+
+step "dotnet test"
+(cd "$root/src" && dotnet test WeirdWar.slnx --nologo)
+python3 -m unittest discover -s "$root/scripts" -p 'test_check_screenshot.py'
+
+step "Build the DLLs for Unity"
+"$root/scripts/build_core_for_unity.sh"
+
+step "Unity EditMode tests"
+if ! "$unity" -batchmode -nographics -projectPath "$project" -runTests -testPlatform EditMode \
+    -testResults "$out/editmode.xml" -logFile "$out/editmode.log"; then
+  echo "EditMode tests failed: $out/editmode.log and $out/editmode.xml"
+  grep -E "error CS|<message>" "$out/editmode.log" "$out/editmode.xml" 2>/dev/null | head -20 || true
+  exit 1
+fi
+grep -m1 -o '<test-run [^>]*' "$out/editmode.xml" | grep -o ' \(total\|passed\|failed\|skipped\)="[0-9]*"' | tr -d '\n'
+echo
+if grep -m1 '<test-run ' "$out/editmode.xml" | grep -q ' total="0"'; then
+  echo "No EditMode tests ran"; exit 1
+fi
+
+step "Mac build"
+if ! "$unity" -batchmode -nographics -quit -projectPath "$project" \
+    -executeMethod WeirdWar.Unity.Editor.MacBuild.Build -logFile "$out/build.log"; then
+  echo "Build failed: $out/build.log"; exit 1
+fi
+app="$project/Builds/WeirdWar.app"
+[[ -d "$app" ]] || { echo "No app at $app"; exit 1; }
+codesign --verify --deep --strict "$app"
+
+step "Screenshot from the built app"
+"$root/scripts/screenshot.sh" "$out/start.png"
+"$root/scripts/screenshot.sh" "$out/west.png" second-turn
+"$root/scripts/screenshot.sh" "$out/contact.png" contact
+"$root/scripts/screenshot.sh" "$out/spotted.png" spotted
+"$root/scripts/screenshot.sh" "$out/revealed.png" contact -reveal
+# A mouse click sent through the Input System; the app fails if it does not select that hex.
+"$root/scripts/screenshot.sh" "$out/selected.png" start -click 3,7
+"$root/scripts/screenshot.sh" "$out/selected-five.png" start -click 3,5
+# Select, then click an outlined hex: the move is made and the Brigade stays selected.
+"$root/scripts/screenshot.sh" "$out/moved.png" start -click 4,6 -click 6,5
+# Bombard targeting from the HQ, and a gun Brigade with nothing to shell.
+"$root/scripts/screenshot.sh" "$out/targeting.png" spotted -click 2,6 -press bombard
+"$root/scripts/screenshot.sh" "$out/gun-targeting.png" gun-target -click 2,5 -press bombard
+"$root/scripts/screenshot.sh" "$out/no-target.png" start -click 2,5 -press bombard
+"$root/scripts/screenshot.sh" "$out/few-turns.png" few-turns
+"$root/scripts/screenshot.sh" "$out/desertion.png" desertion
+# The winner screen, and the starting position again after pressing restart on it.
+"$root/scripts/screenshot.sh" "$out/won.png" won
+"$root/scripts/screenshot.sh" "$out/restarted.png" won -press restart
+# Real button presses with the mouse; the app fails if one does nothing.
+"$root/scripts/screenshot.sh" "$out/ended.png" start -press end-turn
+"$root/scripts/screenshot.sh" "$out/discarded.png" few-turns -press card-0 -press end-turn
+# The same in taller and wider windows, so that the layout is letterboxed.
+"$root/scripts/screenshot.sh" "$out/letterbox-tall.png" few-turns -window 1280x900 -press card-8 -press end-turn
+"$root/scripts/screenshot.sh" "$out/letterbox-wide.png" few-turns -window 1500x720 -press card-8 -press end-turn
+
+echo
+echo "All Unity checks passed. Screenshots: $out/start.png (east), $out/west.png (west), contact.png, spotted.png, revealed.png, selected.png, selected-five.png, moved.png, targeting.png, gun-targeting.png, no-target.png, won.png, restarted.png, few-turns.png, desertion.png, ended.png, discarded.png, letterbox-tall.png, letterbox-wide.png"

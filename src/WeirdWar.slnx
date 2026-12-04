@@ -1,4 +1,6 @@
 <Solution>
   <Project Path="WeirdWar.Core.Tests/WeirdWar.Core.Tests.csproj" />
   <Project Path="WeirdWar.Core/WeirdWar.Core.csproj" />
+  <Project Path="WeirdWar.Screen.Tests/WeirdWar.Screen.Tests.csproj" />
+  <Project Path="WeirdWar.Screen/WeirdWar.Screen.csproj" />
 </Solution>

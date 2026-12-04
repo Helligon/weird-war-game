@@ -38,3 +38,10 @@ prototypes/spike-2-battle/unity/Assets/Plugins/WeirdWarBattleCore/
 prototypes/spike-2-battle/unity/Assets/Plugins/WeirdWarBattleCore.meta
 # Spike 2: command logs written when a battle ends (TEC-005)
 prototypes/spike-2-battle/logs/
+# Campaign screen: the DLLs and data Unity loads are built by scripts/build_core_for_unity.sh and never committed (TEC-016)
+src/WeirdWar.Unity/Assets/WeirdWarDlls/
+src/WeirdWar.Unity/Assets/WeirdWarDlls.meta
+# Unity generates these; the patterns above that keep hand-written WeirdWar.* files must not catch them
+src/WeirdWar.Unity/*.csproj
+src/WeirdWar.Unity/*.sln
+src/WeirdWar.Unity/*.slnx

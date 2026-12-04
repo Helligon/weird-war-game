@@ -1,0 +1,61 @@
+# Campaign screen manual test script
+
+The whole of CS1, in order. Looks and feel are signed off by Alex only.
+
+## Build and launch
+
+Needs a logged-in Mac session and Unity 6000.3.29f1, with the editor not holding the project open. Run from the repo root.
+
+1. Build (this also runs every automated check): `scripts/check_unity.sh`
+2. Launch: `open src/WeirdWar.Unity/Builds/WeirdWar.app`, or double-click that app in Finder.
+3. Quit with Cmd+Q.
+
+To start in a prepared position, quit first, then run `open src/WeirdWar.Unity/Builds/WeirdWar.app --args -situation <name>`. The names used below are `contact`, `spotted`, `gun-target`, `few-turns`, `desertion` and `won`.
+
+Keys: R reveals the whole map and back, arrow keys scroll, Esc cancels bombard targeting.
+
+## 1. First launch and looks
+- [ ] Run the whole of this script from a fresh build.
+- [ ] Double-click the app: it opens full screen and shows whose turn it is.
+- [ ] Cmd+Q closes it.
+- [ ] Compare with the mockup (`docs/02-campaign/campaign-screen-mockup.png`): top bar, side panel, bottom bar, colours, font.
+- [ ] On the laptop screen (not 16:9) there are letterbox bars and text edges are hard, not blurred.
+
+## 2. Map
+- [ ] Hex shape, size and symbols match the mockup; the bridge is clearly a bridge and the two kinds of water read as water.
+- [ ] Fog is obviously darker and dithered.
+- [ ] No unseen enemy HQ or territory flag shows.
+- [ ] Figures match the mockup and the two sides' colours differ clearly.
+- [ ] Labels are readable and none spills past its hex.
+- [ ] The reveal key (R) shows everything and toggles back.
+- [ ] An identified enemy is clearly an enemy (`-situation contact`).
+- [ ] An enemy at its last known hex is faded with an eye over it (`-situation contact`).
+
+## 3. Selecting and moving
+- [ ] Click a Brigade: the one under the pointer is selected, near the top and the bottom of the map, full screen with letterbox bars.
+- [ ] Corner brackets on the selected Brigade match the mockup.
+- [ ] Panel matches the mockup (name in gold, `SP 34  SUPPLIED`, Section rows with segmented health bars); a five-Section Brigade is still readable.
+- [ ] Drag and arrow keys scroll smoothly enough, with no way to lose the map off screen.
+- [ ] Selecting jumps to the Brigade.
+- [ ] Select a Brigade: outlines are obvious and the bottom bar explains them.
+- [ ] Click an outlined hex: it moves there and the fog updates.
+- [ ] Click somewhere it cannot go: nothing breaks and the next step is clear.
+
+## 4. Turns, Cards and log
+- [ ] Play 5 turns each: End turn always works, discarding when asked.
+- [ ] End turn and the Cards respond under the pointer, full screen with letterbox bars.
+- [ ] The view and jump go to the side whose turn it is.
+- [ ] The hand reads well with 5 and with 9 Cards (`-situation few-turns`).
+- [ ] The log reads plainly and never mentions anything you could not see.
+- [ ] A Brigade about to desert is obvious next to the upkeep figure (`-situation desertion`).
+
+## 5. Bombardment
+- [ ] Select a gun Brigade, press Bombard: targets are obvious and there is a way to back out (CANCEL or Esc) (`-situation gun-target`).
+- [ ] Select your HQ: Bombard is offered.
+- [ ] With nothing to shell, pressing Bombard says so plainly.
+- [ ] Shell a spotted enemy: the log reports it (`-situation spotted`).
+
+## 6. Winning and restarting
+- [ ] Play a whole game to a win by shelling the enemy HQ: march a gun Brigade to within five hexes of it, keep it in sight (another Brigade close by helps), then Bombard it each turn.
+- [ ] The winner screen says plainly who won, and the next step is obvious (`-situation won` goes straight there).
+- [ ] Scroll, select something or press R during a game, win it, then press RESTART: it looks exactly like a first launch.

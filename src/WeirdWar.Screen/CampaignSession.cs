@@ -1,0 +1,286 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using WeirdWar.Core.Commands;
+using WeirdWar.Core.Maps;
+using WeirdWar.Core.Simulation;
+
+namespace WeirdWar.Screen
+{
+    /// <summary>
+    /// What the person at the screen has chosen: the selection, the scroll and the reveal key. It reads the game and
+    /// changes it only by sending commands (SCR-001, DLV-013). Pointer positions are layout points (<see cref="Letterbox.FromPointer"/>).
+    /// </summary>
+    public sealed class CampaignSession
+    {
+        /// <summary>Arrow key scrolling, in layout pixels a second.</summary>
+        public const int ArrowSpeed = 600;
+
+        /// <summary>How far a press may wander, in layout pixels, and still be a click.</summary>
+        private const int DragThreshold = 4;
+
+        private string _faction = "";
+        private int? _selected;
+        private string? _hq;
+        private bool _targeting;
+        private (float X, float Y)? _press;
+        private (float X, float Y) _last;
+        private bool _dragged;
+        private string? _refusal;
+
+        public CampaignSession(GameState state, bool reveal = false)
+        {
+            State = state;
+            Reveal = reveal;
+            var (width, height) = HexLayout.MapSize(state.Map!.Width, state.Map.Height);
+            Scroll = new MapScroll(width, height, ScreenLayout.MapWidth, ScreenLayout.PanelHeight);
+            Sync();
+        }
+
+        public GameState State { get; }
+        public MapScroll Scroll { get; }
+
+        /// <summary>The reveal key is on (SCR-014).</summary>
+        public bool Reveal { get; private set; }
+
+        public void ToggleReveal() => Reveal = !Reveal;
+
+        /// <summary>The winner screen's words once the core says the game has ended, otherwise null (SCR-009).</summary>
+        public string? GameOver => GameOverText.For(View().Winner, View().IsDraw);
+
+        /// <summary>
+        /// A new session on the demo's starting position, so that nothing of this one is left for the next person
+        /// (SCR-009).
+        /// </summary>
+        public CampaignSession Restart() => new CampaignSession(DemoGame.Start());
+
+        public MapModel Map() => MapModel.For(State, Reveal);
+
+        private FactionView View() => State.FogOfWar!.ViewFor(State, State.ActiveFaction!);
+
+        private ViewOwnBrigade? Selected() =>
+            _selected == null ? null : View().OwnBrigades.FirstOrDefault(b => b.Id == _selected);
+
+        private ViewLocation? SelectedHq() => _hq == null ? null : View().Locations.FirstOrDefault(l => l.Id == _hq && IsOwnHq(l));
+
+        private bool IsOwnHq(ViewLocation l) => l.Type == LocationType.Hq && l.Owner == State.ActiveFaction;
+
+        public (int Column, int Row)? SelectedHex => (Selected()?.Position ?? SelectedHq()?.Position)?.ToOffset();
+
+        /// <summary>The side's own HQ is selected.</summary>
+        public bool HqSelected => SelectedHq() != null;
+
+        /// <summary>The Bombard button shows: the side's HQ, or a Brigade with an Artillery Section (SCR-005).</summary>
+        public bool CanBombard => HqSelected || Selected() is ViewOwnBrigade own
+            && own.Sections.Any(s => State.SectionTypes!.Get(s.TypeId).Class == SectionClass.Artillery);
+
+        /// <summary>Bombard has been pressed and a target is awaited.</summary>
+        public bool Targeting => _targeting && CanBombard;
+
+        /// <summary>The hexes to mark while targeting: the core's valid targets (SCR-005, SCR-001).</summary>
+        public IReadOnlyList<(int Column, int Row)> TargetHexes => Targeting
+            ? Bombardable().Select(h => h.ToOffset()).ToList()
+            : (IReadOnlyList<(int Column, int Row)>)Array.Empty<(int, int)>();
+
+        private IReadOnlyList<HexCoord> Bombardable() => HqSelected
+            ? Targets.Bombardment(State, State.ActiveFaction!, _hq!)
+            : Targets.Bombardment(State, State.ActiveFaction!, _selected!.Value);
+
+        private BombardCommand BombardAt(HexCoord target) => HqSelected
+            ? new BombardCommand(State.ActiveFaction, _hq, target)
+            : new BombardCommand(State.ActiveFaction, null, target, _selected);
+
+        /// <summary>
+        /// The Bombard button: starts targeting, or backs out of it. With no target, the bottom bar says why
+        /// the shooter cannot fire, or what a target needs (SCR-012).
+        /// </summary>
+        public void Bombard()
+        {
+            if (!CanBombard) return;
+            var cancel = Targeting;
+            _targeting = false;
+            _refusal = null;
+            Revision++;
+            if (cancel) return;
+            if (Bombardable().Count > 0)
+            {
+                _targeting = true;
+                return;
+            }
+            // The target does not matter to this query.
+            var reason = BombardAt(default).ShooterRefusal(State);
+            _refusal = reason != null
+                ? ScreenText.Refusal(State, State.ActiveFaction!, reason)
+                // Worded to stay true when an enemy in range stands on the side's own base or ST (BOM-029).
+                : "NO TARGET: NO ENEMY IN SIGHT THAT " + (Panel?.Title ?? "YOUR HQ") + " CAN SHELL";
+        }
+
+        /// <summary>Backs out of targeting, if on.</summary>
+        public void CancelBombard()
+        {
+            if (Targeting) Bombard();
+        }
+
+        /// <summary>The side's hand (SCR-011).</summary>
+        public IReadOnlyList<ViewCard> Hand => View().Hand;
+
+        /// <summary>True while the core lets a Card be discarded, which is when the hand is over the limit (CRD-020).</summary>
+        public bool MustDiscard => Hand.Any(c => new DiscardCommand(State.ActiveFaction, c.Id).Validate(State) == null);
+
+        /// <summary>Discards a Card from the hand (SCR-006).</summary>
+        public bool Discard(string cardId) => Send(new DiscardCommand(State.ActiveFaction, cardId));
+
+        /// <summary>Ends the turn; once the core accepts, the screen is the next side's (SCR-006, SCR-014).</summary>
+        public bool EndTurn()
+        {
+            var accepted = Send(new EndTurnCommand(State.ActiveFaction));
+            Sync();
+            return accepted;
+        }
+
+        /// <summary>The side's log, newest first, wrapped to a width (SCR-013).</summary>
+        public IReadOnlyList<string> Log(int maxWidth) =>
+            LogText.Lines(View(), maxWidth, HandLayout.LogTextSize);
+
+        /// <summary>The bottom bar's line broken to the width of the bar, which grows to hold it (SCR-012).</summary>
+        public IReadOnlyList<string> BottomLines =>
+            TextWrap.Lines(BottomLine, ScreenLayout.Width - 16, ScreenLayout.PanelTextSize);
+
+        public int BottomBarHeight => ScreenLayout.BarHeight + (BottomLines.Count - 1) * ScreenLayout.BottomLineStep;
+
+        public BrigadePanel? Panel =>
+            Selected() is ViewOwnBrigade own ? BrigadePanel.For(own, State.SectionTypes!, State.BrigadeTitles!) : null;
+
+        /// <summary>Goes up with every command sent, so that the screen knows to redraw.</summary>
+        public int Revision { get; private set; }
+
+        private IReadOnlyList<ReachedHex> Moves() =>
+            // While over the hand limit the core refuses a move, so none is offered (CRD-020).
+            Selected() is ViewOwnBrigade own && !MustDiscard && !Targeting
+                // An out-and-back order ends on the own hex, which is not a move (SCR-015).
+                ? Reach.Of(State, State.ActiveFaction!, own.Id).Moves.Where(m => m.Hex != own.Position).ToList()
+                : (IReadOnlyList<ReachedHex>)Array.Empty<ReachedHex>();
+
+        /// <summary>The hexes to outline: where the core says the selected Brigade can move (SCR-015, SCR-001).</summary>
+        public IReadOnlyList<(int Column, int Row)> MoveHexes => Moves().Select(m => m.Hex.ToOffset()).ToList();
+
+        /// <summary>The bottom bar's one line: why a command was refused, or what to do now (SCR-012).</summary>
+        public string BottomLine
+        {
+            get
+            {
+                if (GameOver != null) return "THE GAME IS OVER: PRESS RESTART";
+                if (_refusal != null) return _refusal;
+                if (Targeting) return "CLICK A RED HEX TO SHELL IT, OR PRESS CANCEL";
+                if (MustDiscard) return "TOO MANY CARDS: CLICK A CARD TO DISCARD IT";
+                if (HqSelected) return "YOUR HQ: PRESS BOMBARD, OR CLICK A BRIGADE";
+                if (!(Panel is BrigadePanel panel)) return "CLICK ONE OF YOUR BRIGADES TO SELECT IT";
+                return Moves().Count > 0
+                    ? "GOLD OUTLINE: WHERE " + panel.Title + " CAN MOVE"
+                    : panel.Title + " CANNOT MOVE NOW. CLICK ANOTHER BRIGADE";
+            }
+        }
+
+        /// <summary>Sends a command to the core. A refusal goes to the bottom bar (SCR-012). True if accepted.</summary>
+        public bool Send(ICommand command)
+        {
+            var result = State.ApplyCommand(command);
+            _targeting = false;
+            _refusal = result.Accepted ? null : ScreenText.Refusal(State, State.ActiveFaction!, result.Reason!);
+            Revision++;
+            // The finished map is left with nothing selected and nothing to do on it (SCR-009).
+            if (GameOver != null) (_selected, _hq) = (null, null);
+            return result.Accepted;
+        }
+
+        /// <summary>When the turn has passed, drops the selection and jumps to the new side (SCR-016). True if it did.</summary>
+        public bool Sync()
+        {
+            if (State.ActiveFaction == _faction) return false;
+            _faction = State.ActiveFaction!;
+            _selected = null;
+            _hq = null;
+            _targeting = false;
+            _press = null;
+            _refusal = null;
+            // The side's HQ, or its first Brigade should it have none in view.
+            var view = View();
+            var at = view.Locations.Where(l => l.Type == LocationType.Hq && l.Owner == _faction).Select(l => (HexCoord?)l.Position).FirstOrDefault()
+                ?? view.OwnBrigades.Select(b => (HexCoord?)b.Position).FirstOrDefault();
+            if (at is HexCoord hex) JumpTo(hex);
+            return true;
+        }
+
+        public void PointerDown(float x, float y)
+        {
+            _press = GameOver == null && OnMap(x, y) ? (x, y) : ((float, float)?)null;
+            _last = (x, y);
+            _dragged = false;
+        }
+
+        /// <summary>Drags the map under a held press.</summary>
+        public void PointerMove(float x, float y)
+        {
+            if (!(_press is (float X, float Y) from)) return;
+            _dragged |= Math.Abs(x - from.X) > DragThreshold || Math.Abs(y - from.Y) > DragThreshold;
+            if (!_dragged) return;
+            Scroll.By(_last.X - x, _last.Y - y);
+            _last = (x, y);
+        }
+
+        /// <summary>Ends a press. A press that did not drag is a click; true if it was one on the map.</summary>
+        public bool PointerUp(float x, float y)
+        {
+            PointerMove(x, y);
+            var click = _press != null && !_dragged;
+            _press = null;
+            if (click) Click(x, y);
+            return click;
+        }
+
+        /// <summary>Held arrow keys: dx and dy are -1, 0 or 1, y downwards.</summary>
+        public void Arrows(int dx, int dy, float seconds) => Scroll.By(dx * ArrowSpeed * seconds, dy * ArrowSpeed * seconds);
+
+        // A bottom bar grown to two lines covers the foot of the map.
+        private bool OnMap(float x, float y) =>
+            x >= 0 && x < ScreenLayout.MapWidth && y >= ScreenLayout.PanelY
+            && y < Math.Min(ScreenLayout.PanelY + ScreenLayout.PanelHeight, ScreenLayout.Height - BottomBarHeight);
+
+        /// <summary>
+        /// While targeting, shells a marked hex or else backs out (SCR-005). Otherwise moves the selected Brigade to an
+        /// outlined hex (SCR-006), or selects the own Brigade (SCR-003) or HQ under the point, or nothing. A second click
+        /// reaches an HQ under a Brigade. Attacks are never sent in CS1.
+        /// </summary>
+        private void Click(float x, float y)
+        {
+            var hex = HexLayout.Pick(x + Scroll.X, y - ScreenLayout.PanelY + Scroll.Y, State.Map!.Width, State.Map.Height);
+            _refusal = null;
+            if (Targeting)
+            {
+                var targets = Bombardable().Where(h => hex == h.ToOffset()).ToList();
+                if (targets.Count > 0) Send(BombardAt(targets[0]));
+                else CancelBombard();
+                return;
+            }
+            var move = Moves().FirstOrDefault(m => hex == m.Hex.ToOffset());
+            if (move != null)
+            {
+                Send(new MoveBrigadeCommand(State.ActiveFaction, _selected!.Value, move.Path));
+                return;
+            }
+            var own = View().OwnBrigades.FirstOrDefault(b => hex == b.Position.ToOffset());
+            var hq = View().Locations.FirstOrDefault(l => IsOwnHq(l) && hex == l.Position.ToOffset());
+            if (hq != null && (own == null || own.Id == _selected)) own = null;
+            else hq = null;
+            _selected = own?.Id;
+            _hq = hq?.Id;
+            if ((own?.Position ?? hq?.Position) is HexCoord at) JumpTo(at);
+        }
+
+        private void JumpTo(HexCoord hex)
+        {
+            var (column, row) = hex.ToOffset();
+            Scroll.CentreOn(HexLayout.Centre(column, row));
+        }
+    }
+}

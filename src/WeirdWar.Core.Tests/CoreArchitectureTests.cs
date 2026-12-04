@@ -21,11 +21,19 @@ public class CoreArchitectureTests
     private static IEnumerable<string> ProjectAndSourceFiles()
     {
         var sep = Path.DirectorySeparatorChar;
+        // Build output and Unity's own ignored folders are generated, not source. Unity's are skipped only
+        // directly under its project, so a source folder of the same name elsewhere is still checked.
+        var build = new[] { "bin", "obj" };
+        var unity = new[] { "Library", "Temp", "Logs", "Builds", "UserSettings" }
+            .Select(g => Path.Combine(SrcDirectory(), "WeirdWar.Unity", g) + sep)
+            .ToArray();
         return Directory.EnumerateFiles(SrcDirectory(), "*", SearchOption.AllDirectories)
-            .Where(f => !f.Contains($"{sep}bin{sep}") && !f.Contains($"{sep}obj{sep}"))
+            .Where(f => !build.Any(g => f.Contains($"{sep}{g}{sep}")))
+            .Where(f => !unity.Any(g => f.StartsWith(g, StringComparison.Ordinal)))
             .Where(f => f.EndsWith(".csproj") || f.EndsWith(".cs") || f.EndsWith(".props")
                      || f.EndsWith(".targets") || f.EndsWith(".sln") || f.EndsWith(".slnx")
-                     || f.EndsWith(".json"));
+                     || f.EndsWith(".json") || f.EndsWith(".asmdef") || f.EndsWith(".asset")
+                     || f.EndsWith(".unity") || f.EndsWith(".uss") || f.EndsWith(".tss") || f.EndsWith(".uxml"));
     }
 
     [Fact]
@@ -64,7 +72,7 @@ public class CoreArchitectureTests
     }
 
     [Fact]
-    public void TEC_013_nothing_under_src_references_prototypes()
+    public void SCR_001_TEC_013_nothing_under_src_references_prototypes()
     {
         var offenders = ProjectAndSourceFiles()
             .Where(f => Path.GetFileName(f) != "CoreArchitectureTests.cs") // this guard names the folder on purpose

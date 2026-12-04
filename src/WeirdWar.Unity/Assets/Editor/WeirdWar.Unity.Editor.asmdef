@@ -1,0 +1,8 @@
+{
+    "name": "WeirdWar.Unity.Editor",
+    "rootNamespace": "WeirdWar.Unity.Editor",
+    "references": ["WeirdWar.Unity"],
+    "includePlatforms": [
+        "Editor"
+    ]
+}
