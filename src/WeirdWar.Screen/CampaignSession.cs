@@ -43,8 +43,12 @@ namespace WeirdWar.Screen
         // The Brigade picked to march by the Card being played (CRD-022).
         private int? _marcher;
 
+        // The view is the other side's (SCR-008), or has just come back from it.
+        private bool _away;
+        private bool _back;
+
         /// <summary>Which action is under way.</summary>
-        private enum Aim { None, Bombard, Attack, Card, Resupply, March, BigGuns }
+        private enum Aim { None, Bombard, Attack, Card, Resupply, March, BigGuns, Retreat }
 
         public CampaignSession(GameState state, bool reveal = false)
         {
@@ -72,9 +76,85 @@ namespace WeirdWar.Screen
         /// </summary>
         public CampaignSession Restart() => new CampaignSession(DemoGame.Start());
 
-        public MapModel Map() => MapModel.For(State, Reveal);
+        public MapModel Map() => MapModel.For(State, Reveal, Viewer);
 
-        private FactionView View() => State.FogOfWar!.ViewFor(State, State.ActiveFaction!);
+        private BattleChoice? Choice() => BattleChoices.Next(State);
+
+        /// <summary>
+        /// Whose view the screen shows: the side that must make a battle choice, otherwise the side whose turn it is
+        /// (SCR-008, SCR-014).
+        /// </summary>
+        public string Viewer => Choice()?.Faction ?? State.ActiveFaction!;
+
+        private FactionView View() => State.FogOfWar!.ViewFor(State, Viewer);
+
+        /// <summary>The banner over the map while the view is the other side's, and when it comes back (SCR-008).</summary>
+        public string? Banner =>
+            GameOver != null ? null
+            : Viewer != State.ActiveFaction ? "SWITCHED TO " + Viewer.ToUpperInvariant() + ": " + Viewer.ToUpperInvariant() + " MUST CHOOSE"
+            : _back ? "BACK TO " + Viewer.ToUpperInvariant() + ": " + TurnText.ForFaction(Viewer)
+            : null;
+
+        /// <summary>The pending battle's panel, otherwise null (SCR-007).</summary>
+        public BattlePanel? Battle
+        {
+            get
+            {
+                if (GameOver != null || !(Choice() is BattleChoice choice)) return null;
+                var battle = View().Battles[0];
+                var lines = new List<string>
+                {
+                    battle.AttackerFaction.ToUpperInvariant() + " ATTACKS " + battle.DefenderFaction.ToUpperInvariant(),
+                };
+                if (choice.Faction == null)
+                {
+                    lines.Add("THE BATTLE IS TO BE FOUGHT.");
+                    lines.Add("ITS RESULT CANNOT BE ENTERED YET.");
+                    return new BattlePanel(lines, null, null, Array.Empty<string>(), restart: true);
+                }
+                lines.Add("YOUR BRIGADE: " + Title(battle.OwnBrigadeId));
+                if (choice.Step != BattleStep.DefenderChoice)
+                {
+                    lines.Add("NAME A REINFORCING BRIGADE?");
+                    return new BattlePanel(lines, null, null,
+                        choice.Reinforcements.Select(r => Title(r.BrigadeId)).Append("NO REINFORCEMENT").ToList(), restart: false);
+                }
+                var rules = State.BattleRules!;
+                if (choice.Retreats.Count > 0)
+                    lines.Add("RETREAT COSTS " + rules.RetreatSpCost + " SP AND " + rules.MoraleChange + " MORALE");
+                else
+                {
+                    lines.Add("NO RETREAT:");
+                    lines.Add(ScreenText.Refusal(State, choice.Faction, choice.RetreatRefusal!));
+                }
+                return new BattlePanel(lines, "FIGHT",
+                    choice.Retreats.Count == 0 ? null : _aim == Aim.Retreat ? "CANCEL" : "RETREAT",
+                    Array.Empty<string>(), restart: false);
+            }
+        }
+
+        /// <summary>The defender picks Fight (BIN-005). True if accepted.</summary>
+        public bool Fight() => Choice()?.Fight is ChooseBattleCommand fight && Send(fight);
+
+        /// <summary>The Retreat button: starts picking the hex, or backs out of it (BIN-005, TRN-019).</summary>
+        public void PickRetreat()
+        {
+            if (!(Choice()?.Retreats.Count > 0)) return;
+            _aim = _aim == Aim.Retreat ? Aim.None : Aim.Retreat;
+            _refusal = null;
+            Revision++;
+        }
+
+        /// <summary>
+        /// Names the reinforcing Brigade at this place in <see cref="BattlePanel.Reinforcements"/>; the last one is none
+        /// (BIN-009, BIN-010). True if accepted.
+        /// </summary>
+        public bool Reinforce(int index)
+        {
+            if (!(Choice() is BattleChoice choice) || choice.Decline == null || index < 0 || index > choice.Reinforcements.Count)
+                return false;
+            return Send(index == choice.Reinforcements.Count ? choice.Decline : choice.Reinforcements[index].Command);
+        }
 
         private ViewOwnBrigade? Selected() =>
             _selected == null ? null : View().OwnBrigades.FirstOrDefault(b => b.Id == _selected);
@@ -86,7 +166,10 @@ namespace WeirdWar.Screen
 
         private bool IsOwn(ViewLocation l) => l.Owner == State.ActiveFaction;
 
-        public (int Column, int Row)? SelectedHex => (Selected()?.Position ?? SelectedBase()?.Position)?.ToOffset();
+        /// <summary>The hex marked as selected: during a battle, the attacked one.</summary>
+        public (int Column, int Row)? SelectedHex => (Choice() != null
+            ? View().Battles[0].DefenderPosition
+            : Selected()?.Position ?? SelectedBase()?.Position)?.ToOffset();
 
         /// <summary>The side's own HQ is selected.</summary>
         public bool HqSelected => SelectedBase() is ViewLocation l && IsOwn(l) && l.Type == LocationType.Hq;
@@ -118,7 +201,14 @@ namespace WeirdWar.Screen
             : Attacking ? BaseAttacks().Select(t => t.Hex.ToOffset()).ToList()
             : PlayingCard && _picked == null ? Aimed().Select(a => a.Hex.ToOffset()).Distinct().ToList()
             : Marching ? FurtherOrders().Select(o => o.Hex.ToOffset()).Distinct().ToList()
+            : _aim == Aim.Retreat ? Choice()!.Retreats.Select(r => r.Hex.ToOffset()).ToList()
+            : _aim == Aim.None ? Attacks().Select(a => a.Hex.ToOffset()).ToList()
             : (IReadOnlyList<(int Column, int Row)>)Array.Empty<(int, int)>();
+
+        // The core's attacks by move for the selected Brigade (SCR-007, TRN-008).
+        private IReadOnlyList<ReachedHex> Attacks() => GameOver == null && Selected() is ViewOwnBrigade own
+            ? Reach.Of(State, State.ActiveFaction!, own.Id).Attacks
+            : (IReadOnlyList<ReachedHex>)Array.Empty<ReachedHex>();
 
         private IReadOnlyList<HexCoord> Bombardable() => HqSelected
             ? Targets.Bombardment(State, State.ActiveFaction!, _base!)
@@ -176,7 +266,8 @@ namespace WeirdWar.Screen
         /// </summary>
         public void ClickCard(string cardId)
         {
-            if (GameOver != null) return;
+            // BIN-014: no Card is played or discarded until the battle is settled.
+            if (GameOver != null || Choice() != null) return;
             if (MustDiscard)
             {
                 Discard(cardId);
@@ -268,7 +359,7 @@ namespace WeirdWar.Screen
         // Sends a march and leaves the marching Brigade selected, so a halt can be followed up at once (CRD-031).
         private void SendMarch(ICommand command, int brigadeId)
         {
-            if (!Send(command) || GameOver != null) return;
+            if (!Send(command) || GameOver != null || Choice() != null) return;
             (_selected, _base) = (brigadeId, null);
             if (Selected() is ViewOwnBrigade marched) JumpTo(marched.Position);
         }
@@ -450,7 +541,7 @@ namespace WeirdWar.Screen
         /// <summary>Backs out of targeting, a Card or a resupply, if on.</summary>
         public void CancelTargeting()
         {
-            if (!Targeting && !Attacking && !PlayingCard && !Marching && _aim != Aim.Resupply && _aim != Aim.BigGuns) return;
+            if (!Targeting && !Attacking && !PlayingCard && !Marching && _aim != Aim.Resupply && _aim != Aim.BigGuns && _aim != Aim.Retreat) return;
             _aim = Aim.None;
             _refusal = null;
             Revision++;
@@ -468,7 +559,7 @@ namespace WeirdWar.Screen
         /// from anywhere, "FORM" starts one at the selected HQ or FOB (SCR-006).
         /// </summary>
         public string? FormButton =>
-            GameOver != null || Form != null || MustDiscard ? null
+            GameOver != null || Choice() != null || Form != null || MustDiscard ? null
             : Rolled() != null || Draw() != null ? "FORMING"
             : FormCounts().Count > 0 ? "FORM" : null;
 
@@ -591,18 +682,15 @@ namespace WeirdWar.Screen
         public IReadOnlyList<ViewCard> Hand => View().Hand;
 
         /// <summary>True while the core lets a Card be discarded, which is when the hand is over the limit (CRD-020).</summary>
-        public bool MustDiscard => Hand.Any(c => new DiscardCommand(State.ActiveFaction, c.Id).Validate(State) == null);
+        // BIN-014: a discard waits for the battle.
+        public bool MustDiscard => Choice() == null
+            && Hand.Any(c => new DiscardCommand(State.ActiveFaction, c.Id).Validate(State) == null);
 
         /// <summary>Discards a Card from the hand (SCR-006).</summary>
         public bool Discard(string cardId) => Send(new DiscardCommand(State.ActiveFaction, cardId));
 
         /// <summary>Ends the turn; once the core accepts, the screen is the next side's (SCR-006, SCR-014).</summary>
-        public bool EndTurn()
-        {
-            var accepted = Send(new EndTurnCommand(State.ActiveFaction));
-            Sync();
-            return accepted;
-        }
+        public bool EndTurn() => Send(new EndTurnCommand(State.ActiveFaction));
 
         /// <summary>The side's log, newest first, wrapped to a width (SCR-013).</summary>
         public IReadOnlyList<string> Log(int maxWidth) =>
@@ -636,6 +724,16 @@ namespace WeirdWar.Screen
             {
                 if (GameOver != null) return "THE GAME IS OVER: PRESS RESTART";
                 if (_refusal != null) return _refusal;
+                if (Choice() is BattleChoice battle)
+                    return battle.Step switch
+                    {
+                        BattleStep.DefenderChoice => _aim == Aim.Retreat
+                            ? "CLICK A RED HEX TO RETREAT THERE, OR PRESS CANCEL"
+                            : battle.Retreats.Count > 0 ? "YOU ARE ATTACKED: PRESS FIGHT OR RETREAT" : "YOU ARE ATTACKED: PRESS FIGHT",
+                        BattleStep.DefenderReinforcement or BattleStep.AttackerReinforcement =>
+                            "PICK A REINFORCEMENT IN THE SIDE PANEL, OR NONE",
+                        _ => "THE RESULT CANNOT BE ENTERED YET: PRESS RESTART",
+                    };
                 if (Targeting) return "CLICK A RED HEX TO SHELL IT, OR PRESS CANCEL";
                 if (Attacking) return "CLICK A RED HEX TO ATTACK IT, OR PRESS CANCEL";
                 if (Marching) return "CLICK A RED HEX TO MARCH THERE, OR PRESS CANCEL";
@@ -672,8 +770,10 @@ namespace WeirdWar.Screen
                         : CanAttack ? "YOUR " + at.Title + ": PRESS ATTACK, OR CLICK A BRIGADE"
                         : "YOUR " + at.Title + ": CLICK A BRIGADE";
                 if (!(Panel is BrigadePanel panel)) return "CLICK ONE OF YOUR BRIGADES TO SELECT IT";
+                var attacks = Attacks().Count > 0;
                 return Moves().Count > 0
-                    ? "GOLD OUTLINE: WHERE " + panel.Title + " CAN MOVE"
+                    ? "GOLD OUTLINE: WHERE " + panel.Title + " CAN MOVE" + (attacks ? ". RED: CLICK TO ATTACK" : "")
+                    : attacks ? "RED HEX: CLICK TO ATTACK WITH " + panel.Title
                     : panel.Title + " CANNOT MOVE NOW. CLICK ANOTHER BRIGADE";
             }
         }
@@ -681,29 +781,42 @@ namespace WeirdWar.Screen
         /// <summary>Sends a command to the core. A refusal goes to the bottom bar (SCR-012). True if accepted.</summary>
         public bool Send(ICommand command)
         {
+            var viewer = Viewer;
             var result = State.ApplyCommand(command);
             _aim = Aim.None;
-            _refusal = result.Accepted ? null : ScreenText.Refusal(State, State.ActiveFaction!, result.Reason!);
+            _refusal = result.Accepted ? null : ScreenText.Refusal(State, viewer, result.Reason!);
             Revision++;
+            if (result.Accepted)
+            {
+                _back = false;
+                Sync();
+            }
             // The finished map is left with nothing selected and nothing to do on it (SCR-009).
             if (GameOver != null) (_selected, _base) = (null, null);
             return result.Accepted;
         }
 
-        /// <summary>When the turn has passed, drops the selection and jumps to the new side (SCR-016). True if it did.</summary>
+        /// <summary>
+        /// When the view has passed to the other side, by the turn or a battle choice, drops the selection and jumps to the
+        /// new side or the battle (SCR-008, SCR-016). True if it did.
+        /// </summary>
         public bool Sync()
         {
-            if (State.ActiveFaction == _faction) return false;
-            _faction = State.ActiveFaction!;
+            if (Viewer == _faction) return false;
+            _faction = Viewer;
+            var away = _faction != State.ActiveFaction;
+            _back = _away && !away;
+            _away = away;
             _selected = null;
             _base = null;
             _aim = Aim.None;
             _press = null;
             _refusal = null;
             ResetForm();
-            // The side's HQ, or its first Brigade should it have none in view.
+            // The battle, else the side's HQ, or its first Brigade should it have none in view.
             var view = View();
-            var at = view.Locations.Where(l => l.Type == LocationType.Hq && l.Owner == _faction).Select(l => (HexCoord?)l.Position).FirstOrDefault()
+            var at = view.Battles.Select(b => (HexCoord?)b.DefenderPosition).FirstOrDefault()
+                ?? view.Locations.Where(l => l.Type == LocationType.Hq && l.Owner == _faction).Select(l => (HexCoord?)l.Position).FirstOrDefault()
                 ?? view.OwnBrigades.Select(b => (HexCoord?)b.Position).FirstOrDefault();
             if (at is HexCoord hex) JumpTo(hex);
             return true;
@@ -753,6 +866,20 @@ namespace WeirdWar.Screen
         {
             var hex = HexLayout.Pick(x + Scroll.X, y - ScreenLayout.PanelY + Scroll.Y, State.Map!.Width, State.Map.Height);
             _refusal = null;
+            if (_back)
+            {
+                _back = false;
+                Revision++;
+            }
+            // BIN-014: during a battle the map is only for picking a retreat hex.
+            if (Choice() is BattleChoice battle)
+            {
+                if (_aim != Aim.Retreat) return;
+                var retreat = battle.Retreats.FirstOrDefault(r => hex == r.Hex.ToOffset());
+                if (retreat != null) Send(retreat.Command);
+                else CancelTargeting();
+                return;
+            }
             // A click on the map puts the form away; a waiting roll stays (BRG-039).
             if (_form)
             {
@@ -808,7 +935,7 @@ namespace WeirdWar.Screen
                 else CancelTargeting();
                 return;
             }
-            var move = Moves().FirstOrDefault(m => hex == m.Hex.ToOffset());
+            var move = Moves().Concat(Attacks()).FirstOrDefault(m => hex == m.Hex.ToOffset());
             if (move != null)
             {
                 Send(new MoveBrigadeCommand(State.ActiveFaction, _selected!.Value, move.Path));
