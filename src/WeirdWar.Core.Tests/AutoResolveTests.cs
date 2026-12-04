@@ -11,15 +11,19 @@ public class AutoResolveTests
 
     private static readonly SectionTypeTable Types = SectionTypeTable.Parse("{\"version\":1,\"sectionTypes\":{" + string.Join(",",
         Type("rifle", 4), Type("gun", 4, weapon: "anti-armour"), Type("tank", 4, target: "armoured"),
-        Type("idle", 0), Type("big", 100), Type("ten", 10), Type("wall", 1, defence: "1")) + "}}");
+        Type("idle", 0), Type("medic", 0), Type("big", 100), Type("ten", 10), Type("wall", 1, defence: "1")) + "}}");
 
     private static ParameterTable Parameters(string variation = "0.20", int rounds = 6) =>
-        ParameterTable.Parse("P-HIE-03 = 0.25\nP-BIN-04 = " + variation + "\nP-BIN-05 = " + rounds);
+        ParameterTable.Parse("P-HIE-03 = 0.25\nP-BIN-04 = " + variation + "\nP-BIN-05 = " + rounds + "\n" + MoraleParameters);
+
+    private const string MoraleParameters = "P-MOR-02 = 20\nP-MOR-03 = 5\nP-BIN-06 = 10\nP-ROS-02 = 1\nP-VIC-01 = 0.25";
 
     private static AutoResolveRules Rules(string variation = "0.20", int rounds = 6) => new(Parameters(variation, rounds), Types);
 
-    private static Section[] Side(params (string Type, int Health)[] sections) =>
-        sections.Select(s => new Section(s.Type, s.Health)).ToArray();
+    private static AutoResolveBrigade[] Side(params (string Type, int Health)[] sections) => new[] { Brigade(100, sections) };
+
+    private static AutoResolveBrigade Brigade(int morale, params (string Type, int Health)[] sections) =>
+        new(sections.Select(s => new Section(s.Type, s.Health)).ToArray(), morale);
 
     [Fact]
     public void BIN_019_rounds_run_until_one_side_loses_and_report_remaining_health()
@@ -32,8 +36,8 @@ public class AutoResolveTests
         Assert.Equal(AutoResolveOutcome.FirstWins, result.Outcome);
         Assert.Equal(new[] { 12 }, result.FirstHealth);
         Assert.Equal(new[] { 0 }, result.SecondHealth);
-        Assert.Equal(20, first[0].Health); // the calculation changes nothing
-        Assert.Equal(8, second[0].Health);
+        Assert.Equal(20, first[0].Sections[0].Health); // the calculation changes nothing
+        Assert.Equal(8, second[0].Sections[0].Health);
     }
 
     [Fact]
@@ -157,12 +161,221 @@ public class AutoResolveTests
         Assert.Throws<ArgumentOutOfRangeException>(() => Whole(1m, bonus: -0.1m));
     }
 
+    // One round, no variation: "ten" does exactly 10 to a Section of full health 100.
+    private static AutoResolveResult OneRound(AutoResolveBrigade[] first, AutoResolveBrigade[] second, ulong seed = 1) =>
+        Rules(variation: "0", rounds: 1).Resolve(first, second, new SeededRandom(seed));
+
+    [Fact]
+    public void MOR_004_every_Section_starts_with_its_Brigades_morale()
+    {
+        var result = OneRound(new[] { Brigade(70, ("idle", 10), ("idle", 10)), Brigade(35, ("idle", 10)) }, new[] { Brigade(55, ("idle", 10)) });
+
+        Assert.Equal(new[] { 70, 70, 35 }, result.FirstMorale);
+        Assert.Equal(new[] { 55 }, result.SecondMorale);
+    }
+
+    [Theory]
+    [InlineData("big", 25, 75)] // 100 damage is capped at the 25 health there is: a quarter of full health
+    [InlineData("ten", 100, 90)]
+    public void BIN_026_morale_falls_in_proportion_to_the_health_lost(string shooter, int health, int expected)
+    {
+        var result = OneRound(Side((shooter, 100)), new[] { Brigade(100, ("idle", health), ("idle", 0)) });
+
+        Assert.Equal(expected, result.SecondMorale[0]);
+    }
+
+    [Fact]
+    public void BIN_026_a_destroyed_Section_costs_each_other_friendly_Section_morale()
+    {
+        var result = OneRound(Side(("ten", 100)), new[] { Brigade(100, ("idle", 1)), Brigade(100, ("idle", 100)) }, SeedHitting(0));
+
+        Assert.Equal(0, result.SecondHealth[0]);
+        Assert.Equal(90, result.SecondMorale[1]); // the other Brigade of the side too
+        Assert.Equal(new[] { 100 }, result.FirstMorale);
+    }
+
+    /// <summary>A seed on which a lone shooter picks the target at <paramref name="index"/> of two.</summary>
+    private static ulong SeedHitting(int index)
+    {
+        for (ulong seed = 0; ; seed++)
+        {
+            var random = new SeededRandom(seed);
+            random.NextInt(10001);
+            random.NextInt(10001);
+            if (random.NextInt(2) == index) return seed;
+        }
+    }
+
+    [Fact]
+    public void BIN_026_morale_stays_at_or_above_0()
+    {
+        var result = OneRound(Side(("big", 100)), new[] { Brigade(5, ("idle", 100), ("idle", 0)) });
+
+        Assert.Equal(0, result.SecondMorale[0]);
+    }
+
+    [Theory]
+    [InlineData(20, 0)]
+    [InlineData(100, 0)]
+    [InlineData(19, 5)]
+    [InlineData(10, 50)]
+    [InlineData(0, 100)]
+    public void MOR_008_rout_chance_is_100_less_5_times_morale_below_the_threshold(int morale, int chance) =>
+        Assert.Equal(chance, Rules().RoutChance(morale));
+
+    /// <summary>How many of 1000 seeds rout a Section that takes 10 damage and so ends the round on <paramref name="morale"/>.</summary>
+    private static int Routs(int morale) => Enumerable.Range(0, 1000).Count(seed =>
+        OneRound(Side(("ten", 100)), new[] { Brigade(morale + 10, ("idle", 100)) }, (ulong)seed).SecondRouted[0]);
+
+    [Fact]
+    public void MOR_007_at_or_above_the_threshold_a_Section_never_routs() => Assert.Equal(0, Routs(20));
+
+    [Fact]
+    public void MOR_008_the_rout_roll_is_drawn_from_the_seeded_source()
+    {
+        Assert.InRange(Routs(19), 25, 80);
+        Assert.InRange(Routs(10), 450, 550);
+        Assert.Equal(1000, Routs(0));
+    }
+
+    [Fact]
+    public void MOR_010_with_no_morale_changing_event_there_is_no_rout_roll()
+    {
+        var random = new SeededRandom(1);
+        var result = Rules(rounds: 1).Resolve(new[] { Brigade(0, ("idle", 10)) }, new[] { Brigade(0, ("idle", 10)) }, random);
+        var expected = new SeededRandom(1);
+        expected.NextInt(10001);
+        expected.NextInt(10001);
+        expected.NextInt(1);
+        expected.NextInt(1);
+
+        Assert.False(result.FirstRouted[0]);
+        Assert.False(result.SecondRouted[0]);
+        Assert.Equal(expected.Position, random.Position); // variation and target draws only
+    }
+
+    [Theory]
+    [InlineData("big", 100, "FirstWins")] // destroyed
+    [InlineData("ten", 10, "FirstWins")]  // routed
+    public void BIN_021_a_side_with_every_Section_destroyed_or_routed_loses(string shooter, int morale, string expected)
+    {
+        var result = Rules(variation: "0").Resolve(Side((shooter, 5)), new[] { Brigade(morale, ("idle", 100)) }, new SeededRandom(1));
+
+        Assert.Equal(expected, result.Outcome.ToString()); // although it may have far more health left
+    }
+
+    [Fact]
+    public void VIC_007_both_sides_routed_in_one_round_is_a_draw()
+    {
+        var result = Rules(variation: "0").Resolve(new[] { Brigade(1, ("ten", 100)) }, new[] { Brigade(1, ("ten", 50)) }, new SeededRandom(1));
+
+        Assert.True(result.FirstRouted[0]);
+        Assert.True(result.SecondRouted[0]);
+        Assert.Equal(AutoResolveOutcome.Draw, result.Outcome);
+    }
+
+    [Fact]
+    public void BIN_021_a_routed_Section_neither_fires_nor_is_targeted_and_is_not_destroyed()
+    {
+        // The Section on morale 5 routs after round 1; its friend fights on.
+        var second = new[] { Brigade(5, ("ten", 100)), Brigade(100, ("idle", 100)) };
+        var seed = SeedHitting(0);
+
+        var one = Rules(variation: "0", rounds: 1).Resolve(Side(("ten", 100)), second, new SeededRandom(seed));
+        var six = Rules(variation: "0").Resolve(Side(("ten", 100)), second, new SeededRandom(seed));
+
+        Assert.True(one.SecondRouted[0]);
+        Assert.Equal(one.FirstHealth, six.FirstHealth); // it fired in round 1 only
+        Assert.Equal(25, six.SecondHealth[0]);          // never hit again; cut only by VIC-003
+        Assert.Equal(50, six.SecondHealth[1]);          // the other five shots
+    }
+
+    [Theory]
+    [InlineData(100, 25)]
+    [InlineData(30, 20)] // already below the cap: no more is lost
+    public void VIC_003_a_routed_Section_survives_with_low_health(int health, int expected)
+    {
+        var result = OneRound(Side(("ten", 100)), new[] { Brigade(1, ("idle", health)) });
+
+        Assert.True(result.SecondRouted[0]);
+        Assert.Equal(expected, result.SecondHealth[0]);
+    }
+
+    [Fact]
+    public void BIN_027_a_Medic_in_the_Brigade_heals_an_unhurt_Section()
+    {
+        // The shooter lasts all four rounds; the other side cannot hurt it.
+        var second = new[] { Brigade(100, ("idle", 100), ("medic", 100), ("medic", 100)) };
+        var result = Rules(variation: "0", rounds: 4).Resolve(Side(("ten", 10)), second, new SeededRandom(1));
+        var withoutMedic = Rules(variation: "0", rounds: 4).Resolve(
+            Side(("ten", 10)), new[] { Brigade(100, ("idle", 100), ("idle", 100), ("idle", 100)) }, new SeededRandom(1));
+
+        Assert.Equal(260, withoutMedic.SecondHealth.Sum()); // no Medic: nothing regained
+        // Four hits of 10. Each damaged Section regains 1 in each later round it is left alone; two Medics do not stack.
+        var random = new SeededRandom(1);
+        var health = new[] { 100, 100, 100 };
+        for (var round = 0; round < 4; round++)
+        {
+            random.NextInt(10001);
+            random.NextInt(10001);
+            var hit = random.NextInt(3);
+            for (var i = 0; i < 3; i++) random.NextInt(1);
+            health[hit] -= 10;
+            for (var i = 0; i < 3; i++) if (i != hit) health[i] = Math.Min(100, health[i] + 1);
+        }
+        Assert.Equal(health, result.SecondHealth);
+    }
+
+    [Fact]
+    public void BIN_027_a_Medic_in_another_Brigade_does_not_heal()
+    {
+        var result = Rules(variation: "0").Resolve(
+            Side(("idle", 10)), new[] { Brigade(100, ("idle", 50)), Brigade(100, ("medic", 100)) }, new SeededRandom(1));
+        Assert.Equal(new[] { 50, 100 }, result.SecondHealth);
+    }
+
+    [Fact]
+    public void BIN_027_a_Section_that_took_damage_regains_nothing()
+    {
+        var result = Rules(variation: "0").Resolve(Side(("ten", 100)), Side(("medic", 100)), new SeededRandom(1));
+
+        Assert.Equal(new[] { 40 }, result.SecondHealth);
+    }
+
+    [Fact]
+    public void ROS_009_healing_never_passes_starting_health_and_never_revives()
+    {
+        var result = Rules().Resolve(
+            Side(("idle", 10)), new[] { Brigade(100, ("medic", 100), ("idle", 50), ("idle", 0)) }, new SeededRandom(1));
+
+        Assert.Equal(new[] { 100, 50, 0 }, result.SecondHealth);
+    }
+
+    [Theory]
+    [InlineData("P-MOR-02", "20", false)]
+    [InlineData("P-MOR-03", "5", false)]
+    [InlineData("P-BIN-06", "10", true)]
+    [InlineData("P-ROS-02", "1", true)]
+    [InlineData("P-VIC-01", "0.25", true)]
+    public void MOR_011_the_shipped_data_has_the_morale_values(string id, string value, bool placeholder)
+    {
+        var shipped = ParameterTable.LoadShipped();
+
+        Assert.Equal(value, shipped.Get(id));
+        Assert.Equal(placeholder, shipped.IsPlaceholder(id));
+    }
+
     [Theory]
     [InlineData("P-BIN-04")]
     [InlineData("P-BIN-05")]
+    [InlineData("P-MOR-02")]
+    [InlineData("P-MOR-03")]
+    [InlineData("P-BIN-06")]
+    [InlineData("P-ROS-02")]
+    [InlineData("P-VIC-01")]
     public void BIN_019_a_missing_parameter_is_an_error(string id)
     {
-        var text = string.Join("\n", new[] { "P-HIE-03 = 0.25", "P-BIN-04 = 0.20", "P-BIN-05 = 6" }.Where(l => !l.StartsWith(id)));
+        var text = string.Join("\n", ("P-HIE-03 = 0.25\nP-BIN-04 = 0.20\nP-BIN-05 = 6\n" + MoraleParameters).Split('\n').Where(l => !l.StartsWith(id)));
 
         var e = Assert.Throws<MissingParameterException>(() => new AutoResolveRules(ParameterTable.Parse(text), Types));
         Assert.Equal(id, e.ParameterId);
