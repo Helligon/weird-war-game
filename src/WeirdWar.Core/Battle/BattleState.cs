@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 using WeirdWar.Core.Simulation;
@@ -32,9 +33,9 @@ namespace WeirdWar.Core.Battle
 
         public BattleState(BattleSettings settings, ulong seed, BattleSetup setup, SectionTypeTable types)
         {
-            Sides = BattleForces.Build(setup ?? throw new ArgumentNullException(nameof(setup)),
-                types ?? throw new ArgumentNullException(nameof(types)));
             Settings = settings ?? throw new ArgumentNullException(nameof(settings));
+            Sides = BattleForces.Build(setup ?? throw new ArgumentNullException(nameof(setup)),
+                types ?? throw new ArgumentNullException(nameof(types)), settings);
             Seed = seed;
             Random = new SeededRandom(seed);
             Log = _log.AsReadOnly();
@@ -54,8 +55,15 @@ namespace WeirdWar.Core.Battle
 
         internal SeededRandom Random { get; }
 
-        /// <summary>Takes one fixed step. Nothing else moves the clock.</summary>
-        public void Advance() => Step = checked(Step + 1);
+        /// <summary>Takes one fixed step, in which Sections walk (CMD-005). Nothing else moves the clock.</summary>
+        public void Advance()
+        {
+            Step = checked(Step + 1);
+            foreach (var section in Sections) section.Walk();
+        }
+
+        internal IEnumerable<BattleSection> Sections =>
+            Sides.SelectMany(side => side.Brigades).SelectMany(brigade => brigade.Sections);
 
         /// <summary>The one entry point for actions (DLV-013). A rejected command changes nothing and is not logged.</summary>
         public CommandResult ApplyCommand(IBattleCommand command)
@@ -95,8 +103,8 @@ namespace WeirdWar.Core.Battle
         public string ComputeHash()
         {
             var text = new StringBuilder(string.Format(CultureInfo.InvariantCulture,
-                "weirdwar.battle.v1\nstepspersecond={0}\nseed={1}\nstep={2}\nrandom={3}\nlog={4}\ndigest={5}\n",
-                Settings.StepsPerSecond, Seed, Step, Random.Position, _log.Count, _logDigest));
+                "weirdwar.battle.v1\nstepspersecond={0}\nmaxwaypoints={6}\nseed={1}\nstep={2}\nrandom={3}\nlog={4}\ndigest={5}\n",
+                Settings.StepsPerSecond, Seed, Step, Random.Position, _log.Count, _logDigest, Settings.MaxWaypoints));
             foreach (var side in Sides)
             {
                 text.Append("side=").Append(side.FactionId).Append('\n');
@@ -106,9 +114,16 @@ namespace WeirdWar.Core.Battle
                     text.Append(string.Format(CultureInfo.InvariantCulture, "brigade officer={0} x={1} y={2} facing={3}\n",
                         officer.OfficerId, officer.Position.X.Raw, officer.Position.Y.Raw, officer.Facing.Raw));
                     foreach (var s in brigade.Sections)
+                    {
                         text.Append(string.Format(CultureInfo.InvariantCulture,
                             "section={0} type={1} health={2} max={3} hpu={4} x={5} y={6} facing={7}\n",
                             s.Id, s.TypeId, s.Health.Raw, s.MaxHealth.Raw, s.HealthPerUnit.Raw, s.Position.X.Raw, s.Position.Y.Raw, s.Facing.Raw));
+                        text.Append(string.Format(CultureInfo.InvariantCulture, "order={0} stoppending={1} stepdistance={2}",
+                            s.Order, s.StopPending ? 1 : 0, s.StepDistance.Raw));
+                        foreach (var w in s.Waypoints)
+                            text.Append(string.Format(CultureInfo.InvariantCulture, " {0},{1}", w.X.Raw, w.Y.Raw));
+                        text.Append('\n');
+                    }
                 }
             }
             return Sha256(text.ToString());

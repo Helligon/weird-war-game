@@ -1,3 +1,6 @@
 {
-  "stepsPerSecond": 30
+  "stepsPerSecond": 30,
+  "P-CMD-01": 2,
+  "status": "P-CMD-10 is a placeholder (DEC-170): walking speed per Section type, in centimetres per second",
+  "P-CMD-10": { "riflemen": 150, "shotgunners": 150, "snipers": 150, "sappers": 150, "heavy-infantry": 120, "medic": 150, "field-gun": 100 }
 }

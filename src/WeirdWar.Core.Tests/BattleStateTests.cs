@@ -6,7 +6,10 @@ namespace WeirdWar.Core.Tests;
 
 public class BattleStateTests
 {
-    private static BattleSettings Settings() => BattleSettings.Parse("{\"stepsPerSecond\":30}");
+    private static BattleSettings Settings() => BattleSettings.Parse(SettingsJson(30));
+
+    private static string SettingsJson(int stepsPerSecond) =>
+        "{\"stepsPerSecond\":" + stepsPerSecond + ",\"P-CMD-01\":2,\"P-CMD-10\":{\"riflemen\":150}}";
 
     private static BattleSetup NoForces() =>
         new(new SideSetup("red", Array.Empty<BrigadeSetup>()), new SideSetup("blue", Array.Empty<BrigadeSetup>()));
@@ -102,7 +105,7 @@ public class BattleStateTests
     {
         string Hash(int stepsPerSecond, int commandStep, int end)
         {
-            var state = new BattleState(BattleSettings.Parse("{\"stepsPerSecond\":" + stepsPerSecond + "}"), 1, NoForces(), Types());
+            var state = new BattleState(BattleSettings.Parse(SettingsJson(stepsPerSecond)), 1, NoForces(), Types());
             StepTo(state, commandStep);
             state.ApplyCommand(new DrawCommand());
             StepTo(state, end);
