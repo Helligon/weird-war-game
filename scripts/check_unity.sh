@@ -76,6 +76,18 @@ step "Screenshot from the built app"
 "$root/scripts/screenshot.sh" "$out/card-played.png" start -press card-0 -press play
 "$root/scripts/screenshot.sh" "$out/card-targeting.png" start -press card-5
 "$root/scripts/screenshot.sh" "$out/card-refused.png" start -press card-3
+# Hex Cards and Forced March: Recon and Field depot targets; a march picked in two steps, halted by an unseen enemy,
+# then the further order being picked and sent.
+"$root/scripts/screenshot.sh" "$out/recon.png" start -press card-4
+"$root/scripts/screenshot.sh" "$out/depot-targets.png" march -press card-4
+march=(-press card-5)
+"$root/scripts/screenshot.sh" "$out/march-pick.png" march "${march[@]}"
+march+=(-press hex:8,2)
+"$root/scripts/screenshot.sh" "$out/march-to.png" march "${march[@]}"
+march+=(-press hex:10,3)
+"$root/scripts/screenshot.sh" "$out/march-halted.png" march "${march[@]}"
+march+=(-press march)
+"$root/scripts/screenshot.sh" "$out/march-order.png" march "${march[@]}"
 # The winner screen, and the starting position again after pressing restart on it.
 "$root/scripts/screenshot.sh" "$out/won.png" won
 "$root/scripts/screenshot.sh" "$out/restarted.png" won -press restart
@@ -87,4 +99,4 @@ step "Screenshot from the built app"
 "$root/scripts/screenshot.sh" "$out/letterbox-wide.png" few-turns -window 1500x720 -press card-8 -press end-turn
 
 echo
-echo "All Unity checks passed. Screenshots: $out/start.png (east), $out/west.png (west), contact.png, spotted.png, revealed.png, selected.png, selected-five.png, moved.png, targeting.png, gun-targeting.png, no-target.png, base.png, base-targeting.png, enemy-hq.png, form.png, rolled.png, forming.png, formed.png, resupply.png, resupplied.png, card-confirm.png, card-played.png, card-targeting.png, card-refused.png, won.png, restarted.png, few-turns.png, desertion.png, ended.png, discarded.png, letterbox-tall.png, letterbox-wide.png"
+echo "All Unity checks passed. Screenshots: $out/start.png (east), $out/west.png (west), contact.png, spotted.png, revealed.png, selected.png, selected-five.png, moved.png, targeting.png, gun-targeting.png, no-target.png, base.png, base-targeting.png, enemy-hq.png, form.png, rolled.png, forming.png, formed.png, resupply.png, resupplied.png, card-confirm.png, card-played.png, card-targeting.png, card-refused.png, recon.png, depot-targets.png, march-pick.png, march-to.png, march-halted.png, march-order.png, won.png, restarted.png, few-turns.png, desertion.png, ended.png, discarded.png, letterbox-tall.png, letterbox-wide.png"

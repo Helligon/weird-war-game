@@ -10,9 +10,9 @@ Needs a logged-in Mac session and Unity 6000.3.29f1, with the editor not holding
 2. Launch: `open src/WeirdWar.Unity/Builds/WeirdWar.app`, or double-click that app in Finder.
 3. Quit with Cmd+Q.
 
-To start in a prepared position, quit first, then run `open src/WeirdWar.Unity/Builds/WeirdWar.app --args -situation <name>`. The names used below are `contact`, `spotted`, `gun-target`, `base-attack`, `enemy-hq`, `few-turns`, `desertion`, `saved`, `resupply` and `won`.
+To start in a prepared position, quit first, then run `open src/WeirdWar.Unity/Builds/WeirdWar.app --args -situation <name>`. The names used below are `contact`, `spotted`, `gun-target`, `base-attack`, `enemy-hq`, `few-turns`, `desertion`, `saved`, `resupply`, `march` and `won`.
 
-Keys: R reveals the whole map and back, arrow keys scroll, Esc cancels bombard, attack or Card targeting and resupply, and closes the form.
+Keys: R reveals the whole map and back, arrow keys scroll, Esc cancels bombard, attack, march or Card targeting and resupply, and closes the form.
 
 ## 1. First launch and looks
 - [ ] Run the whole of this script from a fresh build.
@@ -82,7 +82,14 @@ Keys: R reveals the whole map and back, arrow keys scroll, Esc cancels bombard, 
 - [ ] Click Hasty Repairs, Fortified Position or Sabotage: only valid locations are marked; click one to play it.
 - [ ] Click Continuous Shelling after a shot: the HQ or gun Brigade is marked. Where both share a hex, the side panel asks which.
 - [ ] A Card with no valid target, or too little CP, is not played and the bottom bar says why.
-- [ ] Cards aimed at a hex (Recon, Dig in and the like) and the Brigade-rolling Cards say they are not on the screen yet.
+- [ ] The Brigade-rolling Cards say they are not on the screen yet.
+- [ ] Click Recon, Dig in, Bridgelayer, Field depot or New FOB: only valid hexes are marked; click one to play it (`-situation march` holds Dig in, Bridgelayer and Field depot; Recon is dealt at the start; New FOB is in the west hand at `-situation second-turn`).
+- [ ] Click Forced march (`-situation march`): your Brigades are marked. Click the 2ND, then a destination: it marches there in one go. Clicking another Brigade before the destination switches to it.
+- [ ] Again from a fresh launch, but send the 2ND to the upper of the two red hexes furthest right, beyond the bridge (an unseen enemy stands there): it stops on the bridge, the Card is gone, and the bottom bar says 1 march hex is left.
+- [ ] Press MARCH: destinations are marked; CANCEL and Esc back out. Pick one: it moves with no second Card, and MARCH goes once nothing is left.
+- [ ] After a halt, ending the turn removes the further order.
+- [ ] With the demo's 6 hexes used up, Forced march still moves the Brigade.
+- [ ] Judge the looks: Recon marks the whole map red.
 - [ ] With the hand over the limit, clicking a Card discards it.
 - [ ] Judge the looks: the red marks on a helpful Card, and the amount buttons.
 
