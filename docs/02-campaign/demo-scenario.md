@@ -21,6 +21,7 @@ A ready-made campaign for Alex to show people how far the project has got, and t
 - **DEM-005** (`decided`, DEC-151): The demo MUST start already set up and be the same every time (fixed seed). The starting position MUST be built in a supported way, not with the tests' internal shortcut.
 - **DEM-006** (`decided`, DEC-152): HQs and FOBs MUST NOT recover health in the demo, an exception to MAP-038. Brigade healing on a base (MAP-039) is unchanged.
 - **DEM-007** (`decided`, DEC-152): A scenario's data MAY define each side's starting Brigades and where they are, an exception to MAP-021 and BRG-038. They MUST be applied as logged setup commands (DLV-013). The demo uses this (DEM-005). (DEC-156) Scenario Brigades start at full health with P-BRG-09 SP and are led by Generic Officers. Only a scenario may place Brigades. A scenario Brigade MAY have 1 to 5 Sections: the forming minimum (HIE-005) does not apply.
+- **DEM-008** (`decided`, DEC-158): In the demo only, a Brigade MUST move at most P-DEM-04 hexes in a turn, counted as the Slow cap is (SUP-025): in total across split moves, with a Forced March on top. SP is unchanged (P-BRG-09). The game's own parameters have no such limit.
 
 ## Parameters
 | ID | Name | Value | Status |
@@ -28,6 +29,7 @@ A ready-made campaign for Alex to show people how far the project has got, and t
 | P-DEM-01 | HQ health in the demo | 12 | placeholder |
 | P-DEM-02 | Minimum demo map size, in hexes (width by height) | 20x12 | decided |
 | P-DEM-03 | FOB health in the demo | 8 | placeholder |
+| P-DEM-04 | Most hexes a Brigade moves in a turn in the demo | 6 | placeholder |
 
 ## Interactions
 - [[campaign-screen]]: runs this scenario.
