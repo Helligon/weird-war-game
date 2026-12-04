@@ -128,7 +128,7 @@ namespace WeirdWar.Core
             return new ParameterTable(values, placeholders);
         }
 
-        private static string ShippedPath(string file)
+        internal static string ShippedPath(string file)
         {
             var location = typeof(ParameterTable).Assembly.Location;
             if (string.IsNullOrEmpty(location))
