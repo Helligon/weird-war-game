@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Plain C# for the campaign screen: view models, text and layout. No Unity references; Unity loads it as a DLL (TEC-016, SCR-001). -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <Nullable>enable</Nullable>
+    <LangVersion>9.0</LangVersion>
+    <RootNamespace>WeirdWar.Screen</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../WeirdWar.Core/WeirdWar.Core.csproj" />
+  </ItemGroup>
+
+</Project>

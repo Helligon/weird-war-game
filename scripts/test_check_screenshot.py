@@ -1,0 +1,37 @@
+import struct
+import unittest
+import zlib
+
+import check_screenshot
+
+
+def png(width, height, odd_pixel=False):
+    def chunk(kind, body):
+        return struct.pack(">I", len(body)) + kind + body + struct.pack(">I", zlib.crc32(kind + body))
+
+    rows = [bytearray(b"\x00" + b"\x10\x20\x30" * width) for _ in range(height)]
+    if odd_pixel:
+        rows[-1][-3:] = b"\xff\xff\xff"
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0))
+            + chunk(b"IDAT", zlib.compress(b"".join(rows))) + chunk(b"IEND", b""))
+
+
+class ScreenshotCheckTests(unittest.TestCase):
+    def test_DLV_011_accepts_a_non_blank_layout_sized_png(self):
+        self.assertIsNone(check_screenshot.problem(png(1280, 720, odd_pixel=True)))
+
+    def test_DLV_011_accepts_a_retina_multiple(self):
+        self.assertIsNone(check_screenshot.problem(png(2560, 1440, odd_pixel=True)))
+
+    def test_DLV_011_rejects_a_blank_png(self):
+        self.assertIn("blank", check_screenshot.problem(png(1280, 720)))
+
+    def test_DLV_011_rejects_the_wrong_size(self):
+        self.assertIn("size", check_screenshot.problem(png(1920, 1080, odd_pixel=True)))
+
+    def test_DLV_011_rejects_something_that_is_not_a_png(self):
+        self.assertEqual("not a PNG", check_screenshot.problem(b"nope"))
+
+
+if __name__ == "__main__":
+    unittest.main()
