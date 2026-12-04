@@ -20,6 +20,9 @@ namespace WeirdWar.Unity
         public static readonly Color32 MutedText = Rgb(0x827c6e);
         public static readonly Color32 East = Rgb(MapPainter.East);
         public static readonly Color32 West = Rgb(MapPainter.West);
+        public static readonly Color32 Selection = Rgb(MapPainter.SelectionGold);
+        public static readonly Color32 Health = Rgb(0x688c42);
+        public static readonly Color32 HealthMissing = Rgb(0x3e2c2c);
 
         private static FontAsset font;
 

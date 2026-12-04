@@ -9,11 +9,13 @@ Unity 6000.3.29f1. Run these from the repo root. The editor must not have the pr
 | Before opening the project, and after any change to the core or `WeirdWar.Screen` | `scripts/build_core_for_unity.sh` |
 | All checks: `dotnet test`, DLLs, EditMode tests, Mac build, screenshots | `scripts/check_unity.sh` |
 | Plain C# tests only | `cd src && dotnet test WeirdWar.slnx` |
-| Screenshot of a situation from the last build | `scripts/screenshot.sh /path/to/out.png [situation] [-reveal]` |
+| Screenshot of a situation from the last build | `scripts/screenshot.sh /path/to/out.png [situation] [-reveal] [-click column,row]` |
 
 - Results, logs and the screenshots are in `Logs/check/` (not committed). The app is `Builds/WeirdWar.app`.
 - Running the app, including for screenshots, needs a logged-in Mac session. CI has no Unity licence, so Unity checks run locally only.
 - App arguments: `-screenshot <path>` renders at 1280x720 in a window, saves a PNG and quits; `-situation <name>` picks the position; `-reveal` starts with the whole map revealed.
+- `-click column,row` (screenshot runs) clicks that hex with the mouse first, and fails if it is not then selected.
+- In play, click a Brigade to select it; drag or use the arrow keys to scroll (SCR-003, SCR-016).
 - In play, R toggles the reveal of the whole map (SCR-014).
 - Add a situation in `../WeirdWar.Screen/Situations.cs`, built from real commands only.
 - EditMode tests are in `Assets/Tests/EditMode`.
