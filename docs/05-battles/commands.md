@@ -5,7 +5,7 @@ status: decided
 phase: unassigned
 tags: [battle, controls]
 related: ["[[default-ai-behaviour]]", "[[player-character]]", "[[hierarchy]]"]
-updated: 2026-12-01
+updated: 2026-12-04
 ---
 
 # Commands and tactical view
@@ -25,14 +25,14 @@ The player gives orders to Sections from a tactical view. The command set is del
 - **CMD-006** (`decided`) **Stop:** a queued final order meaning "hold this ground". The Section MUST carry out its waypoints first, then hold its final position. With no waypoints, it MUST stop on the spot.
 - **CMD-007** (`decided`) **Clear waypoints:** the player MUST be able to clear a Section's waypoints explicitly. This is the only way to cancel queued movement. The Section does not go on to the cleared waypoints and returns to default behaviour, unless a Stop is pending, in which case it holds where it is (CMD-006, DEC-100).
 - **CMD-008** (`decided`) **Target:** the player selects an enemy Section for a Section to attack. Moving to waypoints and stopping MUST take priority over targeting.
-- **CMD-009** (`decided`) **Target ground:** Target MUST also accept an area of ground, for artillery and mortars.
+- **CMD-009** (`decided`, revised by DEC-172) **Target ground:** Target MUST also accept an area of ground, for any Section. In the first version, artillery fires directly like other weapons; arcing fire and area blasts come later.
 - **CMD-010** (`decided`) **Protect:** the player selects an allied Section to guard. The protecting Section MUST stay with it (surround it or move in front) and engage the nearest enemy it can reach without leaving its side.
 - **CMD-011** (`decided`, revised by DEC-096) **Fall back:** the Section MUST clear its queued waypoints, move towards its own side's map edge in good order, and hold there. This is not a rout.
 - **CMD-012** (`decided`, DEC-094): Without a Stop at the end of its orders, a Section reaching its last waypoint MUST return to its default behaviour (see [[default-ai-behaviour]]).
 
 ### Selection
 - **CMD-018** (`decided`): Officers and heroes the player is not controlling MAY be given orders in the tactical view, with the same commands as Sections.
-- **CMD-019** (`decided`): Sections MAY fire while moving, at reduced accuracy (P-CMD-03). Heavy and Artillery Sections MUST NOT fire while moving.
+- **CMD-019** (`decided`, revised by DEC-172): Sections MAY fire while moving, with wider spread (P-CMD-08). Heavy and Artillery Sections MUST NOT fire while moving.
 - **CMD-020** (`decided`, DEC-096): A Move given to a Section that already has queued waypoints MUST add its waypoints to the queue, up to P-CMD-01 in total. A Move that would go over P-CMD-01 MUST be rejected.
 - **CMD-016** (`decided`): Commands MUST be given to one Section at a time. There is no group selection. A command that names a Section that does not exist, or targets one, MUST be rejected (DEC-097).
 - **CMD-017** (`decided`): Design assumption: a side has at most about 10 Sections in a battle (2 Brigades × 5 Sections; P-CMD-02), plus up to 2 officers, 2 heroes and a Garrison Section (MAP-051), so group selection isn't needed. (The +1 Section bonus, BRG-022, can take this to 12.)
@@ -47,7 +47,7 @@ The player gives orders to Sections from a tactical view. The command set is del
 ### Weapons and sprinting
 - **CMD-021** (`decided`, DEC-116): Range MUST belong to weapons (P-CMD-05), not to Officers, Sections or Units.
 - **CMD-022** (`decided`, DEC-116): Every rifle MUST have a rate of fire (P-CMD-06) and a spread (P-CMD-07).
-- **CMD-023** (`decided`, DEC-116): Moving MUST apply a penalty to accuracy (P-CMD-03) and to spread (P-CMD-08).
+- **CMD-023** (`decided`, DEC-116, revised by DEC-172): Moving MUST widen spread (P-CMD-08). There is no separate accuracy penalty.
 - **CMD-024** (`decided`, DEC-116, revised by DEC-123): Every unit, Officers included, MUST be able to sprint. Sprint speed MUST vary by unit type (P-CMD-09). Sprint MUST be a mode on the move order, not a separate command.
 - **CMD-025** (`decided`, DEC-116): A unit MUST NOT fire while sprinting.
 
@@ -60,13 +60,15 @@ The player gives orders to Sections from a tactical view. The command set is del
 |---|---|---|---|
 | P-CMD-01 | Max queued waypoints per Section | 2 | decided |
 | P-CMD-02 | Max Sections per side in battle | 10 | decided |
-| P-CMD-03 | Accuracy penalty while moving: the share of accuracy lost, so hit chance = accuracy × (1 − P-CMD-03) (DEC-098) | – | open |
 | P-CMD-04 | Next-to-cover distance: a waypoint this close to a cover object's edge counts as next to it (CMD-005, DEC-100) | 3 m (Spike 2 placeholder) | proposed |
 | P-CMD-05 | Weapon range, per weapon (CMD-021, DEC-116) | – | open |
 | P-CMD-06 | Rate of fire, per rifle (CMD-022, DEC-116) | – | open |
 | P-CMD-07 | Spread, per rifle (CMD-022, DEC-116) | – | open |
 | P-CMD-08 | Spread penalty while moving (CMD-023, DEC-116) | – | open |
 | P-CMD-09 | Sprint speed, per unit type (CMD-024, DEC-116) | – | open |
+
+## Removed parameters
+- ~~P-CMD-03~~ (moving accuracy loss): removed by DEC-172. Hits are decided by geometry (HIE-012), so moving only widens spread (P-CMD-08).
 
 ## Open questions
 - Q-CMD-01 (answered → CMD-016): No. Single-Section orders only.
