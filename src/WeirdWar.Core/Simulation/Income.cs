@@ -19,7 +19,8 @@ namespace WeirdWar.Core.Simulation
     ///   P-RES-01: base SP per turn. P-RES-02: base CP per turn. Both are paid by the HQ (MAP-024, RES-011).
     ///   P-MAP-14: SP an FOB pays (MAP-031).
     ///   P-RES-04: the bonus one held ST gives, in each currency its type pays: Supply SP, Command CP, Major both.
-    /// Income uses only these three parameters; DEC-106 removed the duplicates P-MAP-05 and P-MAP-06.
+    ///   P-DEM-05: demo only, the reserve each Faction holds on its first turn (DEM-009). Absent is no rule.
+    /// Income uses only these parameters; DEC-106 removed the duplicates P-MAP-05 and P-MAP-06.
     /// </summary>
     public sealed class IncomeRules
     {
@@ -35,7 +36,11 @@ namespace WeirdWar.Core.Simulation
             _baseCp = NonNegative(parameters, "P-RES-02");
             _stBonus = NonNegative(parameters, "P-RES-04");
             _fobSp = NonNegative(parameters, "P-MAP-14");
+            if (parameters.Ids.Contains("P-DEM-05")) FirstTurnReserve = NonNegative(parameters, "P-DEM-05");
         }
+
+        /// <summary>The reserve a Faction holds once its first turn's income is paid (P-DEM-05, DEM-009), or null for no rule.</summary>
+        public int? FirstTurnReserve { get; }
 
         private static int NonNegative(ParameterTable parameters, string id)
         {

@@ -26,7 +26,7 @@ namespace WeirdWar.Core
         private static readonly Regex PlaceholderPattern =
             new Regex(@"^placeholder \((open|proposed)\)", RegexOptions.Compiled);
 
-        private static readonly string[] DemoIds = { "P-MAP-09", "P-MAP-11", "P-BOM-06", "P-DEM-04" };
+        private static readonly string[] DemoIds = { "P-MAP-09", "P-MAP-11", "P-BOM-06", "P-DEM-04", "P-DEM-05" };
 
         private readonly Dictionary<string, string> _values;
         private readonly HashSet<string> _placeholders;
