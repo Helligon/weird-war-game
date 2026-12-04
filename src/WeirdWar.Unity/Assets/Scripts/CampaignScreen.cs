@@ -30,6 +30,7 @@ namespace WeirdWar.Unity
         public const string ActionsName = "actions";
         public const string HandName = "hand";
         public const string BottomBarName = "bottom-bar";
+        public const string BottomLineName = "bottom-line";
 
         public const string BrigadeTitleName = "brigade-title";
         public const string SupplyLineName = "supply";
@@ -41,6 +42,7 @@ namespace WeirdWar.Unity
         private RenderTexture frame;
         private PanelSettings panel;
         private CampaignSession session;
+        private int drawn;
 
         private IEnumerator Start()
         {
@@ -105,6 +107,10 @@ namespace WeirdWar.Unity
                 if (button.isPressed) session.PointerMove(x, y);
                 if (button.wasReleasedThisFrame) redraw |= session.PointerUp(x, y);
             }
+
+            // A command sent from anywhere changes what is shown.
+            redraw |= session.Revision != drawn;
+            drawn = session.Revision;
 
             var root = GetComponent<UIDocument>().rootVisualElement;
             if (redraw) Show(root, session);
@@ -196,8 +202,9 @@ namespace WeirdWar.Unity
             Write(side, null, "CARDS", 14, 301, PixelStyle.MutedText);
             Place(side, HandName, 14, 332, 284, 322);
 
-            Frame(root, BottomBarName, 0, ScreenLayout.Height - ScreenLayout.BarHeight,
+            var bottom = Frame(root, BottomBarName, 0, ScreenLayout.Height - ScreenLayout.BarHeight,
                 ScreenLayout.Width, ScreenLayout.BarHeight);
+            Write(bottom, BottomLineName, session.BottomLine, 4, TextTop, (Color)ToColour(MapPainter.ReachGold));
         }
 
         /// <summary>The selected Brigade (SCR-003), its name in full (SCR-022).</summary>
@@ -254,7 +261,7 @@ namespace WeirdWar.Unity
         private static void DrawMap(VisualElement map, CampaignSession session)
         {
             var model = session.Map();
-            var image = MapPainter.Paint(model, session.SelectedHex);
+            var image = MapPainter.Paint(model, session.SelectedHex, session.MoveHexes);
             // Only one map is on screen, so the last picture is finished with.
             if (mapTexture != null) DestroyImmediate(mapTexture);
             mapTexture = ToTexture(image);
@@ -397,7 +404,7 @@ namespace WeirdWar.Unity
             UnityEngine.Screen.SetResolution(ScreenLayout.Width, ScreenLayout.Height, FullScreenMode.Windowed);
             // The window changes size at the end of a frame; give it and the panel a few to settle.
             for (var i = 0; i < 10; i++) yield return null;
-            if (options.Click is (int column, int row))
+            foreach (var (column, row) in options.Clicks)
             {
                 yield return Click((column, row));
                 if (session.SelectedHex != (column, row))
