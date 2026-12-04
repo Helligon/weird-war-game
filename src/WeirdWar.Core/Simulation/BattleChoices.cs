@@ -7,7 +7,7 @@ using WeirdWar.Core.Maps;
 namespace WeirdWar.Core.Simulation
 {
     /// <summary>Where a pending battle stands, in the order its choices are made (BIN-004, BIN-005, BIN-009, BIN-010).</summary>
-    public enum BattleStep { DefenderChoice, DefenderReinforcement, AnswerOffer, AttackerReinforcement, AwaitingResult }
+    public enum BattleStep { DefenderChoice, DefenderReinforcement, AnswerOffer, AttackerReinforcement, AwaitingResult, AwaitingAutoResolve }
 
     /// <summary>A hex the defender may pick to retreat to, and the command for it (TRN-017, TRN-019).</summary>
     public sealed class RetreatOption
@@ -33,10 +33,17 @@ namespace WeirdWar.Core.Simulation
     {
         internal BattleChoice(BattleStep step, string? faction) { Step = step; Faction = faction; }
         public BattleStep Step { get; }
-        /// <summary>Who must choose; null while only the result is awaited, which either side may send (BIN-017).</summary>
+        /// <summary>Who must choose; null while only the result or the auto-resolve is awaited, which either side may send (BIN-017).</summary>
         public string? Faction { get; }
         /// <summary>The command for Fight (BIN-005), in <see cref="BattleStep.DefenderChoice"/> only.</summary>
         public ChooseBattleCommand? Fight { get; internal set; }
+        /// <summary>The command for Offer auto-resolve (BIN-005), in <see cref="BattleStep.DefenderChoice"/> only.</summary>
+        public ChooseBattleCommand? OfferAutoResolve { get; internal set; }
+        /// <summary>The attacker's two answers (BIN-004), in <see cref="BattleStep.AnswerOffer"/> only.</summary>
+        public AnswerAutoResolveCommand? Accept { get; internal set; }
+        public AnswerAutoResolveCommand? Insist { get; internal set; }
+        /// <summary>The command that settles an agreed battle, in <see cref="BattleStep.AwaitingAutoResolve"/> only.</summary>
+        public AutoResolveCommand? Resolve { get; internal set; }
         public IReadOnlyList<RetreatOption> Retreats { get; internal set; } = Array.Empty<RetreatOption>();
         /// <summary>Why the defender cannot retreat, when it must choose and <see cref="Retreats"/> is empty.</summary>
         public string? RetreatRefusal { get; internal set; }
@@ -92,8 +99,17 @@ namespace WeirdWar.Core.Simulation
             var defender = state.Brigades.Single(b => b.Id == battle.DefenderId);
             if (battle.Mode == BattleMode.Undecided) return Defending(state, defender, attacker);
             if (!battle.DefenderReinforcementSettled) return Naming(state, BattleStep.DefenderReinforcement, defender.Faction, attacker.Id);
-            if (battle.Mode == BattleMode.AutoResolveOffered) return new BattleChoice(BattleStep.AnswerOffer, attacker.Faction);
+            if (battle.Mode == BattleMode.AutoResolveOffered) return new BattleChoice(BattleStep.AnswerOffer, attacker.Faction)
+                {
+                    Accept = new AnswerAutoResolveCommand(attacker.Faction, attacker.Id, true),
+                    Insist = new AnswerAutoResolveCommand(attacker.Faction, attacker.Id, false),
+                };
             if (!battle.AttackerReinforcementSettled) return Naming(state, BattleStep.AttackerReinforcement, attacker.Faction, attacker.Id);
+            if (battle.Mode == BattleMode.AutoResolve)
+                return new BattleChoice(BattleStep.AwaitingAutoResolve, null)
+                {
+                    Resolve = new AutoResolveCommand(state.ActiveFaction, attacker.Id),
+                };
             return new BattleChoice(BattleStep.AwaitingResult, null);
         }
 
@@ -126,6 +142,7 @@ namespace WeirdWar.Core.Simulation
             var choice = new BattleChoice(BattleStep.DefenderChoice, faction)
             {
                 Fight = new ChooseBattleCommand(faction, attacker.Id, DefenderChoice.Fight),
+                OfferAutoResolve = new ChooseBattleCommand(faction, attacker.Id, DefenderChoice.OfferAutoResolve),
                 Retreats = retreats,
             };
             if (retreats.Count == 0)

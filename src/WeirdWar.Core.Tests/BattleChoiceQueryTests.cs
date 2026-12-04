@@ -52,6 +52,25 @@ public class BattleChoiceQueryTests
     }
 
     [Fact]
+    public void BIN_004_BIN_005_the_offer_the_answers_and_the_resolve_command_come_from_the_query()
+    {
+        foreach (var accept in new[] { true, false })
+        {
+            var game = Battle();
+            Assert.True(game.ApplyCommand(BattleChoices.Next(game)!.OfferAutoResolve!).Accepted);
+            Assert.True(game.ApplyCommand(BattleChoices.Next(game)!.Decline!).Accepted);
+            var answer = BattleChoices.Next(game)!;
+            Assert.True(game.ApplyCommand(accept ? answer.Accept! : answer.Insist!).Accepted);
+            Assert.True(game.ApplyCommand(BattleChoices.Next(game)!.Decline!).Accepted);
+
+            var last = BattleChoices.Next(game)!;
+            Assert.Equal(accept ? BattleStep.AwaitingAutoResolve : BattleStep.AwaitingResult, last.Step);
+            if (accept) Assert.True(game.ApplyCommand(last.Resolve!).Accepted);
+            else Assert.Null(last.Resolve);
+        }
+    }
+
+    [Fact]
     public void BIN_005_a_defender_without_the_SP_is_told_why_it_cannot_retreat()
     {
         var game = Battle((_, defender) => defender.SP = 0);
