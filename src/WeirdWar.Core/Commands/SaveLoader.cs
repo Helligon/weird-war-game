@@ -47,7 +47,7 @@ namespace WeirdWar.Core.Commands
             if (parameters == null) throw new ArgumentNullException(nameof(parameters));
 
             string mapDigest, dataVersion, stateHash;
-            bool ironOfficers;
+            bool ironOfficers, fromScenario = false;
             OfficerSetup officers;
             LoggedRun run;
             try
@@ -73,6 +73,9 @@ namespace WeirdWar.Core.Commands
                     unlocked[kv.Key] = list;
                 }
                 officers = new OfficerSetup(unlocked, ironOfficers);
+                // DEM-007: absent for a game not set up from a scenario.
+                if (d.TryGetValue("scenario", out var sc))
+                    fromScenario = sc as bool? ?? throw new JsonException("Field 'scenario' must be true or false");
                 run = ReadLog(text);
             }
             catch (Exception e) when (e is JsonException || e is ArgumentException)
@@ -99,7 +102,7 @@ namespace WeirdWar.Core.Commands
             GameState replayed;
             try
             {
-                replayed = GameState.Replay(run.Seed, run.Log, map, sectionTypes, parameters, officers, cards);
+                replayed = GameState.Replay(run.Seed, run.Log, map, sectionTypes, parameters, officers, true, null, cards, fromScenario);
             }
             catch (ReplayDivergenceException e)
             {

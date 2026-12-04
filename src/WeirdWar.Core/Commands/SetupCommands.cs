@@ -47,6 +47,7 @@ namespace WeirdWar.Core.Commands
         {
             var reason = SetupChecks.Check(state, Issuer, out _);
             if (reason != null) return reason;
+            if (state.FromScenario) return "A scenario places its starting Brigades, with no officer to pick (DEM-007)";
             if (!state.Officers.IsAvailable(Issuer, Officer)) return "The officer \"" + Officer + "\" is not unlocked or not available to " + Issuer + " (OFF-022, BRG-001)";
             return null;
         }
