@@ -175,14 +175,17 @@ public class DemoGameTests
     }
 
     [Theory]
-    [InlineData("{\"faction\":\"east\",\"at\":[3,5],\"sections\":[\"riflemen\"]},{\"faction\":\"west\",\"at\":[3,5],\"sections\":[\"riflemen\"]}")] // one hex twice
-    [InlineData("{\"faction\":\"east\",\"at\":[3,5],\"sections\":[\"tanks-of-mars\"]}")] // unknown type
-    [InlineData("{\"faction\":\"east\",\"at\":[20,5],\"sections\":[\"riflemen\"]}")] // off the map
-    [InlineData("{\"faction\":\"east\",\"at\":[-1,5],\"sections\":[\"riflemen\"]}")] // off the map
-    public void DEM_007_Scenario_Start_refuses_a_duplicate_hex_an_unknown_type_and_off_map_data(string brigades)
+    [InlineData("{\"faction\":\"east\",\"at\":[3,5],\"sections\":[\"riflemen\"]},{\"faction\":\"west\",\"at\":[3,5],\"sections\":[\"riflemen\"]}", "is occupied")] // one hex twice
+    [InlineData("{\"faction\":\"east\",\"at\":[3,5],\"sections\":[\"tanks-of-mars\"]}", "no Section type")] // unknown type
+    [InlineData("{\"faction\":\"east\",\"at\":[20,5],\"sections\":[\"riflemen\"]}", "off the map")] // off the map
+    [InlineData("{\"faction\":\"east\",\"at\":[-1,5],\"sections\":[\"riflemen\"]}", "off the map")] // off the map
+    public void DEM_007_Scenario_Start_refuses_a_duplicate_hex_an_unknown_type_and_off_map_data(string brigades, string reason)
     {
         var map = DemoGame.Start().Map!;
-        Assert.Throws<ScenarioException>(() => Scenario.Parse("{\"version\":1,\"brigades\":[" + brigades + "]}")
+        // Both sides place a good Brigade, so ending placement cannot be what fails.
+        const string good = "{\"faction\":\"east\",\"at\":[3,6],\"sections\":[\"riflemen\"]},{\"faction\":\"west\",\"at\":[16,6],\"sections\":[\"riflemen\"]},";
+        var error = Assert.Throws<ScenarioException>(() => Scenario.Parse("{\"version\":1,\"brigades\":[" + good + brigades + "]}")
             .Start(DemoGame.Seed, map, SectionTypeTable.LoadShipped(), ParameterTable.LoadShippedDemo()));
+        Assert.Contains(reason, error.Message);
     }
 }
