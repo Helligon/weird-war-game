@@ -72,8 +72,8 @@ Each Brigade carries SP up to its **supply capacity**. SP is spent to move. A Br
 | P-SUP-02 | Overextended threshold (fraction of capacity) | 25% | decided |
 | P-SUP-03 | Standard march cost | ~30% (re-derive from hex costs) | proposed |
 | P-SUP-04 | Battle SP cost | ~20% | proposed |
-| P-SUP-05 | Well Supplied bonus (morale, reload) | – | open |
-| P-SUP-07 | Overextended morale penalty | – | open |
+| P-SUP-05 | Well Supplied bonus (morale, reload) | +10 morale points (auto-resolve); reload open | placeholder |
+| P-SUP-07 | Overextended morale penalty | -10 morale points | placeholder |
 | P-SUP-08 | Resupply range around the HQ and owned Supply STs, Major STs and FOBs | Same or adjacent hex | decided |
 | P-SUP-13 | SP saved per hex when moving through your own territory (SUP-029) | – | open |
 

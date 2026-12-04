@@ -49,8 +49,8 @@ Every tunable value in one place, generated from the **Parameters** tables in th
 | P-SUP-02 | Overextended threshold (fraction of capacity) | 25% | decided | [[supply]] |
 | P-SUP-03 | Standard march cost | ~30% (re-derive from hex costs) | proposed | [[supply]] |
 | P-SUP-04 | Battle SP cost | ~20% | proposed | [[supply]] |
-| P-SUP-05 | Well Supplied bonus (morale, reload) | – | open | [[supply]] |
-| P-SUP-07 | Overextended morale penalty | – | open | [[supply]] |
+| P-SUP-05 | Well Supplied bonus (morale, reload) | +10 morale points (auto-resolve); reload open | placeholder | [[supply]] |
+| P-SUP-07 | Overextended morale penalty | -10 morale points | placeholder | [[supply]] |
 | P-SUP-08 | Resupply range around the HQ and owned Supply STs, Major STs and FOBs | Same or adjacent hex | decided | [[supply]] |
 | P-SUP-13 | SP saved per hex when moving through your own territory (SUP-029) | – | open | [[supply]] |
 | P-TRN-01 | Extra starting Cards for the second player | 1 | decided | [[turn-structure]] |
@@ -72,7 +72,7 @@ Every tunable value in one place, generated from the **Parameters** tables in th
 | P-HIE-03 | Share of damage an ordinary weapon does to an armoured target: 25% (DEC-166) | – | placeholder | [[hierarchy]] |
 | P-HIE-04 | Defence value per Section type, as a percentage | – | open | [[hierarchy]] |
 | P-ROS-01 | Field gun Section values (TEC-017; keys in the order `cost`, `guns`, `health`, `sight`, `capacity`, `consumption`): SP cost, guns per Section, Section health (3 per gun), sight, supply capacity, supply per hex | cost=20 guns=3 health=9 sight=1 capacity=30 consumption=2 | placeholder | [[standard-roster]] |
-| P-ROS-02 | Medic healing rate and reach | – | open | [[standard-roster]] |
+| P-ROS-02 | Medic healing rate and reach | 1 health per round, own Brigade (auto-resolve); battle reach open | placeholder | [[standard-roster]] |
 | P-TAG-01 | Threshold for "Strange Brigade" | – | 4 Sections (decided) | [[unit-tags]] |
 | P-VET-01 | Number of ranks | 3 | proposed | [[veterancy]] |
 | P-VET-02 | XP / battles per rank | – | open | [[veterancy]] |
@@ -117,7 +117,7 @@ Every tunable value in one place, generated from the **Parameters** tables in th
 | P-MOR-06 | Natural morale recovery rate | – | open | [[morale]] |
 | P-MOR-07 | Base morale change after a win / loss (DEC-139) | 10 percentage points, up after a win and down after a loss (DEC-140) | placeholder | [[morale]] |
 | P-PCH-01 | Leaderless morale penalty | – | open | [[player-character]] |
-| P-VIC-01 | Escaped-rout health and morale penalty | – | open | [[victory-and-routing]] |
+| P-VIC-01 | Escaped-rout health (at most 25% of full) and morale penalty (open) | – | placeholder | [[victory-and-routing]] |
 | P-VIC-02 | Rout threshold (see P-MOR-02) | – | decided | [[victory-and-routing]] |
 | P-ARO-01 | Battles as ARO | 5 | decided | [[aro-progression]] |
 | P-ARO-02 | Bonus options per victory | 3–4 | decided | [[aro-progression]] |
