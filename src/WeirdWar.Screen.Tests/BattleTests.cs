@@ -499,4 +499,194 @@ public class BattleTests
 
         Assert.False(s.PointerUp(300, 160));
     }
+
+    private static AutoResolveSummary CoreSummary(CampaignSession s) => AutoResolveSummary.For(s.State, s.State.ActiveFaction!)!;
+
+    /// <summary>An accepted offer settled with the defender at 1 health a Section, so it is wiped out.</summary>
+    private static (CampaignSession Session, int Defender) WipedOut()
+    {
+        var s = Offered();
+        s.Reinforce(s.Battle!.Reinforcements.Count - 1);
+        s.AnswerOffer(true);
+        var defender = s.State.Battles[0].DefenderId;
+        foreach (var section in s.State.Brigades.Single(b => b.Id == defender).Sections) section.Health = 1;
+        Assert.True(s.Reinforce(s.Battle!.Reinforcements.Count - 1));
+        return (s, defender);
+    }
+
+    [Fact]
+    public void BIN_023_SCR_001_after_an_auto_resolve_the_cores_outcome_and_each_Sections_losses_are_shown()
+    {
+        var s = Answered(true);
+        var core = CoreSummary(s);
+
+        var shown = s.Summary!;
+
+        Assert.Equal("EAST ATTACKED WEST", shown.Subtitle);
+        Assert.Equal(core.Outcome switch
+        {
+            BattleOutcome.AttackerWins => "ATTACKER WINS: EAST",
+            BattleOutcome.DefenderWins => "DEFENDER WINS: WEST",
+            _ => "DRAW",
+        }, shown.Outcome);
+        Assert.Equal(core.Brigades.Select(b => (b.BrigadeId, b.Label)), shown.Columns.Select(c => (c.BrigadeId, c.Name)));
+        foreach (var (column, brigade) in shown.Columns.Zip(core.Brigades))
+            Assert.Equal(
+                brigade.Sections.Select(x => (x.TypeId.Replace('-', ' ').ToUpperInvariant(), x.HealthLost == 0 ? "0" : "-" + x.HealthLost,
+                    x.Destroyed ? "DESTROYED" : x.Routed ? "ROUTED" : "")),
+                column.Sections.Select(x => (x.Name, x.Loss, x.Fate)));
+        Assert.Equal("BOTH PLAYERS: READ THE RESULT, THEN PRESS CONTINUE", s.BottomLine);
+    }
+
+    [Fact]
+    public void SCR_007_a_wiped_out_Brigade_still_appears_in_the_summary()
+    {
+        var (s, defender) = WipedOut();
+
+        Assert.DoesNotContain(s.State.Brigades, b => b.Id == defender);
+        var column = s.Summary!.Columns.Single(c => c.BrigadeId == defender);
+        Assert.Equal("WEST DEFENDER", column.Heading);
+        Assert.NotEmpty(column.Sections);
+        Assert.All(column.Sections, x => Assert.Equal(("-1", "DESTROYED"), (x.Loss, x.Fate)));
+        Assert.Equal("ATTACKER WINS: EAST", s.Summary.Outcome);
+    }
+
+    [Fact]
+    public void SCR_007_SCR_008_the_summary_stays_until_dismissed_and_then_the_view_is_the_active_sides()
+    {
+        var s = Answered(true);
+        s.ToggleReveal();
+        s.ToggleReveal();
+        Assert.NotNull(s.Summary);
+        var revision = s.Revision;
+
+        s.DismissSummary();
+
+        Assert.Null(s.Summary);
+        Assert.NotEqual(revision, s.Revision);
+        Assert.Equal(s.State.ActiveFaction, s.Viewer);
+        Assert.NotEqual("BOTH PLAYERS: READ THE RESULT, THEN PRESS CONTINUE", s.BottomLine);
+    }
+
+    [Fact]
+    public void SCR_008_a_view_that_switches_back_with_the_resolve_has_the_back_banner_after_the_summary()
+    {
+        // The screen is the defender's while the rest of the choices are made around it.
+        var s = Attacked();
+        var id = s.State.Battles[0].AttackerId;
+        foreach (var command in new ICommand[]
+        {
+            new ChooseBattleCommand("west", id, DefenderChoice.OfferAutoResolve), new ReinforceCommand("west", id, null),
+            new AnswerAutoResolveCommand("east", id, true), new ReinforceCommand("east", id, null),
+        })
+            Assert.True(s.State.ApplyCommand(command).Accepted);
+
+        Assert.True(s.Send(BattleChoices.Next(s.State)!.Resolve!));
+        s.DismissSummary();
+
+        Assert.Equal("east", s.Viewer);
+        Assert.Equal("BACK TO EAST: EAST'S TURN", s.Banner);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void SCR_007_a_battle_settled_by_a_typed_result_or_a_retreat_shows_no_summary_not_even_an_earlier_one(bool retreat)
+    {
+        var s = Answered(true);
+        Assert.NotNull(s.Summary);
+        // A second battle, with the first summary never dismissed.
+        var state = s.State;
+        var target = state.Brigades.First(b => b.Faction == "west");
+        // One that has not moved or fought yet.
+        var first = CoreSummary(s).AttackerBrigadeId;
+        var attacker = state.Brigades.First(b => b.Faction == "east" && b.Id != first);
+        attacker.Position = target.Position.Neighbours()
+            .First(h => state.TerrainCostFactor(h) != null && state.Brigades.All(b => b.Position != h));
+        attacker.SP = 90;
+        target.SP = 90;
+        Assert.True(s.Send(new MoveBrigadeCommand("east", attacker.Id, new[] { target.Position })), s.BottomLine);
+        Assert.Single(state.Battles);
+        Assert.Null(s.Summary);
+
+        if (retreat)
+        {
+            s.PickRetreat();
+            Click(s, s.TargetHexes[0]);
+        }
+        else
+        {
+            Assert.True(s.Fight());
+            Assert.True(s.Reinforce(s.Battle!.Reinforcements.Count - 1));
+            Assert.True(s.Reinforce(s.Battle!.Reinforcements.Count - 1));
+            s.PickOutcome((int)BattleOutcome.Draw);
+            Assert.True(s.ConfirmResult());
+        }
+
+        Assert.Empty(state.Battles);
+        Assert.Null(s.Summary);
+    }
+
+    [Fact]
+    public void BIN_023_a_pending_battle_shows_no_summary()
+    {
+        var s = Attacked();
+        Assert.Null(s.Summary);
+        s.OfferAutoResolve();
+        Assert.Null(s.Summary);
+        s.Reinforce(s.Battle!.Reinforcements.Count - 1);
+        Assert.Null(s.Summary);
+        s.AnswerOffer(true);
+        Assert.Null(s.Summary);
+    }
+
+    [Fact]
+    public void SCR_009_BIN_023_when_the_battle_ends_the_game_the_summary_is_still_shown_first()
+    {
+        var s = Answered(true);
+        s.State.Winner = "east";
+
+        Assert.NotNull(s.Summary);
+        Assert.Equal("BOTH PLAYERS: READ THE RESULT, THEN PRESS CONTINUE", s.BottomLine);
+        s.DismissSummary();
+
+        Assert.Null(s.Summary);
+        Assert.Equal("EAST WINS", s.GameOver);
+        Assert.Equal("THE GAME IS OVER: PRESS RESTART", s.BottomLine);
+    }
+
+    [Fact]
+    public void SCR_012_an_agreed_battle_the_core_still_offers_to_resolve_has_a_button_for_it()
+    {
+        // As left by a refused automatic send: agreed, every choice made, not yet resolved.
+        var state = Situations.Build("contact");
+        var s = new CampaignSession(state);
+        var own = ViewOf(s, "east").OwnBrigades.First(b => Reach.Of(state, "east", b.Id).Attacks.Count > 0);
+        Assert.True(state.ApplyCommand(new MoveBrigadeCommand("east", own.Id, Reach.Of(state, "east", own.Id).Attacks[0].Path)).Accepted);
+        foreach (var command in new ICommand[]
+        {
+            new ChooseBattleCommand("west", own.Id, DefenderChoice.OfferAutoResolve), new ReinforceCommand("west", own.Id, null),
+            new AnswerAutoResolveCommand("east", own.Id, true), new ReinforceCommand("east", own.Id, null),
+        })
+            Assert.True(state.ApplyCommand(command).Accepted);
+        s = new CampaignSession(state);
+
+        Assert.Equal("RESOLVE THE BATTLE", s.Battle!.ResolveText);
+        Assert.Equal("PRESS RESOLVE THE BATTLE IN THE SIDE PANEL", s.BottomLine);
+        Assert.True(s.Resolve());
+
+        Assert.Empty(state.Battles);
+        Assert.NotNull(s.Summary);
+    }
+
+    // The widths the summary's columns leave: 170 for a name before its loss, 36 for the loss, and 108 for the fate.
+    [Fact]
+    public void SCR_007_every_Section_name_and_fate_fits_its_place_in_the_summary()
+    {
+        float Wide(string text) => TextWrap.WidthOf(text, ScreenLayout.PanelTextSize);
+        foreach (var id in Contact().State.SectionTypes!.All.Select(t => t.Id))
+            Assert.InRange(Wide(id.Replace((char)45, (char)32).ToUpperInvariant()), 0, 170);
+        Assert.All(Contact().State.SectionTypes!.All, t => Assert.InRange(Wide("-" + t.Health), 0, 36));
+        Assert.True(Wide("DESTROYED") < 108);
+    }
 }
