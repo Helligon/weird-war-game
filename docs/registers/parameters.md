@@ -114,10 +114,10 @@ Every tunable value in one place, generated from the **Parameters** tables in th
 | P-MOR-02 | Rout threshold | 20% | decided | [[morale]] |
 | P-MOR-03 | Rout chance formula | 100 − 5 × morale | decided | [[morale]] |
 | P-MOR-04 | When the rout chance is rolled | On each morale-changing event | decided | [[morale]] |
-| P-MOR-05 | Morale change per event (catalogue) | – | open | [[morale]] |
-| P-MOR-06 | Natural morale recovery rate | – | open | [[morale]] |
+| P-MOR-05 | Morale change per event (catalogue) | The event table above; "nearby" is 20 m | placeholder | [[morale]] |
+| P-MOR-06 | Natural morale recovery rate | 1 percentage point per second | placeholder | [[morale]] |
 | P-MOR-07 | Base morale change after a win / loss (DEC-139) | 10 percentage points, up after a win and down after a loss (DEC-140) | placeholder | [[morale]] |
-| P-PCH-01 | Leaderless morale penalty | – | open | [[player-character]] |
+| P-PCH-01 | Leaderless morale penalty: 20 percentage points, on top of the loss for the death itself | – | placeholder | [[player-character]] |
 | P-VIC-01 | Escaped-rout health (at most 25% of full) and morale penalty (open) | – | placeholder | [[victory-and-routing]] |
 | P-VIC-02 | Rout threshold (see P-MOR-02) | – | decided | [[victory-and-routing]] |
 | P-VIC-03 | Brigade base morale lost per escaped routed Section: 2 points | – | placeholder | [[victory-and-routing]] |
