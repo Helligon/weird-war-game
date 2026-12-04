@@ -19,3 +19,6 @@ Looks and feel are signed off by Alex only. Build first with `scripts/check_unit
 - [ ] Panel matches the mockup (name in gold, `SP 34  SUPPLIED`, Section rows with segmented health bars); a five-Section Brigade is still readable.
 - [ ] Drag and arrow keys scroll smoothly enough, with no way to lose the map off screen.
 - [ ] Selecting jumps to the Brigade.
+- [ ] Select a Brigade: outlines are obvious and the bottom bar explains them.
+- [ ] Click an outlined hex: it moves there and the fog updates.
+- [ ] Click somewhere it cannot go: nothing breaks and the next step is clear.

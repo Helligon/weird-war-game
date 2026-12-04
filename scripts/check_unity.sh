@@ -50,6 +50,8 @@ step "Screenshot from the built app"
 # A mouse click sent through the Input System; the app fails if it does not select that hex.
 "$root/scripts/screenshot.sh" "$out/selected.png" start -click 3,7
 "$root/scripts/screenshot.sh" "$out/selected-five.png" start -click 3,5
+# Select, then click an outlined hex: the move is made and the Brigade stays selected.
+"$root/scripts/screenshot.sh" "$out/moved.png" start -click 4,6 -click 6,5
 
 echo
-echo "All Unity checks passed. Screenshots: $out/start.png (east), $out/west.png (west), contact.png, spotted.png, revealed.png, selected.png, selected-five.png"
+echo "All Unity checks passed. Screenshots: $out/start.png (east), $out/west.png (west), contact.png, spotted.png, revealed.png, selected.png, selected-five.png, moved.png"
