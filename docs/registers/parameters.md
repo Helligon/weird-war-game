@@ -15,6 +15,7 @@ Every tunable value in one place, generated from the **Parameters** tables in th
 | P-DEM-01 | HQ health in the demo | 12 | placeholder | [[demo-scenario]] |
 | P-DEM-02 | Minimum demo map size, in hexes (width by height) | 20x12 | decided | [[demo-scenario]] |
 | P-DEM-03 | FOB health in the demo | 8 | placeholder | [[demo-scenario]] |
+| P-DEM-04 | Most hexes a Brigade moves in a turn in the demo | 6 | placeholder | [[demo-scenario]] |
 | P-FOW-01 | Sight per Section type | 1–3 hexes | decided (range), open (per type) | [[fog-of-war]] |
 | P-FOW-02 | Recon reveal duration | Current turn + the enemy's next turn | decided | [[fog-of-war]] |
 | P-FOW-03 | Location sight radius (per-type format, TEC-017; keys in the order `hq`, `fob`, `major`, `command`, `supply`) | hq=3 fob=2 major=2 command=1 supply=1 | decided | [[fog-of-war]] |
