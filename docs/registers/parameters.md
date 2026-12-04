@@ -95,12 +95,16 @@ Every tunable value in one place, generated from the **Parameters** tables in th
 | P-CMD-01 | Max queued waypoints per Section | 2 | decided | [[commands]] |
 | P-CMD-02 | Max Sections per side in battle | 10 | decided | [[commands]] |
 | P-CMD-04 | Next-to-cover distance: a waypoint this close to a cover object's edge counts as next to it (CMD-005, DEC-100) | 3 m (Spike 2 placeholder) | proposed | [[commands]] |
-| P-CMD-05 | Weapon range, per weapon (CMD-021, DEC-116) | – | open | [[commands]] |
-| P-CMD-06 | Rate of fire, per rifle (CMD-022, DEC-116) | – | open | [[commands]] |
-| P-CMD-07 | Spread, per rifle (CMD-022, DEC-116) | – | open | [[commands]] |
-| P-CMD-08 | Spread penalty while moving (CMD-023, DEC-116) | – | open | [[commands]] |
+| P-CMD-05 | Weapon range, per weapon, in metres (CMD-021, DEC-116). Keys (TEC-017), by weapon, in this order: `rifle`, `shotgun`, `sniper-rifle`, `machine-gun`, `pistol`, `gun`. Carried by: riflemen and sappers `rifle`, shotgunners `shotgun`, snipers `sniper-rifle`, heavy infantry `machine-gun`, medic `pistol`, field gun `gun` | `rifle=100 shotgun=30 sniper-rifle=200 machine-gun=80 pistol=25 gun=250` | placeholder | [[commands]] |
+| P-CMD-06 | Rate of fire, per weapon, in firings a minute for each Unit (CMD-022, DEC-116). Keys as P-CMD-05 | `rifle=15 shotgun=20 sniper-rifle=8 machine-gun=120 pistol=30 gun=6` | placeholder | [[commands]] |
+| P-CMD-07 | Spread, per weapon: the furthest a shot strays to either side of its aim, in tenths of a degree (CMD-022, DEC-116). Keys as P-CMD-05 | `rifle=15 shotgun=60 sniper-rifle=3 machine-gun=40 pistol=40 gun=10` | placeholder | [[commands]] |
+| P-CMD-08 | Spread added while moving, in tenths of a degree (CMD-023, DEC-116) | `50` | placeholder | [[commands]] |
 | P-CMD-09 | Sprint speed, per unit type, in centimetres per second (CMD-024, DEC-116). Keys (TEC-017), in this order: `riflemen`, `shotgunners`, `snipers`, `sappers`, `heavy-infantry`, `medic`, `field-gun`. Officers have no value yet | `riflemen=300 shotgunners=300 snipers=280 sappers=280 heavy-infantry=200 medic=300 field-gun=150` | placeholder | [[commands]] |
 | P-CMD-10 | Walking speed, per Section type, in centimetres per second (DEC-170). Keys (TEC-017), in this order: `riflemen`, `shotgunners`, `snipers`, `sappers`, `heavy-infantry`, `medic`, `field-gun` | `riflemen=150 shotgunners=150 snipers=150 sappers=150 heavy-infantry=120 medic=150 field-gun=100` | placeholder | [[commands]] |
+| P-CMD-11 | Shots per firing, per weapon, e.g. shotgun pellets (HIE-016). Keys as P-CMD-05 | `rifle=1 shotgun=6 sniper-rifle=1 machine-gun=1 pistol=1 gun=1` | placeholder | [[commands]] |
+| P-CMD-12 | Radius of a Unit or Officer as something a shot can hit, in centimetres (HIE-012) | `40` | placeholder | [[commands]] |
+| P-CMD-13 | Damage per shot, per weapon (HIE-016). Keys as P-CMD-05 | `rifle=2 shotgun=1 sniper-rifle=3 machine-gun=1 pistol=1 gun=6` | placeholder | [[commands]] |
+| P-CMD-14 | Gap between neighbouring Units of a Section, which stand in a line across its facing, in centimetres (HIE-001, HIE-012) | `200` | placeholder | [[commands]] |
 | P-DAI-01 | Nearby cover distance (DAI-001) | 25 m (Spike 2 placeholder) | proposed | [[default-ai-behaviour]] |
 | P-DAI-02 | Protect distance: how far in front of the protected Section an uncontrolled officer stands (DAI-005, DEC-102) | 6 m (Spike 2 placeholder) | proposed | [[default-ai-behaviour]] |
 | P-DAI-03 | Time between an uncontrolled officer's shots (DAI-005, DEC-102) | 2 s (Spike 2 placeholder) | proposed | [[default-ai-behaviour]] |
