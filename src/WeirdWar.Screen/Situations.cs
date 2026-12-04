@@ -112,6 +112,14 @@ namespace WeirdWar.Screen
                 },
                 // Ten turns on: east is to move with the SP to form a Brigade.
                 ["saved"] = Turns(10),
+                // East holds a Forced march, and a west Brigade it cannot see stands two hexes from its gun Brigade (2ND).
+                ["march"] = Turns(10).Concat(new[]
+                {
+                    Move(2, (3, 4), (4, 4), (5, 3), (6, 3), (7, 2), (8, 2)),
+                    End, DiscardIfOver,
+                    Move(5, (14, 5), (13, 4), (12, 4), (11, 3), (10, 3)),
+                    End, DiscardIfOver,
+                }).ToArray(),
                 // East's 1st Brigade has marched far outside its territory and back and forth until its SP is spent.
                 ["desertion"] = Marched(),
                 // East's 2nd Brigade gives all its Sections away and is disbanded.

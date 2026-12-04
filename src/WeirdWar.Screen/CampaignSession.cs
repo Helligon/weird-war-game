@@ -37,9 +37,11 @@ namespace WeirdWar.Screen
         private CardTarget? _picked;
         private IReadOnlyList<CardTarget> _choices = Array.Empty<CardTarget>();
         private int _amount;
+        // The Brigade picked to march by the Card being played (CRD-022).
+        private int? _marcher;
 
         /// <summary>Which action is under way.</summary>
-        private enum Aim { None, Bombard, Attack, Card, Resupply }
+        private enum Aim { None, Bombard, Attack, Card, Resupply, March }
 
         public CampaignSession(GameState state, bool reveal = false)
         {
@@ -111,8 +113,8 @@ namespace WeirdWar.Screen
         public IReadOnlyList<(int Column, int Row)> TargetHexes =>
             Targeting ? Bombardable().Select(h => h.ToOffset()).ToList()
             : Attacking ? BaseAttacks().Select(t => t.Hex.ToOffset()).ToList()
-            : PlayingCard && _picked == null ? CardOptionsNow().Targets
-                .Where(t => HexOf(t) != null).Select(t => HexOf(t)!.Value.ToOffset()).Distinct().ToList()
+            : PlayingCard && _picked == null ? Aimed().Select(a => a.Hex.ToOffset()).Distinct().ToList()
+            : Marching ? FurtherOrders().Select(o => o.Hex.ToOffset()).Distinct().ToList()
             : (IReadOnlyList<(int Column, int Row)>)Array.Empty<(int, int)>();
 
         private IReadOnlyList<HexCoord> Bombardable() => HqSelected
@@ -187,8 +189,8 @@ namespace WeirdWar.Screen
                 return;
             }
             var options = CardTargets.Of(State, State.ActiveFaction!, cardId);
-            // Cards aimed at a hex, and those that roll a Brigade, are not on the screen yet.
-            if (options.BigGuns != null || cardId == "randomBrigade" || options.Targets.Any(t => t.Hex != null))
+            // The Cards that roll or draw a Brigade are not on the screen yet.
+            if (options.BigGuns != null || cardId == "randomBrigade")
             {
                 _refusal = Hand.First(c => c.Id == cardId).Name.ToUpperInvariant() + " CANNOT BE PLAYED ON THE SCREEN YET";
                 return;
@@ -196,23 +198,79 @@ namespace WeirdWar.Screen
             _card = cardId;
             _aim = Aim.Card;
             _choices = Array.Empty<CardTarget>();
+            _marcher = null;
             // A Card with no target needs only to be confirmed.
             var first = options.Targets[0];
-            _picked = first.BrigadeId == null && first.LocationId == null ? first : null;
+            _picked = first.Hex == null && first.BrigadeId == null && first.LocationId == null ? first : null;
         }
 
-        private HexCoord? HexOf(CardTarget target) =>
-            target.BrigadeId is int id ? View().OwnBrigades.FirstOrDefault(b => b.Id == id)?.Position
-            : View().Locations.FirstOrDefault(l => l.Id == target.LocationId)?.Position;
+        private HexCoord PositionOf(int brigadeId) => View().OwnBrigades.First(b => b.Id == brigadeId).Position;
+
+        // The hexes that can be clicked for the Card now, each with the core's target for it. A march is picked in two
+        // steps: the Brigade, then where it goes, taking the core's first (shortest) path there (CRD-022).
+        private IEnumerable<(HexCoord Hex, CardTarget Target)> Aimed()
+        {
+            var targets = CardOptionsNow().Targets;
+            if (!targets.Any(t => t.Path != null))
+                return targets.Select(t => (t.Hex ?? (t.BrigadeId is int b ? PositionOf(b)
+                    : View().Locations.First(l => l.Id == t.LocationId).Position), t));
+            var marchers = targets.GroupBy(t => t.BrigadeId!.Value)
+                .Select(g => (Hex: PositionOf(g.Key), Target: g.First()));
+            if (_marcher is not int id) return marchers;
+            var from = PositionOf(id);
+            // An out-and-back march ends on the own hex, which is not a move (SCR-015).
+            return marchers.Where(m => m.Target.BrigadeId != id).Concat(targets
+                .Where(t => t.BrigadeId == id && t.Hex != from)
+                .GroupBy(t => t.Hex!.Value).Select(g => (Hex: g.Key, Target: g.First())));
+        }
+
+        // The core's further orders for the selected Brigade after a halted march, if any (CRD-031).
+        private MarchFollowUp? FollowUp() => GameOver != null || _selected == null ? null
+            : CardTargets.ForcedMarch(State, State.ActiveFaction!).FirstOrDefault(f => f.BrigadeId == _selected);
+
+        // One order for each hex that can be ended on: the core's first (shortest) there.
+        private IEnumerable<(HexCoord Hex, MarchOrder Order)> FurtherOrders()
+        {
+            if (FollowUp() is not MarchFollowUp up) return Array.Empty<(HexCoord, MarchOrder)>();
+            var from = PositionOf(up.BrigadeId);
+            return up.Orders.GroupBy(o => o.Command.Path[o.Command.Path.Count - 1])
+                .Where(g => g.Key != from).Select(g => (g.Key, g.First()));
+        }
+
+        /// <summary>The March button shows: the selected Brigade has unspent Forced march hexes it can use (CRD-031).</summary>
+        public bool CanMarch => FollowUp() != null;
+
+        /// <summary>March has been pressed and a destination is awaited.</summary>
+        public bool Marching => _aim == Aim.March && CanMarch;
+
+        /// <summary>The March button: starts picking where the further order goes, or backs out of it (CRD-031).</summary>
+        public void March()
+        {
+            if (!CanMarch) return;
+            _aim = Marching ? Aim.None : Aim.March;
+            _form = false;
+            _refusal = null;
+            Revision++;
+        }
+
+        // Sends a march and leaves the marching Brigade selected, so a halt can be followed up at once (CRD-031).
+        private void SendMarch(ICommand command, int brigadeId)
+        {
+            if (!Send(command) || GameOver != null) return;
+            (_selected, _base) = (brigadeId, null);
+            if (Selected() is ViewOwnBrigade marched) JumpTo(marched.Position);
+        }
 
         private string TargetName(CardTarget target)
         {
-            if (target.BrigadeId is int id)
-            {
-                var b = View().OwnBrigades.First(x => x.Id == id);
-                return ScreenText.Label(b.Number, State.BrigadeTitles!.TitleOf(b.Sections.Select(s => s.TypeId).ToList()));
-            }
+            if (target.BrigadeId is int id) return Title(id);
             return MapModel.ShortName(View().Locations.First(l => l.Id == target.LocationId).Type);
+        }
+
+        private string Title(int brigadeId)
+        {
+            var b = View().OwnBrigades.First(x => x.Id == brigadeId);
+            return ScreenText.Label(b.Number, State.BrigadeTitles!.TitleOf(b.Sections.Select(s => s.TypeId).ToList()));
         }
 
         private int MostResupply() => _selected is int id ? Targets.Resupply(State, State.ActiveFaction!, id) : 0;
@@ -254,6 +312,7 @@ namespace WeirdWar.Screen
                 var card = Hand.First(c => c.Id == _card);
                 var lines = new List<string> { "COSTS " + card.CpCost + " CP" };
                 if (_picked?.BrigadeId != null || _picked?.LocationId != null) lines.Add("ON " + TargetName(_picked));
+                if (_marcher is int marcher) lines.Add("ON " + Title(marcher));
                 var amount = _picked?.MaxAmount == null ? (int?)null : _amount;
                 if (amount != null) lines.Add("RESERVE " + View().Reserve + " SP");
                 return new CardPanel(card.Name.ToUpperInvariant(), lines, _choices.Select(TargetName).ToList(), amount,
@@ -293,7 +352,7 @@ namespace WeirdWar.Screen
         /// <summary>Backs out of targeting, a Card or a resupply, if on.</summary>
         public void CancelTargeting()
         {
-            if (!Targeting && !Attacking && !PlayingCard && _aim != Aim.Resupply) return;
+            if (!Targeting && !Attacking && !PlayingCard && !Marching && _aim != Aim.Resupply) return;
             _aim = Aim.None;
             _refusal = null;
             Revision++;
@@ -459,6 +518,11 @@ namespace WeirdWar.Screen
                 if (_refusal != null) return _refusal;
                 if (Targeting) return "CLICK A RED HEX TO SHELL IT, OR PRESS CANCEL";
                 if (Attacking) return "CLICK A RED HEX TO ATTACK IT, OR PRESS CANCEL";
+                if (Marching) return "CLICK A RED HEX TO MARCH THERE, OR PRESS CANCEL";
+                if (PlayingCard && _marcher is int who)
+                    return "CLICK A RED HEX TO MARCH " + Title(who) + " THERE, OR CANCEL";
+                if (PlayingCard && _picked == null && CardOptionsNow().Targets.Any(t => t.Path != null))
+                    return "CLICK A RED HEX TO PICK WHO MARCHES, OR CANCEL";
                 if (CardAction is CardPanel card)
                     return _aim == Aim.Resupply ? "PICK HOW MUCH SP AND PRESS RESUPPLY, OR CANCEL"
                         : card.Choices.Count > 0 ? "PICK ONE IN THE SIDE PANEL, OR CANCEL"
@@ -469,6 +533,12 @@ namespace WeirdWar.Screen
                 if (Form is FormPanel form) return form.Rolled
                     ? "CLICK A SECTION TO HOLD IT, THEN RE-ROLL, OR CONFIRM"
                     : "PICK HOW MANY SECTIONS AND PRESS ROLL, OR CLOSE";
+                // CRD-031: a halted march is said where its Brigade is selected, or when nothing is.
+                var halted = _selected != null ? FollowUp()
+                    : _base == null ? CardTargets.ForcedMarch(State, State.ActiveFaction!).FirstOrDefault() : null;
+                if (halted != null)
+                    return Title(halted.BrigadeId) + " HAS " + halted.HexesLeft + " FORCED MARCH HEX" + (halted.HexesLeft == 1 ? "" : "ES")
+                        + " LEFT: " + (_selected != null ? "PRESS MARCH" : "SELECT IT AND PRESS MARCH");
                 if (_selected == null && Rolled() != null)
                     return "A ROLLED BRIGADE IS WAITING: PRESS FORMING TO CONFIRM IT";
                 if (HqSelected) return CanAttack
@@ -571,15 +641,34 @@ namespace WeirdWar.Screen
             if (PlayingCard)
             {
                 var here = _picked == null
-                    ? CardOptionsNow().Targets.Where(t => HexOf(t) is HexCoord h && hex == h.ToOffset()).ToList()
+                    ? Aimed().Where(a => hex == a.Hex.ToOffset()).Select(a => a.Target).ToList()
                     : new List<CardTarget>();
                 if (here.Count == 0) CancelTargeting();
+                else if (here[0].Path != null)
+                {
+                    // The Brigade first; a march never ends on a hex another of the side's Brigades stands on.
+                    var target = here[0];
+                    var id = target.BrigadeId!.Value;
+                    if (_marcher == id && hex != PositionOf(id).ToOffset()) SendMarch(target.Command, id);
+                    else
+                    {
+                        _marcher = id;
+                        Revision++;
+                    }
+                }
                 else if (here.Count == 1) Pick(here[0]);
                 else
                 {
                     _choices = here;
                     Revision++;
                 }
+                return;
+            }
+            if (Marching)
+            {
+                var order = FurtherOrders().Where(o => hex == o.Hex.ToOffset()).Select(o => o.Order).FirstOrDefault();
+                if (order != null) SendMarch(order.Command, order.Command.BrigadeId);
+                else CancelTargeting();
                 return;
             }
             if (Targeting)

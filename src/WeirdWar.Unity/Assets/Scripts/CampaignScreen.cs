@@ -45,6 +45,7 @@ namespace WeirdWar.Unity
         public const string FormCloseName = "form-close";
         public const string HandName = "hand";
         public const string ResupplyName = "resupply";
+        public const string MarchName = "march";
         public const string CardPanelName = "card-panel";
         public const string CardPanelTitleName = "card-panel-title";
         public const string CardChoiceName = "card-choice";
@@ -275,7 +276,9 @@ namespace WeirdWar.Unity
             var actions = Place(side, ActionsName, 14, 240, PanelContentWidth, 24);
             // Three buttons are narrower, to fit the one row.
             var formText = session.FormButton;
-            var buttonWidth = session.CanBombard && session.CanAttack && formText != null ? 90 : 120;
+            var buttons = (session.CanBombard ? 1 : 0) + (session.CanAttack ? 1 : 0) + (formText != null ? 1 : 0)
+                + (session.CanResupply ? 1 : 0) + (session.CanMarch ? 1 : 0);
+            var buttonWidth = buttons > 2 ? 90 : 120;
             var buttonX = 0;
             if (session.CanBombard)
             {
@@ -299,10 +302,16 @@ namespace WeirdWar.Unity
             }
             if (session.CanResupply)
             {
-                // A Brigade has at most Bombard beside it, so there is room.
+                // A Brigade has at most Bombard and March beside it, so there is room.
                 var resupply = ButtonBox(actions, ResupplyName, buttonX, 0, buttonWidth, 24, PixelStyle.ButtonFill,
                     session.OpenResupply);
                 Write(resupply, null, "RESUPPLY", 7, TextTop, PixelStyle.Text);
+                buttonX += buttonWidth + 7;
+            }
+            if (session.CanMarch)
+            {
+                var march = ButtonBox(actions, MarchName, buttonX, 0, buttonWidth, 24, PixelStyle.ButtonFill, session.March);
+                Write(march, null, session.Marching ? "CANCEL" : "MARCH", 7, TextTop, PixelStyle.Text);
             }
             DrawHandAndLog(side, session);
         }
@@ -707,6 +716,17 @@ namespace WeirdWar.Unity
             }
             foreach (var name in options.Presses)
             {
+                // "hex:column,row" clicks the map in among the presses, as when picking a Card's target.
+                if (name.StartsWith("hex:", StringComparison.Ordinal))
+                {
+                    var at = name.Substring(4).Split(',');
+                    var revisionBefore = session.Revision;
+                    yield return Click((int.Parse(at[0]), int.Parse(at[1])));
+                    if (session.Revision != revisionBefore) continue;
+                    Debug.LogError("Clicking " + name + " did nothing");
+                    Application.Quit(1);
+                    yield break;
+                }
                 var button = GetComponent<UIDocument>().rootVisualElement.Q<Button>(name);
                 var (before, revision) = (session, session.Revision);
                 if (button != null) yield return ClickAt(button.worldBound.center.x, button.worldBound.center.y);
