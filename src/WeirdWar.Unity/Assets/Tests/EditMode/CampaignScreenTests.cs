@@ -320,12 +320,40 @@ namespace WeirdWar.Unity.Tests
             CampaignScreen.Show(root, session);
 
             Assert.AreEqual("BOMBARD", root.Q(CampaignScreen.BombardName).Q<Label>().parent.Query<Label>().Last().text);
-            Assert.AreEqual("HQ", root.Q<Label>(CampaignScreen.HqTitleName).text);
+            Assert.AreEqual("HQ", root.Q<Label>(CampaignScreen.BaseTitleName).text);
 
             session.Bombard();
             CampaignScreen.Show(root, session);
 
             Assert.AreEqual("CANCEL", root.Q(CampaignScreen.BombardName).Query<Label>().Last().text);
+        }
+
+        [Test]
+        public void SCR_004_a_base_shows_its_health_and_an_attack_button_only_for_an_own_one_with_a_target()
+        {
+            var session = new CampaignSession(Situations.Build("base-attack"));
+            var root = new VisualElement();
+            Select(session, 2, 6);
+            CampaignScreen.Show(root, session);
+
+            Assert.AreEqual(session.Base.HealthText, root.Q<Label>(CampaignScreen.BaseHealthName).text);
+            Assert.AreEqual("ATTACK", root.Q(CampaignScreen.AttackName).Query<Label>().Last().text);
+
+            session.Attack();
+            CampaignScreen.Show(root, session);
+
+            Assert.AreEqual("CANCEL", root.Q(CampaignScreen.AttackName).Query<Label>().Last().text);
+
+            session = new CampaignSession(Situations.Build("enemy-hq"));
+            var (x, y) = HexLayout.Centre(17, 5);
+            session.Scroll.CentreOn((x, y));
+            Select(session, 17, 5);
+            CampaignScreen.Show(root, session);
+
+            Assert.AreEqual("ENEMY HQ", root.Q<Label>(CampaignScreen.BaseTitleName).text);
+            Assert.AreEqual(session.Base.HealthText, root.Q<Label>(CampaignScreen.BaseHealthName).text);
+            Assert.IsNull(root.Q(CampaignScreen.AttackName));
+            Assert.IsNull(root.Q(CampaignScreen.BombardName));
         }
 
         [Test]

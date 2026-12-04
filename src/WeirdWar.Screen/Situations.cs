@@ -82,6 +82,28 @@ namespace WeirdWar.Screen
                     End, DiscardIfOver, End, DiscardIfOver,
                     ShellWestHq,
                 },
+                // A west Brigade at the gates of east's HQ, which has not attacked yet.
+                ["base-attack"] = new[]
+                {
+                    Move(1, (4, 5), (4, 4), (5, 3), (5, 2), (6, 2)),
+                    End,
+                    Move(5, (14, 6), (13, 6), (12, 7), (11, 7), (10, 8), (9, 7)),
+                    End, DiscardIfOver, End, DiscardIfOver,
+                    Move(5, (8, 7), (7, 6), (6, 6), (5, 6), (5, 5)),
+                    End, DiscardIfOver, End, DiscardIfOver,
+                    Move(5, (4, 6), (3, 6)),
+                    End, DiscardIfOver,
+                },
+                // East's Brigades have marched to within sight of west's HQ.
+                ["enemy-hq"] = new[]
+                {
+                    Move(1, (5, 5), (6, 5), (7, 4), (8, 4), (9, 3), (10, 3)),
+                    Move(2, (3, 4), (4, 4), (5, 3), (6, 3), (7, 2), (8, 2)),
+                    End, DiscardIfOver, End, DiscardIfOver,
+                    Move(1, (11, 3), (12, 4), (13, 4), (14, 4)),
+                    Move(2, (8, 3), (9, 3), (10, 4), (11, 4), (12, 4), (13, 3)),
+                    End, DiscardIfOver, End, DiscardIfOver,
+                },
                 // East's 1st Brigade has marched far outside its territory and back and forth until its SP is spent.
                 ["desertion"] = Marched(),
                 // East's 2nd Brigade gives all its Sections away and is disbanded.
