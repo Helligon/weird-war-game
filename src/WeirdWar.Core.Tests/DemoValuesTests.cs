@@ -38,7 +38,15 @@ public class DemoValuesTests
         var g = NewGame(ParameterTable.LoadShippedDemo());
         Assert.Equal(12, Loc(g, "hq-east").Health);
         Assert.Equal(12, Loc(g, "hq-west").Health);
-        Assert.Equal(12, g.BaseRules!.MaxHealth(LocationType.Fob));
+        Assert.Equal(12, g.BaseRules!.MaxHealth(LocationType.Hq));
+    }
+
+    [Fact]
+    public void DEM_004_a_demo_FOB_health_is_P_DEM_03_8()
+    {
+        var g = NewGame(ParameterTable.LoadShippedDemo());
+        Assert.Equal(8, g.BaseRules!.MaxHealth(LocationType.Fob));
+        Assert.Equal(20, NewGame(ParameterTable.LoadShipped()).BaseRules!.MaxHealth(LocationType.Fob));
     }
 
     [Theory]

@@ -1,6 +1,6 @@
 # The campaign demo's own values (DEM-004, DEM-006). ParameterTable.ForDemo puts them over parameters.txt without changing it.
 # P-MAP-09, P-MAP-11 and P-BOM-06 MUST be present (DLV-014). Same format as parameters.txt.
 
-P-MAP-09 = hq=12 fob=12   # placeholder (open): P-DEM-01, HQ and FOB health in the demo (DEM-004)
+P-MAP-09 = hq=12 fob=8    # placeholder (open): P-DEM-01 HQ health and P-DEM-03 FOB health in the demo (DEM-004, DEC-156)
 P-MAP-11 = off            # placeholder (open): no HQ or FOB recovery in the demo (DEM-006)
 P-BOM-06 = 4              # placeholder (open): HQ bombardment range, hexes (DEM-004)
