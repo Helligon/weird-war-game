@@ -82,6 +82,9 @@ namespace WeirdWar.Unity
         public const string FightName = "fight";
         public const string RetreatName = "retreat";
         public const string ReinforceName = "reinforce";
+        public const string OfferName = "offer";
+        public const string AcceptName = "accept";
+        public const string InsistName = "insist";
 
         public const string DesertionName = "desertion";
         public const string CardName = "card";
@@ -285,7 +288,7 @@ namespace WeirdWar.Unity
             var side = Frame(root, SidePanelName, size.PanelX, ScreenLayout.PanelY,
                 ScreenLayout.PanelWidth, size.PanelHeight);
             // The form takes the whole side panel while it is open (SCR-006).
-            if (session.Battle is BattlePanel battle) DrawBattle(side, session, battle, restarted);
+            if (session.Battle is BattlePanel battle) DrawBattle(side, session, battle);
             else if (session.Form is FormPanel form) DrawForm(side, session, form);
             else if (session.BigGuns is BigGunsPanel guns) DrawBigGuns(side, session, guns);
             else if (session.CardAction is CardPanel action) DrawCardPanel(side, session, action);
@@ -409,8 +412,7 @@ namespace WeirdWar.Unity
         /// A side's battle choice (SCR-007), over its own hand and log. An offer made outside the screen cannot be
         /// answered, so it offers only a restart.
         /// </summary>
-        private static void DrawBattle(VisualElement side, CampaignSession session, BattlePanel battle,
-            Action<CampaignSession> restarted)
+        private static void DrawBattle(VisualElement side, CampaignSession session, BattlePanel battle)
         {
             var parent = Place(side, BattleName, 14, 12, PanelContentWidth, HandLayout.HeadingTop - 16);
             Write(parent, CardPanelTitleName, "BATTLE", 0, 1, PixelStyle.Selection);
@@ -432,6 +434,9 @@ namespace WeirdWar.Unity
 
             if (battle.FightText != null) Wide(FightName, battle.FightText, () => session.Fight());
             if (battle.RetreatText != null) Wide(RetreatName, battle.RetreatText, session.PickRetreat);
+            if (battle.OfferText != null) Wide(OfferName, battle.OfferText, () => session.OfferAutoResolve());
+            if (battle.AcceptText != null) Wide(AcceptName, battle.AcceptText, () => session.AnswerOffer(true));
+            if (battle.InsistText != null) Wide(InsistName, battle.InsistText, () => session.AnswerOffer(false));
             var places = BattleLayout.Reinforcements(battle.Reinforcements.Count, y);
             for (var i = 0; i < places.Count; i++)
             {
@@ -442,7 +447,6 @@ namespace WeirdWar.Unity
                 Write(button, null, battle.Reinforcements[i], width < PanelContentWidth ? 3 : 7, TextTop, PixelStyle.Text);
                 y = py + 28;
             }
-            if (battle.Restart) Wide(RestartName, "RESTART", () => restarted?.Invoke(session.Restart()));
             DrawHandAndLog(side, session);
         }
 
