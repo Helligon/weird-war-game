@@ -116,7 +116,7 @@ Generated from the **Open questions** sections of every feature note. The note i
 | Q-FAC-01 | [[factions-overview]] | Final Faction names. | open |
 | Q-FAC-02 | [[factions-overview]] | No nation-wide bonuses; Sections may carry nation tags with modifiers. | answered → FAC-008, FAC-009 |
 | Q-WAL-01 | [[western-allies]] | Full faction-specific roster and stats. | open |
-| Q-BIN-01 | [[battle-initiation]] | Auto-resolve formula and its inputs. To be designed in a dedicated session once Brigades and values exist. | deferred → working session |
+| Q-BIN-01 | [[battle-initiation]] | Rounds of simple sums with a little seeded luck; a side loses when its morale breaks. | answered → BIN-019, DEC-166 |
 | Q-BIN-05 | [[battle-initiation]] | The attacker picks the defender by moving onto it. | answered → TRN-008 |
 | Q-BIN-06 | [[battle-initiation]] | No. A battle is settled before anything else happens. | answered → BIN-014 |
 | Q-BIN-08 | [[battle-initiation]] | The Brigade stops before the unseen enemy, and no battle starts. | answered → TRN-041 |

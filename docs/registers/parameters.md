@@ -69,7 +69,7 @@ Every tunable value in one place, generated from the **Parameters** tables in th
 | P-BRG-06 | Bonus Section cap (Card or officer bonus) | +1 | decided | [[brigades]] |
 | P-HIE-01 | Max Units per Section, by type | – | open | [[hierarchy]] |
 | P-HIE-02 | Health per Unit, by type | – | open | [[hierarchy]] |
-| P-HIE-03 | Share of damage an ordinary weapon does to an armoured target | – | open | [[hierarchy]] |
+| P-HIE-03 | Share of damage an ordinary weapon does to an armoured target: 25% (DEC-166) | – | placeholder | [[hierarchy]] |
 | P-HIE-04 | Defence value per Section type, as a percentage | – | open | [[hierarchy]] |
 | P-ROS-01 | Field gun Section values (TEC-017; keys in the order `cost`, `guns`, `health`, `sight`, `capacity`, `consumption`): SP cost, guns per Section, Section health (3 per gun), sight, supply capacity, supply per hex | cost=20 guns=3 health=9 sight=1 capacity=30 consumption=2 | placeholder | [[standard-roster]] |
 | P-ROS-02 | Medic healing rate and reach | – | open | [[standard-roster]] |
@@ -79,6 +79,8 @@ Every tunable value in one place, generated from the **Parameters** tables in th
 | P-VET-03 | Trait pool and magnitudes | – | open | [[veterancy]] |
 | P-VET-04 | Veterancy chance (winners / losers) | – | open | [[veterancy]] |
 | P-BIN-01 | Retreat SP cost, voluntary retreat only (DEC-138) | 1 | placeholder | [[battle-initiation]] |
+| P-BIN-03 | Attack value per Section type | – | open | [[battle-initiation]] |
+| P-BIN-04 | Most that auto-resolve damage varies either way | 20% | placeholder | [[battle-initiation]] |
 | P-BIN-02 | Retreat morale penalty (DEC-138) | Same as a beaten defender's base morale loss (P-MOR-07, a placeholder: 10 percentage points, DEC-140) | placeholder | [[battle-initiation]] |
 | P-BMP-01 | Infantry time to cross the map | 60–90 s | decided | [[battle-maps]] |
 | P-BOM-01 | Bombardment range by source | Keys, in order: `fieldgun` (TEC-017). field gun 5 (placeholder), mortar 2 (example) | decided (examples), open (full list) | [[bombardment]] |
