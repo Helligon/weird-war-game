@@ -67,16 +67,20 @@ namespace WeirdWar.Core.Battle
 
         internal void Record(BattleShot shot) => _shots.Add(shot);
 
-        /// <summary>Takes one fixed step, in which Sections walk (CMD-005). Nothing else moves the clock.</summary>
+        /// <summary>Takes one fixed step, in which Sections (CMD-005) and Officers walk. Nothing else moves the clock.</summary>
         public void Advance()
         {
             Step = checked(Step + 1);
             _shots.Clear();
             foreach (var section in Sections) section.Walk();
+            foreach (var officer in Officers) officer.Walk();
         }
 
         internal IEnumerable<BattleSection> Sections =>
             Sides.SelectMany(side => side.Brigades).SelectMany(brigade => brigade.Sections);
+
+        internal IEnumerable<BattleOfficer> Officers =>
+            Sides.SelectMany(side => side.Brigades).Select(brigade => brigade.Officer);
 
         /// <summary>The one entry point for actions (DLV-013). A rejected command changes nothing and is not logged.</summary>
         public CommandResult ApplyCommand(IBattleCommand command)
@@ -134,6 +138,14 @@ namespace WeirdWar.Core.Battle
                     var officer = brigade.Officer;
                     text.Append(string.Format(CultureInfo.InvariantCulture, "brigade officer={0} x={1} y={2} facing={3}\n",
                         officer.OfficerId, officer.Position.X.Raw, officer.Position.Y.Raw, officer.Facing.Raw));
+                    text.Append(string.Format(CultureInfo.InvariantCulture,
+                        "health={0} heading={1} sprint={2} stepdistance={3} sprintdistance={4}\n",
+                        officer.Health.Raw, officer.Heading?.Raw.ToString(CultureInfo.InvariantCulture) ?? "-",
+                        officer.IsSprinting ? 1 : 0, officer.StepDistance.Raw, officer.SprintDistance.Raw));
+                    text.Append(string.Format(CultureInfo.InvariantCulture,
+                        "weapon={0} range={1} interval={2} spread={3} shots={4} damage={5} next={6}\n",
+                        officer.Weapon.Id, officer.Weapon.Range, officer.FiringInterval, officer.Weapon.Spread,
+                        officer.Weapon.ShotsPerFiring, officer.Weapon.Damage, officer.NextFiringStep));
                     foreach (var s in brigade.Sections)
                     {
                         text.Append(string.Format(CultureInfo.InvariantCulture,
@@ -160,9 +172,9 @@ namespace WeirdWar.Core.Battle
                 }
             }
             foreach (var shot in _shots)
-                text.Append(string.Format(CultureInfo.InvariantCulture, "shot={0},{1} direction={2} end={3},{4} hit={5} section={6} unit={7}\n",
+                text.Append(string.Format(CultureInfo.InvariantCulture, "shot={0},{1} direction={2} end={3},{4} hit={5} section={6} unit={7} officer={8} hitofficer={9}\n",
                     shot.ShooterSectionId, shot.ShooterUnit, shot.Direction.Raw, shot.End.X.Raw, shot.End.Y.Raw, shot.Kind,
-                    shot.Section?.Id ?? -1, shot.Unit));
+                    shot.Section?.Id ?? -1, shot.Unit, shot.ShooterOfficerId, shot.Officer?.Id ?? -1));
             return Sha256(text.ToString());
         }
 

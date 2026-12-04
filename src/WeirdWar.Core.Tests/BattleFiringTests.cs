@@ -9,13 +9,13 @@ public class BattleFiringTests
     // 10 steps a second, so 60 rounds a minute is one firing every 10 steps. No spread unless a test asks for it.
     private static string Json(int rifleSpread = 0, int movingPenalty = 0, int pellets = 6) =>
         "{\"stepsPerSecond\":10,\"P-CMD-01\":2,\"P-CMD-04\":3," +
-        "\"P-CMD-09\":{\"riflemen\":300,\"shotgunners\":300,\"sappers\":300,\"medic\":300,\"heavy-infantry\":200,\"field-gun\":150}," +
-        "\"P-CMD-10\":{\"riflemen\":150,\"shotgunners\":150,\"sappers\":150,\"medic\":150,\"heavy-infantry\":120,\"field-gun\":100}," +
-        "\"weapons\":{\"riflemen\":\"rifle\",\"shotgunners\":\"shotgun\",\"sappers\":\"rifle\",\"medic\":\"rifle\",\"heavy-infantry\":\"rifle\",\"field-gun\":\"rifle\"}," +
+        "\"P-CMD-09\":{\"riflemen\":300,\"shotgunners\":300,\"sappers\":300,\"medic\":300,\"heavy-infantry\":200,\"field-gun\":150,\"officer\":300}," +
+        "\"P-CMD-10\":{\"riflemen\":150,\"shotgunners\":150,\"sappers\":150,\"medic\":150,\"heavy-infantry\":120,\"field-gun\":100,\"officer\":150}," +
+        "\"weapons\":{\"riflemen\":\"rifle\",\"shotgunners\":\"shotgun\",\"sappers\":\"rifle\",\"medic\":\"rifle\",\"heavy-infantry\":\"rifle\",\"field-gun\":\"rifle\",\"officer\":\"rifle\"}," +
         "\"P-CMD-05\":{\"rifle\":100,\"shotgun\":30},\"P-CMD-06\":{\"rifle\":60,\"shotgun\":45}," +
         "\"P-CMD-07\":{\"rifle\":" + rifleSpread + ",\"shotgun\":80},\"P-CMD-08\":" + movingPenalty + "," +
         "\"P-CMD-11\":{\"rifle\":1,\"shotgun\":" + pellets + "},\"P-CMD-12\":50,\"P-CMD-13\":{\"rifle\":3,\"shotgun\":1}," +
-        "\"P-CMD-14\":200}";
+        "\"P-CMD-14\":200,\"P-HIE-02\":{\"officer\":6}}";
 
     private static FixedVector2 At(int x, int y) => new(Fixed.FromInt(x), Fixed.FromInt(y));
 
@@ -343,6 +343,42 @@ public class BattleFiringTests
         AssertRifle(1 - Defence("riflemen") - 0.10m, Taken("riflemen", Full("riflemen"), bonus));
     }
 
+    // A full Section of the type with this defender bonus, in a battle with the shipped settings.
+    private static BattleSection Alone(string type, int bonusPoints)
+    {
+        var map = new BattleMap(At(-500, -500), At(500, 500), BattleEdge.West, BattleEdge.East);
+        var officer = new BattleOfficerSetup("generic", At(0, 0), default);
+        var setup = new BattleSetup(
+            new SideSetup("red", new[] { new BrigadeSetup(new[] { Full(type) }, officer, new DefenderBonus(0, bonusPoints)) }),
+            new SideSetup("blue", Array.Empty<BrigadeSetup>()), map);
+        return Section(new BattleState(BattleSettings.LoadShipped(), 1, setup, SectionTypeTable.LoadShipped(), TestHits.Shipped), 0);
+    }
+
+    [Fact]
+    public void HIE_013_HIE_014_the_battles_fixed_point_damage_agrees_with_the_decimal_formula()
+    {
+        foreach (var type in SectionTypeTable.LoadShipped().All)
+            foreach (var weapon in new[] { WeaponKind.Ordinary, WeaponKind.AntiArmour })
+                foreach (var points in new[] { 0, 10 })
+                {
+                    var section = Alone(type.Id, points);
+                    var before = section.Health;
+                    section.Hit(TestHits.Shipped, Fixed.FromInt(3), weapon);
+
+                    var expected = (long)(TestHits.Shipped.Damage(3m, weapon, type, points / 100m) * Fixed.One.Raw);
+                    // The two fractions and the products each round down: at most 3 damage x 2 raw, plus 2.
+                    Assert.InRange((before - section.Health).Raw, expected - 8, expected + 8);
+                }
+    }
+
+    [Fact]
+    public void HIE_014_defence_of_100_percent_or_more_takes_no_damage()
+    {
+        var section = Alone("riflemen", 100);
+        section.Hit(TestHits.Shipped, Fixed.FromInt(3), WeaponKind.Ordinary);
+        Assert.Equal(section.MaxHealth, section.Health);
+    }
+
     [Fact]
     public void HIE_015_a_hit_on_any_unit_comes_off_the_shared_health_and_units_follow_it()
     {
@@ -354,6 +390,7 @@ public class BattleFiringTests
             var shot = Assert.Single(Fire(state, 0, At(20, y)));
 
             Assert.Same(target, shot.Section);
+            Assert.Equal(y > 0 ? 4 : 0, shot.Unit);
             AssertRifle(1 - Defence("riflemen"), Fixed.FromInt(10) - target.Health);
             Assert.Equal(4, target.UnitCount); // 7.3 health is 4 Units, rounded up (HIE-010)
         }

@@ -32,6 +32,9 @@ namespace WeirdWar.Core.Battle
 
         /// <summary>Damage of one shot, at any distance (HIE-016, P-CMD-13).</summary>
         public int Damage { get; }
+
+        /// <summary>Steps from one firing to the next, rounded up so it is never faster than P-CMD-06.</summary>
+        internal int FiringInterval(int stepsPerSecond) => (60 * stepsPerSecond + RoundsPerMinute - 1) / RoundsPerMinute;
     }
 
     /// <summary>What a shot reached first (HIE-012).</summary>
@@ -48,8 +51,14 @@ namespace WeirdWar.Core.Battle
             Direction = direction;
         }
 
+        /// <summary>The firing Section, or -1 for an Officer's shot.</summary>
         public int ShooterSectionId { get; }
+
+        /// <summary>The firing Unit's place in its Section, or -1 for an Officer's shot.</summary>
         public int ShooterUnit { get; }
+
+        /// <summary>The firing Officer, or -1 for a Section's shot.</summary>
+        public int ShooterOfficerId { get; internal set; } = -1;
         public FixedVector2 Origin { get; }
         public FixedAngle Direction { get; }
 
@@ -68,7 +77,7 @@ namespace WeirdWar.Core.Battle
         public CoverObject? Cover { get; internal set; }
 
         /// <summary>The weapon's damage per shot when a Unit or Officer is struck (HIE-016), otherwise zero. This is before armour
-        /// and defence (HIE-013, HIE-014); an Officer takes none yet.</summary>
+        /// and defence (HIE-013, HIE-014), which an Officer has none of.</summary>
         public Fixed Damage { get; internal set; }
     }
 
@@ -78,20 +87,36 @@ namespace WeirdWar.Core.Battle
         /// <summary>Whole tenths of a degree as angle units.</summary>
         private static int AngleUnits(int tenths) => (int)(tenths * (1L << 32) / 3600);
 
-        /// <summary>One shot from <paramref name="origin"/> towards <paramref name="aim"/>, straying up to the spread.</summary>
+        /// <summary>One shot from a Section's Unit at <paramref name="origin"/> towards <paramref name="aim"/>.</summary>
         public static BattleShot Shoot(BattleState state, BattleSection shooter, int unit, FixedVector2 origin,
             FixedVector2 aim, int spread)
         {
             var to = aim - origin;
             // A Unit standing on the aim point fires the way its Section would.
             if (to.Equals(default)) to = aim - shooter.Position;
+            var direction = Stray(state, FixedAngle.Atan2(to.Y, to.X), spread);
+            return Resolve(state, new BattleShot(shooter.Id, unit, origin, direction), shooter.Weapon, shooter, null);
+        }
+
+        /// <summary>One shot from an Officer along its aim: the same model (HIE-012).</summary>
+        public static BattleShot Shoot(BattleState state, BattleOfficer shooter, FixedAngle aim, int spread)
+        {
+            var shot = new BattleShot(-1, -1, shooter.Position, Stray(state, aim, spread)) { ShooterOfficerId = shooter.Id };
+            return Resolve(state, shot, shooter.Weapon, null, shooter);
+        }
+
+        private static FixedAngle Stray(BattleState state, FixedAngle aim, int spread)
+        {
             var widest = AngleUnits(spread);
             var stray = state.Random.NextInt(2 * widest + 1) - widest;
-            var direction = FixedAngle.Atan2(to.Y, to.X) + FixedAngle.FromRaw(unchecked((uint)stray));
+            return aim + FixedAngle.FromRaw(unchecked((uint)stray));
+        }
 
-            var shot = new BattleShot(shooter.Id, unit, origin, direction);
-            var along = new FixedVector2(direction.Cos(), direction.Sin());
-            var weapon = shooter.Weapon;
+        private static BattleShot Resolve(BattleState state, BattleShot shot, Weapon weapon, BattleSection? ownSection,
+            BattleOfficer? self)
+        {
+            var origin = shot.Origin;
+            var along = new FixedVector2(shot.Direction.Cos(), shot.Direction.Sin());
             var nearest = Fixed.FromInt(weapon.Range);
 
             // True if this is nearer than all so far. On a tie the first looked at stays: cover, then Sections, then Officers.
@@ -117,7 +142,7 @@ namespace WeirdWar.Core.Battle
             foreach (var section in state.Sections)
             {
                 // A Section's own Units never block each other.
-                if (section == shooter) continue;
+                if (section == ownSection) continue;
                 var positions = section.UnitPositions;
                 for (var i = 0; i < positions.Count; i++)
                     if (Nearer(ToCircle(origin, along, positions[i], radius)))
@@ -130,7 +155,9 @@ namespace WeirdWar.Core.Battle
 
             foreach (var side in state.Sides)
                 foreach (var brigade in side.Brigades)
-                    if (Nearer(ToCircle(origin, along, brigade.Officer.Position, radius)))
+                    // The dead stop no shots, and nobody is struck by their own.
+                    if (brigade.Officer != self && !brigade.Officer.IsDead
+                        && Nearer(ToCircle(origin, along, brigade.Officer.Position, radius)))
                     {
                         shot.Kind = ShotHitKind.Officer;
                         shot.Officer = brigade.Officer;

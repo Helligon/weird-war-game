@@ -9,7 +9,7 @@ public class BattleStateTests
     private static BattleSettings Settings() => BattleSettings.Parse(SettingsJson(30));
 
     private static string SettingsJson(int stepsPerSecond) =>
-        "{" + TestWeapons.Json("riflemen") + "\"stepsPerSecond\":" + stepsPerSecond + ",\"P-CMD-01\":2,\"P-CMD-04\":3,\"P-CMD-09\":{\"riflemen\":300},\"P-CMD-10\":{\"riflemen\":150}}";
+        "{" + TestWeapons.Json("riflemen") + "\"stepsPerSecond\":" + stepsPerSecond + ",\"P-CMD-01\":2,\"P-CMD-04\":3,\"P-CMD-09\":{\"riflemen\":300,\"officer\":300},\"P-CMD-10\":{\"riflemen\":150,\"officer\":150}}";
 
     private static BattleSetup NoForces() =>
         new(new SideSetup("red", Array.Empty<BrigadeSetup>()), new SideSetup("blue", Array.Empty<BrigadeSetup>()),
