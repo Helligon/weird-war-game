@@ -45,7 +45,7 @@ flowchart TD
 | ID | Name | Value | Status |
 |---|---|---|---|
 | P-HIE-01 | Max Units per Section, by type | `riflemen=5 shotgunners=5 snipers=4 sappers=3 heavy-infantry=3 medic=3 field-gun=3` | placeholder |
-| P-HIE-02 | Health per Unit, by type | `riflemen=2 shotgunners=2 snipers=1 sappers=2 heavy-infantry=4 medic=2 field-gun=3` | placeholder |
+| P-HIE-02 | Health per Unit, by type, and an Officer's health (`officer`) | `riflemen=2 shotgunners=2 snipers=1 sappers=2 heavy-infantry=4 medic=2 field-gun=3 officer=6` | placeholder |
 | P-HIE-03 | Share of damage an ordinary weapon does to an armoured target: 25% (DEC-166) | – | placeholder |
 | P-HIE-04 | Defence value per Section type: the share taken off a hit, as a fraction (HIE-014, TEC-018, DEC-170). Keys (TEC-017), in this order: `riflemen`, `shotgunners`, `snipers`, `sappers`, `heavy-infantry`, `medic`, `field-gun` | `riflemen=0.10 shotgunners=0.10 snipers=0.05 sappers=0.10 heavy-infantry=0.30 medic=0.05 field-gun=0.00` | placeholder |
 
