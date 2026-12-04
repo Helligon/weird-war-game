@@ -216,7 +216,7 @@ public class BombardTests
     }
 
     [Fact]
-    public void SCR_012_with_no_target_the_bottom_bar_says_what_is_needed()
+    public void SCR_012_BOM_029_with_no_target_the_bottom_bar_says_what_is_needed()
     {
         var s = new CampaignSession(DemoGame.Start());
         Select(s, 2);
@@ -225,13 +225,13 @@ public class BombardTests
         s.Bombard();
 
         Assert.False(s.Targeting);
-        Assert.Equal("NO TARGET: 2ND SUPPORT NEEDS AN ENEMY IN SIGHT AND RANGE", s.BottomLine);
+        Assert.Equal("NO TARGET: NO ENEMY IN SIGHT THAT 2ND SUPPORT CAN SHELL", s.BottomLine);
         Assert.NotEqual(revision, s.Revision);
         // Not from the selected Brigade, for which the HQ's hex is a move.
         s = new CampaignSession(DemoGame.Start());
         Click(s, EastHq);
         s.Bombard();
-        Assert.Equal("NO TARGET: YOUR HQ NEEDS AN ENEMY IN SIGHT AND RANGE", s.BottomLine);
+        Assert.Equal("NO TARGET: NO ENEMY IN SIGHT THAT YOUR HQ CAN SHELL", s.BottomLine);
     }
 
     [Fact]
@@ -263,7 +263,7 @@ public class BombardTests
     }
 
     [Fact]
-    public void SCR_016_the_turn_passing_ends_targeting()
+    public void SCR_005_the_turn_passing_ends_targeting()
     {
         var s = Spotted();
         Click(s, EastHq);
