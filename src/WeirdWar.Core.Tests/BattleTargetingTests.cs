@@ -231,6 +231,21 @@ public class BattleTargetingTests
         Assert.NotEmpty(Run(state, 1));
     }
 
+    [Theory]
+    [InlineData(20, 20)]
+    [InlineData(-20, 20)]
+    [InlineData(-17, -23)]
+    [InlineData(23, -31)]
+    public void CMD_010_a_heavy_protector_closing_diagonally_arrives_and_then_fires(int x, int y)
+    {
+        var state = Battle(new[] { One("heavy-infantry", 0, 0), Rifles(x, y) }, new[] { Rifles(x, y + 30) });
+        Do(state, new ProtectCommand(0, 1));
+        var shots = Run(state, 80);
+
+        Assert.True((Section(state, 1).Position - Section(state, 0).Position).Length <= Fixed.FromInt(5));
+        Assert.NotEmpty(shots);
+    }
+
     [Fact]
     public void CMD_010_a_protector_engages_the_nearest_enemy_in_reach_and_does_not_chase()
     {

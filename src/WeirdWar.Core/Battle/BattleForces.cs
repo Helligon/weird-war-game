@@ -248,7 +248,7 @@ namespace WeirdWar.Core.Battle
             if (length <= distance) return;
             var step = length - distance < StepDistance ? length - distance : StepDistance;
             Cover = null;
-            Position += new FixedVector2(Part(delta.X, length, step), Part(delta.Y, length, step));
+            Position += new FixedVector2(PartUp(delta.X, length, step), PartUp(delta.Y, length, step));
             IsFollowing = true;
         }
 
@@ -276,6 +276,14 @@ namespace WeirdWar.Core.Battle
 
         private static Fixed Part(Fixed component, Fixed length, Fixed step) =>
             Fixed.FromRaw(checked(component.Raw * step.Raw) / length.Raw);
+
+        // Rounded away from zero: rounding down can stop a follow 1 raw unit short for good, as both parts of so
+        // small a gap come to 0. A walk to a waypoint needs no such thing: it moves straight onto it at the end.
+        private static Fixed PartUp(Fixed component, Fixed length, Fixed step)
+        {
+            var away = component.Raw < 0 ? 1 - length.Raw : length.Raw - 1;
+            return Fixed.FromRaw(checked(component.Raw * step.Raw + away) / length.Raw);
+        }
 
         /// <summary>
         /// A hit on any Unit comes off the shared health (HIE-015), after armour (HIE-013) and defence (HIE-014).
