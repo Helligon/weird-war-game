@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Usage: scripts/screenshot.sh <out.png> [situation]
+# Runs the already built app, which saves a PNG and quits, then checks the PNG. Needs a logged-in Mac session.
+set -euo pipefail
+root="$(cd "$(dirname "$0")/.." && pwd)"
+app="$root/src/WeirdWar.Unity/Builds/WeirdWar.app"
+png="$(cd "$(dirname "$1")" && pwd)/$(basename "$1")"
+situation="${2:-start}"
+log="${png%.png}.log"
+binary=("$app/Contents/MacOS/"*)
+
+rm -f "$png"
+# The alarm stops a hung app (macOS has no "timeout" command).
+if ! perl -e 'alarm shift; exec @ARGV' 120 "${binary[0]}" -screenshot "$png" -situation "$situation" -logFile "$log" >/dev/null; then
+  echo "The app did not exit cleanly: $log"; exit 1
+fi
+if grep -q "Exception" "$log"; then
+  echo "The app logged an exception: $log"; exit 1
+fi
+[[ -f "$png" ]] || { echo "No screenshot written: $log"; exit 1; }
+python3 "$root/scripts/check_screenshot.py" "$png"
