@@ -32,9 +32,14 @@ namespace WeirdWar.Screen
         private int _count;
         private readonly HashSet<int> _held = new HashSet<int>();
         private int _officer;
+        // The Card being played, its chosen target or the targets sharing a clicked hex, and the SP picked (SCR-006).
+        private string? _card;
+        private CardTarget? _picked;
+        private IReadOnlyList<CardTarget> _choices = Array.Empty<CardTarget>();
+        private int _amount;
 
-        /// <summary>Which action's target is awaited.</summary>
-        private enum Aim { None, Bombard, Attack }
+        /// <summary>Which action is under way.</summary>
+        private enum Aim { None, Bombard, Attack, Card, Resupply }
 
         public CampaignSession(GameState state, bool reveal = false)
         {
@@ -106,6 +111,8 @@ namespace WeirdWar.Screen
         public IReadOnlyList<(int Column, int Row)> TargetHexes =>
             Targeting ? Bombardable().Select(h => h.ToOffset()).ToList()
             : Attacking ? BaseAttacks().Select(t => t.Hex.ToOffset()).ToList()
+            : PlayingCard && _picked == null ? CardOptionsNow().Targets
+                .Where(t => HexOf(t) != null).Select(t => HexOf(t)!.Value.ToOffset()).Distinct().ToList()
             : (IReadOnlyList<(int Column, int Row)>)Array.Empty<(int, int)>();
 
         private IReadOnlyList<HexCoord> Bombardable() => HqSelected
@@ -153,10 +160,140 @@ namespace WeirdWar.Screen
             Revision++;
         }
 
-        /// <summary>Backs out of targeting, if on.</summary>
+        /// <summary>A Card has been clicked and is being played.</summary>
+        public bool PlayingCard => _aim == Aim.Card;
+
+        private CardOptions CardOptionsNow() => CardTargets.Of(State, State.ActiveFaction!, _card!);
+
+        /// <summary>
+        /// A click on a Card in hand: discards it while the hand is over the limit (CRD-020), otherwise starts playing
+        /// it, or says why it cannot be played (SCR-006, SCR-012). Nothing is sent until it is confirmed or a target chosen.
+        /// </summary>
+        public void ClickCard(string cardId)
+        {
+            if (GameOver != null) return;
+            if (MustDiscard)
+            {
+                Discard(cardId);
+                return;
+            }
+            _aim = Aim.None;
+            _refusal = null;
+            _form = false;
+            Revision++;
+            if (CardTargets.Refusal(State, State.ActiveFaction!, cardId) is string reason)
+            {
+                _refusal = ScreenText.Refusal(State, State.ActiveFaction!, reason);
+                return;
+            }
+            var options = CardTargets.Of(State, State.ActiveFaction!, cardId);
+            // Cards aimed at a hex, and those that roll a Brigade, are not on the screen yet.
+            if (options.BigGuns != null || cardId == "randomBrigade" || options.Targets.Any(t => t.Hex != null))
+            {
+                _refusal = Hand.First(c => c.Id == cardId).Name.ToUpperInvariant() + " CANNOT BE PLAYED ON THE SCREEN YET";
+                return;
+            }
+            _card = cardId;
+            _aim = Aim.Card;
+            _choices = Array.Empty<CardTarget>();
+            // A Card with no target needs only to be confirmed.
+            var first = options.Targets[0];
+            _picked = first.BrigadeId == null && first.LocationId == null ? first : null;
+        }
+
+        private HexCoord? HexOf(CardTarget target) =>
+            target.BrigadeId is int id ? View().OwnBrigades.FirstOrDefault(b => b.Id == id)?.Position
+            : View().Locations.FirstOrDefault(l => l.Id == target.LocationId)?.Position;
+
+        private string TargetName(CardTarget target)
+        {
+            if (target.BrigadeId is int id)
+            {
+                var b = View().OwnBrigades.First(x => x.Id == id);
+                return ScreenText.Label(b.Number, State.BrigadeTitles!.TitleOf(b.Sections.Select(s => s.TypeId).ToList()));
+            }
+            return MapModel.ShortName(View().Locations.First(l => l.Id == target.LocationId).Type);
+        }
+
+        private int MostResupply() => _selected is int id ? Targets.Resupply(State, State.ActiveFaction!, id) : 0;
+
+        /// <summary>The Resupply button shows: the core would resupply the selected Brigade (SCR-006).</summary>
+        public bool CanResupply => GameOver == null && MostResupply() > 0;
+
+        /// <summary>The Resupply button: opens the amount picker, at the most the core would move (SUP-028).</summary>
+        public void OpenResupply()
+        {
+            if (!CanResupply) return;
+            _aim = Aim.Resupply;
+            _amount = MostResupply();
+            _form = false;
+            _refusal = null;
+            Revision++;
+        }
+
+        /// <summary>Raises or lowers the SP asked for, from 1 to the most the core would move.</summary>
+        public void ChangeAmount(int by)
+        {
+            int? max = _aim == Aim.Resupply ? MostResupply() : PlayingCard ? _picked?.MaxAmount : null;
+            if (max == null) return;
+            _amount = Math.Max(1, Math.Min(max.Value, _amount + by));
+            _refusal = null;
+            Revision++;
+        }
+
+        /// <summary>The open Card or resupply panel, otherwise null (SCR-006).</summary>
+        public CardPanel? CardAction
+        {
+            get
+            {
+                if (_aim == Aim.Resupply && Selected() is ViewOwnBrigade brigade)
+                    return new CardPanel("RESUPPLY " + Panel!.Title,
+                        new[] { "SP " + brigade.SP, "RESERVE " + View().Reserve + " SP" },
+                        Array.Empty<string>(), _amount, "RESUPPLY");
+                if (!PlayingCard) return null;
+                var card = Hand.First(c => c.Id == _card);
+                var lines = new List<string> { "COSTS " + card.CpCost + " CP" };
+                if (_picked?.BrigadeId != null || _picked?.LocationId != null) lines.Add("ON " + TargetName(_picked));
+                var amount = _picked?.MaxAmount == null ? (int?)null : _amount;
+                if (amount != null) lines.Add("RESERVE " + View().Reserve + " SP");
+                return new CardPanel(card.Name.ToUpperInvariant(), lines, _choices.Select(TargetName).ToList(), amount,
+                    _picked == null ? null : "PLAY");
+            }
+        }
+
+        /// <summary>Picks one of the targets that share a hex.</summary>
+        public void Choose(int index)
+        {
+            if (PlayingCard && index >= 0 && index < _choices.Count) Pick(_choices[index]);
+        }
+
+        // Choosing a target plays the Card, unless an amount is still to be picked.
+        private void Pick(CardTarget target)
+        {
+            _choices = Array.Empty<CardTarget>();
+            _refusal = null;
+            if (target.MaxAmount is int max)
+            {
+                _picked = target;
+                _amount = max;
+                Revision++;
+            }
+            else Send(target.Command);
+        }
+
+        /// <summary>Sends the open Card or resupply (SCR-006). True if accepted.</summary>
+        public bool ConfirmAction()
+        {
+            if (_aim == Aim.Resupply)
+                return Send(new DistributeSpCommand(State.ActiveFaction, _selected!.Value, _amount));
+            if (!PlayingCard || _picked == null) return false;
+            return Send(_picked.MaxAmount != null ? _picked.WithAmount(_amount) : _picked.Command);
+        }
+
+        /// <summary>Backs out of targeting, a Card or a resupply, if on.</summary>
         public void CancelTargeting()
         {
-            if (!Targeting && !Attacking) return;
+            if (!Targeting && !Attacking && !PlayingCard && _aim != Aim.Resupply) return;
             _aim = Aim.None;
             _refusal = null;
             Revision++;
@@ -305,8 +442,7 @@ namespace WeirdWar.Screen
         public int Revision { get; private set; }
 
         private IReadOnlyList<ReachedHex> Moves() =>
-            // While over the hand limit the core refuses a move, so none is offered (CRD-020).
-            Selected() is ViewOwnBrigade own && !MustDiscard && !Targeting
+            Selected() is ViewOwnBrigade own && (_aim == Aim.None || _aim == Aim.Attack)
                 // An out-and-back order ends on the own hex, which is not a move (SCR-015).
                 ? Reach.Of(State, State.ActiveFaction!, own.Id).Moves.Where(m => m.Hex != own.Position).ToList()
                 : (IReadOnlyList<ReachedHex>)Array.Empty<ReachedHex>();
@@ -323,6 +459,12 @@ namespace WeirdWar.Screen
                 if (_refusal != null) return _refusal;
                 if (Targeting) return "CLICK A RED HEX TO SHELL IT, OR PRESS CANCEL";
                 if (Attacking) return "CLICK A RED HEX TO ATTACK IT, OR PRESS CANCEL";
+                if (CardAction is CardPanel card)
+                    return _aim == Aim.Resupply ? "PICK HOW MUCH SP AND PRESS RESUPPLY, OR CANCEL"
+                        : card.Choices.Count > 0 ? "PICK ONE IN THE SIDE PANEL, OR CANCEL"
+                        : card.Amount != null ? "PICK HOW MUCH SP AND PRESS PLAY, OR CANCEL"
+                        : card.ConfirmText != null ? "PRESS PLAY TO PLAY " + card.Title + ", OR CANCEL"
+                        : "CLICK A RED HEX TO PLAY " + card.Title + " THERE, OR CANCEL";
                 if (MustDiscard) return "TOO MANY CARDS: CLICK A CARD TO DISCARD IT";
                 if (Form is FormPanel form) return form.Rolled
                     ? "CLICK A SECTION TO HOLD IT, THEN RE-ROLL, OR CONFIRM"
@@ -423,6 +565,22 @@ namespace WeirdWar.Screen
             {
                 _form = false;
                 Revision++;
+            }
+            // A map click puts the resupply picker away and then acts as usual.
+            if (_aim == Aim.Resupply) CancelTargeting();
+            if (PlayingCard)
+            {
+                var here = _picked == null
+                    ? CardOptionsNow().Targets.Where(t => HexOf(t) is HexCoord h && hex == h.ToOffset()).ToList()
+                    : new List<CardTarget>();
+                if (here.Count == 0) CancelTargeting();
+                else if (here.Count == 1) Pick(here[0]);
+                else
+                {
+                    _choices = here;
+                    Revision++;
+                }
+                return;
             }
             if (Targeting)
             {

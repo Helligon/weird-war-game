@@ -44,6 +44,15 @@ namespace WeirdWar.Unity
         public const string FormConfirmName = "form-confirm";
         public const string FormCloseName = "form-close";
         public const string HandName = "hand";
+        public const string ResupplyName = "resupply";
+        public const string CardPanelName = "card-panel";
+        public const string CardPanelTitleName = "card-panel-title";
+        public const string CardChoiceName = "card-choice";
+        public const string AmountName = "amount";
+        public const string AmountLessName = "amount-less";
+        public const string AmountMoreName = "amount-more";
+        public const string PlayName = "play";
+        public const string CancelName = "cancel";
         public const string BottomBarName = "bottom-bar";
         public const string BottomLineName = "bottom-line";
         public const string GameOverName = "game-over";
@@ -244,6 +253,7 @@ namespace WeirdWar.Unity
                 ScreenLayout.PanelWidth, ScreenLayout.PanelHeight);
             // The form takes the whole side panel while it is open (SCR-006).
             if (session.Form is FormPanel form) DrawForm(side, session, form);
+            else if (session.CardAction is CardPanel action) DrawCardPanel(side, session, action);
             else DrawSelection(side, session);
 
             var height = session.BottomBarHeight;
@@ -285,6 +295,14 @@ namespace WeirdWar.Unity
             {
                 var open = ButtonBox(actions, FormButtonName, buttonX, 0, buttonWidth, 24, PixelStyle.ButtonFill, session.OpenForm);
                 Write(open, null, formText, 7, TextTop, PixelStyle.Text);
+                buttonX += buttonWidth + 7;
+            }
+            if (session.CanResupply)
+            {
+                // A Brigade has at most Bombard beside it, so there is room.
+                var resupply = ButtonBox(actions, ResupplyName, buttonX, 0, buttonWidth, 24, PixelStyle.ButtonFill,
+                    session.OpenResupply);
+                Write(resupply, null, "RESUPPLY", 7, TextTop, PixelStyle.Text);
             }
             DrawHandAndLog(side, session);
         }
@@ -340,6 +358,51 @@ namespace WeirdWar.Unity
             Wide(FormCloseName, below + 132, "CLOSE", session.CloseForm);
         }
 
+        /// <summary>Playing a Card or resupplying (SCR-006): what it is, any choice or amount, then confirm or cancel.</summary>
+        private static void DrawCardPanel(VisualElement side, CampaignSession session, CardPanel action)
+        {
+            var parent = Place(side, CardPanelName, 14, 12, PanelContentWidth, 420);
+            // A long title wraps rather than leaving the panel.
+            var titles = TextWrap.Lines(action.Title, PanelContentWidth, PixelStyle.FontSize);
+            Write(parent, CardPanelTitleName, string.Join("\n", titles), 0, 1, PixelStyle.Selection);
+            var y = 7 + titles.Count * 22;
+            foreach (var line in action.Lines)
+            {
+                Write(parent, null, line, 0, y, PixelStyle.Text);
+                y += 24;
+            }
+            y += 8;
+
+            void Wide(string name, string text, Action pressed)
+            {
+                var button = ButtonBox(parent, name, 0, y, PanelContentWidth, 24, PixelStyle.ButtonFill, pressed);
+                Write(button, null, text, 7, TextTop, PixelStyle.Text);
+                y += 32;
+            }
+
+            for (var i = 0; i < action.Choices.Count; i++)
+            {
+                var index = i;
+                Wide(CardChoiceName + "-" + i, action.Choices[i], () => session.Choose(index));
+            }
+            if (action.Amount is int amount)
+            {
+                void Step(string name, int x, string text, int by)
+                {
+                    var button = ButtonBox(parent, name, x, y, 44, 24, PixelStyle.ButtonFill, () => session.ChangeAmount(by));
+                    Write(button, null, text, 7, TextTop, PixelStyle.Text);
+                }
+                Step(AmountLessName + "-10", 0, "-10", -10);
+                Step(AmountLessName, 50, "-1", -1);
+                Write(parent, AmountName, amount + " SP", 112, y + 1, PixelStyle.Selection);
+                Step(AmountMoreName, 190, "+1", 1);
+                Step(AmountMoreName + "-10", 240, "+10", 10);
+                y += 40;
+            }
+            if (action.ConfirmText != null) Wide(PlayName, action.ConfirmText, () => session.ConfirmAction());
+            Wide(CancelName, "CANCEL", session.CancelTargeting);
+        }
+
         /// <summary>Who won and the way on, in a box over the middle of the finished map (SCR-009).</summary>
         private static void DrawGameOver(VisualElement map, string title, Color colour, Action restart)
         {
@@ -359,7 +422,7 @@ namespace WeirdWar.Unity
             Write(parent, name, text, x, y, colour);
         }
 
-        /// <summary>The hand (SCR-011), whose Cards are buttons while one must be discarded, and the log under it (SCR-013).</summary>
+        /// <summary>The hand (SCR-011), whose Cards are buttons to play or discard, and the log under it (SCR-013).</summary>
         private static void DrawHandAndLog(VisualElement side, CampaignSession session)
         {
             var cards = session.Hand;
@@ -372,11 +435,8 @@ namespace WeirdWar.Unity
             for (var i = 0; i < cards.Count; i++)
             {
                 var id = cards[i].Id;
-                VisualElement box = discard
-                    ? (VisualElement)ButtonBox(hand, CardName + "-" + i, 0, i * layout.Step, PanelContentWidth, layout.Step - 2,
-                        PixelStyle.CardFill, () => session.Discard(id))
-                    : Frame(hand, CardName + "-" + i, 0, i * layout.Step, PanelContentWidth, layout.Step - 2);
-                box.style.backgroundColor = (Color)PixelStyle.CardFill;
+                var box = ButtonBox(hand, CardName + "-" + i, 0, i * layout.Step, PanelContentWidth, layout.Step - 2,
+                    PixelStyle.CardFill, () => session.ClickCard(id));
                 box.AddToClassList(CardClass);
                 var top = (layout.Step - 26) / 2 + TextTop;
                 Write(box, null, cards[i].Name.ToUpperInvariant(), 6, top, PixelStyle.Text);

@@ -104,6 +104,12 @@ namespace WeirdWar.Screen
                     Move(2, (8, 3), (9, 3), (10, 4), (11, 4), (12, 4), (13, 3)),
                     End, DiscardIfOver, End, DiscardIfOver,
                 },
+                // East's gun Brigade (2ND), beside the HQ, is short of SP after marching out and back.
+                ["resupply"] = new[]
+                {
+                    Move(2, (3, 4), (2, 5)),
+                    End, DiscardIfOver, End, DiscardIfOver,
+                },
                 // Ten turns on: east is to move with the SP to form a Brigade.
                 ["saved"] = Turns(10),
                 // East's 1st Brigade has marched far outside its territory and back and forth until its SP is spent.
