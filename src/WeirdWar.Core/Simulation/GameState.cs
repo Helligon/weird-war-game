@@ -103,6 +103,7 @@ namespace WeirdWar.Core.Simulation
             OfficerRules = new OfficerRules(parameters);
             BattleRules = new BattleRules(parameters);
             _parametersDigest = parameters.Digest();
+            _parameters = parameters;
             // A copy, so a later change to the caller's lists does not change the game definition a save keeps.
             _officerSetup = officers == null ? null : CopyOfficers(officers);
             foreach (var id in officers == null ? new List<string>() : officers.Unlocked.Keys.ToList())
@@ -415,6 +416,14 @@ namespace WeirdWar.Core.Simulation
 
         /// <summary>HQ bombardment values (P-BOM-03, P-BOM-04, P-BOM-06). Null for a state with no map. Fixed for a game; its parameters are in the digest.</summary>
         public BombardRules? BombardRules { get; }
+
+        private readonly ParameterTable? _parameters;
+        private AutoResolveBattle? _autoResolve;
+        /// <summary>The auto-resolve values, read when first needed; a missing one is then an error (DLV-014). Needs a map.</summary>
+        internal AutoResolveBattle AutoResolve => _autoResolve ??= new AutoResolveBattle(_parameters!, SectionTypes!);
+
+        /// <summary>The latest auto-resolve's summary (BIN-023), or null. Read it with <see cref="AutoResolveSummary.For"/>.</summary>
+        internal AutoResolveSummary? LastAutoResolve { get; set; }
 
         /// <summary>The Section types in use, or null when there is no map.</summary>
         public SectionTypeTable? SectionTypes { get; }
@@ -935,6 +944,8 @@ namespace WeirdWar.Core.Simulation
                 if (battle.DefenderReinforcementSettled) AppendReinforcement(sb, " defenderjoin=", battle.DefenderReinforcementId, battle.DefenderReinforcementSupply);
                 sb.Append('\n');
             }
+            // Written only once a battle has been auto-resolved, so other games hash as before (BIN-023).
+            LastAutoResolve?.AppendTo(sb);
             // Written only while a Recon reveal lasts (FOW-005, FOW-008), so a game with none hashes as before. Insertion order is the play order.
             foreach (var r in _reconReveals)
             {
