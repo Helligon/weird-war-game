@@ -1,18 +1,18 @@
 # Campaign screen manual test script
 
-The whole of CS1, in order. Looks and feel are signed off by Alex only.
+The whole of the campaign screen so far, in order. Looks and feel are signed off by Alex only.
 
 ## Build and launch
 
-Needs a logged-in Mac session and Unity 6000.3.29f1, with the editor not holding the project open. Run from the repo root.
+Needs a logged-in Mac session, the .NET SDK (`src/global.json`), python3 and Unity 6000.3.29f1, with the editor not holding the project open. Run from the repo root.
 
-1. Build (this also runs every automated check): `scripts/check_unity.sh`
+1. Build (this also runs the .NET tests, the Unity EditMode tests and the screenshot checks, but not `check_docs.py` or the other script tests): `scripts/check_unity.sh`
 2. Launch: `open src/WeirdWar.Unity/Builds/WeirdWar.app`, or double-click that app in Finder.
 3. Quit with Cmd+Q.
 
-To start in a prepared position, quit first, then run `open src/WeirdWar.Unity/Builds/WeirdWar.app --args -situation <name>`. The names used below are `contact`, `spotted`, `gun-target`, `few-turns`, `desertion` and `won`.
+To start in a prepared position, quit first, then run `open src/WeirdWar.Unity/Builds/WeirdWar.app --args -situation <name>`. The names used below are `contact`, `spotted`, `gun-target`, `base-attack`, `enemy-hq`, `few-turns`, `desertion`, `saved`, `resupply`, `march`, `big-guns`, `random-brigade` and `won`.
 
-Keys: R reveals the whole map and back, arrow keys scroll, Esc cancels bombard targeting.
+Keys: R reveals the whole map and back, arrow keys scroll, Esc cancels bombard, attack, march or Card targeting and resupply, and closes the forms.
 
 ## 1. First launch and looks
 - [ ] Run the whole of this script from a fresh build.
@@ -45,9 +45,9 @@ Keys: R reveals the whole map and back, arrow keys scroll, Esc cancels bombard t
 - [ ] Play 5 turns each: End turn always works, discarding when asked.
 - [ ] End turn and the Cards respond under the pointer, full screen with letterbox bars.
 - [ ] The view and jump go to the side whose turn it is.
-- [ ] The hand reads well with 5 and with 9 Cards (`-situation few-turns`).
+- [ ] The hand reads well with 6 Cards (east at first launch) and with 9 (`-situation few-turns`).
 - [ ] The log reads plainly and never mentions anything you could not see.
-- [ ] A Brigade about to desert is obvious next to the upkeep figure (`-situation desertion`).
+- [ ] A Brigade about to desert is obvious next to the upkeep figure (`-situation desertion`). With more than four, only their numbers are listed (no demo position reaches this).
 
 ## 5. Bombardment
 - [ ] Select a gun Brigade, press Bombard: targets are obvious and there is a way to back out (CANCEL or Esc) (`-situation gun-target`).
@@ -55,7 +55,74 @@ Keys: R reveals the whole map and back, arrow keys scroll, Esc cancels bombard t
 - [ ] With nothing to shell, pressing Bombard says so plainly.
 - [ ] Shell a spotted enemy: the log reports it (`-situation spotted`).
 
-## 6. Winning and restarting
-- [ ] Play a whole game to a win by shelling the enemy HQ: march a gun Brigade to within five hexes of it, keep it in sight (another Brigade close by helps), then Bombard it each turn.
+## 6. Bases
+- [ ] Select your HQ (`-situation base-attack`): its panel shows its health, and ATTACK sits beside BOMBARD without crowding it.
+- [ ] Press ATTACK: the enemy at the gates is plainly marked, and there is a way to back out (CANCEL or Esc).
+- [ ] Click the marked enemy: the log reports the attack and ATTACK goes. Ending a turn without pressing it attacks nothing.
+- [ ] With the HQ still reloading after a bombard, ATTACK is still offered while an enemy is adjacent.
+- [ ] Select the enemy HQ in sight (`-situation enemy-hq`): its health shows and no button does. Once out of sight it says so.
+- [ ] A FOB, once you have one, has the same panel (no BOMBARD).
+
+## 7. Forming a Brigade
+- [ ] Select your HQ and press FORM: the Section counts are clear, and so is how to back out.
+- [ ] Pick a count and press ROLL: the rolled Sections and their SP costs read well, with five Sections too.
+- [ ] Click a Section to hold it, then re-roll: the held one stays and the others may change. CP drops and the cost shown goes up.
+- [ ] After playing a Free re-rolls Card, the re-roll button says free and how many are left.
+- [ ] Press CLOSE, select something else, then press FORMING: the same roll is back. Esc and a map click also close it.
+- [ ] With a roll waiting that you cannot pay for, the bottom bar keeps its usual HQ and no-selection hints. In `-situation saved`, roll, close and click empty ground: the bar says a rolled Brigade is waiting.
+- [ ] Pick the officer (only GENERIC in the demo) and press CONFIRM: the new Brigade is on the map (`-situation saved`, as the demo starts with too little SP).
+- [ ] With too little SP, or too little CP to re-roll, the bottom bar says why.
+- [ ] A FOB, once you have one, forms the same way.
+
+## 8. Resupply and Cards
+The steps below cover every Card. Where no situation is named and the Card is not in hand, end turns (discarding others) until it is drawn.
+
+- [ ] Select a Brigade by your HQ that is short of SP (`-situation resupply`, the 2ND): RESUPPLY is offered. Pick an amount and confirm: its SP and the reserve in the top bar change, and the log says so.
+- [ ] A Brigade that is full, or far from any resupply point, has no RESUPPLY button.
+- [ ] Click Draw 2, Free re-rolls or Gain SP: it asks before playing. CANCEL and Esc both back out; PLAY plays it and the log names it.
+- [ ] Click Extra Section, Heal Brigade or Rousing Speech: only Brigades it can be used on are marked; click one to play it.
+- [ ] Click Resupply (the Card): pick a marked Brigade, then the amount, then PLAY.
+- [ ] Click Hasty Repairs, Fortified Position or Sabotage: only valid locations are marked; click one to play it.
+- [ ] Click Continuous Shelling after a shot: the HQ or gun Brigade is marked. Where both share a hex, the side panel asks which.
+- [ ] A Card with no valid target, or too little CP, is not played and the bottom bar says why.
+- [ ] Click Call In The Big Guns (`-situation big-guns`): pick a count, click Section types to add them and picked ones to take them out. PLAY shows only once the count is picked; the new Brigade is on the map by the HQ and the Card is gone.
+- [ ] Clicking the count already picked keeps the Sections picked.
+- [ ] In that form, Section types that cannot be added are grey and do nothing, and only affordable counts are offered. CANCEL, Esc and a map click back out with the Card kept.
+- [ ] With too little SP for even the cheapest Brigade, the Card is not played and the bottom bar says why.
+- [ ] Click Random small Brigade (`-situation random-brigade`) and press PLAY: the drawn Sections and their cost show. Hold one and re-roll: the held one stays and CP drops.
+- [ ] Press CLOSE: the Card is still in the hand and FORMING shows. FORMING and clicking the Card both reopen the same draw, also after a turn each.
+- [ ] Press CONFIRM: the Brigade is by the HQ and the Card is gone. With a FOB as well, the AT button switches between them and the map follows.
+- [ ] While the draw waits, FORM is not offered; discarding the Card (hand over the limit) drops the draw.
+- [ ] Judge the looks: the Call In The Big Guns form is long; it must stay inside the side panel with five Sections picked.
+- [ ] Click Recon, Dig in, Bridgelayer, Field depot or New FOB: only valid hexes are marked; click one to play it (`-situation march` holds Dig in, Bridgelayer and Field depot; Recon is dealt at the start; New FOB is in the west hand at `-situation second-turn`).
+- [ ] Click Forced march (`-situation march`): your Brigades are marked. Click the 2ND, then a destination: it marches there in one go. Clicking another Brigade before the destination switches to it.
+- [ ] Again from a fresh launch, but send the 2ND to the upper of the two red hexes furthest right, beyond the bridge (an unseen enemy stands there): it stops on the bridge, the Card is gone, and the bottom bar says 1 march hex is left.
+- [ ] Press MARCH: destinations are marked; CANCEL and Esc back out. Pick one: it moves with no second Card, and MARCH goes once nothing is left.
+- [ ] After a halt, ending the turn removes the further order.
+- [ ] With the demo's 6 hexes used up, Forced march still moves the Brigade.
+- [ ] Judge the looks: Recon marks the whole map red.
+- [ ] With the hand over the limit, clicking a Card discards it.
+- [ ] Judge the looks: the red marks on a helpful Card, and the amount buttons.
+
+## 9. Attacking and battle choices
+- [ ] Select east's 1ST (`-situation contact`): the enemy it can attack is marked red, beside the gold outlines.
+- [ ] Click the red hex: the banner says the view has switched to West, the top bar says West chooses, and the map, hand and log are West's.
+- [ ] West is offered FIGHT and RETREAT, with the retreat's cost, and never auto-resolve.
+- [ ] Press RETREAT: the hexes are marked, and the attacker's red brackets go until you pick or back out; CANCEL and Esc back out. Pick one: the view comes back to East with a banner, and East's log says the enemy retreated. A map click clears the banner.
+- [ ] Again, press FIGHT: West is asked for a reinforcement or none, then the view comes back and East is asked the same.
+- [ ] East's panel then says West chose to fight, and the attacker's hex has red brackets. If a West Brigade joined, the panel says so and its hex has red brackets too.
+- [ ] After both, the result form covers the screen: every Section of every Brigade on both sides, with its health, and a reinforcing Brigade marked JOINED. No hand, SP, map or log shows.
+- [ ] CONFIRM shows only once EAST WINS, WEST WINS or DRAW is picked; the picked one is framed.
+- [ ] The + and - buttons set each Section's loss, from 0 to its health.
+- [ ] Press CONFIRM: the form goes, the view is East's, losses are taken (a Section with a loss equal to its health is gone) and the log says who won.
+- [ ] Again with EAST WINS: the West Brigade retreats and the East one moves into its hex.
+- [ ] With four or more reinforcement candidates the buttons sit three to a row, above CARDS (no demo position reaches this).
+- [ ] During a battle, map and Card clicks change nothing, and END TURN is refused in plain words.
+- [ ] A Forced march ending on a marked enemy also starts a battle.
+- [ ] Judge the looks: the banner, the battle panel and the result form.
+
+## 10. Winning and restarting
+- [ ] Play a whole game to a win by shelling the enemy HQ: march east's gun Brigade, the 2ND SUP, to within five hexes of it, keep it in sight (another Brigade close by helps), then Bombard it each turn.
 - [ ] The winner screen says plainly who won, and the next step is obvious (`-situation won` goes straight there).
+- [ ] On the winner screen the arrow keys, dragging and R do nothing, and END TURN looks dead.
 - [ ] Scroll, select something or press R during a game, win it, then press RESTART: it looks exactly like a first launch.

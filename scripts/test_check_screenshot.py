@@ -35,6 +35,10 @@ class ScreenshotCheckTests(unittest.TestCase):
     def test_SCR_017_rejects_a_screen_without_the_bars_and_palette(self):
         self.assertIn("expected", check_screenshot.frame_problem(png(1280, 720, odd_pixel=True)))
 
+    def test_SCR_007_rejects_a_screen_without_the_result_forms_frame(self):
+        blank = png(1280, 720, odd_pixel=True)
+        self.assertIn("expected", check_screenshot.frame_problem(blank, check_screenshot.RESULT_POINTS))
+
 
 if __name__ == "__main__":
     unittest.main()

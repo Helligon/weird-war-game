@@ -52,8 +52,7 @@ namespace WeirdWar.Screen
                 case BombardCommand.TypeName:
                     return (entry.Brigade != null ? Name(entry.Brigade) : Place(entry.LocationId, view)) + " BOMBARDED";
                 case BaseAttackCommand.TypeName: return "YOUR " + Place(entry.LocationId, view) + " ATTACKED";
-                // The view names no played Card; playing one is not on the screen yet.
-                case PlayCardCommand.TypeName: return "YOU PLAYED A CARD";
+                case PlayCardCommand.TypeName: return "YOU PLAYED " + (entry.CardName?.ToUpperInvariant() ?? "A CARD");
                 // Any other command, the demo's setup among them: its results say what happened.
                 default: return null;
             }
@@ -79,6 +78,8 @@ namespace WeirdWar.Screen
             EventResultKind.BattleWon => Name(r.Brigade) + " WON THE BATTLE",
             EventResultKind.BattleLost => Name(r.Brigade) + " LOST THE BATTLE",
             EventResultKind.BattleDrawn => Name(r.Brigade) + " DREW THE BATTLE",
+            EventResultKind.Retreated => Name(r.Brigade) + " RETREATED",
+            EventResultKind.EnemyRetreated => "THE ENEMY RETREATED FROM " + Name(r.Brigade),
             _ => throw new System.ArgumentOutOfRangeException(nameof(r)),
         };
 

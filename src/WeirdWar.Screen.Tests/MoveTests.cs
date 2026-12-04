@@ -97,7 +97,7 @@ public class MoveTests
     }
 
     [Fact]
-    public void SCR_006_an_attack_hex_is_not_outlined_and_sends_nothing()
+    public void SCR_007_an_attack_hex_is_marked_red_not_gold_and_clicking_it_starts_a_battle()
     {
         var s = new CampaignSession(Situations.Build("contact"));
         var number = s.State.FogOfWar!.ViewFor(s.State, s.State.ActiveFaction!).OwnBrigades
@@ -107,9 +107,11 @@ public class MoveTests
         var log = s.State.Log.Count;
 
         Assert.DoesNotContain(attack, s.MoveHexes);
+        Assert.Contains(attack, s.TargetHexes);
         Click(s, attack);
 
-        Assert.Equal(log, s.State.Log.Count);
+        Assert.Equal(log + 1, s.State.Log.Count);
+        Assert.Single(s.State.Battles);
     }
 
     [Fact]

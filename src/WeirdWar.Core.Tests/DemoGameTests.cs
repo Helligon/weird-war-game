@@ -141,6 +141,37 @@ public class DemoGameTests
             Assert.All(g.Brigades.Where(b => b.Faction == f), b => Assert.InRange(b.Position.DistanceTo(Hq(g, f)), 1, 2));
     }
 
+    [Fact]
+    public void DEM_009_each_side_starts_its_first_turn_with_P_DEM_05_SP_in_reserve()
+    {
+        var g = DemoGame.Start();
+        int Reserve(string f) => g.Factions.Single(x => x.Id == f).Reserve;
+        void EndTurn()
+        {
+            var side = g.ActiveFaction!;
+            while (g.Factions.Single(x => x.Id == side).Hand.Count > g.HandLimit)
+                Assert.True(g.ApplyCommand(new DiscardCommand(side, g.Factions.Single(x => x.Id == side).Hand[0])).Accepted);
+            Assert.True(g.ApplyCommand(new EndTurnCommand(side)).Accepted);
+        }
+        Assert.Equal(30, Reserve("east"));
+        EndTurn();
+        Assert.Equal(30, Reserve("west"));
+        EndTurn();
+        // Only the first turn: from the second, income is added as usual (RES-002).
+        Assert.Equal(30 + g.IncomeRules!.Calculate(g, "east").Sp, Reserve("east"));
+    }
+
+    [Fact]
+    public void DEM_009_the_games_own_values_leave_the_starting_reserve_unchanged()
+    {
+        var parameters = ParameterTable.LoadShipped();
+        var map = DemoGame.Start().Map!;
+        var g = Scenario.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Data", "demo-scenario.json")))
+            .Start(DemoGame.Seed, map, SectionTypeTable.LoadShipped(), parameters);
+        var first = g.Factions.Single(f => f.Id == g.ActiveFaction);
+        Assert.Equal(parameters.GetInt("P-RES-05") + g.IncomeRules!.Calculate(g, first.Id).Sp, first.Reserve);
+    }
+
     [Theory]
     [InlineData("east")]
     [InlineData("west")]

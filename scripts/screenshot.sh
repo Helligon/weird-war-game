@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# LAYOUT=result checks for the battle result form instead of the usual frame.
 # Usage: scripts/screenshot.sh <out.png> [situation] [-reveal] [-click column,row]...
 # Runs the already built app, which saves a PNG and quits, then checks the PNG. Needs a logged-in Mac session.
 set -euo pipefail
@@ -19,4 +20,4 @@ if grep -q "Exception" "$log"; then
 fi
 [[ -f "$png" ]] || { echo "No screenshot written: $log"; exit 1; }
 # A letterboxed window is not the size the check expects; there the button presses are the check.
-[[ " $* " == *" -window "* ]] || python3 "$root/scripts/check_screenshot.py" "$png"
+[[ " $* " == *" -window "* ]] || python3 "$root/scripts/check_screenshot.py" "$png" ${LAYOUT:+"--$LAYOUT"}

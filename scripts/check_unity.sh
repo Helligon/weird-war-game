@@ -56,8 +56,68 @@ step "Screenshot from the built app"
 "$root/scripts/screenshot.sh" "$out/targeting.png" spotted -click 2,6 -press bombard
 "$root/scripts/screenshot.sh" "$out/gun-targeting.png" gun-target -click 2,5 -press bombard
 "$root/scripts/screenshot.sh" "$out/no-target.png" start -click 2,5 -press bombard
+# The HQ panel with its attack, the targets marked, and a seen enemy HQ.
+"$root/scripts/screenshot.sh" "$out/base.png" base-attack -click 2,6
+"$root/scripts/screenshot.sh" "$out/base-targeting.png" base-attack -click 2,6 -press attack
+"$root/scripts/screenshot.sh" "$out/enemy-hq.png" enemy-hq -click 17,5
 "$root/scripts/screenshot.sh" "$out/few-turns.png" few-turns
 "$root/scripts/screenshot.sh" "$out/desertion.png" desertion
+# Forming a Brigade at the HQ: the count picker, a roll with a Section held and re-rolled, the form closed with
+# the roll waiting, and the new Brigade confirmed.
+"$root/scripts/screenshot.sh" "$out/form.png" start -click 2,6 -press form -press form-count-5
+"$root/scripts/screenshot.sh" "$out/rolled.png" start -click 2,6 -press form -press form-count-5 -press form-roll -press form-hold-0 -press form-reroll
+"$root/scripts/screenshot.sh" "$out/forming.png" start -click 2,6 -press form -press form-roll -press form-close
+"$root/scripts/screenshot.sh" "$out/formed.png" saved -click 2,6 -press form -press form-roll -press form-close -press form -press ok:form-confirm
+# Resupply: the amount picker, and the Brigade after confirming.
+"$root/scripts/screenshot.sh" "$out/resupply.png" resupply -click 2,5 -press resupply -press amount-less
+"$root/scripts/screenshot.sh" "$out/resupplied.png" resupply -click 2,5 -press resupply -press play
+# Cards: a confirmation, one played, a Brigade target being picked, and one with no valid target.
+"$root/scripts/screenshot.sh" "$out/card-confirm.png" start -press card-0
+"$root/scripts/screenshot.sh" "$out/card-played.png" start -press card-0 -press play
+"$root/scripts/screenshot.sh" "$out/card-targeting.png" start -press card-5
+"$root/scripts/screenshot.sh" "$out/card-refused.png" start -press card-3
+# Hex Cards and Forced March: Recon and Field depot targets; a march picked in two steps, halted by an unseen enemy,
+# then the further order being picked and sent.
+"$root/scripts/screenshot.sh" "$out/recon.png" start -press card-4
+"$root/scripts/screenshot.sh" "$out/depot-targets.png" march -press card-4
+march=(-press card-5)
+"$root/scripts/screenshot.sh" "$out/march-pick.png" march "${march[@]}"
+march+=(-press hex:8,2)
+"$root/scripts/screenshot.sh" "$out/march-to.png" march "${march[@]}"
+march+=(-press hex:10,3)
+"$root/scripts/screenshot.sh" "$out/march-halted.png" march "${march[@]}"
+march+=(-press march)
+"$root/scripts/screenshot.sh" "$out/march-order.png" march "${march[@]}"
+# The Cards with follow-ups: Call In The Big Guns picked and played, and Random small Brigade drawn,
+# held and re-rolled, closed, reopened and confirmed.
+guns=(-press card-3)
+"$root/scripts/screenshot.sh" "$out/guns.png" big-guns "${guns[@]}"
+guns+=(-press gun-count-5 -press gun-section-field-gun -press gun-section-riflemen -press gun-section-medic -press gun-section-medic -press gun-section-snipers)
+"$root/scripts/screenshot.sh" "$out/guns-picked.png" big-guns "${guns[@]}"
+"$root/scripts/screenshot.sh" "$out/guns-played.png" big-guns "${guns[@]}" -press play
+draw=(-press card-7 -press play)
+"$root/scripts/screenshot.sh" "$out/draw.png" random-brigade "${draw[@]}"
+draw+=(-press form-hold-0 -press form-reroll -press form-close)
+"$root/scripts/screenshot.sh" "$out/draw-waiting.png" random-brigade "${draw[@]}"
+"$root/scripts/screenshot.sh" "$out/draw-confirmed.png" random-brigade "${draw[@]}" -press form -press ok:form-confirm
+# Attacking and the battle choices: the red mark, the defender's view, picking a retreat, the view coming back,
+# a reinforcement choice, and the result form of a fought battle.
+battle=(-click 8,6)
+"$root/scripts/screenshot.sh" "$out/attack-marked.png" contact "${battle[@]}"
+battle+=(-press hex:10,4)
+"$root/scripts/screenshot.sh" "$out/defend.png" contact "${battle[@]}"
+"$root/scripts/screenshot.sh" "$out/retreat-picking.png" contact "${battle[@]}" -press retreat
+"$root/scripts/screenshot.sh" "$out/retreated.png" contact "${battle[@]}" -press retreat -press hex:11,4
+battle+=(-press fight)
+"$root/scripts/screenshot.sh" "$out/defender-reinforce.png" contact "${battle[@]}"
+battle+=(-press reinforce-0)
+"$root/scripts/screenshot.sh" "$out/attacker-reinforce.png" contact "${battle[@]}"
+battle+=(-press reinforce-0)
+LAYOUT=result "$root/scripts/screenshot.sh" "$out/fought.png" contact "${battle[@]}"
+# The result form filled in and confirmed.
+battle+=(-press result-more-0-0 -press result-more-2-0 -press result-more-2-0 -press result-outcome-1)
+LAYOUT=result "$root/scripts/screenshot.sh" "$out/result.png" contact "${battle[@]}"
+"$root/scripts/screenshot.sh" "$out/result-done.png" contact "${battle[@]}" -press ok:result-confirm
 # The winner screen, and the starting position again after pressing restart on it.
 "$root/scripts/screenshot.sh" "$out/won.png" won
 "$root/scripts/screenshot.sh" "$out/restarted.png" won -press restart
@@ -69,4 +129,4 @@ step "Screenshot from the built app"
 "$root/scripts/screenshot.sh" "$out/letterbox-wide.png" few-turns -window 1500x720 -press card-8 -press end-turn
 
 echo
-echo "All Unity checks passed. Screenshots: $out/start.png (east), $out/west.png (west), contact.png, spotted.png, revealed.png, selected.png, selected-five.png, moved.png, targeting.png, gun-targeting.png, no-target.png, won.png, restarted.png, few-turns.png, desertion.png, ended.png, discarded.png, letterbox-tall.png, letterbox-wide.png"
+echo "All Unity checks passed. Screenshots: $out/start.png (east), $out/west.png (west), contact.png, spotted.png, revealed.png, selected.png, selected-five.png, moved.png, targeting.png, gun-targeting.png, no-target.png, base.png, base-targeting.png, enemy-hq.png, form.png, rolled.png, forming.png, formed.png, resupply.png, resupplied.png, card-confirm.png, card-played.png, card-targeting.png, card-refused.png, recon.png, depot-targets.png, march-pick.png, march-to.png, march-halted.png, march-order.png, guns.png, guns-picked.png, guns-played.png, draw.png, draw-waiting.png, draw-confirmed.png, attack-marked.png, defend.png, retreat-picking.png, retreated.png, defender-reinforce.png, attacker-reinforce.png, fought.png, result.png, result-done.png, won.png, restarted.png, few-turns.png, desertion.png, ended.png, discarded.png, letterbox-tall.png, letterbox-wide.png"

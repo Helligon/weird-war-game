@@ -31,6 +31,49 @@ namespace WeirdWar.Unity.Tests
         }
 
         [Test]
+        public void SCR_007_SCR_008_a_battle_shows_the_defenders_banner_and_choices_and_no_auto_resolve()
+        {
+            var state = Situations.Build("contact");
+            var attacker = state.Brigades.First(b => b.Faction == "east" && Reach.Of(state, "east", b.Id).Attacks.Count > 0);
+            var path = Reach.Of(state, "east", attacker.Id).Attacks[0].Path;
+            Assert.IsTrue(state.ApplyCommand(new MoveBrigadeCommand("east", attacker.Id, path)).Accepted);
+            var root = new VisualElement();
+
+            CampaignScreen.Show(root, new CampaignSession(state));
+
+            Assert.AreEqual("WEST CHOOSES", root.Q<Label>(CampaignScreen.TurnLabelName).text);
+            Assert.IsNotNull(root.Q(CampaignScreen.BannerName));
+            Assert.IsNotNull(root.Q<Button>(CampaignScreen.FightName));
+            Assert.IsNotNull(root.Q<Button>(CampaignScreen.RetreatName));
+            Assert.IsEmpty(root.Query<Label>().ToList().Where(l => l.text.Contains("AUTO")).ToList());
+        }
+
+        [Test]
+        public void SCR_007_a_fought_battle_shows_the_result_form_with_both_sides_and_confirm_only_with_an_outcome()
+        {
+            var session = new CampaignSession(Situations.Build("contact"));
+            var attacker = session.State.Brigades.First(b => b.Faction == "east" && Reach.Of(session.State, "east", b.Id).Attacks.Count > 0);
+            var path = Reach.Of(session.State, "east", attacker.Id).Attacks[0].Path;
+            Assert.IsTrue(session.Send(new MoveBrigadeCommand("east", attacker.Id, path)));
+            Assert.IsTrue(session.Fight());
+            Assert.IsTrue(session.Reinforce(session.Battle.Reinforcements.Count - 1));
+            Assert.IsTrue(session.Reinforce(session.Battle.Reinforcements.Count - 1));
+            var root = new VisualElement();
+
+            CampaignScreen.Show(root, session);
+
+            Assert.IsNotNull(root.Q(CampaignScreen.ResultName));
+            Assert.IsNotNull(root.Q<Button>(CampaignScreen.ResultMoreName + "-0-0"));
+            Assert.IsNotNull(root.Q<Button>(CampaignScreen.ResultMoreName + "-2-0"));
+            Assert.IsNull(root.Q<Button>(CampaignScreen.ResultConfirmName));
+            Assert.IsNull(root.Q<Button>(CampaignScreen.RestartName));
+
+            session.PickOutcome(0);
+            CampaignScreen.Show(root, session);
+            Assert.IsNotNull(root.Q<Button>(CampaignScreen.ResultConfirmName));
+        }
+
+        [Test]
         public void SCR_017_the_frame_is_1280x720_with_point_filtering()
         {
             var texture = PixelStyle.CreateFrameTexture();
@@ -227,17 +270,31 @@ namespace WeirdWar.Unity.Tests
         }
 
         [Test]
-        public void SCR_006_cards_are_buttons_only_while_one_must_be_discarded()
+        public void SCR_006_every_card_in_hand_is_a_button_to_play_or_discard_it()
         {
             var root = new VisualElement();
 
-            CampaignScreen.Show(root, new CampaignSession(DemoGame.Start()));
-            Assert.IsEmpty(root.Q(CampaignScreen.HandName).Query<Button>().ToList());
+            var session = new CampaignSession(DemoGame.Start());
+            CampaignScreen.Show(root, session);
+            Assert.AreEqual(session.Hand.Count, root.Q(CampaignScreen.HandName).Query<Button>().ToList().Count);
 
             var over = new CampaignSession(Situations.Build("few-turns"));
             CampaignScreen.Show(root, over);
             Assert.AreEqual(over.Hand.Count, root.Q(CampaignScreen.HandName).Query<Button>().ToList().Count);
             Assert.NotNull(root.Q<Button>(CampaignScreen.EndTurnName));
+        }
+
+        [Test]
+        public void SCR_012_end_turn_does_not_look_live_once_the_game_is_won()
+        {
+            var live = new VisualElement();
+            var won = new VisualElement();
+
+            CampaignScreen.Show(live, new CampaignSession(Situations.Build("start")));
+            CampaignScreen.Show(won, new CampaignSession(Situations.Build("won")));
+
+            Assert.AreNotEqual(live.Q<Label>(CampaignScreen.EndTurnTextName).style.color.value,
+                won.Q<Label>(CampaignScreen.EndTurnTextName).style.color.value);
         }
 
         [Test]
@@ -283,6 +340,28 @@ namespace WeirdWar.Unity.Tests
                 bar.style.top.value.value);
         }
 
+        [Test]
+        public void SCR_006_the_Card_follow_up_forms_are_drawn_in_the_side_panel()
+        {
+            var guns = new CampaignSession(Situations.Build("big-guns"));
+            guns.ClickCard("bigGuns");
+            var root = new VisualElement();
+            CampaignScreen.Show(root, guns);
+            Assert.IsNotNull(root.Q(CampaignScreen.BigGunsName));
+            Assert.IsNull(root.Q(CampaignScreen.PlayName));
+            for (var i = 0; i < 3; i++) guns.AddSection("medic");
+            CampaignScreen.Show(root, guns);
+            Assert.IsNotNull(root.Q(CampaignScreen.PlayName));
+            Assert.IsNotNull(root.Q(CampaignScreen.GunPickedName + "-2"));
+
+            var draw = new CampaignSession(Situations.Build("random-brigade"));
+            draw.ClickCard("randomBrigade");
+            Assert.IsTrue(draw.ConfirmAction());
+            CampaignScreen.Show(root, draw);
+            Assert.IsNotNull(root.Q(CampaignScreen.FormPlaceName));
+            Assert.IsNotNull(root.Q(CampaignScreen.FormConfirmName));
+        }
+
         private static void Select(CampaignSession session, int column, int row)
         {
             var (x, y) = HexLayout.Centre(column, row);
@@ -320,12 +399,92 @@ namespace WeirdWar.Unity.Tests
             CampaignScreen.Show(root, session);
 
             Assert.AreEqual("BOMBARD", root.Q(CampaignScreen.BombardName).Q<Label>().parent.Query<Label>().Last().text);
-            Assert.AreEqual("HQ", root.Q<Label>(CampaignScreen.HqTitleName).text);
+            Assert.AreEqual("HQ", root.Q<Label>(CampaignScreen.BaseTitleName).text);
 
             session.Bombard();
             CampaignScreen.Show(root, session);
 
             Assert.AreEqual("CANCEL", root.Q(CampaignScreen.BombardName).Query<Label>().Last().text);
+        }
+
+        [Test]
+        public void SCR_004_a_base_shows_its_health_and_an_attack_button_only_for_an_own_one_with_a_target()
+        {
+            var session = new CampaignSession(Situations.Build("base-attack"));
+            var root = new VisualElement();
+            Select(session, 2, 6);
+            CampaignScreen.Show(root, session);
+
+            Assert.AreEqual(session.Base.HealthText, root.Q<Label>(CampaignScreen.BaseHealthName).text);
+            Assert.AreEqual("ATTACK", root.Q(CampaignScreen.AttackName).Query<Label>().Last().text);
+
+            session.Attack();
+            CampaignScreen.Show(root, session);
+
+            Assert.AreEqual("CANCEL", root.Q(CampaignScreen.AttackName).Query<Label>().Last().text);
+
+            session = new CampaignSession(Situations.Build("enemy-hq"));
+            var (x, y) = HexLayout.Centre(17, 5);
+            session.Scroll.CentreOn((x, y));
+            Select(session, 17, 5);
+            CampaignScreen.Show(root, session);
+
+            Assert.AreEqual("ENEMY HQ", root.Q<Label>(CampaignScreen.BaseTitleName).text);
+            Assert.AreEqual(session.Base.HealthText, root.Q<Label>(CampaignScreen.BaseHealthName).text);
+            Assert.IsNull(root.Q(CampaignScreen.AttackName));
+            Assert.IsNull(root.Q(CampaignScreen.BombardName));
+        }
+
+        [Test]
+        public void SCR_006_the_form_shows_the_rolled_sections_their_costs_and_its_buttons()
+        {
+            var session = new CampaignSession(DemoGame.Start());
+            var root = new VisualElement();
+            Select(session, 2, 6);
+            CampaignScreen.Show(root, session);
+            Assert.NotNull(root.Q<Button>(CampaignScreen.FormButtonName));
+
+            session.OpenForm();
+            CampaignScreen.Show(root, session);
+
+            Assert.NotNull(root.Q<Button>(CampaignScreen.FormCountName + "-3"));
+            Assert.NotNull(root.Q<Button>(CampaignScreen.FormRollName));
+            Assert.IsNull(root.Q(CampaignScreen.HandName));
+
+            session.Roll();
+            CampaignScreen.Show(root, session);
+
+            Assert.NotNull(root.Q<Button>(CampaignScreen.FormHoldName + "-2"));
+            Assert.AreEqual(session.Form.CostText, root.Q<Label>(CampaignScreen.FormCostName).text);
+            Assert.NotNull(root.Q<Button>(CampaignScreen.FormRerollName));
+            Assert.NotNull(root.Q<Button>(CampaignScreen.FormOfficerName));
+            Assert.NotNull(root.Q<Button>(CampaignScreen.FormConfirmName));
+
+            session.CloseForm();
+            CampaignScreen.Show(root, session);
+
+            Assert.IsNull(root.Q(CampaignScreen.FormName));
+            Assert.AreEqual("FORMING", root.Q(CampaignScreen.FormButtonName).Query<Label>().Last().text);
+        }
+
+        [Test]
+        public void SCR_006_resupply_shows_the_amount_with_its_buttons()
+        {
+            var session = new CampaignSession(Situations.Build("resupply"));
+            var root = new VisualElement();
+            Select(session, 2, 5);
+            CampaignScreen.Show(root, session);
+            Assert.NotNull(root.Q<Button>(CampaignScreen.ResupplyName));
+
+            session.OpenResupply();
+            CampaignScreen.Show(root, session);
+
+            Assert.AreEqual(session.CardAction.Amount + " SP", root.Q<Label>(CampaignScreen.AmountName).text);
+            Assert.NotNull(root.Q<Button>(CampaignScreen.AmountLessName));
+            Assert.NotNull(root.Q<Button>(CampaignScreen.AmountMoreName));
+            Assert.NotNull(root.Q<Button>(CampaignScreen.PlayName));
+            Assert.NotNull(root.Q<Button>(CampaignScreen.CancelName));
+            Assert.IsNull(root.Q(CampaignScreen.HandName));
         }
 
         [Test]

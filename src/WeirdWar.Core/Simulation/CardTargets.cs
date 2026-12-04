@@ -27,6 +27,9 @@ namespace WeirdWar.Core.Simulation
         public bool IsAttack { get; }
         /// <summary>Resupply only: every amount from 1 to this is accepted; <see cref="Command"/> asks for this much (CRD-021, SUP-028).</summary>
         public int? MaxAmount { get; }
+        /// <summary>Resupply only: the play for a chosen amount (CRD-021).</summary>
+        public PlayCardCommand WithAmount(int amount) => new PlayCardCommand(Command.Issuer, Command.CardId,
+            BrigadeId!.Value.ToString(CultureInfo.InvariantCulture) + " " + amount.ToString(CultureInfo.InvariantCulture));
     }
 
     /// <summary>A Section type that can be chosen, and its SP cost (BRG-034).</summary>
@@ -68,7 +71,7 @@ namespace WeirdWar.Core.Simulation
         { CardId = cardId; Targets = targets; BigGuns = bigGuns; }
 
         public string CardId { get; }
-        /// <summary>Every accepted play. A Card that takes no target has one, with an empty target. Empty for Call In The Big Guns.</summary>
+        /// <summary>Every accepted play; a Brigade's march paths are listed shortest first. A Card that takes no target has one, with an empty target. Empty for Call In The Big Guns.</summary>
         public IReadOnlyList<CardTarget> Targets { get; }
         /// <summary>The choices of Call In The Big Guns when it can be played, else null.</summary>
         public BigGunsChoices? BigGuns { get; }
@@ -89,21 +92,28 @@ namespace WeirdWar.Core.Simulation
         internal MarchFollowUp(int brigadeId, int hexesLeft, IReadOnlyList<MarchOrder> orders) { BrigadeId = brigadeId; HexesLeft = hexesLeft; Orders = orders; }
         public int BrigadeId { get; }
         public int HexesLeft { get; }
+        /// <summary>Every accepted further order, shortest path first.</summary>
         public IReadOnlyList<MarchOrder> Orders { get; }
     }
 
     /// <summary>The Faction's waiting Random small Brigade draw (BRG-042, BRG-043) and what can be done with it now.</summary>
     public sealed class CardRoll
     {
-        internal CardRoll(IReadOnlyList<SectionChoice> sections, int rerollCp, bool canReroll, IReadOnlyList<string> locations, IReadOnlyList<string> officers)
-        { Sections = sections; RerollCp = rerollCp; CanReroll = canReroll; Locations = locations; Officers = officers; }
+        internal CardRoll(string cardId, IReadOnlyList<SectionChoice> sections, int rerollCp, bool canReroll, IReadOnlyList<string> locations, IReadOnlyList<string> officers, string? refusalLocation)
+        { RefusalLocation = refusalLocation; CardId = cardId; Sections = sections; RerollCp = rerollCp; CanReroll = canReroll; Locations = locations; Officers = officers; }
+        /// <summary>The Card that made the draw, which stays in the hand until the confirm (BRG-043).</summary>
+        public string CardId { get; }
         /// <summary>The rolled Sections, in roll order, so an index here is the index to hold (BRG-037).</summary>
         public IReadOnlyList<SectionChoice> Sections { get; }
+        /// <summary>The SP a confirm takes from the reserve (BRG-008, BRG-034).</summary>
+        public int SpCost => Sections.Sum(s => s.SpCost);
         /// <summary>The CP the next re-roll costs (BRG-003).</summary>
         public int RerollCp { get; }
         public bool CanReroll { get; }
         /// <summary>The HQs and FOBs the Brigade can be confirmed at now (BRG-008); empty if it cannot be confirmed.</summary>
         public IReadOnlyList<string> Locations { get; }
+        /// <summary>Where to send a confirm when <see cref="Locations"/> is empty, so that its refusal says why (SCR-012).</summary>
+        public string? RefusalLocation { get; }
         /// <summary>The officers a confirm accepts (BRG-007); empty if it cannot be confirmed.</summary>
         public IReadOnlyList<string> Officers { get; }
     }
@@ -124,6 +134,59 @@ namespace WeirdWar.Core.Simulation
             if (cardId == BigGunsCard.CardId) return new CardOptions(cardId, new List<CardTarget>(), BigGuns(state, player));
             return new CardOptions(cardId, Candidates(state, player, cardId).Where(t => Accepts(state, t.Command)).ToList());
         }
+
+        /// <summary>Why a Card in hand cannot be played now (SCR-006, SCR-012), or null if it can.</summary>
+        public static string? Refusal(GameState state, string faction, string cardId)
+        {
+            if (Of(state, faction, cardId).Playable) return null;
+            var play = new PlayCardCommand(faction, cardId);
+            var turn = state.CheckTurn(play);
+            if (turn != null) return turn;
+            var player = state.Factions.FirstOrDefault(f => f.Id == faction);
+            // The command's own reason says what is wrong, unless it would only be that no target was named.
+            if (player == null || state.Cards == null || !state.Cards.TryGet(cardId, out var card)
+                || !player.Hand.Contains(cardId) || player.Cp < card.CpCost || TakesNoTarget(state, player, cardId))
+                return play.Validate(state);
+            if (cardId == BigGunsCard.CardId && BigGunsRefusal(state, player) is string why) return why;
+            return card.Name + " has no valid target now";
+        }
+
+        // The own HQ or FOB to ask a refusal of when none accepts: one with a free forming hex first, so that a full one
+        // does not hide the real reason (SCR-012).
+        private static string? RefusalLocation(GameState state, string faction) =>
+            state.Locations.Where(l => l.Owner == faction && (l.Type == LocationType.Hq || l.Type == LocationType.Fob))
+                .Select(l => l.Id).OrderBy(id => RollBrigadeCommand.FormingPlace(state, faction, id).Reason == null ? 0 : 1)
+                .ThenBy(id => id, StringComparer.Ordinal).FirstOrDefault();
+
+        // The command's reason for the cheapest Brigade at an HQ or FOB: too little SP, or no free hex.
+        private static string? BigGunsRefusal(GameState state, FactionState player)
+        {
+            var at = RefusalLocation(state, player.Id);
+            var cheapest = state.SectionTypes?.All.OrderBy(t => t.SpCost).FirstOrDefault();
+            if (at == null || cheapest == null || state.BrigadeRules == null) return null;
+            return new PlayCardCommand(player.Id, BigGunsCard.CardId, BigGunsCard.Target(at,
+                Enumerable.Repeat(cheapest.Id, state.BrigadeRules.MinFormedSections), Officer.Generic)).Validate(state);
+        }
+
+        /// <summary>
+        /// The Section types Call In The Big Guns accepts next, after those picked, in a Brigade of <paramref name="count"/>
+        /// Sections: with each, the rest can still be paid for (BRG-032, BRG-034). Empty once the count is picked.
+        /// </summary>
+        public static IReadOnlyList<string> BigGunsNext(GameState state, string faction, int count, IReadOnlyList<string> picked)
+        {
+            if (picked == null) throw new ArgumentNullException(nameof(picked));
+            var choices = Of(state, faction, BigGunsCard.CardId).BigGuns;
+            if (choices == null || !choices.Counts.Contains(count) || picked.Count >= count) return new List<string>();
+            var cheapest = choices.Sections.OrderBy(s => s.SpCost).First().TypeId;
+            return choices.Sections.Select(s => s.TypeId)
+                .Where(id => Accepts(state, choices.Command(choices.Locations[0],
+                    picked.Append(id).Concat(Enumerable.Repeat(cheapest, count - picked.Count - 1)))))
+                .ToList();
+        }
+
+        // Such a Card's one candidate names nothing. Call In The Big Guns has its own choices instead of candidates.
+        private static bool TakesNoTarget(GameState state, FactionState player, string cardId) =>
+            cardId != BigGunsCard.CardId && Candidates(state, player, cardId).Any(t => t.Command.Target.Length == 0);
 
         private static IEnumerable<CardTarget> Candidates(GameState state, FactionState player, string cardId)
         {
@@ -206,11 +269,13 @@ namespace WeirdWar.Core.Simulation
             var officers = new[] { Officer.Generic }.Concat(state.Officers.Available(faction)).ToList();
             var locations = own.Where(l => Accepts(state, new ConfirmBrigadeCommand(faction, Officer.Generic, l))).ToList();
             return new CardRoll(
+                roll.CardId,
                 roll.SectionTypeIds.Select(id => new SectionChoice(id, state.SectionTypes!.Get(id).SpCost)).ToList(),
                 state.BrigadeRules!.RerollCp(roll.RerollCount),
                 Accepts(state, new RerollBrigadeCommand(faction)),
                 locations,
-                locations.Count == 0 ? new List<string>() : officers.Where(o => Accepts(state, new ConfirmBrigadeCommand(faction, o, locations[0]))).ToList());
+                locations.Count == 0 ? new List<string>() : officers.Where(o => Accepts(state, new ConfirmBrigadeCommand(faction, o, locations[0]))).ToList(),
+                RefusalLocation(state, faction));
         }
 
         private static BigGunsChoices? BigGuns(GameState state, FactionState player)

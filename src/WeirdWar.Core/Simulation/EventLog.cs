@@ -25,6 +25,10 @@ namespace WeirdWar.Core.Simulation
         LocationGained, LocationLost, BaseHealthChanged, IncomeSabotaged,
         ReserveChanged, CpChanged,
         BattleStarted, BattleWon, BattleLost, BattleDrawn,
+        /// <summary>The side's own defender retreated, ending the battle unfought (BIN-005).</summary>
+        Retreated,
+        /// <summary>The enemy retreated from the side's attack (BIN-016).</summary>
+        EnemyRetreated,
     }
 
     /// <summary>One of the side's own Brigades as it was named at the time, so a lost one can still be named (SCR-020).</summary>
@@ -64,6 +68,8 @@ namespace WeirdWar.Core.Simulation
         /// <summary>The command's <see cref="ICommand.Type"/>; only for <see cref="EventAction.Own"/>.</summary>
         public string? CommandType { get; internal set; }
         public string? CardId { get; internal set; }
+        /// <summary>The name of the Card the side itself played.</summary>
+        public string? CardName { get; internal set; }
         /// <summary>The own Brigade that was ordered to move or bombard, or that a base attack was aimed at.</summary>
         public EventBrigade? Brigade { get; internal set; }
         public string? LocationId { get; internal set; }
@@ -143,7 +149,10 @@ namespace WeirdWar.Core.Simulation
             {
                 case MoveBrigadeCommand c: brigade = c.BrigadeId; break;
                 case ForcedMarchContinueCommand c: brigade = c.BrigadeId; break;
-                case PlayCardCommand c: entry.CardId = c.CardId; break;
+                case PlayCardCommand c:
+                    entry.CardId = c.CardId;
+                    if (_state.Cards != null && _state.Cards.TryGet(c.CardId, out var card)) entry.CardName = card.Name;
+                    break;
                 case BaseAttackCommand c: entry.LocationId = c.LocationId; break;
                 case UpgradeFobCommand c: entry.LocationId = c.LocationId; break;
                 case BombardCommand c:
@@ -198,6 +207,12 @@ namespace WeirdWar.Core.Simulation
                         Add(result.Outcome == BattleOutcome.Draw ? EventResultKind.BattleDrawn
                             : attacking == (result.Outcome == BattleOutcome.AttackerWins) ? EventResultKind.BattleWon : EventResultKind.BattleLost, b.Name);
                     }
+
+            // A retreat ends the battle with no result command, so it is said here (BIN-005, BIN-016).
+            if (command is RetreatCommand retreat)
+                foreach (var battle in _battles.Where(b => b.AttackerId == retreat.AttackerBrigadeId))
+                    foreach (var b in side.Brigades.Where(b => b.Name.Id == battle.AttackerId || b.Name.Id == battle.DefenderId))
+                        Add(b.Name.Id == battle.DefenderId ? EventResultKind.Retreated : EventResultKind.EnemyRetreated, b.Name);
 
             var now = _state.Brigades.Where(b => b.Faction == side.Faction).ToList();
             foreach (var b in now.Where(n => side.Brigades.All(o => o.Name.Id != n.Id)))

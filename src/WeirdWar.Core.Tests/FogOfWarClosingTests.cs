@@ -277,7 +277,7 @@ public class FogOfWarClosingTests
         var allowed = new Dictionary<Type, string[]>
         {
             [typeof(FactionView)] = new[] { "Cp", "EnemyBrigades", "Faction", "IsDraw", "Locations", "OwnBrigades", "Reserve", "Terrain", "Winner", "Battles", "Trenches", "Upkeep", "Hand", "Bridges", "Events" },
-            [typeof(EventEntry)] = new[] { "Action", "Brigade", "CardId", "CommandType", "Hex", "LocationId", "Results", "Turn" },
+            [typeof(EventEntry)] = new[] { "Action", "Brigade", "CardId", "CardName","CommandType", "Hex", "LocationId", "Results", "Turn" },
             [typeof(EventResult)] = new[] { "Amount", "Brigade", "From", "Kind", "LocationId", "SectionTypeId", "To" },
             [typeof(EventBrigade)] = new[] { "Id", "Number", "Title" },
             [typeof(ViewBridge)] = new[] { "Builder", "Position" },

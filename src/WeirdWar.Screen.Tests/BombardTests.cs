@@ -191,7 +191,7 @@ public class BombardTests
 
         // The button again, or the key.
         if (byButton) s.Bombard();
-        else s.CancelBombard();
+        else s.CancelTargeting();
 
         Assert.False(s.Targeting);
         Assert.True(s.HqSelected);

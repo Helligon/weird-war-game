@@ -182,6 +182,7 @@ public class EventLogTests
         Assert.Equal(EventAction.EnemySabotage, entry.Action);
         Assert.Equal("supply-1", entry.LocationId);
         Assert.Null(entry.CardId);
+        Assert.Null(entry.CardName);
         Assert.Equal(EventResultKind.IncomeSabotaged, Assert.Single(entry.Results).Kind);
         Assert.Equal("sabotage", Assert.Single(Events(g, "west")).CardId);
     }
@@ -263,10 +264,53 @@ public class EventLogTests
         var g = NewGame();
         foreach (var id in new[] { Of(g, "east").Id, 99 })
         {
+            // The viewer is west, so hq-west is its own.
             Assert.Equal("There is no such Brigade", ScreenText.Refusal(g, "west", $"There is no Brigade {id}"));
-            Assert.Equal("There is no such enemy Brigade adjacent to hq-west", ScreenText.Refusal(g, "west", $"There is no enemy Brigade {id} adjacent to hq-west (MAP-036)"));
+            Assert.Equal("There is no such enemy Brigade adjacent to your HQ", ScreenText.Refusal(g, "west", $"There is no enemy Brigade {id} adjacent to hq-west (MAP-036)"));
             Assert.Equal("There is no pending battle attacked by that Brigade", ScreenText.Refusal(g, "west", $"There is no pending battle attacked by Brigade {id}"));
             Assert.Equal("That Brigade is not in this battle", ScreenText.Refusal(g, "west", $"Brigade {id} is not in this battle"));
         }
+    }
+
+    [Fact]
+    public void SCR_013_TEC_008_a_replayed_save_gives_the_same_log_after_a_move_a_shell_and_a_battle()
+    {
+        var map = MapImporter.Parse(Map);
+        var types = SectionTypeTable.Parse(Types);
+        var p = ParameterTable.Parse(Params);
+        var g = new GameState(7, map, types, p);
+        foreach (var f in new[] { "east", "west" })
+        {
+            Apply(g, new RollBrigadeCommand(f, "hq-" + f, 3));
+            Apply(g, new ConfirmBrigadeCommand(f));
+        }
+        // West walks towards the east HQ until the HQ shells it, then east's Brigade closes and attacks it.
+        void Walk(string side, int column)
+        {
+            while (g.ActiveFaction != side) EndTurn(g);
+            var mover = Of(g, side);
+            var from = mover.Position.ToOffset().Column;
+            var step = column > from ? 1 : -1;
+            Apply(g, new MoveBrigadeCommand(side, mover.Id, Enumerable.Range(1, Math.Abs(column - from)).Select(i => At(from + i * step)).ToArray()));
+        }
+        for (var column = 1; column <= 11; column++) { Walk("west", column); EndTurn(g); }
+        while (g.ActiveFaction != "east") EndTurn(g);
+        Apply(g, new BombardCommand("east", "hq-east", At(11)));
+        var attacker = Of(g, "east");
+        var defender = Of(g, "west");
+        Apply(g, new MoveBrigadeCommand("east", attacker.Id, Enumerable.Range(0, attacker.Position.ToOffset().Column - 11)
+            .Select(i => At(attacker.Position.ToOffset().Column - 1 - i)).ToArray()));
+        Apply(g, new ChooseBattleCommand("west", attacker.Id, DefenderChoice.Fight));
+        Apply(g, new ReinforceCommand("west", attacker.Id, null));
+        Apply(g, new ReinforceCommand("east", attacker.Id, null));
+        Apply(g, new BattleResultCommand("east", attacker.Id, BattleOutcome.DefenderWins, new[] { new SectionLoss(defender.Id, 0, 2) }));
+
+        var registry = CommandRegistry.CreateDefault();
+        var loaded = registry.LoadSave(registry.WriteSave(g, "test"), map, types, p);
+
+        Assert.Contains(Events(g, "west"), e => e.Action == EventAction.EnemyShelling);
+        Assert.Contains(Events(g, "west"), e => e.Results.Any(r => r.Kind == EventResultKind.BattleWon));
+        Assert.Equal(Text(Events(g, "east")), Text(Events(loaded, "east")));
+        Assert.Equal(Text(Events(g, "west")), Text(Events(loaded, "west")));
     }
 }

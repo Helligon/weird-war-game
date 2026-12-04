@@ -86,6 +86,22 @@ public class VoluntaryRetreatTests
         return game;
     }
 
+    [Fact]
+    public void SCR_023_an_enemy_that_blocks_a_retreat_line_is_always_in_the_defenders_sight()
+    {
+        var game = Game();
+        // Straight away from the attack: a friendly Brigade to pass through (TRN-021), then an enemy.
+        var through = new HexCoord(2 * St.Q - From.Q, 2 * St.R - From.R);
+        var beyond = new HexCoord(3 * St.Q - 2 * From.Q, 3 * St.R - 2 * From.R);
+        Place(game, 5, "east", through);
+        Place(game, 6, "west", beyond);
+        Attack(game);
+
+        Assert.Equal(2, St.DistanceTo(beyond)); // beyond the defender's own sight of 1
+        Assert.Contains(beyond, game.FogOfWar!.VisibleHexes(game, "east")); // FOW-006: the Brigade passed through sees it
+        Assert.DoesNotContain(through, BattleChoices.Next(game)!.Retreats.Select(r => r.Hex));
+    }
+
     private static void Attack(GameState game) => Accept(game, new MoveBrigadeCommand("west", Attacker, new[] { From, St }));
 
     private static RetreatCommand Run(HexCoord to, string faction = "east") => new(faction, Attacker, to);
