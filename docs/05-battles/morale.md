@@ -5,7 +5,7 @@ status: decided
 phase: unassigned
 tags: [battle, campaign, forces]
 related: ["[[supply]]", "[[victory-and-routing]]", "[[player-character]]", "[[officers]]", "[[brigades]]"]
-updated: 2026-12-03
+updated: 2026-12-04
 ---
 
 # Morale
@@ -26,6 +26,8 @@ Morale is a percentage. Each Brigade has a base morale that events on the map ch
   - Well Supplied → morale bonus (SUP-003).
   - Overextended → morale penalty (SUP-003).
   - All officers and heroes dead → large morale penalty (PCH-005).
+- **MOR-017** (`decided`, DEC-165): Being shot at without losses MUST NOT lower morale in the first version.
+- **MOR-018** (`proposed`): A Section SHOULD lose morale while pinned, meaning 2 or more enemy Sections are firing on it at once (Alex's idea, for later).
 
 ### Routing
 - **MOR-007** (`decided`): A Section whose morale is below the rout threshold (P-MOR-02) MUST have a chance to rout. At or above the threshold, the chance MUST be 0%.
