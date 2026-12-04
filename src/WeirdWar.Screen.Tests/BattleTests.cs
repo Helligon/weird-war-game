@@ -685,7 +685,7 @@ public class BattleTests
     {
         float Wide(string text) => TextWrap.WidthOf(text, ScreenLayout.PanelTextSize);
         foreach (var id in Contact().State.SectionTypes!.All.Select(t => t.Id))
-            Assert.InRange(Wide(id.Replace((char)45, (char)32).ToUpperInvariant()), 0, 170);
+            Assert.InRange(Wide(id.Replace('-', ' ').ToUpperInvariant()), 0, 170);
         Assert.All(Contact().State.SectionTypes!.All, t => Assert.InRange(Wide("-" + t.Health), 0, 36));
         Assert.True(Wide("DESTROYED") < 108);
     }
