@@ -1,0 +1,104 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
+using WeirdWar.Core.Simulation;
+
+namespace WeirdWar.Core.Battle
+{
+    /// <summary>One accepted command and the clock step it was applied at.</summary>
+    public sealed class BattleLogEntry
+    {
+        public BattleLogEntry(int step, IBattleCommand command)
+        {
+            Step = step;
+            Command = command ?? throw new ArgumentNullException(nameof(command));
+        }
+
+        public int Step { get; }
+        public IBattleCommand Command { get; }
+    }
+
+    /// <summary>
+    /// A deterministic, command-driven battle (MUL-015): one clock in fixed steps, one entry point for commands,
+    /// a step-numbered log and a seeded random source. All numbers are integers or fixed-point (MUL-016).
+    /// Later Stories add fields, and MUST add each one to <see cref="ComputeHash"/>.
+    /// </summary>
+    public sealed class BattleState
+    {
+        private readonly List<BattleLogEntry> _log = new List<BattleLogEntry>();
+        private string _logDigest = "";
+
+        public BattleState(BattleSettings settings, ulong seed)
+        {
+            Settings = settings ?? throw new ArgumentNullException(nameof(settings));
+            Seed = seed;
+            Random = new SeededRandom(seed);
+            Log = _log.AsReadOnly();
+        }
+
+        public BattleSettings Settings { get; }
+        public ulong Seed { get; }
+
+        /// <summary>The game clock: fixed steps taken since the battle started.</summary>
+        public int Step { get; private set; }
+
+        /// <summary>Accepted commands only (TEC-021), in the order applied.</summary>
+        public IReadOnlyList<BattleLogEntry> Log { get; }
+
+        internal SeededRandom Random { get; }
+
+        /// <summary>Takes one fixed step. Nothing else moves the clock.</summary>
+        public void Advance() => Step = checked(Step + 1);
+
+        /// <summary>The one entry point for actions (DLV-013). A rejected command changes nothing and is not logged.</summary>
+        public CommandResult ApplyCommand(IBattleCommand command)
+        {
+            if (command == null) throw new ArgumentNullException(nameof(command));
+            var reason = command.Validate(this);
+            if (reason != null) return CommandResult.Reject(reason);
+            var canonical = command.Canonical;
+            command.Apply(this);
+            _log.Add(new BattleLogEntry(Step, command));
+            _logDigest = Sha256(_logDigest + "\n" + Step.ToString(CultureInfo.InvariantCulture) + " " + canonical);
+            return CommandResult.Accept();
+        }
+
+        /// <summary>
+        /// A new battle with the same setup and seed, with each logged command applied at its step, run on to
+        /// <paramref name="endStep"/>. Throws <see cref="ReplayDivergenceException"/> if the log does not reproduce.
+        /// </summary>
+        public static BattleState Replay(BattleSettings settings, ulong seed, IEnumerable<BattleLogEntry> log, int endStep)
+        {
+            var state = new BattleState(settings, seed);
+            foreach (var entry in log)
+            {
+                if (entry.Step < state.Step || entry.Step > endStep)
+                    throw new ReplayDivergenceException("Log entry out of order or after the end: step " + entry.Step);
+                while (state.Step < entry.Step) state.Advance();
+                var result = state.ApplyCommand(entry.Command);
+                if (!result.Accepted)
+                    throw new ReplayDivergenceException("Command at step " + entry.Step + " was rejected: " + result.Reason);
+            }
+            while (state.Step < endStep) state.Advance();
+            return state;
+        }
+
+        /// <summary>SHA-256 (lowercase hex) of the state as canonical text; the chained log digest stands in for the log.</summary>
+        public string ComputeHash() => Sha256(string.Format(CultureInfo.InvariantCulture,
+            "weirdwar.battle.v1\nstepspersecond={0}\nseed={1}\nstep={2}\nrandom={3}\nlog={4}\ndigest={5}\n",
+            Settings.StepsPerSecond, Seed, Step, Random.Position, _log.Count, _logDigest));
+
+        private static string Sha256(string text)
+        {
+            using (var sha = SHA256.Create())
+            {
+                var hex = new StringBuilder();
+                foreach (var b in sha.ComputeHash(Encoding.UTF8.GetBytes(text)))
+                    hex.Append(b.ToString("x2", CultureInfo.InvariantCulture));
+                return hex.ToString();
+            }
+        }
+    }
+}
