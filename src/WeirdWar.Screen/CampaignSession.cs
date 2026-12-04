@@ -21,6 +21,8 @@ namespace WeirdWar.Screen
 
         private string _faction = "";
         private int? _selected;
+        private string? _hq;
+        private bool _targeting;
         private (float X, float Y)? _press;
         private (float X, float Y) _last;
         private bool _dragged;
@@ -50,7 +52,64 @@ namespace WeirdWar.Screen
         private ViewOwnBrigade? Selected() =>
             _selected == null ? null : View().OwnBrigades.FirstOrDefault(b => b.Id == _selected);
 
-        public (int Column, int Row)? SelectedHex => Selected()?.Position.ToOffset();
+        private ViewLocation? SelectedHq() => _hq == null ? null : View().Locations.FirstOrDefault(l => l.Id == _hq && IsOwnHq(l));
+
+        private bool IsOwnHq(ViewLocation l) => l.Type == LocationType.Hq && l.Owner == State.ActiveFaction;
+
+        public (int Column, int Row)? SelectedHex => (Selected()?.Position ?? SelectedHq()?.Position)?.ToOffset();
+
+        /// <summary>The side's own HQ is selected.</summary>
+        public bool HqSelected => SelectedHq() != null;
+
+        /// <summary>The Bombard button shows: the side's HQ, or a Brigade with an Artillery Section (SCR-005).</summary>
+        public bool CanBombard => HqSelected || Selected() is ViewOwnBrigade own
+            && own.Sections.Any(s => State.SectionTypes!.Get(s.TypeId).Class == SectionClass.Artillery);
+
+        /// <summary>Bombard has been pressed and a target is awaited.</summary>
+        public bool Targeting => _targeting && CanBombard;
+
+        /// <summary>The hexes to mark while targeting: the core's valid targets (SCR-005, SCR-001).</summary>
+        public IReadOnlyList<(int Column, int Row)> TargetHexes => Targeting
+            ? Bombardable().Select(h => h.ToOffset()).ToList()
+            : (IReadOnlyList<(int Column, int Row)>)Array.Empty<(int, int)>();
+
+        private IReadOnlyList<HexCoord> Bombardable() => HqSelected
+            ? Targets.Bombardment(State, State.ActiveFaction!, _hq!)
+            : Targets.Bombardment(State, State.ActiveFaction!, _selected!.Value);
+
+        private BombardCommand BombardAt(HexCoord target) => HqSelected
+            ? new BombardCommand(State.ActiveFaction, _hq, target)
+            : new BombardCommand(State.ActiveFaction, null, target, _selected);
+
+        /// <summary>
+        /// The Bombard button: starts targeting, or backs out of it. With no target, the bottom bar says why
+        /// the shooter cannot fire, or what a target needs (SCR-012).
+        /// </summary>
+        public void Bombard()
+        {
+            if (!CanBombard) return;
+            var cancel = Targeting;
+            _targeting = false;
+            _refusal = null;
+            Revision++;
+            if (cancel) return;
+            if (Bombardable().Count > 0)
+            {
+                _targeting = true;
+                return;
+            }
+            // The target does not matter to this query.
+            var reason = BombardAt(default).ShooterRefusal(State);
+            _refusal = reason != null
+                ? ScreenText.Refusal(State, State.ActiveFaction!, reason)
+                : "NO TARGET: " + (Panel?.Title ?? "YOUR HQ") + " NEEDS AN ENEMY IN SIGHT AND RANGE";
+        }
+
+        /// <summary>Backs out of targeting, if on.</summary>
+        public void CancelBombard()
+        {
+            if (Targeting) Bombard();
+        }
 
         /// <summary>The side's hand (SCR-011).</summary>
         public IReadOnlyList<ViewCard> Hand => View().Hand;
@@ -87,7 +146,7 @@ namespace WeirdWar.Screen
 
         private IReadOnlyList<ReachedHex> Moves() =>
             // While over the hand limit the core refuses a move, so none is offered (CRD-020).
-            Selected() is ViewOwnBrigade own && !MustDiscard
+            Selected() is ViewOwnBrigade own && !MustDiscard && !Targeting
                 // An out-and-back order ends on the own hex, which is not a move (SCR-015).
                 ? Reach.Of(State, State.ActiveFaction!, own.Id).Moves.Where(m => m.Hex != own.Position).ToList()
                 : (IReadOnlyList<ReachedHex>)Array.Empty<ReachedHex>();
@@ -101,7 +160,9 @@ namespace WeirdWar.Screen
             get
             {
                 if (_refusal != null) return _refusal;
+                if (Targeting) return "CLICK A RED HEX TO SHELL IT, OR PRESS CANCEL";
                 if (MustDiscard) return "TOO MANY CARDS: CLICK A CARD TO DISCARD IT";
+                if (HqSelected) return "YOUR HQ: PRESS BOMBARD, OR CLICK A BRIGADE";
                 if (!(Panel is BrigadePanel panel)) return "CLICK ONE OF YOUR BRIGADES TO SELECT IT";
                 return Moves().Count > 0
                     ? "GOLD OUTLINE: WHERE " + panel.Title + " CAN MOVE"
@@ -113,6 +174,7 @@ namespace WeirdWar.Screen
         public bool Send(ICommand command)
         {
             var result = State.ApplyCommand(command);
+            _targeting = false;
             _refusal = result.Accepted ? null : ScreenText.Refusal(State, State.ActiveFaction!, result.Reason!);
             Revision++;
             return result.Accepted;
@@ -124,6 +186,8 @@ namespace WeirdWar.Screen
             if (State.ActiveFaction == _faction) return false;
             _faction = State.ActiveFaction!;
             _selected = null;
+            _hq = null;
+            _targeting = false;
             _press = null;
             _refusal = null;
             // The side's HQ, or its first Brigade should it have none in view.
@@ -170,13 +234,21 @@ namespace WeirdWar.Screen
             && y < Math.Min(ScreenLayout.PanelY + ScreenLayout.PanelHeight, ScreenLayout.Height - BottomBarHeight);
 
         /// <summary>
-        /// Moves the selected Brigade to an outlined hex (SCR-006); otherwise selects the own Brigade under the point
-        /// (SCR-003), or nothing. Attacks are never sent in CS1.
+        /// While targeting, shells a marked hex or else backs out (SCR-005). Otherwise moves the selected Brigade to an
+        /// outlined hex (SCR-006), or selects the own Brigade (SCR-003) or HQ under the point, or nothing. A second click
+        /// reaches an HQ under a Brigade. Attacks are never sent in CS1.
         /// </summary>
         private void Click(float x, float y)
         {
             var hex = HexLayout.Pick(x + Scroll.X, y - ScreenLayout.PanelY + Scroll.Y, State.Map!.Width, State.Map.Height);
             _refusal = null;
+            if (Targeting)
+            {
+                var targets = Bombardable().Where(h => hex == h.ToOffset()).ToList();
+                if (targets.Count > 0) Send(BombardAt(targets[0]));
+                else CancelBombard();
+                return;
+            }
             var move = Moves().FirstOrDefault(m => hex == m.Hex.ToOffset());
             if (move != null)
             {
@@ -184,8 +256,12 @@ namespace WeirdWar.Screen
                 return;
             }
             var own = View().OwnBrigades.FirstOrDefault(b => hex == b.Position.ToOffset());
+            var hq = View().Locations.FirstOrDefault(l => IsOwnHq(l) && hex == l.Position.ToOffset());
+            if (hq != null && (own == null || own.Id == _selected)) own = null;
+            else hq = null;
             _selected = own?.Id;
-            if (own != null) JumpTo(own.Position);
+            _hq = hq?.Id;
+            if ((own?.Position ?? hq?.Position) is HexCoord at) JumpTo(at);
         }
 
         private void JumpTo(HexCoord hex)
