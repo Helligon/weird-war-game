@@ -50,7 +50,7 @@ namespace WeirdWar.Core.Simulation
 
         public string Id { get; }
 
-        /// <summary>Attack value (P-BIN-03, BIN-019). Data only: battle rounds come later.</summary>
+        /// <summary>Attack value (P-BIN-03, BIN-019). Used by <see cref="AutoResolveRules"/>.</summary>
         public int Attack { get; }
 
         public TargetKind Target { get; }

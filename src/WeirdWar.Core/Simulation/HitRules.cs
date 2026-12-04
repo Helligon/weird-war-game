@@ -21,8 +21,22 @@ namespace WeirdWar.Core.Simulation
         /// </summary>
         public decimal Damage(decimal hitDamage, WeaponKind weapon, SectionType target, decimal defenceBonus = 0m)
         {
+            if (hitDamage < 0) throw new ArgumentOutOfRangeException(nameof(hitDamage));
+            if (defenceBonus < 0) throw new ArgumentOutOfRangeException(nameof(defenceBonus));
             if (weapon == WeaponKind.Ordinary && target.Target == TargetKind.Armoured) hitDamage *= _ordinaryAgainstArmoured;
             return hitDamage * Math.Max(0m, 1m - (target.Defence + defenceBonus));
+        }
+
+        /// <summary>
+        /// The health a hit takes off (BIN-028): <see cref="Damage"/> to the nearest whole point, halves up, and at least 1
+        /// for a hit that gets through, however high the defence. No damage to deal, or a P-HIE-03 of 0 against armour, is 0.
+        /// </summary>
+        public int WholeDamage(decimal hitDamage, WeaponKind weapon, SectionType target, decimal defenceBonus = 0m)
+        {
+            var exact = Damage(hitDamage, weapon, target, defenceBonus);
+            var stopped = weapon == WeaponKind.Ordinary && target.Target == TargetKind.Armoured && _ordinaryAgainstArmoured == 0;
+            if (hitDamage == 0 || stopped) return 0;
+            return Math.Max(1, (int)Math.Round(exact, MidpointRounding.AwayFromZero));
         }
     }
 }
