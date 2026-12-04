@@ -21,6 +21,7 @@ public class ScreenTextTests
         : Regex.IsMatch(code, @"BrigadeId|\b(b|brigade|mover|defender|onFrom|onEnd)\.Id\b|^\s*id\b") ? "1"
         : Regex.IsMatch(code, "CardId|cardId") ? "gainSp"
         : Regex.IsMatch(code, "[Oo]fficer|leader") ? "iron-anna"
+        : Regex.IsMatch(code, "Issuer|[Ff]action") ? "east"
         : "7";
 
     // Each source line that returns a message, with its variables filled in.
@@ -31,19 +32,22 @@ public class ScreenTextTests
             .Where(f => !f.EndsWith("ScreenText.cs", StringComparison.Ordinal));
         foreach (var line in files.SelectMany(File.ReadAllLines))
         {
-            var start = Regex.Match(line, "(\\breturn\\b|\\?|:|\\(null,)\\s*(?=\\(?\\$?\")");
+            // The message starts with a literal, or with a variable joined to one.
+            var start = Regex.Match(line, "(\\breturn\\b|=>|\\?|:|\\(null,)\\s*(?=\\(?\\$?\"|[A-Za-z_][\\w.!]*(\\([^()\"]*\\))?\\s*\\+\\s*\")");
             if (!start.Success || line.Contains("Exception") || line.TrimStart().StartsWith("//", StringComparison.Ordinal)) continue;
             var text = new StringBuilder();
             var end = start.Index + start.Length;
+            var worded = false;
             foreach (Match literal in Regex.Matches(line.Substring(end), "\"((?:\\\\.|[^\"\\\\])*)\""))
             {
                 var gap = line.Substring(end, start.Index + start.Length + literal.Index - end);
                 if (gap.Any(char.IsLetter)) text.Append(Sample(gap, location));
                 text.Append(Regex.Unescape(literal.Groups[1].Value));
+                worded |= literal.Groups[1].Value.Any(char.IsLetter);
                 end = start.Index + start.Length + literal.Index + literal.Length;
             }
             // A reason is a sentence; a bare word is a key or a name, and "=" marks the hash's own text.
-            if (text.ToString().Contains(' ') && !text.ToString().Contains('=')) yield return text.ToString();
+            if (worded && text.ToString().Contains(' ') && !text.ToString().Contains('=')) yield return text.ToString();
         }
     }
 
@@ -65,16 +69,17 @@ public class ScreenTextTests
             Assert.DoesNotMatch(@"\b[A-Z]{3}-\d{3}\b", shown);
             Assert.DoesNotMatch(@"\b(hq|fob|depot|supply|command|major)-\w", shown);
             Assert.DoesNotMatch(@"\bBrigades? \d|iron-anna|gainSp", shown);
+            Assert.DoesNotMatch(@"(?<![\w-])(east|west)(?![\w-])", shown);
         });
     }
 
     [Theory]
     [InlineData("hq-east is still reloading (BOM-012, P-BOM-04)", "Your HQ is still reloading (P-BOM-04)")]
-    [InlineData("There is no location hq-west, or it is not owned by east", "There is no such location, or it is not owned by east")]
-    [InlineData("\"hq-west\" is not an HQ or FOB of east (BRG-008)", "That location is not an HQ or FOB of east")]
+    [InlineData("There is no location hq-west, or it is not owned by east", "There is no such location, or it is not owned by EAST")]
+    [InlineData("\"hq-west\" is not an HQ or FOB of east (BRG-008)", "That location is not an HQ or FOB of EAST")]
     [InlineData("There is no free hex at supply-east or next to it (BRG-026)", "There is no free hex at that location or next to it")]
-    [InlineData("east has no gainSp Card in hand", "east has no Gain SP Card in hand")]
-    [InlineData("The officer \"iron-anna\" is not available to east (BRG-007)", "The officer IRON ANNA is not available to east")]
+    [InlineData("east has no gainSp Card in hand", "EAST has no Gain SP Card in hand")]
+    [InlineData("The officer \"iron-anna\" is not available to east (BRG-007)", "The officer IRON ANNA is not available to EAST")]
     public void SCR_012_locations_cards_and_officers_are_named_not_given_by_id(string reason, string expected)
         => Assert.Equal(expected, ScreenText.Refusal(DemoGame.Start(), "east", reason));
 

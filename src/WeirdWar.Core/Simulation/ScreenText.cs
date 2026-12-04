@@ -14,7 +14,7 @@ namespace WeirdWar.Core.Simulation
 
         /// <summary>
         /// A <see cref="CommandResult.Reason"/> as <paramref name="faction"/>'s screen shows it (SCR-012): rule ids and the brackets
-        /// they leave empty removed, locations, Cards and officers named rather than given by id, and its own Brigades named as
+        /// they leave empty removed, sides, locations, Cards and officers named rather than given by id, and its own Brigades named as
         /// their labels are (SCR-020). Any other Brigade id, an enemy's or an
         /// unknown one, reads the same, so a refusal still reveals nothing (FOW-021).
         /// </summary>
@@ -48,6 +48,9 @@ namespace WeirdWar.Core.Simulation
             text = Regex.Replace(text, @"\bno Card \w+", "no such Card");
             // What is left in quotes after a Section type or officer is its id: "iron-anna".
             text = Regex.Replace(text, "\"([A-Za-z][\\w-]*)\"", m => m.Groups[1].Value.Replace('-', ' ').ToUpperInvariant());
+            // Sides are named as the screen names them: "EAST".
+            foreach (var side in state.Factions)
+                text = Regex.Replace(text, @"(?<![\w-])" + Regex.Escape(side.Id) + @"(?![\w-])", side.Id.ToUpperInvariant());
             return text.StartsWith("that ", StringComparison.Ordinal) || text.StartsWith("your ", StringComparison.Ordinal)
                 ? char.ToUpperInvariant(text[0]) + text.Substring(1) : text;
         }
