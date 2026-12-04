@@ -40,6 +40,7 @@ namespace WeirdWar.Core.Commands
             {
                 // BRG-038, BRG-001: in setup the same roll forms the starting Brigade, at the Faction's HQ, with P-BRG-05 Sections.
                 if (faction.StartConfirmed) return Issuer + " has already confirmed its starting Brigade (BRG-038)";
+                if (state.FromScenario) return "A scenario places its starting Brigades; none is rolled (DEM-007)";
                 if (Count != state.StartingSections) return "The starting Brigade has " + state.StartingSections + " Sections (BRG-001, P-BRG-05), not " + Count;
                 var hq = state.Locations.FirstOrDefault(l => l.Id == LocationId);
                 if (hq == null || hq.Type != LocationType.Hq || hq.Owner != Issuer) return "The starting Brigade is rolled at the Faction's own HQ (BRG-038)";

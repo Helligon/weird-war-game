@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "brigades": [
+    {"faction":"east","at":[4,6],"sections":["riflemen","riflemen","riflemen","snipers"]},
+    {"faction":"east","at":[2,5],"sections":["field-gun","medic","sappers"]},
+    {"faction":"east","at":[3,7],"sections":["heavy-infantry","heavy-infantry","shotgunners"]},
+    {"faction":"east","at":[3,5],"sections":["riflemen","riflemen","heavy-infantry","medic","sappers"]},
+    {"faction":"west","at":[15,5],"sections":["riflemen","riflemen","riflemen","snipers"]},
+    {"faction":"west","at":[17,6],"sections":["field-gun","medic","sappers"]},
+    {"faction":"west","at":[16,4],"sections":["heavy-infantry","heavy-infantry","shotgunners"]},
+    {"faction":"west","at":[16,6],"sections":["riflemen","riflemen","heavy-infantry","medic","sappers"]}
+  ]
+}

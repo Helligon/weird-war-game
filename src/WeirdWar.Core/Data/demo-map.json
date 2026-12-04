@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "width": 20,
+  "height": 12,
+  "terrain": {
+    "sea": [[0,0],[0,1],[1,0],[2,0],[17,11],[18,11],[19,10],[19,11]],
+    "mountain": [[2,11],[4,2],[4,3],[5,4],[6,9],[7,0],[7,9],[12,2],[12,11],[13,2],[14,7],[15,8],[15,9],[17,0]],
+    "river": [[9,0],[9,1],[9,2],[9,3],[9,4],[9,5],[10,6],[10,7],[10,8],[10,9],[10,10],[10,11]]
+  },
+  "bridges": [[9,3],[10,8]],
+  "factions": ["east","west"],
+  "factionNames": {"east":"East","west":"West"},
+  "locations": [
+    {"id":"hq-east","type":"hq","at":[2,6],"faction":"east"},
+    {"id":"hq-west","type":"hq","at":[17,5],"faction":"west"},
+    {"id":"supply-east","type":"supply","at":[4,8]},
+    {"id":"supply-west","type":"supply","at":[15,3]},
+    {"id":"command-east","type":"command","at":[6,2]},
+    {"id":"command-west","type":"command","at":[13,9]},
+    {"id":"major-east","type":"major","at":[7,6]},
+    {"id":"major-west","type":"major","at":[12,5]}
+  ],
+  "setup": {"east":{"brigade":{"sections":["riflemen","riflemen","riflemen"]}},"west":{"brigade":{"sections":["riflemen","riflemen","riflemen"]}}}
+}

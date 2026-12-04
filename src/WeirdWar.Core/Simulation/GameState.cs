@@ -55,9 +55,20 @@ namespace WeirdWar.Core.Simulation
         {
         }
 
+        /// <summary>
+        /// As the public constructor, for a game set up from a scenario's data (DEM-007, an exception to MAP-021 and BRG-038): in setup the
+        /// starting Brigades are placed with <see cref="PlaceBrigadeCommand"/> instead of rolled. <see cref="Scenario.Start"/> does that.
+        /// </summary>
+        public static GameState NewScenario(ulong seed, HexMap map, SectionTypeTable sectionTypes, ParameterTable parameters, OfficerSetup? officers = null, CardTable? cards = null)
+            => new GameState(seed, map, sectionTypes, parameters, null, officers, true, null, cards, true);
+
+        /// <summary>True for a game made by <see cref="NewScenario"/> (DEM-007). Part of the game definition a save keeps (CMP-014).</summary>
+        public bool FromScenario { get; }
+
         /// <summary>As the public constructor, with a phase observer attached before the first turn begins (tests only).</summary>
-        internal GameState(ulong seed, HexMap map, SectionTypeTable sectionTypes, ParameterTable parameters, Action<TurnPhase, string>? phaseObserver, OfficerSetup? officers = null, bool startInSetup = true, IReadOnlyDictionary<string, string>? seamLeaders = null, CardTable? cards = null) : this(seed)
+        internal GameState(ulong seed, HexMap map, SectionTypeTable sectionTypes, ParameterTable parameters, Action<TurnPhase, string>? phaseObserver, OfficerSetup? officers = null, bool startInSetup = true, IReadOnlyDictionary<string, string>? seamLeaders = null, CardTable? cards = null, bool fromScenario = false) : this(seed)
         {
+            FromScenario = fromScenario;
             PhaseObserver = phaseObserver;
             if (map == null) throw new ArgumentNullException(nameof(map));
             if (sectionTypes == null) throw new ArgumentNullException(nameof(sectionTypes));
@@ -734,9 +745,9 @@ namespace WeirdWar.Core.Simulation
             => Replay(seed, log, map, sectionTypes, parameters, officers, true, null, cards);
 
         /// <summary>As the public Replay; <paramref name="startInSetup"/> false is the test seam.</summary>
-        internal static GameState Replay(ulong seed, CommandLog log, HexMap? map, SectionTypeTable? sectionTypes, ParameterTable? parameters, OfficerSetup? officers, bool startInSetup, IReadOnlyDictionary<string, string>? seamLeaders = null, CardTable? cards = null)
+        internal static GameState Replay(ulong seed, CommandLog log, HexMap? map, SectionTypeTable? sectionTypes, ParameterTable? parameters, OfficerSetup? officers, bool startInSetup, IReadOnlyDictionary<string, string>? seamLeaders = null, CardTable? cards = null, bool fromScenario = false)
         {
-            var state = map == null ? new GameState(seed) : new GameState(seed, map, sectionTypes ?? throw new ArgumentNullException(nameof(sectionTypes)), parameters ?? throw new ArgumentNullException(nameof(parameters)), null, officers, startInSetup, seamLeaders, cards);
+            var state = map == null ? new GameState(seed) : new GameState(seed, map, sectionTypes ?? throw new ArgumentNullException(nameof(sectionTypes)), parameters ?? throw new ArgumentNullException(nameof(parameters)), null, officers, startInSetup, seamLeaders, cards, fromScenario);
             for (int i = 0; i < log.Entries.Count; i++)
             {
                 var entry = log.Entries[i];
@@ -904,6 +915,8 @@ namespace WeirdWar.Core.Simulation
             if (InSetup)
             {
                 sb.Append("setup=open\n");
+                // DEM-007: matters only in setup, where it decides which commands run.
+                if (FromScenario) sb.Append("scenario\n");
                 foreach (var f in Factions)
                     if (f.StartOfficer != null || f.StartConfirmed)
                         sb.Append("setupfaction=").Append(f.Id).Append(" officer=").Append(f.StartOfficer ?? "-").Append(f.StartConfirmed ? " confirmed" : "").Append('\n');
