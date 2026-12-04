@@ -65,7 +65,7 @@ The player gives orders to Sections from a tactical view. The command set is del
 | P-CMD-06 | Rate of fire, per rifle (CMD-022, DEC-116) | – | open |
 | P-CMD-07 | Spread, per rifle (CMD-022, DEC-116) | – | open |
 | P-CMD-08 | Spread penalty while moving (CMD-023, DEC-116) | – | open |
-| P-CMD-09 | Sprint speed, per unit type (CMD-024, DEC-116) | – | open |
+| P-CMD-09 | Sprint speed, per unit type, in centimetres per second (CMD-024, DEC-116). Keys (TEC-017), in this order: `riflemen`, `shotgunners`, `snipers`, `sappers`, `heavy-infantry`, `medic`, `field-gun`. Officers have no value yet | `riflemen=300 shotgunners=300 snipers=280 sappers=280 heavy-infantry=200 medic=300 field-gun=150` | placeholder |
 | P-CMD-10 | Walking speed, per Section type, in centimetres per second (DEC-170). Keys (TEC-017), in this order: `riflemen`, `shotgunners`, `snipers`, `sappers`, `heavy-infantry`, `medic`, `field-gun` | `riflemen=150 shotgunners=150 snipers=150 sappers=150 heavy-infantry=120 medic=150 field-gun=100` | placeholder |
 
 ## Removed parameters
