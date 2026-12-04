@@ -10,9 +10,9 @@ Needs a logged-in Mac session and Unity 6000.3.29f1, with the editor not holding
 2. Launch: `open src/WeirdWar.Unity/Builds/WeirdWar.app`, or double-click that app in Finder.
 3. Quit with Cmd+Q.
 
-To start in a prepared position, quit first, then run `open src/WeirdWar.Unity/Builds/WeirdWar.app --args -situation <name>`. The names used below are `contact`, `spotted`, `gun-target`, `base-attack`, `enemy-hq`, `few-turns`, `desertion`, `saved`, `resupply`, `march` and `won`.
+To start in a prepared position, quit first, then run `open src/WeirdWar.Unity/Builds/WeirdWar.app --args -situation <name>`. The names used below are `contact`, `spotted`, `gun-target`, `base-attack`, `enemy-hq`, `few-turns`, `desertion`, `saved`, `resupply`, `march`, `big-guns`, `random-brigade` and `won`.
 
-Keys: R reveals the whole map and back, arrow keys scroll, Esc cancels bombard, attack, march or Card targeting and resupply, and closes the form.
+Keys: R reveals the whole map and back, arrow keys scroll, Esc cancels bombard, attack, march or Card targeting and resupply, and closes the forms.
 
 ## 1. First launch and looks
 - [ ] Run the whole of this script from a fresh build.
@@ -82,7 +82,14 @@ Keys: R reveals the whole map and back, arrow keys scroll, Esc cancels bombard, 
 - [ ] Click Hasty Repairs, Fortified Position or Sabotage: only valid locations are marked; click one to play it.
 - [ ] Click Continuous Shelling after a shot: the HQ or gun Brigade is marked. Where both share a hex, the side panel asks which.
 - [ ] A Card with no valid target, or too little CP, is not played and the bottom bar says why.
-- [ ] The Brigade-rolling Cards say they are not on the screen yet.
+- [ ] Click Call In The Big Guns (`-situation big-guns`): pick a count, click Section types to add them and picked ones to take them out. PLAY shows only once the count is picked; the new Brigade is on the map by the HQ and the Card is gone.
+- [ ] In that form, Section types that cannot be added are grey and do nothing, and only affordable counts are offered. CANCEL, Esc and a map click back out with the Card kept.
+- [ ] With too little SP for even the cheapest Brigade, the Card is not played and the bottom bar says why.
+- [ ] Click Random small Brigade (`-situation random-brigade`) and press PLAY: the drawn Sections and their cost show. Hold one and re-roll: the held one stays and CP drops.
+- [ ] Press CLOSE: the Card is still in the hand and FORMING shows. FORMING and clicking the Card both reopen the same draw, also after a turn each.
+- [ ] Press CONFIRM: the Brigade is by the HQ and the Card is gone. With a FOB as well, the AT button switches between them and the map follows.
+- [ ] While the draw waits, FORM is not offered; discarding the Card (hand over the limit) drops the draw.
+- [ ] Judge the looks: the Call In The Big Guns form is long; it must stay inside the side panel with five Sections picked.
 - [ ] Click Recon, Dig in, Bridgelayer, Field depot or New FOB: only valid hexes are marked; click one to play it (`-situation march` holds Dig in, Bridgelayer and Field depot; Recon is dealt at the start; New FOB is in the west hand at `-situation second-turn`).
 - [ ] Click Forced march (`-situation march`): your Brigades are marked. Click the 2ND, then a destination: it marches there in one go. Clicking another Brigade before the destination switches to it.
 - [ ] Again from a fresh launch, but send the 2ND to the upper of the two red hexes furthest right, beyond the bridge (an unseen enemy stands there): it stops on the bridge, the Card is gone, and the bottom bar says 1 march hex is left.
