@@ -5,7 +5,7 @@ status: decided
 phase: unassigned
 tags: [battle, campaign]
 related: ["[[supply]]", "[[deployment]]", "[[campaign-mode]]", "[[multiplayer]]"]
-updated: 2026-12-03
+updated: 2026-12-04
 ---
 
 # Battle initiation
@@ -36,6 +36,13 @@ A battle starts when a Brigade attacks an enemy Brigade by moving onto its hex. 
 - **BIN-007** (`proposed`): Battles between AI Factions SHOULD always be auto-resolved.
 - **BIN-008** (`proposed`): Auto-resolve SHOULD use a single combat formula, which also serves as the balance reference.
 
+### Auto-resolve
+- **BIN-019** (`decided`, DEC-166): Auto-resolve MUST be worked out in a few rounds of simple sums: each round each side deals damage from its Sections' attack values (P-BIN-03), reduced by armour and defence (HIE-013, HIE-014), until one side loses. It MUST give the same result a battle result form gives: a winner or a draw, and each Section's losses.
+- **BIN-020** (`decided`, DEC-166): Each side's damage MUST vary by up to P-BIN-04 either way, drawn from the game's seeded random numbers, so a replay gives the same result.
+- **BIN-021** (`decided`, DEC-166): A side MUST lose by morale breaking, as in a real battle: losses lower Section morale, Sections can rout (MOR-007, MOR-008), and a side with no Section left standing loses. Routed Sections survive (VIC-003).
+- **BIN-022** (`decided`, DEC-166): Auto-resolve MUST also count Brigade morale and supply state (MOR-004, SUP-003), the defender's territory, base and trench bonuses (P-MAP-08, CRD-028), and reinforcing Brigades, which MUST join after the first round or two. Officer bonuses (OFF-007) MUST count once officers have them.
+- **BIN-023** (`decided`, DEC-166): The player MUST NOT be shown a likely outcome before agreeing. After the battle they MUST see the result and a short summary.
+
 ```mermaid
 flowchart TD
     A[Brigade moves onto enemy hex] --> D{Defender}
@@ -49,10 +56,12 @@ flowchart TD
 | ID | Name | Value | Status |
 |---|---|---|---|
 | P-BIN-01 | Retreat SP cost, voluntary retreat only (DEC-138) | 1 | placeholder |
+| P-BIN-03 | Attack value per Section type | – | open |
+| P-BIN-04 | Most that auto-resolve damage varies either way | 20% | placeholder |
 | P-BIN-02 | Retreat morale penalty (DEC-138) | Same as a beaten defender's base morale loss (P-MOR-07, a placeholder: 10 percentage points, DEC-140) | placeholder |
 
 ## Open questions
-- Q-BIN-01 (deferred → working session): Auto-resolve formula and its inputs. To be designed in a dedicated session once Brigades and values exist.
+- Q-BIN-01 (answered → BIN-019, DEC-166): Rounds of simple sums with a little seeded luck; a side loses when its morale breaks.
 - Q-BIN-05 (answered → TRN-008): The attacker picks the defender by moving onto it.
 - Q-BIN-06 (answered → BIN-014): No. A battle is settled before anything else happens.
 - Q-BIN-08 (answered → TRN-041): The Brigade stops before the unseen enemy, and no battle starts.
