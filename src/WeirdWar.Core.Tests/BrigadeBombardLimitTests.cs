@@ -210,6 +210,29 @@ public class BrigadeBombardLimitTests
         Rejected(g, () => g.ApplyCommand(new BombardCommand("west", null, target, Guns(g).Id)), rule);
     }
 
+    // The target does not matter to this query.
+    private static string? Refusal(GameState g) => new BombardCommand("west", null, default, Guns(g).Id).ShooterRefusal(g);
+
+    [Fact]
+    public void BOM_023_BOM_024_BOM_033_a_shooter_that_cannot_fire_says_why_whatever_the_target()
+    {
+        var g = Ready();
+        Assert.Null(Refusal(g));
+
+        Of(g, "west").SP = 1;
+        Assert.Contains("BOM-024", Refusal(g));
+
+        Of(g, "west").SP = 20;
+        Of(g, "west").FoughtTurn = g.TurnNumber;
+        Assert.Contains("BOM-033", Refusal(g));
+
+        Of(g, "west").FoughtTurn = 0;
+        Assert.True(Fire(g).Accepted);
+        var before = g.ComputeHash();
+        Assert.Contains("BOM-023", Refusal(g));
+        Assert.Equal(before, g.ComputeHash());
+    }
+
     private static void CardRejected(GameState g, string reason)
     {
         var cp = West(g).Cp;

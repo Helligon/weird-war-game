@@ -33,6 +33,9 @@ namespace WeirdWar.Unity
         public const string HandName = "hand";
         public const string BottomBarName = "bottom-bar";
         public const string BottomLineName = "bottom-line";
+        public const string GameOverName = "game-over";
+        public const string GameOverTitleName = "game-over-title";
+        public const string RestartName = "restart";
 
         public const string DesertionName = "desertion";
         public const string CardName = "card";
@@ -62,7 +65,7 @@ namespace WeirdWar.Unity
                 state = Situations.Build(options.Situation);
                 DrawIntoFrame(GetComponent<UIDocument>().panelSettings);
                 var started = new CampaignSession(state, options.Reveal);
-                Show(GetComponent<UIDocument>().rootVisualElement, started);
+                Show(GetComponent<UIDocument>().rootVisualElement, started, Replace);
                 session = started;
             }
             catch (Exception e)
@@ -123,8 +126,15 @@ namespace WeirdWar.Unity
             drawn = session.Revision;
 
             var root = GetComponent<UIDocument>().rootVisualElement;
-            if (redraw) Show(root, session);
+            if (redraw) Show(root, session, Replace);
             else Scroll(root.Q(MapPictureName), session);
+        }
+
+        /// <summary>The next game takes this one's place, and is drawn on the next update (SCR-009).</summary>
+        private void Replace(CampaignSession next)
+        {
+            session = next;
+            drawn = -1;
         }
 
         private static int Axis(ButtonControl back, ButtonControl forward) =>
@@ -172,7 +182,7 @@ namespace WeirdWar.Unity
         }
 
         /// <summary>The bars, the map's place and the side panel (SCR-010, SCR-011), laid out as in the mockup.</summary>
-        public static void Show(VisualElement root, CampaignSession session)
+        public static void Show(VisualElement root, CampaignSession session, Action<CampaignSession> restarted = null)
         {
             var state = session.State;
             var view = state.FogOfWar.ViewFor(state, state.ActiveFaction);
@@ -229,6 +239,29 @@ namespace WeirdWar.Unity
             var bottom = Frame(root, BottomBarName, 0, ScreenLayout.Height - height, ScreenLayout.Width, height);
             Write(bottom, BottomLineName, string.Join("\n", session.BottomLines), 4, TextTop,
                 (Color)ToColour(MapPainter.ReachGold));
+
+            if (!(session.GameOver is string over)) return;
+            var winner = view.Winner == "east" ? PixelStyle.East : view.Winner == "west" ? PixelStyle.West : PixelStyle.Text;
+            DrawGameOver(map, over, winner, () => restarted?.Invoke(session.Restart()));
+        }
+
+        /// <summary>Who won and the way on, in a box over the middle of the finished map (SCR-009).</summary>
+        private static void DrawGameOver(VisualElement map, string title, Color colour, Action restart)
+        {
+            // The inner width is the box less its 2px borders.
+            const int width = 420, height = 150, inner = width - 4, button = 160;
+            var box = Frame(map, GameOverName, (ScreenLayout.MapWidth - width) / 2, (ScreenLayout.PanelHeight - height) / 2,
+                width, height);
+            Centred(box, null, "THE GAME IS OVER", 22, inner, PixelStyle.MutedText);
+            Centred(box, GameOverTitleName, title, 52, inner, colour);
+            var again = ButtonBox(box, RestartName, (inner - button) / 2, 96, button, 28, PixelStyle.ButtonFill, restart);
+            Centred(again, null, "RESTART", 1, button - 4, PixelStyle.Text);
+        }
+
+        private static void Centred(VisualElement parent, string name, string text, int y, int width, Color colour)
+        {
+            var x = (width - (int)TextWrap.WidthOf(text, PixelStyle.FontSize)) / 2;
+            Write(parent, name, text, x, y, colour);
         }
 
         /// <summary>The hand (SCR-011), whose Cards are buttons while one must be discarded, and the log under it (SCR-013).</summary>
@@ -504,9 +537,9 @@ namespace WeirdWar.Unity
             foreach (var name in options.Presses)
             {
                 var button = GetComponent<UIDocument>().rootVisualElement.Q<Button>(name);
-                var revision = session.Revision;
+                var (before, revision) = (session, session.Revision);
                 if (button != null) yield return ClickAt(button.worldBound.center.x, button.worldBound.center.y);
-                if (session.Revision == revision)
+                if (session == before && session.Revision == revision)
                 {
                     Debug.LogError("Pressing " + name + " did nothing");
                     Application.Quit(1);

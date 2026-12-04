@@ -67,6 +67,21 @@ namespace WeirdWar.Screen
                     Move(3, (3, 7)),
                     End, DiscardIfOver, End,
                 },
+                // East's gun Brigade (2ND), with the 1ST as its eyes, has shelled west's HQ until it fell.
+                ["won"] = new[]
+                {
+                    Move(1, (5, 5), (6, 5), (7, 4), (8, 4), (9, 3), (10, 3)),
+                    Move(2, (3, 4), (4, 4), (5, 3), (6, 3), (7, 2), (8, 2)),
+                    End, DiscardIfOver, End, DiscardIfOver,
+                    Move(1, (11, 3), (12, 4), (13, 4), (14, 4)),
+                    Move(2, (8, 3), (9, 3), (10, 4), (11, 4), (12, 4), (13, 3)),
+                    End, DiscardIfOver, End, DiscardIfOver,
+                    ShellWestHq,
+                    End, DiscardIfOver, End, DiscardIfOver,
+                    ShellWestHq,
+                    End, DiscardIfOver, End, DiscardIfOver,
+                    ShellWestHq,
+                },
                 // East's 1st Brigade has marched far outside its territory and back and forth until its SP is spent.
                 ["desertion"] = Marched(),
                 // East's 2nd Brigade gives all its Sections away and is disbanded.
@@ -81,6 +96,9 @@ namespace WeirdWar.Screen
             };
 
         private static ICommand End(GameState s) => new EndTurnCommand(s.ActiveFaction);
+
+        private static ICommand ShellWestHq(GameState s) =>
+            new BombardCommand(s.ActiveFaction, null, HexCoord.FromOffset(17, 5), 2);
 
         private static ICommand DiscardFirst(GameState s) => new DiscardCommand(
             s.ActiveFaction, s.FogOfWar!.ViewFor(s, s.ActiveFaction!).Hand[0].Id);

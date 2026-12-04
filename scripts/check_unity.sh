@@ -58,6 +58,9 @@ step "Screenshot from the built app"
 "$root/scripts/screenshot.sh" "$out/no-target.png" start -click 2,5 -press bombard
 "$root/scripts/screenshot.sh" "$out/few-turns.png" few-turns
 "$root/scripts/screenshot.sh" "$out/desertion.png" desertion
+# The winner screen, and the starting position again after pressing restart on it.
+"$root/scripts/screenshot.sh" "$out/won.png" won
+"$root/scripts/screenshot.sh" "$out/restarted.png" won -press restart
 # Real button presses with the mouse; the app fails if one does nothing.
 "$root/scripts/screenshot.sh" "$out/ended.png" start -press end-turn
 "$root/scripts/screenshot.sh" "$out/discarded.png" few-turns -press card-0 -press end-turn
@@ -66,4 +69,4 @@ step "Screenshot from the built app"
 "$root/scripts/screenshot.sh" "$out/letterbox-wide.png" few-turns -window 1500x720 -press card-8 -press end-turn
 
 echo
-echo "All Unity checks passed. Screenshots: $out/start.png (east), $out/west.png (west), contact.png, spotted.png, revealed.png, selected.png, selected-five.png, moved.png, targeting.png, gun-targeting.png, no-target.png, few-turns.png, desertion.png, ended.png, discarded.png, letterbox-tall.png, letterbox-wide.png"
+echo "All Unity checks passed. Screenshots: $out/start.png (east), $out/west.png (west), contact.png, spotted.png, revealed.png, selected.png, selected-five.png, moved.png, targeting.png, gun-targeting.png, no-target.png, won.png, restarted.png, few-turns.png, desertion.png, ended.png, discarded.png, letterbox-tall.png, letterbox-wide.png"

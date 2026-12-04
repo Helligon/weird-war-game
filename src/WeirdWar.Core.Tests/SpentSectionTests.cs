@@ -86,6 +86,15 @@ public class SpentSectionTests
     }
 
     [Fact]
+    public void BOM_034_a_Brigade_whose_only_gun_already_fired_says_why_whatever_the_target()
+    {
+        var (g, first, other) = Ready("riflemen", "riflemen");
+        Accepted(g.ApplyCommand(Shot(g, first)));
+        Transfer(g, first, "field-gun", other);
+        Assert.Contains("BOM-034", new BombardCommand("west", null, default, other.Id).ShooterRefusal(g));
+    }
+
+    [Fact]
     public void BOM_034_a_gun_that_fired_adds_no_damage_to_another_Brigades_shot()
     {
         var (g, first, other) = Ready("field-gun", "riflemen");

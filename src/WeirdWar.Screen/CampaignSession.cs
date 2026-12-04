@@ -45,6 +45,15 @@ namespace WeirdWar.Screen
 
         public void ToggleReveal() => Reveal = !Reveal;
 
+        /// <summary>The winner screen's words once the core says the game has ended, otherwise null (SCR-009).</summary>
+        public string? GameOver => GameOverText.For(View().Winner, View().IsDraw);
+
+        /// <summary>
+        /// A new session on the demo's starting position, so that nothing of this one is left for the next person
+        /// (SCR-009).
+        /// </summary>
+        public CampaignSession Restart() => new CampaignSession(DemoGame.Start());
+
         public MapModel Map() => MapModel.For(State, Reveal);
 
         private FactionView View() => State.FogOfWar!.ViewFor(State, State.ActiveFaction!);
@@ -102,7 +111,8 @@ namespace WeirdWar.Screen
             var reason = BombardAt(default).ShooterRefusal(State);
             _refusal = reason != null
                 ? ScreenText.Refusal(State, State.ActiveFaction!, reason)
-                : "NO TARGET: " + (Panel?.Title ?? "YOUR HQ") + " NEEDS AN ENEMY IN SIGHT AND RANGE";
+                // Worded to stay true when an enemy in range stands on the side's own base or ST (BOM-029).
+                : "NO TARGET: NO ENEMY IN SIGHT THAT " + (Panel?.Title ?? "YOUR HQ") + " CAN SHELL";
         }
 
         /// <summary>Backs out of targeting, if on.</summary>
@@ -159,6 +169,7 @@ namespace WeirdWar.Screen
         {
             get
             {
+                if (GameOver != null) return "THE GAME IS OVER: PRESS RESTART";
                 if (_refusal != null) return _refusal;
                 if (Targeting) return "CLICK A RED HEX TO SHELL IT, OR PRESS CANCEL";
                 if (MustDiscard) return "TOO MANY CARDS: CLICK A CARD TO DISCARD IT";
@@ -177,6 +188,8 @@ namespace WeirdWar.Screen
             _targeting = false;
             _refusal = result.Accepted ? null : ScreenText.Refusal(State, State.ActiveFaction!, result.Reason!);
             Revision++;
+            // The finished map is left with nothing selected and nothing to do on it (SCR-009).
+            if (GameOver != null) (_selected, _hq) = (null, null);
             return result.Accepted;
         }
 
@@ -200,7 +213,7 @@ namespace WeirdWar.Screen
 
         public void PointerDown(float x, float y)
         {
-            _press = OnMap(x, y) ? (x, y) : ((float, float)?)null;
+            _press = GameOver == null && OnMap(x, y) ? (x, y) : ((float, float)?)null;
             _last = (x, y);
             _dragged = false;
         }
