@@ -29,7 +29,9 @@ namespace WeirdWar.Unity
         public const string SelectionName = "selection";
         public const string ActionsName = "actions";
         public const string BombardName = "bombard";
-        public const string HqTitleName = "hq-title";
+        public const string AttackName = "attack";
+        public const string BaseTitleName = "base-title";
+        public const string BaseHealthName = "base-health";
         public const string HandName = "hand";
         public const string BottomBarName = "bottom-bar";
         public const string BottomLineName = "bottom-line";
@@ -103,8 +105,8 @@ namespace WeirdWar.Unity
                     session.ToggleReveal();
                     redraw = true;
                 }
-                // SCR-005: a second way out of targeting, besides the button.
-                if (keys.escapeKey.wasPressedThisFrame) session.CancelBombard();
+                // SCR-004, SCR-005: a second way out of targeting, besides the button.
+                if (keys.escapeKey.wasPressedThisFrame) session.CancelTargeting();
                 // SCR-016
                 session.Arrows(Axis(keys.leftArrowKey, keys.rightArrowKey), Axis(keys.upArrowKey, keys.downArrowKey),
                     Time.unscaledDeltaTime);
@@ -226,12 +228,19 @@ namespace WeirdWar.Unity
                 ScreenLayout.PanelWidth, ScreenLayout.PanelHeight);
             var selection = Place(side, SelectionName, 14, 12, PanelContentWidth, PanelLayout.SelectionHeight);
             if (session.Panel is BrigadePanel brigade) DrawBrigade(selection, brigade);
-            else if (session.HqSelected) Write(selection, HqTitleName, "HQ", 0, 1, PixelStyle.Selection);
+            else if (session.Base is BasePanel baseAt) DrawBase(selection, baseAt);
             var actions = Place(side, ActionsName, 14, 240, PanelContentWidth, 24);
             if (session.CanBombard)
             {
                 var bombard = ButtonBox(actions, BombardName, 0, 0, 120, 24, PixelStyle.ButtonFill, session.Bombard);
                 Write(bombard, null, session.Targeting ? "CANCEL" : "BOMBARD", 7, TextTop, PixelStyle.Text);
+            }
+            if (session.CanAttack)
+            {
+                // Beside the Bombard button where there is one.
+                var attack = ButtonBox(actions, AttackName, session.CanBombard ? 128 : 0, 0, 120, 24, PixelStyle.ButtonFill,
+                    session.Attack);
+                Write(attack, null, session.Attacking ? "CANCEL" : "ATTACK", 7, TextTop, PixelStyle.Text);
             }
             DrawHandAndLog(side, session);
 
@@ -336,15 +345,28 @@ namespace WeirdWar.Unity
                 parent[parent.childCount - 1].AddToClassList(SectionNameClass);
                 WriteRight(parent, section.HealthText, top, PixelStyle.MutedText).AddToClassList(SectionHealthClass);
 
-                // One segment per health point, as wide as the mockup's unless that would not fit.
-                var step = Math.Min(23, (PanelContentWidth + 2) / section.MaxHealth);
-                for (var point = 0; point < section.MaxHealth; point++)
-                {
-                    var segment = Place(parent, null, point * step, top + rows.BarTop, step - 2, rows.BarHeight);
-                    var missing = point >= section.Health;
-                    segment.AddToClassList(missing ? MissingSegmentClass : HealthSegmentClass);
-                    segment.style.backgroundColor = (Color)(missing ? PixelStyle.HealthMissing : PixelStyle.Health);
-                }
+                DrawHealth(parent, section.Health, section.MaxHealth, top + rows.BarTop, rows.BarHeight);
+            }
+        }
+
+        /// <summary>The selected HQ or FOB (SCR-004), with its health where the view gives it.</summary>
+        private static void DrawBase(VisualElement parent, BasePanel at)
+        {
+            Write(parent, BaseTitleName, at.Title, 0, 1, PixelStyle.Selection);
+            Write(parent, BaseHealthName, at.HealthText, 0, 29, PixelStyle.Text);
+            if (at.Health is int health && at.MaxHealth is int max) DrawHealth(parent, health, max, 57, 8);
+        }
+
+        // One segment per health point, as wide as the mockup's unless that would not fit.
+        private static void DrawHealth(VisualElement parent, int health, int maxHealth, int top, int height)
+        {
+            var step = Math.Min(23, (PanelContentWidth + 2) / maxHealth);
+            for (var point = 0; point < maxHealth; point++)
+            {
+                var segment = Place(parent, null, point * step, top, step - 2, height);
+                var missing = point >= health;
+                segment.AddToClassList(missing ? MissingSegmentClass : HealthSegmentClass);
+                segment.style.backgroundColor = (Color)(missing ? PixelStyle.HealthMissing : PixelStyle.Health);
             }
         }
 
@@ -499,6 +521,8 @@ namespace WeirdWar.Unity
         private IEnumerator Click((int Column, int Row) hex)
         {
             var (x, y) = HexLayout.Centre(hex.Column, hex.Row);
+            // A person would scroll to a hex out of view before clicking it.
+            if (x < session.Scroll.X || x >= session.Scroll.X + ScreenLayout.MapWidth) session.Scroll.CentreOn((x, y));
             return ClickAt(x - session.Scroll.X, ScreenLayout.PanelY + y - session.Scroll.Y);
         }
 

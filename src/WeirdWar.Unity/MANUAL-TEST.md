@@ -1,6 +1,6 @@
 # Campaign screen manual test script
 
-The whole of CS1, in order. Looks and feel are signed off by Alex only.
+The whole of the campaign screen so far, in order. Looks and feel are signed off by Alex only.
 
 ## Build and launch
 
@@ -10,9 +10,9 @@ Needs a logged-in Mac session and Unity 6000.3.29f1, with the editor not holding
 2. Launch: `open src/WeirdWar.Unity/Builds/WeirdWar.app`, or double-click that app in Finder.
 3. Quit with Cmd+Q.
 
-To start in a prepared position, quit first, then run `open src/WeirdWar.Unity/Builds/WeirdWar.app --args -situation <name>`. The names used below are `contact`, `spotted`, `gun-target`, `few-turns`, `desertion` and `won`.
+To start in a prepared position, quit first, then run `open src/WeirdWar.Unity/Builds/WeirdWar.app --args -situation <name>`. The names used below are `contact`, `spotted`, `gun-target`, `base-attack`, `enemy-hq`, `few-turns`, `desertion` and `won`.
 
-Keys: R reveals the whole map and back, arrow keys scroll, Esc cancels bombard targeting.
+Keys: R reveals the whole map and back, arrow keys scroll, Esc cancels bombard or attack targeting.
 
 ## 1. First launch and looks
 - [ ] Run the whole of this script from a fresh build.
@@ -55,7 +55,15 @@ Keys: R reveals the whole map and back, arrow keys scroll, Esc cancels bombard t
 - [ ] With nothing to shell, pressing Bombard says so plainly.
 - [ ] Shell a spotted enemy: the log reports it (`-situation spotted`).
 
-## 6. Winning and restarting
+## 6. Bases
+- [ ] Select your HQ (`-situation base-attack`): its panel shows its health, and ATTACK sits beside BOMBARD without crowding it.
+- [ ] Press ATTACK: the enemy at the gates is plainly marked, and there is a way to back out (CANCEL or Esc).
+- [ ] Click the marked enemy: the log reports the attack and ATTACK goes. Ending a turn without pressing it attacks nothing.
+- [ ] With the HQ still reloading after a bombard, ATTACK is still offered while an enemy is adjacent.
+- [ ] Select the enemy HQ in sight (`-situation enemy-hq`): its health shows and no button does. Once out of sight it says so.
+- [ ] A FOB, once you have one, has the same panel (no BOMBARD).
+
+## 7. Winning and restarting
 - [ ] Play a whole game to a win by shelling the enemy HQ: march a gun Brigade to within five hexes of it, keep it in sight (another Brigade close by helps), then Bombard it each turn.
 - [ ] The winner screen says plainly who won, and the next step is obvious (`-situation won` goes straight there).
 - [ ] Scroll, select something or press R during a game, win it, then press RESTART: it looks exactly like a first launch.
