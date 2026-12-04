@@ -6,7 +6,7 @@ namespace WeirdWar.Core.Tests;
 public class BattleMovementTests
 {
     // 10 steps a second: 1000 cm/s is one whole unit of distance per step.
-    private const string Json = "{\"stepsPerSecond\":10,\"P-CMD-01\":2,\"P-CMD-04\":3," +
+    private static readonly string Json = "{" + TestWeapons.Json("riflemen", "field-gun") + "\"stepsPerSecond\":10,\"P-CMD-01\":2,\"P-CMD-04\":3," +
         "\"P-CMD-09\":{\"riflemen\":2000,\"field-gun\":1500},\"P-CMD-10\":{\"riflemen\":1000,\"field-gun\":1000}}";
 
     private static BattleSettings Settings() => BattleSettings.Parse(Json);

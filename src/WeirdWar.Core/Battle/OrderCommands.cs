@@ -22,11 +22,13 @@ namespace WeirdWar.Core.Battle
             return Validate(state, section);
         }
 
-        public void Apply(BattleState state) => Apply(state.Sections.First(s => s.Id == SectionId));
+        public void Apply(BattleState state) => Apply(state, state.Sections.First(s => s.Id == SectionId));
 
         private protected virtual string? Validate(BattleState state, BattleSection section) => null;
 
-        private protected abstract void Apply(BattleSection section);
+        private protected virtual void Apply(BattleState state, BattleSection section) => Apply(section);
+
+        private protected virtual void Apply(BattleSection section) { }
 
         private protected string Name(string order) => order + " " + SectionId.ToString(CultureInfo.InvariantCulture);
     }
@@ -60,6 +62,28 @@ namespace WeirdWar.Core.Battle
         }
 
         private protected override void Apply(BattleSection section) => section.Move(Waypoints, Sprint);
+    }
+
+    /// <summary>
+    /// One firing at a point on the ground, now. Not a standing order: choosing targets is not done here.
+    /// </summary>
+    public sealed class FireCommand : SectionCommand
+    {
+        public FireCommand(int sectionId, FixedVector2 aim) : base(sectionId) { Aim = aim; }
+
+        public FixedVector2 Aim { get; }
+
+        public override string Canonical =>
+            Name("fire") + string.Format(CultureInfo.InvariantCulture, " {0},{1}", Aim.X.Raw, Aim.Y.Raw);
+
+        private protected override string? Validate(BattleState state, BattleSection section)
+        {
+            if (!state.Map.Contains(Aim)) return "That is off the battlefield.";
+            if (Aim.Equals(section.Position)) return "A Section cannot fire at where it stands.";
+            return section.CannotFire(state.Step);
+        }
+
+        private protected override void Apply(BattleState state, BattleSection section) => section.Fire(state, Aim);
     }
 
     /// <summary>Stop (CMD-006): finish the waypoints, then hold; with none, hold here.</summary>
