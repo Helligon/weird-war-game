@@ -22,11 +22,12 @@ namespace WeirdWar.Core.Simulation
         {
             if (state.BombardRules == null) return "There is no campaign to bombard in";
             var l = state.Locations.FirstOrDefault(x => x.Id == target);
-            if (l == null)
+            // FOW-023: a location that is not the player's is answered as a missing one.
+            if (l == null || l.Owner != player.Id)
             {
                 var b = FindBrigade(state, target);
                 // FOW-021: an enemy Brigade gets the same reason as an unknown one.
-                if (b == null || b.Faction != player.Id) return "Continuous Shelling needs the id of your HQ or Artillery Brigade as its target";
+                if (b == null || b.Faction != player.Id) return "Continuous Shelling needs the id of your HQ or Artillery Brigade as its target, and this is not owned by " + player.Id;
                 if (BombardCommand.Guns(b) == 0) return "Brigade " + b.Id + " has no field gun Section (BOM-022)";
                 if (!b.HasBombardedIn(state.TurnNumber)) return "Brigade " + b.Id + " has not bombarded this turn (BOM-031)";
                 if (b.HasFoughtIn(state.TurnNumber)) return "Brigade " + b.Id + " has fought a battle this turn and cannot bombard (BOM-033)";
@@ -34,7 +35,6 @@ namespace WeirdWar.Core.Simulation
                 if (b.IsReloadedIn(state.TurnNumber)) return "Brigade " + b.Id + " is already reloaded (BOM-031)";
                 return null;
             }
-            if (l.Owner != player.Id) return l.Id + " is not owned by " + player.Id + " (CRD-010, BOM-022)";
             if (l.Type != LocationType.Hq) return l.Id + " is not an HQ (CRD-010, BOM-022)";
             if (state.TurnNumber >= l.BombardReadyTurn) return l.Id + " is not on cooldown (BOM-012, BOM-031)";
             return null;

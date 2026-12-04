@@ -82,7 +82,7 @@ namespace WeirdWar.Core.Simulation
 
         /// <summary>
         /// The campaign map as one Faction may see it (FOW-001): all terrain (FOW-002), only the locations it has a record of
-        /// (FOW-003, FOW-009, FOW-010), only the trenches it sees or remembers (CRD-028), its own Brigades in full, enemy Brigades as spotted or identified (FOW-012, FOW-017, FOW-019), and its own reserve and CP, and the pending battles it is in (FOW-016).
+        /// (FOW-003, FOW-009, FOW-010), only the trenches it sees or remembers (CRD-028), its own Brigades in full, enemy Brigades as spotted or identified (FOW-012, FOW-017, FOW-019), its own reserve, CP, upkeep projection and hand, and the pending battles it is in (FOW-016).
         /// A query: it changes nothing (MUL-014). The result is a copy and holds no reference into the state.
         /// </summary>
         public FactionView ViewFor(GameState state, string faction)
@@ -93,19 +93,13 @@ namespace WeirdWar.Core.Simulation
             var self = state.Factions.Single(f => f.Id == faction);
             var visible = new HashSet<HexCoord>(VisibleHexes(state, faction));
 
-            var terrain = new List<ViewHex>();
-            for (var r = 0; r < map.Height; r++)
-                for (var c = 0; c < map.Width; c++)
-                {
-                    var hex = HexCoord.FromOffset(c, r);
-                    terrain.Add(new ViewHex(hex, map.TerrainAt(hex)));
-                }
+            var terrain = TerrainOf(map);
 
             var locations = new List<ViewLocation>();
             foreach (var l in state.Locations)
             {
-                if (visible.Contains(l.Position)) locations.Add(new ViewLocation(l.Id, l.Position, l.Owner, l.Type, true));
-                else if (self.KnownLocations.TryGetValue(l.Id, out var k)) locations.Add(new ViewLocation(l.Id, l.Position, k.Owner, k.Type, false));
+                if (visible.Contains(l.Position)) locations.Add(Current(state, l));
+                else if (self.KnownLocations.TryGetValue(l.Id, out var k)) locations.Add(new ViewLocation(l.Id, l.Position, k.Owner, k.Type, false, null, null));
             }
 
             var seenTrenches = new HashSet<HexCoord>(TrenchesInView(state, faction, visible));
@@ -113,7 +107,7 @@ namespace WeirdWar.Core.Simulation
             var trenches = state.Trenches.Where(seenTrenches.Contains).ToList();
 
             var own = state.Brigades.Where(b => b.Faction == faction)
-                .Select(b => new ViewOwnBrigade(b.Id, b.SP, b.Position, b.Sections.Select(s => new ViewSection(s.TypeId, s.Health)).ToList()))
+                .Select(b => new ViewOwnBrigade(b.Id, b.Number, b.SP, b.Position, b.Sections.Select(s => new ViewSection(s.TypeId, s.Health)).ToList(), state.Supply!.StateOf(b)))
                 .ToList();
             var enemy = new List<ViewEnemyBrigade>();
             // FOW-019: identified Brigades stay listed with their last-seen values even if they no longer exist (a disband out of
@@ -134,11 +128,12 @@ namespace WeirdWar.Core.Simulation
                 {
                     // FOW-012: in view, spotted shows the Section count. FOW-019: out of view, a never-identified Brigade shows its label
                     // only (plus the hex), so no count (none is kept) and nothing read from the live Brigade.
-                    enemy.Add(new ViewEnemyBrigade(label.Faction, at, inView ? b!.Sections.Count : (int?)null, label.ToString(), false, null, null));
+                    enemy.Add(new ViewEnemyBrigade(label.Faction, at, inView ? b!.Sections.Count : (int?)null, label.ToString(), false, null, null, null));
                     continue;
                 }
                 var title = state.BrigadeTitles!.TitleOf(kept!.Select(s => s.TypeId).ToList());
-                enemy.Add(new ViewEnemyBrigade(label.Faction, at, kept!.Count, label.ToString(), inRange, kept, title));
+                enemy.Add(new ViewEnemyBrigade(label.Faction, at, kept!.Count, label.ToString(), inRange, kept, title,
+                    inRange ? b!.Number : self.IdentifiedNumbers[id]));
             }
 
             // FOW-016: a pending battle is seen by the two Factions in it and no one else.
@@ -156,7 +151,52 @@ namespace WeirdWar.Core.Simulation
                     attacking ? attacker.Id : defender.Id, joinedAt, ChoiceOf(battle), AnswerTo(battle)));
             }
 
-            return new FactionView(faction, terrain, locations, own, enemy, self.Reserve, self.Cp, state.Winner, state.IsDraw, battles, trenches);
+            var hand = self.Hand.Select(id =>
+            {
+                if (!state.Cards!.TryGet(id, out var card)) throw new InvalidOperationException("There is no Card " + id);
+                return new ViewCard(card.Id, card.Name, card.CpCost);
+            }).ToList();
+
+            // FOW-002: every bridge. MAP-057, FOW-009: its builder's name only once spotted (or the viewer's own).
+            var bridges = state.Bridges.Select(h =>
+            {
+                var builder = state.BridgeBuilder(h);
+                return new ViewBridge(h, builder == faction || visible.Contains(h) || self.KnownBridges.Contains(h) ? builder : null);
+            }).ToList();
+
+            return new FactionView(faction, terrain, locations, own, enemy, self.Reserve, self.Cp, state.Winner, state.IsDraw, battles, trenches,
+                state.UpkeepRules!.Project(state, faction), hand, bridges, state.EventsFor(faction));
+        }
+
+        /// <summary>The whole map with no fog, for the reveal key (SCR-014). A read-only query: no state change and no random draw.</summary>
+        public UnfoggedView UnfoggedViewOf(GameState state)
+        {
+            if (state == null) throw new ArgumentNullException(nameof(state));
+            var map = state.Map ?? throw new InvalidOperationException("The game has no map");
+            return new UnfoggedView(TerrainOf(map), state.Bridges.ToList(), state.Trenches.ToList(),
+                state.Locations.Select(l => Current(state, l)).ToList(),
+                state.Brigades.Select(b => new ViewUnfoggedBrigade(b.Id, b.Faction, b.Number, state.BrigadeTitles!.TitleOf(b), b.Position,
+                    b.Sections.Select(s => new ViewSection(s.TypeId, s.Health)).ToList())).ToList());
+        }
+
+        // SCR-004: a location as it is now, with its health when it is an HQ or FOB.
+        private static ViewLocation Current(GameState state, LocationState l)
+        {
+            var isBase = BaseRules.HasHealth(l.Type);
+            return new ViewLocation(l.Id, l.Position, l.Owner, l.Type, true,
+                isBase ? l.Health : (int?)null, isBase ? state.BaseRules!.MaxHealth(l.Type) : (int?)null);
+        }
+
+        private static List<ViewHex> TerrainOf(HexMap map)
+        {
+            var terrain = new List<ViewHex>();
+            for (var r = 0; r < map.Height; r++)
+                for (var c = 0; c < map.Width; c++)
+                {
+                    var hex = HexCoord.FromOffset(c, r);
+                    terrain.Add(new ViewHex(hex, map.TerrainAt(hex)));
+                }
+            return terrain;
         }
 
         private static DefenderChoice? ChoiceOf(PendingBattle battle) =>

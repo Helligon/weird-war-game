@@ -474,7 +474,8 @@ public class CardTests
         var game = NewGame(7);
         game.AddReconReveal("west", HexCoord.FromOffset(3, 1));
         Assert.Equal(PinnedText.Replace("turn=1 active=west", "recon=west at=3,1 until=2\nturn=1 active=west"), game.CanonicalText());
-        Assert.Equal("ea4f7cfaed7ae66f8f5b978e40b451aab0c880f8dddc392d9f7e30866ed98645", game.ComputeHash());
+        // Re-pinned from the code in VW1-390: with the new brigades=/number= fields stripped, the text still hashes to the old pin.
+        Assert.Equal("57b332d223345705254ab50ca383387fc4e4ddae29a6c566e91a7563c3a9a6db", game.ComputeHash());
     }
 
     private const string PinnedText =
@@ -485,8 +486,8 @@ public class CardTests
         "map=9e42203dc85df636af50dbd2072184e378bafb5e4b3c8c8c1f089dcb0262202b\n" +
         "parameters=4148b4939cbe9dcdcc9417aa1d13863d782923fc4154296105c7da9cc07121b7\n" +
         "sectiontypes=d62a3d929058987d911b05c0502852239ca13f645d632e940f460f219b77ad63\n" +
-        "faction=east reserve=5 cp=0\n" +
-        "faction=west reserve=10 cp=2\n" +
+        "faction=east reserve=5 cp=0 brigades=1\n" +
+        "faction=west reserve=10 cp=2 brigades=1\n" +
         "cards=f124f0993e5806815a9423432390938e4fe4e65d7b7880c4bcefe64c1b6e7327\n" +
         "cardstate=east deck=bravo,alpha,gamma hand=gamma,alpha,gamma,gamma,alpha,bravo discard=\n" +
         "cardstate=west deck=alpha,bravo,gamma hand=gamma,gamma,gamma,alpha,bravo,alpha discard=\n" +
@@ -495,10 +496,11 @@ public class CardTests
         "known=east hq-east owner=east type=Hq\n" +
         "known=west hq-west owner=west type=Hq\n" +
         "nextbrigade=3\n" +
-        "brigade=1 faction=east sp=90 sections=infantry:10,infantry:10,infantry:10 at=5,1\n" +
-        "brigade=2 faction=west sp=90 sections=infantry:10,infantry:10,infantry:10 at=0,2\n" +
+        "brigade=1 faction=east number=1 sp=90 sections=infantry:10,infantry:10,infantry:10 at=5,1\n" +
+        "brigade=2 faction=west number=1 sp=90 sections=infantry:10,infantry:10,infantry:10 at=0,2\n" +
         "turn=1 active=west phase=Actions\n" +
         "log=0\n" +
         "digest=0000000000000000000000000000000000000000000000000000000000000000\n";
-    private const string PinnedHash = "311d4d4af97dc98530fffc264b1335512c18d193d861579bc1a35c4e2abcda19";
+    // Re-pinned from the code in VW1-390: with the new brigades=/number= fields stripped, the text still hashes to the old pin.
+    private const string PinnedHash = "55eb6b92eed5005f2ebb24e2dac4b942485a0f96a120d5e1360785d84d848c14";
 }

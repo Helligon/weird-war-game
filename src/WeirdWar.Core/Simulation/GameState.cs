@@ -129,7 +129,9 @@ namespace WeirdWar.Core.Simulation
                     Officers.Take(setup.FactionId, chosen);
                     leader = chosen;
                 }
-                brigades.Add(new Brigade(brigades.Count + 1, setup.FactionId, startingBrigadeSp, hq.Position, sections, leader));
+                var starting = new Brigade(brigades.Count + 1, setup.FactionId, startingBrigadeSp, hq.Position, sections, leader);
+                starting.Number = ++factions[factions.Count - 1].BrigadesFormed; // SCR-020
+                brigades.Add(starting);
             }
             var locations = new List<LocationState>();
             foreach (var l in map.Locations) locations.Add(new LocationState(l, l.Type == LocationType.Hq ? l.Faction : null, BaseRules.MaxHealth(l.Type)));
@@ -493,7 +495,11 @@ namespace WeirdWar.Core.Simulation
         internal int TakeBrigadeId() => _nextBrigadeId++;
 
         /// <summary>Adds a formed Brigade. Whatever forms Brigades later calls this; until then tests use it to place extra Brigades. Take its id from <see cref="TakeBrigadeId"/>.</summary>
-        internal void AddBrigade(Brigade brigade) => _brigades.Add(brigade);
+        internal void AddBrigade(Brigade brigade)
+        {
+            brigade.Number = ++Factions.Single(f => f.Id == brigade.Faction).BrigadesFormed; // SCR-020
+            _brigades.Add(brigade);
+        }
 
         /// <summary>
         /// Draws <paramref name="count"/> Section types at random from the standard roster (BRG-031, BRG-027): every type in the table,
@@ -600,6 +606,12 @@ namespace WeirdWar.Core.Simulation
         /// <summary>Trivial value changed by the test commands.</summary>
         public long Tally { get; internal set; }
 
+        private readonly Dictionary<string, List<EventEntry>> _events = new Dictionary<string, List<EventEntry>>();
+
+        /// <summary>A Faction's event log, oldest first, copied (SCR-013). Derived from the commands applied, so not saved or hashed.</summary>
+        internal IReadOnlyList<EventEntry> EventsFor(string faction)
+            => _events.TryGetValue(faction, out var list) ? list.ToArray() : new EventEntry[0];
+
         /// <summary>
         /// The single apply path. Validates first; a rejected command changes nothing and is not logged.
         /// An accepted command is applied and then appended to the log.
@@ -610,8 +622,15 @@ namespace WeirdWar.Core.Simulation
             var reason = CheckTurn(command) ?? command.Validate(this);
             if (reason != null) return CommandResult.Reject(reason);
             var canonical = Encoding.UTF8.GetBytes(CommandJson.Canonical(command));
+            var recorder = Map == null ? null : new EventRecorder(this);
             command.Apply(this);
             UpdateKnowledge();
+            if (recorder != null)
+                foreach (var (faction, entry) in recorder.Entries(command))
+                {
+                    if (!_events.TryGetValue(faction, out var list)) _events[faction] = list = new List<EventEntry>();
+                    list.Add(entry);
+                }
             Log.Append(command);
             LogDigest = Sha256(LogDigest, canonical);
             return CommandResult.Accept();
@@ -646,6 +665,9 @@ namespace WeirdWar.Core.Simulation
                 if (visible.Contains(l.Position)) f.Remember(l.Id, l.Owner, l.Type);
             // CRD-028 (DEC-146): trenches seen in territory or sight range are remembered like a location.
             foreach (var trench in FogOfWar.TrenchesInView(this, faction, visible)) f.RememberTrenches(trench);
+            // MAP-057, FOW-009: a spotted bridge's builder name is remembered. Map bridges have none, so nothing is kept for them.
+            foreach (var bridge in _bridges)
+                if (visible.Contains(bridge) && _bridgeBuilders.ContainsKey(bridge)) f.RememberBridge(bridge);
             // FOW-018: number each enemy Brigade in sight not yet labelled; lower id first when several appear at once.
             // A Brigade shown by a Recon reveal (FOW-005, FOW-012) is numbered like any other, and Recon never identifies it (FOW-017 below).
             foreach (var b in Brigades.Where(b => b.Faction != faction && visible.Contains(b.Position)).OrderBy(b => b.Id))
@@ -667,7 +689,7 @@ namespace WeirdWar.Core.Simulation
         /// TRN-006 and TRN-005: in a campaign only the active Faction may send commands, and a command that names a
         /// phase is accepted only in that phase. Runs before the command's own Validate. A state without a campaign has no turns.
         /// </summary>
-        private string? CheckTurn(ICommand command)
+        internal string? CheckTurn(ICommand command)
         {
             // MAP-004 (interim, BS1 Feature): once an HQ has fallen no command is accepted, whoever sends it.
             if (Winner != null) return "The game is over; " + Winner + " won (MAP-004)";
@@ -746,6 +768,8 @@ namespace WeirdWar.Core.Simulation
             {
                 sb.Append("faction=").Append(f.Id).Append(" reserve=").Append(f.Reserve.ToString(CultureInfo.InvariantCulture))
                   .Append(" cp=").Append(f.Cp.ToString(CultureInfo.InvariantCulture));
+                // Written only once a Brigade has been formed (SCR-020).
+                if (f.BrigadesFormed > 0) sb.Append(" brigades=").Append(f.BrigadesFormed.ToString(CultureInfo.InvariantCulture));
                 // Written only once the Faction has upgraded an FOB, so a game with none hashes as before (MAP-012).
                 if (f.FobUpgrades > 0) sb.Append(" fobupgrades=").Append(f.FobUpgrades.ToString(CultureInfo.InvariantCulture));
                 sb.Append('\n');
@@ -803,6 +827,13 @@ namespace WeirdWar.Core.Simulation
                     var (tc, tr) = trench.ToOffset();
                     sb.Append("knowntrench=").Append(f.Id).Append(' ').Append(tc.ToString(CultureInfo.InvariantCulture)).Append(',').Append(tr.ToString(CultureInfo.InvariantCulture)).Append('\n');
                 }
+            // MAP-057: the Card-built bridges each Faction has spotted. Written only once seen (TEC-019).
+            foreach (var f in Factions)
+                foreach (var bridge in _bridges.Where(f.KnownBridges.Contains))
+                {
+                    var (kc, kr) = bridge.ToOffset();
+                    sb.Append("knownbridge=").Append(f.Id).Append(' ').Append(kc.ToString(CultureInfo.InvariantCulture)).Append(',').Append(kr.ToString(CultureInfo.InvariantCulture)).Append('\n');
+                }
             // FOW-018: each viewer's enemy labels, viewers by Faction order then Brigade id. Integers and text only (TEC-019).
             foreach (var f in Factions)
                 foreach (var kv in f.EnemyLabels.OrderBy(x => x.Key))
@@ -818,12 +849,14 @@ namespace WeirdWar.Core.Simulation
             // FOW-019: the last-seen Sections of each identified enemy Brigade. Integers and text only (TEC-019).
             foreach (var f in Factions)
                 foreach (var kv in f.IdentifiedBrigades.OrderBy(x => x.Key))
-                    sb.Append("identified=").Append(f.Id).Append(' ').Append(kv.Key.ToString(CultureInfo.InvariantCulture)).Append(" sections=")
+                    sb.Append("identified=").Append(f.Id).Append(' ').Append(kv.Key.ToString(CultureInfo.InvariantCulture))
+                      .Append(" number=").Append(f.IdentifiedNumbers[kv.Key].ToString(CultureInfo.InvariantCulture)).Append(" sections=")
                       .Append(string.Join(",", kv.Value.Select(s => s.TypeId + ":" + s.Health.ToString(CultureInfo.InvariantCulture)))).Append('\n');
             if (Map != null) sb.Append("nextbrigade=").Append(_nextBrigadeId.ToString(CultureInfo.InvariantCulture)).Append('\n');
             foreach (var b in Brigades)
             {
                 sb.Append("brigade=").Append(b.Id.ToString(CultureInfo.InvariantCulture)).Append(" faction=").Append(b.Faction)
+                  .Append(" number=").Append(b.Number.ToString(CultureInfo.InvariantCulture))
                   .Append(" sp=").Append(b.SP.ToString(CultureInfo.InvariantCulture)).Append(" sections=");
                 for (var i = 0; i < b.Sections.Count; i++)
                 {

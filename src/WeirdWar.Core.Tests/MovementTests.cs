@@ -684,7 +684,8 @@ public class MovementTests
         var game = NewGame();
         Assert.True(Move(game, 2).Accepted);
 
-        Assert.Equal("f71eafa1e7e9ee460ee750c9b47b9344117527a4d2dace0c47b3399c17082e4f", game.ComputeHash());
+        // Re-pinned from the code in VW1-390: with the new brigades=/number= fields stripped, the text still hashes to the old pin.
+        Assert.Equal("870775942f7153c92ef7841745abae1d651175b426958995d6171e1bb3f3791f", game.ComputeHash());
     }
 
     // ---- Carried from the PR 98 review

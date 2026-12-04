@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using WeirdWar.Core.Commands;
 
@@ -27,6 +28,10 @@ namespace WeirdWar.Core.Simulation
                 officer = parts[--end].Substring(OfficerPrefix.Length);
             return (parts[0], parts.Skip(1).Take(end - 1).ToArray(), officer);
         }
+
+        /// <summary>The target text <see cref="Parse"/> reads.</summary>
+        internal static string Target(string location, IEnumerable<string> types, string officer)
+            => location + " " + string.Join(" ", types) + (officer == Officer.Generic ? "" : " " + OfficerPrefix + officer);
 
         public string? CanPlay(GameState state, FactionState player, string target)
         {

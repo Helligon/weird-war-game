@@ -383,8 +383,8 @@ public class BattleResultTests
 
         Accept(game, Result("east", BattleOutcome.AttackerWins));
 
-        // Re-pinned from the code in AR1-402 (Sections that fought are now hashed, BOM-034); not an independent check.
-        Assert.Equal("9fabf2bf51fb6b09e830effbb6efb7b39579496bda9d2971618996c5ac5c5ddf", game.ComputeHash());
+        // Re-pinned from the code when AR1-402 (spent Sections, BOM-034) was merged with VW1-390 (Brigade numbers); not an independent check.
+        Assert.Equal("9a2dfa248e6632ca09094feb6ad40fc931dea43fbafc6f69991148632c49e339", game.ComputeHash());
     }
 
     [Fact]
@@ -396,7 +396,7 @@ public class BattleResultTests
 
         Accept(game, Result("east", BattleOutcome.Draw, Loss(Attacker, 0, 4), Loss(Defender, 2, 10)));
 
-        // Re-pinned from the code in AR1-402 (Sections that fought are now hashed, BOM-034); not an independent check.
-        Assert.Equal("b98272c4140abe25518ad477dd425babc0e39fc35464c6fbdd63919ffe841971", game.ComputeHash());
+        // Re-pinned from the code when AR1-402 (spent Sections, BOM-034) was merged with VW1-390 (Brigade numbers); not an independent check.
+        Assert.Equal("ab3bef33c90f95d9e403fd92a47da048d752fd1251d5fb6c59b4e3dbee5130ac", game.ComputeHash());
     }
 }

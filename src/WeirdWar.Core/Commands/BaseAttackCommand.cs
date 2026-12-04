@@ -34,8 +34,8 @@ namespace WeirdWar.Core.Commands
         {
             if (state.Map == null || state.BombardRules == null) return "There is no campaign to attack in";
             var from = state.Locations.FirstOrDefault(l => l.Id == LocationId);
-            if (from == null) return "There is no location " + LocationId;
-            if (from.Owner != Issuer) return LocationId + " is not owned by " + Issuer;
+            // FOW-023: one reason for a missing location and for one that is not the issuer's.
+            if (from == null || from.Owner != Issuer) return "There is no location " + LocationId + ", or it is not owned by " + Issuer;
             if (!BaseRules.HasHealth(from.Type)) return "Only an HQ or FOB attacks; " + LocationId + " is " + from.Type + " (MAP-036)";
             if (from.AttackedTurn == state.TurnNumber) return LocationId + " has already attacked this turn (MAP-044)";
             // One reason for an unknown, own or distant Brigade, so a rejection tells nothing about an enemy out of view.

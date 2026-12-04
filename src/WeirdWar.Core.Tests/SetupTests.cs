@@ -389,7 +389,7 @@ public class SetupTests
             "map=" + PinnedMapDigest + "\n" +
             "parameters=da687122885762fd78390f0f813b41cc03a03c23728acf3dc144fb23cc44d8c6\n" +
             "sectiontypes=112c78174a1ff84d08284198c7614f21d3328cd78a677dbe6351db8ccd9c563b\n" +
-            "faction=east reserve=5 cp=0\nfaction=west reserve=10 cp=2\n" +
+            "faction=east reserve=5 cp=0 brigades=1\nfaction=west reserve=10 cp=2 brigades=1\n" +
             "location=command-1 owner=-\nlocation=hq-east owner=east\nlocation=hq-west owner=west\n" +
             "location=major-1 owner=-\nlocation=supply-1 owner=-\n" +
             "known=east command-1 owner=- type=Command\nknown=east hq-east owner=east type=Hq\n" +
@@ -397,12 +397,13 @@ public class SetupTests
             "known=west command-1 owner=- type=Command\nknown=west hq-west owner=west type=Hq\n" +
             "known=west major-1 owner=- type=Major\nknown=west supply-1 owner=- type=Supply\n" +
             "nextbrigade=3\n" +
-            "brigade=1 faction=east sp=90 sections=infantry:10,infantry:10,artillery:6 at=5,1\n" +
-            "brigade=2 faction=west sp=90 sections=infantry:10,infantry:10,recon:4 at=0,2\n" +
+            "brigade=1 faction=east number=1 sp=90 sections=infantry:10,infantry:10,artillery:6 at=5,1\n" +
+            "brigade=2 faction=west number=1 sp=90 sections=infantry:10,infantry:10,recon:4 at=0,2\n" +
             "turn=1 active=west phase=Actions\n" +
             "log=0\ndigest=" + new string('0', 64) + "\n",
             game.CanonicalText());
-        Assert.Equal("3261b9f1931186f860a076d0701806ae74f979e5ce8c585ed974c4050ef6f7f3", game.ComputeHash());
+        // Re-pinned from the code in VW1-390: with the new brigades=/number= fields stripped, the text still hashes to the old pin.
+        Assert.Equal("e97873878a02d7c26940c5d09cefe8aa705552f32856fe4515c40acd61bbc4b2", game.ComputeHash());
     }
 
     [Fact]
@@ -411,7 +412,8 @@ public class SetupTests
         var game = NewGame();
         Assert.True(game.ApplyCommand(new AddToTallyCommand(5, "west")).Accepted);
 
-        Assert.Equal("149df89f3e537c121f00d9480ded60a3ec73636ee8a5e4aaf7286bdc356848aa", game.ComputeHash());
+        // Re-pinned from the code in VW1-390: with the new brigades=/number= fields stripped, the text still hashes to the old pin.
+        Assert.Equal("f11dc8b30d2d1c298a13ebf2f5ae8e7023db9a2ceea1d2e136cc426a7b763504", game.ComputeHash());
     }
 
     [Fact]
@@ -423,7 +425,8 @@ public class SetupTests
         Assert.True(game.ApplyCommand(new EndTurnCommand("west")).Accepted);
 
         Assert.Contains("turn=2 active=east phase=Actions\n", game.CanonicalText());
-        Assert.Equal("a8db863ad8060e5496162ba4101150e47a6a943fe3d86954d23926099c6492ef", game.ComputeHash());
+        // Re-pinned from the code in VW1-390: with the new brigades=/number= fields stripped, the text still hashes to the old pin.
+        Assert.Equal("6e4ea5bf55eeb6b9c7ba76e853b39b4f83d2efe229d83d467d1c28361ceafeba", game.ComputeHash());
     }
 
     [Fact]

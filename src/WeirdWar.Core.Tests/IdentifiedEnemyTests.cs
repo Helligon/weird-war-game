@@ -62,6 +62,56 @@ public class IdentifiedEnemyTests
         Assert.Equal("east 1", e.Label);
     }
 
+    /// <summary>East's setup Brigade is number 1 and stays unseen; the added one is number 2 but the first west sees, so label "east 1".</summary>
+    private static Brigade AddNumbered(GameState g, HexCoord at)
+    {
+        var b = new Brigade(3, "east", 40, at, new List<Section> { new Section("a", 10), new Section("a", 10) });
+        g.AddBrigade(b);
+        return b;
+    }
+
+    [Fact]
+    public void SCR_020_FOW_017_an_identified_enemy_brigade_gives_its_number_as_well_as_its_title()
+    {
+        var g = NewGame();
+        AddNumbered(g, Hq.Neighbours().First());
+        EndTurn(g);
+
+        var e = View(g, "west").EnemyBrigades.Single();
+        Assert.Equal(2, e.Number);
+        Assert.Equal(BrigadeTitle.Infantry, e.Title);
+        Assert.Equal("east 1", e.Label);
+    }
+
+    [Fact]
+    public void FOW_017_a_spotted_only_enemy_brigade_gives_no_number()
+    {
+        var g = NewGame();
+        AddNumbered(g, Near1);
+        EndTurn(g);
+
+        Assert.Null(View(g, "west").EnemyBrigades.Single().Number);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void FOW_017_FOW_019_out_of_range_or_lost_the_last_seen_number_is_still_given(bool lost)
+    {
+        var g = NewGame();
+        var b = AddNumbered(g, Hq.Neighbours().First());
+        EndTurn(g);
+
+        if (lost) ((List<Brigade>)g.Brigades).Remove(b);
+        else b.Position = Far;
+        EndTurn(g);
+
+        var e = View(g, "west").EnemyBrigades.Single();
+        Assert.False(e.InIdentifyingRange);
+        Assert.Equal(2, e.Number);
+        Assert.Contains(g.CanonicalText().Split('\n'), l => l.StartsWith("identified=west 3 number=2 "));
+    }
+
     [Fact]
     public void FOW_017_an_identified_brigade_shows_no_sp()
     {
@@ -211,7 +261,7 @@ public class IdentifiedEnemyTests
             EndTurn(g);
             b.Position = Far;
             EndTurn(g);
-            Assert.Contains("identified=west 3 sections=a:10,h:10,h:10\n", g.CanonicalText());
+            Assert.Contains("identified=west 3 number=0 sections=a:10,h:10,h:10\n", g.CanonicalText());
             return g.ComputeHash();
         }
         Assert.Equal(Play(), Play());

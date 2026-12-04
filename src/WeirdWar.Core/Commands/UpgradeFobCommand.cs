@@ -32,9 +32,9 @@ namespace WeirdWar.Core.Commands
         {
             if (state.Map == null || state.FobRules == null) return "There is no campaign to upgrade in";
             var loc = state.Locations.FirstOrDefault(l => l.Id == LocationId);
-            if (loc == null) return "There is no location " + LocationId;
+            // FOW-023: ownership before type, with one reason for a missing location and for one that is not the issuer's.
+            if (loc == null || loc.Owner != Issuer) return "There is no location " + LocationId + ", or it is not owned by " + Issuer;
             if (loc.Type != LocationType.Supply) return "Only a Supply ST can be upgraded to an FOB (MAP-046); " + LocationId + " is " + loc.Type;
-            if (loc.Owner != Issuer) return LocationId + " is not owned by " + Issuer;
             var faction = state.Factions.Single(f => f.Id == Issuer);
             var sp = state.FobRules.SpCost;
             var cp = state.FobRules.CpCost(faction.FobUpgrades);

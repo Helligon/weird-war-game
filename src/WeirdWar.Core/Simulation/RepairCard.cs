@@ -23,8 +23,8 @@ namespace WeirdWar.Core.Simulation
         {
             if (state.BaseRules == null || state.Cards == null) return "There is no campaign with bases to repair";
             var l = state.Locations.FirstOrDefault(x => x.Id == target);
-            if (l == null) return "A repair Card needs the id of one of your HQs or FOBs as its target";
-            if (l.Owner != player.Id) return l.Id + " is not owned by " + player.Id + " (CRD-010, MAP-040)";
+            // FOW-023: one reason for a missing location and for one that is not the player's.
+            if (l == null || l.Owner != player.Id) return "A repair Card needs the id of one of your HQs or FOBs as its target, and this is not owned by " + player.Id + " (CRD-010, MAP-040)";
             if (!BaseRules.HasHealth(l.Type)) return l.Id + " has no health to restore (MAP-032, MAP-040)";
             if (l.Health >= state.BaseRules.MaxHealth(l.Type)) return l.Id + " is already at full health (MAP-040)";
             return null;

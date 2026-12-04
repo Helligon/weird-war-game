@@ -45,7 +45,10 @@ namespace WeirdWar.Core.Simulation
                     // CRD-024 (DEC-130): a sabotaged location captured before its owner's next Income phase stops being paused
                     // the moment it changes owner, so the new owner is paid for it normally. This is the only place an owner changes.
                     if (l.Owner != faction) l.IncomePaused = false;
+                    var former = l.Owner;
                     l.Owner = faction;
+                    // FOW-022: the Faction it was taken from sees the change, in sight or not. Only this location's record changes.
+                    if (former != null && former != faction) state.Factions.Single(x => x.Id == former).Remember(l.Id, l.Owner, l.Type);
                     // BRG-039: a roll made at a location its Faction no longer owns is dropped, so no Faction is stuck with one.
                     foreach (var other in state.Factions)
                         if (other.PendingRoll != null && other.PendingRoll.LocationId == l.Id && other.Id != faction) other.PendingRoll = null;

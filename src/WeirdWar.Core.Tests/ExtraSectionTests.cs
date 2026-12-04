@@ -166,7 +166,7 @@ public class ExtraSectionTests
         var before = g.ComputeHash();
         Assert.DoesNotContain("bonus=", g.CanonicalText());
         Assert.True(Play(g, target.Id).Accepted);
-        Assert.Contains("brigade=" + target.Id + " faction=" + g.ActiveFaction + " sp=10 sections=infantry:10,infantry:10,infantry:10,infantry:10,infantry:10 at=5,3 bonus=1\n", g.CanonicalText());
+        Assert.Contains("brigade=" + target.Id + " faction=" + g.ActiveFaction + " number=" + target.Number + " sp=10 sections=infantry:10,infantry:10,infantry:10,infantry:10,infantry:10 at=5,3 bonus=1\n", g.CanonicalText());
         Assert.NotEqual(before, g.ComputeHash());
     }
 

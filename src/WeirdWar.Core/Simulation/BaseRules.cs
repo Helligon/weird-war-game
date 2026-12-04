@@ -109,6 +109,8 @@ namespace WeirdWar.Core.Simulation
             l.Capturing = null;
             l.CapturingBrigade = null;
             l.IncomePaused = false;
+            // FOW-022: the owner sees its FOB levelled, in sight or not. Only this location's record changes.
+            if (owner != null) state.Factions.Single(f => f.Id == owner).Remember(l.Id, l.Owner, l.Type);
             // BRG-039: the owner no longer owns the location, so a roll made there is dropped.
             foreach (var f in state.Factions)
                 if (f.PendingRoll != null && f.PendingRoll.LocationId == l.Id) f.PendingRoll = null;

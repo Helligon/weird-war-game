@@ -221,7 +221,8 @@ public class BattleChoiceTests
         Accept(game, NoReinforcement("east"));
         Accept(game, Answer("west", true));
 
-        Assert.Equal("5b61fd4b38151a3f7c2bfbe94c4868dfcb5c469416ebabe13f4a80ef5a5edd06", game.ComputeHash());
+        // Re-pinned from the code in VW1-390: with the new brigades=/number= fields stripped, the text still hashes to the old pin.
+        Assert.Equal("b3023bf85b2cb96ad32ab10b06b3366998e0064f0a80da14c3b968eaf99d5e8d", game.ComputeHash());
     }
 
     [Theory]
@@ -300,6 +301,7 @@ public class BattleChoiceTests
         Accept(game, NoReinforcement("east"));
         Accept(game, Answer("west", false));
 
-        Assert.Equal("c1fb058819d22058893f84f5df4084e9d49c1c58af1053e0e6bfd89b3ff4be89", game.ComputeHash());
+        // Re-pinned from the code in VW1-390: with the new brigades=/number= fields stripped, the text still hashes to the old pin.
+        Assert.Equal("b30698f2cae720ed50a0df4c906b7fb2f83a1d7cd26374d631a968288a79d221", game.ComputeHash());
     }
 }

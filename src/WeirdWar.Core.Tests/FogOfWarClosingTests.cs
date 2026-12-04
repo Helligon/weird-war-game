@@ -245,14 +245,21 @@ public class FogOfWarClosingTests
             "view.Battles=empty",         // FOW-016: no battle is pending
             "view.Cp=" + self.Cp,
             "view.EnemyBrigades=empty",
+            "view.Events=empty",          // SCR-013: no command has been applied
             "view.Faction=west",
             "view.Locations[0].Id=hq-west", "view.Locations[0].InSightNow=True", "view.Locations[0].Owner=west",
             "view.Locations[0].Position=" + Hex(5, 4), "view.Locations[0].Type=Hq",
-            "view.OwnBrigades[0].Id=" + west.Id, "view.OwnBrigades[0].Position=" + west.Position, "view.OwnBrigades[0].SP=" + west.SP,
+            "view.Locations[0].Health=40", "view.Locations[0].MaxHealth=40", // SCR-004: the own HQ
+            "view.Bridges=empty",         // FOW-002: the map has none
+            "view.OwnBrigades[0].Id=" + west.Id, "view.OwnBrigades[0].Number=1", "view.OwnBrigades[0].Position=" + west.Position, "view.OwnBrigades[0].SP=" + west.SP,
             "view.Reserve=" + self.Reserve,
             "view.Winner=null",           // MAP-004, MUL-014: the end is public
             "view.IsDraw=False",          // CMP-008, DEC-136: so is a draw
             "view.Trenches=empty",        // CRD-028: none has been dug
+            "view.Hand=empty",            // SCR-011: the game has no Cards
+            "view.OwnBrigades[0].SupplyState=WellSupplied",
+            "view.Upkeep.TotalSp=0",
+            "view.Upkeep.DesertingBrigades=empty",
         };
         // What is left is terrain (one entry per hex) and the three own Sections, and nothing else.
         var rest = lines.Where(l => !expected.Contains(l) && !l.StartsWith("view.Terrain[") && !l.StartsWith("view.OwnBrigades[0].Sections[")).ToList();
@@ -269,13 +276,19 @@ public class FogOfWarClosingTests
     {
         var allowed = new Dictionary<Type, string[]>
         {
-            [typeof(FactionView)] = new[] { "Cp", "EnemyBrigades", "Faction", "IsDraw", "Locations", "OwnBrigades", "Reserve", "Terrain", "Winner", "Battles", "Trenches" },
+            [typeof(FactionView)] = new[] { "Cp", "EnemyBrigades", "Faction", "IsDraw", "Locations", "OwnBrigades", "Reserve", "Terrain", "Winner", "Battles", "Trenches", "Upkeep", "Hand", "Bridges", "Events" },
+            [typeof(EventEntry)] = new[] { "Action", "Brigade", "CardId", "CommandType", "Hex", "LocationId", "Results", "Turn" },
+            [typeof(EventResult)] = new[] { "Amount", "Brigade", "From", "Kind", "LocationId", "SectionTypeId", "To" },
+            [typeof(EventBrigade)] = new[] { "Id", "Number", "Title" },
+            [typeof(ViewBridge)] = new[] { "Builder", "Position" },
             [typeof(ViewBattle)] = new[] { "AttackerAccepted", "AttackerFaction", "AttackerPosition", "DefenderChoice", "DefenderFaction", "DefenderPosition", "EnemyReinforcementPosition", "OwnBrigadeId" },
             [typeof(ViewHex)] = new[] { "Position", "Terrain" },
-            [typeof(ViewLocation)] = new[] { "Id", "InSightNow", "Owner", "Position", "Type" },
-            [typeof(ViewOwnBrigade)] = new[] { "Id", "Position", "SP", "Sections" },
+            [typeof(ViewLocation)] = new[] { "Health", "Id", "InSightNow", "MaxHealth", "Owner", "Position", "Type" },
+            [typeof(ViewOwnBrigade)] = new[] { "Id", "Number", "Position", "SP", "Sections", "SupplyState" },
+            [typeof(ViewCard)] = new[] { "CpCost", "Id", "Name" },
+            [typeof(UpkeepProjection)] = new[] { "DesertingBrigades", "TotalSp" },
             [typeof(ViewSection)] = new[] { "Health", "TypeId" },
-            [typeof(ViewEnemyBrigade)] = new[] { "Faction", "InIdentifyingRange", "IsEnemy", "Label", "Name", "Position", "SectionCount", "Sections", "Title" },
+            [typeof(ViewEnemyBrigade)] = new[] { "Faction", "InIdentifyingRange", "IsEnemy", "Label", "Name", "Number", "Position", "SectionCount", "Sections", "Title" },
         };
         foreach (var kv in allowed)
             Assert.Equal(kv.Value.OrderBy(n => n, StringComparer.Ordinal), kv.Key.GetProperties(BindingFlags.Public | BindingFlags.Instance).Select(p => p.Name).OrderBy(n => n, StringComparer.Ordinal));
