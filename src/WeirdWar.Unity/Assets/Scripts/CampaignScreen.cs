@@ -70,6 +70,11 @@ namespace WeirdWar.Unity
         public const string RestartName = "restart";
         public const string BannerName = "banner";
         public const string BattleName = "battle";
+        public const string ResultName = "result-form";
+        public const string ResultOutcomeName = "result-outcome";
+        public const string ResultLessName = "result-less";
+        public const string ResultMoreName = "result-more";
+        public const string ResultConfirmName = "result-confirm";
         public const string FightName = "fight";
         public const string RetreatName = "retreat";
         public const string ReinforceName = "reinforce";
@@ -280,6 +285,8 @@ namespace WeirdWar.Unity
                 (Color)ToColour(MapPainter.ReachGold));
 
             if (session.Banner is string banner) DrawBanner(map, banner, turnColour);
+            // Over everything but the bottom bar, so that neither side's own things show to both players (SCR-007).
+            if (session.ResultForm is ResultPanel result) DrawResult(root, session, result, ScreenLayout.Height - height);
 
             if (!(session.GameOver is string over)) return;
             var winner = view.Winner == "east" ? PixelStyle.East : view.Winner == "west" ? PixelStyle.West : PixelStyle.Text;
@@ -287,8 +294,8 @@ namespace WeirdWar.Unity
         }
 
         /// <summary>
-        /// A side's battle choice (SCR-007), over its own hand and log. A fought battle has no result form yet, so it
-        /// offers only a restart.
+        /// A side's battle choice (SCR-007), over its own hand and log. An offer made outside the screen cannot be
+        /// answered, so it offers only a restart.
         /// </summary>
         private static void DrawBattle(VisualElement side, CampaignSession session, BattlePanel battle,
             Action<CampaignSession> restarted)
@@ -325,6 +332,58 @@ namespace WeirdWar.Unity
             }
             if (battle.Restart) Wide(RestartName, "RESTART", () => restarted?.Invoke(session.Restart()));
             DrawHandAndLog(side, session);
+        }
+
+        /// <summary>
+        /// The neutral battle result form (SCR-007): a column for each Brigade, the outcomes and Confirm. The buttons of
+        /// a Section are named by its Brigade's column and its place: "result-more-0-1".
+        /// </summary>
+        private static void DrawResult(VisualElement root, CampaignSession session, ResultPanel form, int height)
+        {
+            const int column = 314, row = 30, button = 26;
+            var parent = Frame(root, ResultName, 0, 0, ScreenLayout.Width, height);
+            var inner = ScreenLayout.Width - 4;
+            Centred(parent, null, "BATTLE RESULT", 14, inner, PixelStyle.Selection);
+            Centred(parent, null, form.Subtitle, 40, inner, PixelStyle.Text);
+
+            VisualElement Press(VisualElement on, string name, string text, int x, int y, int width, Action pressed)
+            {
+                var made = ButtonBox(on, name, x, y, width, 24, PixelStyle.ButtonFill, pressed);
+                Write(made, null, text, 7, TextTop, PixelStyle.Text);
+                return made;
+            }
+
+            foreach (var brigade in form.Columns)
+            {
+                var x = 14 + brigade.Slot * column;
+                Write(parent, null, brigade.Heading, x, 80, PixelStyle.MutedText);
+                Write(parent, null, brigade.Name, x, 102, PixelStyle.Selection);
+                Write(parent, null, "HEALTH", x + 160, 128, PixelStyle.MutedText);
+                Write(parent, null, "LOSS", x + 238, 128, PixelStyle.MutedText);
+                var y = 152;
+                foreach (var section in brigade.Sections)
+                {
+                    int id = brigade.BrigadeId, index = section.Index;
+                    var suffix = "-" + brigade.Slot + "-" + index;
+                    Write(parent, null, section.Name, x, y + TextTop, PixelStyle.Text);
+                    Write(parent, null, section.Health.ToString(), x + 190, y + TextTop, PixelStyle.Text);
+                    Press(parent, ResultLessName + suffix, "-", x + 222, y, button, () => session.ChangeLoss(id, index, -1));
+                    Write(parent, null, section.Loss.ToString(), x + 256, y + TextTop, PixelStyle.Text);
+                    Press(parent, ResultMoreName + suffix, "+", x + 278, y, button, () => session.ChangeLoss(id, index, 1));
+                    y += row;
+                }
+            }
+
+            const int wide = 220, gap = 12;
+            var left = (inner - (form.Outcomes.Count * (wide + gap) - gap)) / 2;
+            for (var i = 0; i < form.Outcomes.Count; i++)
+            {
+                var index = i;
+                var made = Press(parent, ResultOutcomeName + "-" + i, form.Outcomes[i], left + i * (wide + gap), height - 90, wide,
+                    () => session.PickOutcome(index));
+                if (form.Outcome == i) Border(made, 2, PixelStyle.Selection);
+            }
+            if (form.Ready) Press(parent, ResultConfirmName, "CONFIRM", (inner - wide) / 2, height - 48, wide, () => session.ConfirmResult());
         }
 
         /// <summary>Whose view the screen has switched to, across the top of the map (SCR-008).</summary>

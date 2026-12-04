@@ -111,12 +111,15 @@ The steps below cover every Card. Where no situation is named and the Card is no
 - [ ] Press RETREAT: the hexes are marked, and the attacker's red brackets go until you pick or back out; CANCEL and Esc back out. Pick one: the view comes back to East with a banner, and East's log says the enemy retreated. A map click clears the banner.
 - [ ] Again, press FIGHT: West is asked for a reinforcement or none, then the view comes back and East is asked the same.
 - [ ] East's panel then says West chose to fight, and the attacker's hex has red brackets. If a West Brigade joined, the panel says so and its hex has red brackets too.
-- [ ] After both, the panel and bottom bar say the result cannot be entered yet; RESTART there gives a fresh game.
-- [ ] BLOCKED, do not test: entering the battle result and seeing its effects. The result form is Story #458, which is not built.
+- [ ] After both, the result form covers the screen: every Section of every Brigade on both sides, with its health, and a reinforcing Brigade marked JOINED. No hand, SP, map or log shows.
+- [ ] CONFIRM shows only once EAST WINS, WEST WINS or DRAW is picked; the picked one is framed.
+- [ ] The + and - buttons set each Section's loss, from 0 to its health.
+- [ ] Press CONFIRM: the form goes, the view is East's, losses are taken (a Section with a loss equal to its health is gone) and the log says who won.
+- [ ] Again with EAST WINS: the West Brigade retreats and the East one moves into its hex.
 - [ ] With four or more reinforcement candidates the buttons sit three to a row, above CARDS (no demo position reaches this).
 - [ ] During a battle, map and Card clicks change nothing, and END TURN is refused in plain words.
 - [ ] A Forced march ending on a marked enemy also starts a battle.
-- [ ] Judge the looks: the banner and the battle panel.
+- [ ] Judge the looks: the banner the battle panel and the result form.
 
 ## 10. Winning and restarting
 - [ ] Play a whole game to a win by shelling the enemy HQ: march east's gun Brigade, the 2ND SUP, to within five hexes of it, keep it in sight (another Brigade close by helps), then Bombard it each turn.
