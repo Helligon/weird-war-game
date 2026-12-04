@@ -58,3 +58,8 @@ P-HIE-03 = 0.25   # placeholder (open): share of damage an ordinary weapon does 
 P-MAP-08 = morale=10 defence=10   # placeholder (open): defender bonus on an ST, base or trenched hex, percentage points (MAP-030, CRD-028)
 P-BIN-04 = 0.20   # placeholder (open): most that auto-resolve damage varies either way, a fraction (BIN-020)
 P-BIN-05 = 6   # placeholder (open): most rounds in an auto-resolve (BIN-025)
+P-MOR-02 = 20   # Rout threshold, morale out of 100 (decided, MOR-007)
+P-MOR-03 = 5    # Rout chance slope: chance = 100 - slope x morale, percent (decided, MOR-008)
+P-BIN-06 = 10   # placeholder (open): morale each friendly Section loses when one is destroyed (BIN-026)
+P-ROS-02 = 1    # placeholder (open): health a Medic gives back per round (BIN-027)
+P-VIC-01 = 0.25   # placeholder (open): most health an escaped routed Section keeps, fraction of full health (VIC-003)
