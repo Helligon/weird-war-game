@@ -98,6 +98,7 @@ public class DemoGameTests
     public void DEM_002_the_HQs_are_far_apart_and_the_sides_start_close_enough_to_meet_within_a_few_turns()
     {
         var g = DemoGame.Start();
+        // Further than any HQ or field gun can fire (P-BOM-06 is 4, P-BOM-01 is 5).
         Assert.True(Hq(g, "east").DistanceTo(Hq(g, "west")) >= 15);
         // The nearest pair is no more than one starting move apart (about 20 hexes on P-BRG-09 SP), but not on top of each other.
         var nearest = g.Brigades.Where(b => b.Faction == "east").Min(b =>
@@ -137,8 +138,10 @@ public class DemoGameTests
             Assert.All(g.Brigades.Where(b => b.Faction == f), b => Assert.InRange(b.Position.DistanceTo(Hq(g, f)), 1, 2));
     }
 
-    [Fact]
-    public void DEM_004_a_game_on_the_demo_is_won_by_marching_guns_into_range_and_shelling_the_HQ_with_a_spotter()
+    [Theory]
+    [InlineData("east")]
+    [InlineData("west")]
+    public void DEM_003_DEM_004_a_game_on_the_demo_is_won_by_marching_guns_into_range_and_shelling_the_HQ_with_a_spotter(string side)
     {
         var g = DemoGame.Start();
         void Apply(ICommand command)
@@ -146,25 +149,29 @@ public class DemoGameTests
             var result = g.ApplyCommand(command);
             Assert.True(result.Accepted, result.Reason);
         }
-        HexCoord[] Path(params (int C, int R)[] hexes) => hexes.Select(h => At(h.C, h.R)).ToArray();
-        var target = Hq(g, "west");
-        var spotter = g.Brigades.Single(b => b.Faction == "east" && b.Number == 1);
-        var guns = g.Brigades.Single(b => b.Faction == "east" && b.Number == 2);
+        var enemy = g.Map!.Factions.Single(f => f != side);
+        // Paths are written for east; west takes the same ones turned half way round.
+        HexCoord[] Path(params (int C, int R)[] hexes)
+            => hexes.Select(h => side == "east" ? At(h.C, h.R) : Turned(g.Map!, At(h.C, h.R))).ToArray();
+        var target = Hq(g, enemy);
+        if (g.ActiveFaction != side) Apply(new EndTurnCommand(g.ActiveFaction));
+        var spotter = g.Brigades.Single(b => b.Faction == side && b.Number == 1);
+        var guns = g.Brigades.Single(b => b.Faction == side && b.Number == 2);
 
-        Apply(new MoveBrigadeCommand("east", guns.Id, Path((3, 4), (4, 4), (5, 3), (6, 3), (7, 2), (8, 3), (9, 3), (10, 3), (11, 3), (12, 4))));
+        Apply(new MoveBrigadeCommand(side, guns.Id, Path((3, 4), (4, 4), (5, 3), (6, 3), (7, 2), (8, 3), (9, 3), (10, 3), (11, 3), (12, 4))));
         // BOM-007: in range, but the guns cannot see the HQ themselves.
-        var unseen = g.ApplyCommand(new BombardCommand("east", null, target, guns.Id));
+        var unseen = g.ApplyCommand(new BombardCommand(side, null, target, guns.Id));
         Assert.False(unseen.Accepted);
         Assert.Contains("BOM-007", unseen.Reason);
-        Apply(new MoveBrigadeCommand("east", spotter.Id, Path((5, 5), (6, 5), (7, 4), (8, 4), (9, 3), (10, 3), (11, 3), (12, 4), (13, 4), (14, 5))));
-        Apply(new BombardCommand("east", null, target, guns.Id));
+        Apply(new MoveBrigadeCommand(side, spotter.Id, Path((5, 5), (6, 5), (7, 4), (8, 4), (9, 3), (10, 3), (11, 3), (12, 4), (13, 4), (14, 5))));
+        Apply(new BombardCommand(side, null, target, guns.Id));
         Assert.False(g.IsGameOver);
-        Apply(new EndTurnCommand("east"));
-        Apply(new EndTurnCommand("west"));
-        Apply(new BombardCommand("east", null, target, guns.Id));
+        Apply(new EndTurnCommand(side));
+        Apply(new EndTurnCommand(enemy));
+        Apply(new BombardCommand(side, null, target, guns.Id));
 
         Assert.True(g.IsGameOver);
-        Assert.Equal("east", g.Winner);
+        Assert.Equal(side, g.Winner);
     }
 
     [Theory]
