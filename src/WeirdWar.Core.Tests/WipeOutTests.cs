@@ -13,9 +13,9 @@ public class WipeOutTests
     // ceil(max x max health), UPK-005 as revised by DEC-126): for a maximum health of 3 the range is 1 to 1, so the loss is 1.
     private const string TypesJson =
         "{\"version\":1,\"sectionTypes\":{" +
-        "\"big\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":2,\"maxUnits\":10,\"health\":20,\"sight\":1,\"capacityContribution\":35,\"consumptionPerHex\":1}," +
-        "\"inf\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":2,\"maxUnits\":5,\"health\":10,\"sight\":1,\"capacityContribution\":35,\"consumptionPerHex\":1}," +
-        "\"small\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":3,\"health\":3,\"sight\":1,\"capacityContribution\":35,\"consumptionPerHex\":1}}}";
+        "\"big\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":2,\"maxUnits\":10,\"health\":20,\"sight\":1,\"capacityContribution\":35,\"consumptionPerHex\":1,\"attack\":1,\"target\":\"soft\",\"weapon\":\"ordinary\",\"defence\":0}," +
+        "\"inf\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":2,\"maxUnits\":5,\"health\":10,\"sight\":1,\"capacityContribution\":35,\"consumptionPerHex\":1,\"attack\":1,\"target\":\"soft\",\"weapon\":\"ordinary\",\"defence\":0}," +
+        "\"small\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":3,\"health\":3,\"sight\":1,\"capacityContribution\":35,\"consumptionPerHex\":1,\"attack\":1,\"target\":\"soft\",\"weapon\":\"ordinary\",\"defence\":0}}}";
 
     private const string MapJson =
         "{\"version\":1,\"width\":12,\"height\":8,\"terrain\":{},\"factions\":[\"east\",\"west\"],\"locations\":[" +

@@ -9,8 +9,8 @@ public class UnseenEnemyTests
 {
     private const string TypesJson =
         "{\"version\":1,\"sectionTypes\":{" +
-        "\"infantry\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":10,\"health\":10,\"sight\":1,\"capacityContribution\":35,\"consumptionPerHex\":1}," +
-        "\"thrall\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":10,\"health\":10,\"sight\":1,\"capacityContribution\":35,\"consumptionPerHex\":1,\"slow\":true}}}";
+        "\"infantry\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":10,\"health\":10,\"sight\":1,\"capacityContribution\":35,\"consumptionPerHex\":1,\"attack\":1,\"target\":\"soft\",\"weapon\":\"ordinary\",\"defence\":0}," +
+        "\"thrall\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":10,\"health\":10,\"sight\":1,\"capacityContribution\":35,\"consumptionPerHex\":1,\"attack\":1,\"target\":\"soft\",\"weapon\":\"ordinary\",\"defence\":0,\"slow\":true}}}";
 
     private static string MapJson(string section, (int c, int r)? st) =>
         "{\"version\":1,\"width\":12,\"height\":8,\"terrain\":{},\"factions\":[\"east\",\"west\"],\"locations\":[" +
@@ -566,6 +566,6 @@ public class UnseenEnemyTests
         // Re-pinned from the code in AR1-379 (only the parameter digest changed), so the current value is not an independent check.
         var (g, _, _, _) = Halted();
         // Re-pinned from the code in VW1-390: with the new brigades=/number= fields stripped, the text still hashes to the old pin.
-        Assert.Equal("f0157768a66c1f75028cab94a814330ff4bd784b5157405347e28fc2ff558bfc", g.ComputeHash());
+        Assert.Equal("248d6f76cd6543f34e0ab6ce9931ee6e52deb51a94102a6400729be5fdd94978", g.ComputeHash());
     }
 }

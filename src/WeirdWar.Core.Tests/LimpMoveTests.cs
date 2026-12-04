@@ -9,8 +9,8 @@ public class LimpMoveTests
 {
     private const string TypesJson =
         "{\"version\":1,\"sectionTypes\":{" +
-        "\"infantry\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":10,\"health\":10,\"sight\":1,\"capacityContribution\":35,\"consumptionPerHex\":1}," +
-        "\"thrall\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":10,\"health\":10,\"sight\":1,\"capacityContribution\":35,\"consumptionPerHex\":1,\"slow\":true}}}";
+        "\"infantry\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":10,\"health\":10,\"sight\":1,\"capacityContribution\":35,\"consumptionPerHex\":1,\"attack\":1,\"target\":\"soft\",\"weapon\":\"ordinary\",\"defence\":0}," +
+        "\"thrall\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":10,\"health\":10,\"sight\":1,\"capacityContribution\":35,\"consumptionPerHex\":1,\"attack\":1,\"target\":\"soft\",\"weapon\":\"ordinary\",\"defence\":0,\"slow\":true}}}";
 
     private static string MapJson(string mountains, string west) =>
         "{\"version\":1,\"width\":4,\"height\":10," +
@@ -259,7 +259,7 @@ public class LimpMoveTests
 
         Assert.Equal(first.ComputeHash(), Run().ComputeHash());
         // Re-pinned from the code in VW1-390: with the new brigades=/number= fields stripped, the text still hashes to the old pin.
-        Assert.Equal("268aae0414173f1fa3f63b0fa878d858318f5b675704e65c6561003883658cb0", first.ComputeHash());
+        Assert.Equal("e6709f00f46d54d41269ba819face7c86a449390394fa2208eae053e83fda24e", first.ComputeHash());
     }
 
     [Fact]
@@ -310,6 +310,6 @@ public class LimpMoveTests
         Assert.Contains(" limp=1", game.CanonicalText());
         Assert.NotEqual(before, game.ComputeHash());
         // Re-pinned from the code in VW1-390: with the new brigades=/number= fields stripped, the text still hashes to the old pin.
-        Assert.Equal("bf4924d1ddb027b77d2cbd75f765fddee2ae6352256641d8450848b0f3056c6a", game.ComputeHash());
+        Assert.Equal("ab2794192f2e4513e4350c8e6f574a7eaeb547dbb70abf6fcf9e3aab88bd8fe8", game.ComputeHash());
     }
 }

@@ -7,7 +7,7 @@ namespace WeirdWar.Core.Tests;
 public class LocationSightTests
 {
     private const string TypesJson =
-        "{\"version\":1,\"sectionTypes\":{\"infantry\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":10,\"health\":10,\"sight\":1,\"capacityContribution\":35,\"consumptionPerHex\":1}}}";
+        "{\"version\":1,\"sectionTypes\":{\"infantry\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":10,\"health\":10,\"sight\":1,\"capacityContribution\":35,\"consumptionPerHex\":1,\"attack\":1,\"target\":\"soft\",\"weapon\":\"ordinary\",\"defence\":0}}}";
 
     // West HQ (0,0), supply-1 (0,2), command-1 (7,4), major-1 (9,1). Seed 7 gives west the first turn.
     private const string MapJson =

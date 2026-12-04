@@ -8,7 +8,7 @@ public class CardTests
 {
     private const string TypesJson =
         "{\"version\":1,\"sectionTypes\":{" +
-        "\"infantry\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":10,\"health\":10,\"sight\":1,\"capacityContribution\":35,\"consumptionPerHex\":1}}}";
+        "\"infantry\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":10,\"health\":10,\"sight\":1,\"capacityContribution\":35,\"consumptionPerHex\":1,\"attack\":1,\"target\":\"soft\",\"weapon\":\"ordinary\",\"defence\":0}}}";
 
     private const string MapJson =
         "{\"version\":1,\"width\":6,\"height\":4,\"factions\":[\"east\",\"west\"],\"locations\":[" +
@@ -475,7 +475,7 @@ public class CardTests
         game.AddReconReveal("west", HexCoord.FromOffset(3, 1));
         Assert.Equal(PinnedText.Replace("turn=1 active=west", "recon=west at=3,1 until=2\nturn=1 active=west"), game.CanonicalText());
         // Re-pinned from the code in VW1-390: with the new brigades=/number= fields stripped, the text still hashes to the old pin.
-        Assert.Equal("57b332d223345705254ab50ca383387fc4e4ddae29a6c566e91a7563c3a9a6db", game.ComputeHash());
+        Assert.Equal("8db3370c772908f8b0fcd142261c4400c5085efd30e8f1b18133318aca1ef85b", game.ComputeHash());
     }
 
     private const string PinnedText =
@@ -485,7 +485,7 @@ public class CardTests
         "tally=0\n" +
         "map=9e42203dc85df636af50dbd2072184e378bafb5e4b3c8c8c1f089dcb0262202b\n" +
         "parameters=4148b4939cbe9dcdcc9417aa1d13863d782923fc4154296105c7da9cc07121b7\n" +
-        "sectiontypes=d62a3d929058987d911b05c0502852239ca13f645d632e940f460f219b77ad63\n" +
+        "sectiontypes=548e75c529dc4f67da18a144d4a059345b5b59f5a3400791a0baf4e2563d0bb5\n" +
         "faction=east reserve=5 cp=0 brigades=1\n" +
         "faction=west reserve=10 cp=2 brigades=1\n" +
         "cards=f124f0993e5806815a9423432390938e4fe4e65d7b7880c4bcefe64c1b6e7327\n" +
@@ -502,5 +502,5 @@ public class CardTests
         "log=0\n" +
         "digest=0000000000000000000000000000000000000000000000000000000000000000\n";
     // Re-pinned from the code in VW1-390: with the new brigades=/number= fields stripped, the text still hashes to the old pin.
-    private const string PinnedHash = "55eb6b92eed5005f2ebb24e2dac4b942485a0f96a120d5e1360785d84d848c14";
+    private const string PinnedHash = "e61e244bb237744f63f430cf203fb5c95177eb8254a42229c7f61ad7e398b218";
 }

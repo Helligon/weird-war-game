@@ -8,7 +8,7 @@ public class BridgelayerCardTests
 {
     private const string TypesJson =
         "{\"version\":1,\"sectionTypes\":{" +
-        "\"infantry\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":10,\"health\":10,\"sight\":1,\"capacityContribution\":35,\"consumptionPerHex\":1}}}";
+        "\"infantry\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":10,\"health\":10,\"sight\":1,\"capacityContribution\":35,\"consumptionPerHex\":1,\"attack\":1,\"target\":\"soft\",\"weapon\":\"ordinary\",\"defence\":0}}}";
 
     // 14x10, odd-q. River hexes: (6,4) has plain on all six sides; (9,4) already has a bridge; (2,4) has mountains N, SW and SE, so its
     // neighbours NE (3,3), NW (1,3) and S (2,5) are land but no two are opposite; (6,7) has a river N (6,6) and mountains SW and SE;

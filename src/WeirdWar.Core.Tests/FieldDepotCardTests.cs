@@ -8,7 +8,7 @@ public class FieldDepotCardTests
 {
     private const string TypesJson =
         "{\"version\":1,\"sectionTypes\":{" +
-        "\"infantry\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":10,\"health\":10,\"sight\":1,\"capacityContribution\":35,\"consumptionPerHex\":1}}}";
+        "\"infantry\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":10,\"health\":10,\"sight\":1,\"capacityContribution\":35,\"consumptionPerHex\":1,\"attack\":1,\"target\":\"soft\",\"weapon\":\"ordinary\",\"defence\":0}}}";
 
     // 12x8. The active Faction's Brigade stands at (5,3) (an odd column: its neighbours are (5,2) mountain, (5,4) river with no bridge,
     // (6,3) bridged river, (4,3) sea, (6,4) free and (4,4) a neutral Supply ST).

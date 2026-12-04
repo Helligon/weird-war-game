@@ -11,7 +11,7 @@ namespace WeirdWar.Core.Tests;
 public class SaveTests
 {
     internal const string TypesJson =
-        "{\"version\":1,\"sectionTypes\":{\"infantry\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":10,\"health\":10,\"sight\":1,\"capacityContribution\":35,\"consumptionPerHex\":1}}}";
+        "{\"version\":1,\"sectionTypes\":{\"infantry\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":10,\"health\":10,\"sight\":1,\"capacityContribution\":35,\"consumptionPerHex\":1,\"attack\":1,\"target\":\"soft\",\"weapon\":\"ordinary\",\"defence\":0}}}";
 
     internal const string MapJson =
         "{\"version\":1,\"width\":6,\"height\":4,\"factions\":[\"east\",\"west\"],\"locations\":[" +
@@ -25,8 +25,8 @@ public class SaveTests
     // First derived independently in Python (scratchpad sv259.py), which first reproduces the digests pinned in CardTests.PinnedText.
     // The two data versions were re-pinned from the code in AR1-379 (only the parameter digest changed), so they are not an independent check.
     private const string MapDigest = "9e42203dc85df636af50dbd2072184e378bafb5e4b3c8c8c1f089dcb0262202b";
-    private const string DataVersionWithCards = "a54b39a4f7aa566a11a3be852b48c296277bd34025cb3dfd19fac4b732fa593c";
-    private const string DataVersionNoCards = "858ffba993758ee2e3b50518ed14d59717b563973744b8ea99bf90fa3d387caa";
+    private const string DataVersionWithCards = "1e2ee49b8d4dec7ab63f1a199a0da110c0c74a2ea28503ebd541a872815425c9";
+    private const string DataVersionNoCards = "642c8e206435cdaa028547289f87fcef594ad315d0ed9779f85445c7c7c2aff1";
 
     internal static OfficerSetup Unlocked(bool ironOfficers = false) => new OfficerSetup(new Dictionary<string, IReadOnlyList<string>> { ["west"] = new[] { "foch", "haig" } }, ironOfficers);
 
@@ -220,7 +220,7 @@ public class SaveTests
     // pin and the digests above, then builds the canonical state text (seeded random, deck shuffle, chained log digest) and hashes it. It is not read back from C#.
     // The Iron Officers flag is not in the state text (OFF-009 interim), so the flag-on save holds the same value.
     // Re-pinned from the code in AR1-379 (only the parameter digest changed), so the current value is not an independent check.
-    private const string PinnedStateHash = "e1be3ef0a33cbc9607f6fa7be99b3efd7b17992ca66714eada7c9f16e2a26cb9";
+    private const string PinnedStateHash = "943a40d7a3bf9f8e8349cd546bd5d065b52e547d315824c4f2c8089c00df409e";
 
     // First derived independently in Python (scratchpad sv267.py, from sv261.py with the state hash added), which first reproduces the old pin without it.
     // Re-pinned from the code in AR1-379 (only the parameter digest changed), so the current value is not an independent check.
@@ -235,12 +235,12 @@ public class SaveTests
     // The same text with the flag true, written out in full from sv267.py (not PinnedSave.Replace).
     // Re-pinned from the code in AR1-379 (only the parameter digest changed), so the current value is not an independent check.
     private const string PinnedSaveIronOn =
-        "{\"dataVersion\":\"a54b39a4f7aa566a11a3be852b48c296277bd34025cb3dfd19fac4b732fa593c\",\"entries\":[" +
+        "{\"dataVersion\":\"1e2ee49b8d4dec7ab63f1a199a0da110c0c74a2ea28503ebd541a872815425c9\",\"entries\":[" +
         "{\"command\":{\"faction\":\"west\",\"officer\":\"foch\",\"type\":\"pickOfficer\"},\"step\":0}," +
         "{\"command\":{\"faction\":\"east\",\"officer\":\"generic\",\"type\":\"pickOfficer\"},\"step\":1}," +
         "{\"command\":{\"count\":3,\"faction\":\"west\",\"location\":\"hq-west\",\"type\":\"rollBrigade\"},\"step\":2}]," +
         "\"format\":\"weirdwar.save.v1\",\"ironOfficers\":true,\"map\":{\"digest\":\"9e42203dc85df636af50dbd2072184e378bafb5e4b3c8c8c1f089dcb0262202b\",\"name\":\"front.json\"}," +
-        "\"seed\":\"7\",\"stateHash\":\"e1be3ef0a33cbc9607f6fa7be99b3efd7b17992ca66714eada7c9f16e2a26cb9\",\"unlockedOfficers\":{\"west\":[\"foch\",\"haig\"]}}";
+        "\"seed\":\"7\",\"stateHash\":\"943a40d7a3bf9f8e8349cd546bd5d065b52e547d315824c4f2c8089c00df409e\",\"unlockedOfficers\":{\"west\":[\"foch\",\"haig\"]}}";
 
     [Fact]
     public void CMP_014_the_save_text_is_exactly_the_pinned_text_with_sorted_keys_and_no_embedded_map()

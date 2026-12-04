@@ -11,8 +11,8 @@ public class UpkeepTests
     // Seed 7 gives west the first turn. Brigade 1 is east, brigade 2 is west (both start on their HQ, inside territory).
     private const string TypesJson =
         "{\"version\":1,\"sectionTypes\":{" +
-        "\"infantry\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":10,\"health\":10,\"sight\":1,\"capacityContribution\":35,\"consumptionPerHex\":1}," +
-        "\"gun\":{\"class\":\"Artillery\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":10,\"health\":10,\"sight\":1,\"capacityContribution\":35,\"consumptionPerHex\":1}}}";
+        "\"infantry\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":10,\"health\":10,\"sight\":1,\"capacityContribution\":35,\"consumptionPerHex\":1,\"attack\":1,\"target\":\"soft\",\"weapon\":\"ordinary\",\"defence\":0}," +
+        "\"gun\":{\"class\":\"Artillery\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":10,\"health\":10,\"sight\":1,\"capacityContribution\":35,\"consumptionPerHex\":1,\"attack\":1,\"target\":\"soft\",\"weapon\":\"ordinary\",\"defence\":0}}}";
 
     private const string MapJson =
         "{\"version\":1,\"width\":12,\"height\":8,\"terrain\":{},\"factions\":[\"east\",\"west\"],\"locations\":[" +
@@ -320,7 +320,7 @@ public class UpkeepTests
 
         Assert.Contains("brigade=3 faction=west number=0 sp=39 sections=infantry:10,infantry:10,infantry:10 at=5,5\n", game.CanonicalText());
         // Re-pinned from the code in VW1-390: with the new brigades=/number= fields stripped, the text still hashes to the old pin.
-        Assert.Equal("e67e0fd47e39e402021f5fdd4085650e487630240675aa73c5947e076ad9da20", game.ComputeHash());
+        Assert.Equal("e107373cbc29ea2c9b6da1af74fa2fd3be5d0334db758e5ba340daad5ae60e8b", game.ComputeHash());
     }
 
     [Fact]

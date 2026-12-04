@@ -17,14 +17,24 @@ namespace WeirdWar.Core.Simulation
     /// <summary>The Section class (TAG-001).</summary>
     public enum SectionClass { Infantry, Heavy, Artillery, Support }
 
+    /// <summary>What a Section is as a target (HIE-013).</summary>
+    public enum TargetKind { Soft, Armoured }
+
+    /// <summary>What a Section's weapon is (HIE-013).</summary>
+    public enum WeaponKind { Ordinary, AntiArmour }
+
     /// <summary>
     /// Data for one Section type: class, SP cost, health, Units, sight (FOW-004) and the supply profile (P-SUP-09). Only the data shape
     /// is defined here; the capacity maths comes later. Values are placeholders.
     /// </summary>
     public sealed class SectionType
     {
-        internal SectionType(string id, SectionClass sectionClass, int spCost, int healthPerUnit, int maxUnits, int health, int sight, int capacityContribution, int consumptionPerHex, bool slow = false, bool strange = false)
+        internal SectionType(string id, SectionClass sectionClass, int spCost, int healthPerUnit, int maxUnits, int health, int sight, int capacityContribution, int consumptionPerHex, bool slow, bool strange, int attack, TargetKind target, WeaponKind weapon, decimal defence)
         {
+            Attack = attack;
+            Target = target;
+            Weapon = weapon;
+            Defence = defence;
             Class = sectionClass;
             SpCost = spCost;
             HealthPerUnit = healthPerUnit;
@@ -39,6 +49,15 @@ namespace WeirdWar.Core.Simulation
         }
 
         public string Id { get; }
+
+        /// <summary>Attack value (P-BIN-03, BIN-019). Data only: battle rounds come later.</summary>
+        public int Attack { get; }
+
+        public TargetKind Target { get; }
+        public WeaponKind Weapon { get; }
+
+        /// <summary>Share of a hit taken off, 0 to 1 (HIE-011, HIE-014, P-HIE-04, TEC-018).</summary>
+        public decimal Defence { get; }
 
         /// <summary>Infantry, Heavy, Artillery or Support (TAG-001).</summary>
         public SectionClass Class { get; }
@@ -122,7 +141,7 @@ namespace WeirdWar.Core.Simulation
                 if (!MapIds.IsValid(kv.Key)) throw new SectionTypeFormatException("Section type id \"" + kv.Key + "\" may only use letters, digits, - and _");
                 var o = kv.Value as Dictionary<string, object?> ?? throw new SectionTypeFormatException("Section type \"" + kv.Key + "\" must be an object");
                 foreach (var key in o.Keys)
-                    if (key != "class" && key != "spCost" && key != "healthPerUnit" && key != "maxUnits" && key != "strange" && key != "health" && key != "sight" && key != "capacityContribution" && key != "consumptionPerHex" && key != "slow")
+                    if (key != "class" && key != "spCost" && key != "healthPerUnit" && key != "maxUnits" && key != "strange" && key != "health" && key != "sight" && key != "capacityContribution" && key != "consumptionPerHex" && key != "slow" && key != "attack" && key != "target" && key != "weapon" && key != "defence")
                         throw new SectionTypeFormatException("Unknown key \"" + key + "\" in section type \"" + kv.Key + "\"");
                 if (!o.TryGetValue("class", out var cv) || !(cv is string cs))
                     throw new SectionTypeFormatException("Section type \"" + kv.Key + "\": missing \"class\" (Infantry, Heavy, Artillery or Support, TAG-001)");
@@ -148,7 +167,11 @@ namespace WeirdWar.Core.Simulation
                 if (consumption < 1) throw new SectionTypeFormatException("Section type \"" + kv.Key + "\": consumptionPerHex must be at least 1, because a Brigade MUST spend SP to move (SUP-005, RES-004)");
                 var capacity = Num(o, kv.Key, "capacityContribution");
                 if (capacity < 1) throw new SectionTypeFormatException("Section type \"" + kv.Key + "\": capacityContribution must be at least 1 (SUP-005)");
-                types[kv.Key] = new SectionType(kv.Key, sectionClass, spCost, healthPerUnit, maxUnits, health, sight, capacity, consumption, slow, strange);
+                var attack = Num(o, kv.Key, "attack");
+                var target = Kind(o, kv.Key, "target", "soft", "armoured") ? TargetKind.Armoured : TargetKind.Soft;
+                var weapon = Kind(o, kv.Key, "weapon", "ordinary", "anti-armour") ? WeaponKind.AntiArmour : WeaponKind.Ordinary;
+                var defence = Fraction(o, kv.Key, "defence");
+                types[kv.Key] = new SectionType(kv.Key, sectionClass, spCost, healthPerUnit, maxUnits, health, sight, capacity, consumption, slow, strange, attack, target, weapon, defence);
             }
             return new SectionTypeTable(types);
         }
@@ -171,6 +194,24 @@ namespace WeirdWar.Core.Simulation
             return (int)n;
         }
 
+        /// <summary>One of two words (HIE-013); true for the second.</summary>
+        private static bool Kind(Dictionary<string, object?> o, string type, string key, string first, string second)
+        {
+            if (o.TryGetValue(key, out var v) && v is string s && (s == first || s == second)) return s == second;
+            throw new SectionTypeFormatException("Section type \"" + type + "\": \"" + key + "\" must be \"" + first + "\" or \"" + second + "\" (HIE-013)");
+        }
+
+        private static decimal Fraction(Dictionary<string, object?> o, string type, string key)
+        {
+            if (o.TryGetValue(key, out var v))
+            {
+                if (v is long n && (n == 0 || n == 1)) return n;
+                // Rounded to 6 places: the double to decimal conversion differs between runtimes (TEC-019).
+                if (v is double d && d >= 0 && d <= 1) return Math.Round((decimal)d, 6);
+            }
+            throw new SectionTypeFormatException("Section type \"" + type + "\": \"" + key + "\" must be a number from 0 to 1 (HIE-014, TEC-018)");
+        }
+
         /// <summary>Stable text form, types sorted by id, for hashing (TEC-008).</summary>
         internal string CanonicalText()
         {
@@ -185,6 +226,10 @@ namespace WeirdWar.Core.Simulation
                   .Append(" spcost=").Append(t.SpCost.ToString(CultureInfo.InvariantCulture))
                   .Append(" hpu=").Append(t.HealthPerUnit.ToString(CultureInfo.InvariantCulture))
                   .Append(" maxunits=").Append(t.MaxUnits.ToString(CultureInfo.InvariantCulture))
+                  .Append(" attack=").Append(t.Attack.ToString(CultureInfo.InvariantCulture))
+                  .Append(" target=").Append(t.Target.ToString())
+                  .Append(" weapon=").Append(t.Weapon.ToString())
+                  .Append(" defence=").Append(t.Defence.ToString("0.######", CultureInfo.InvariantCulture))
                   // Tags are only written when set.
                   .Append(t.Slow ? " slow=1" : "").Append(t.Strange ? " strange=1" : "").Append('\n');
             return sb.ToString();

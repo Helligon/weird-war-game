@@ -10,7 +10,7 @@ public class BattleChoiceTests
     // The set-up of BattleLockTests. West attacks from (0,0) at east on (0,1). Brigade 3 (west) is next to the attacker, Brigade 4 (east) next to the defender.
     private const string TypesJson =
         "{\"version\":1,\"sectionTypes\":{" +
-        "\"infantry\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":10,\"health\":10,\"sight\":1,\"capacityContribution\":35,\"consumptionPerHex\":1}}}";
+        "\"infantry\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":10,\"health\":10,\"sight\":1,\"capacityContribution\":35,\"consumptionPerHex\":1,\"attack\":1,\"target\":\"soft\",\"weapon\":\"ordinary\",\"defence\":0}}}";
 
     private const string MapJson =
         "{\"version\":1,\"width\":4,\"height\":10," +
@@ -222,7 +222,7 @@ public class BattleChoiceTests
         Accept(game, Answer("west", true));
 
         // Re-pinned from the code in VW1-390: with the new brigades=/number= fields stripped, the text still hashes to the old pin.
-        Assert.Equal("b3023bf85b2cb96ad32ab10b06b3366998e0064f0a80da14c3b968eaf99d5e8d", game.ComputeHash());
+        Assert.Equal("e0a1364a802f8e411efde0616b4117b7c8b30f6b48358208121ce62e1ac91105", game.ComputeHash());
     }
 
     [Theory]
@@ -302,6 +302,6 @@ public class BattleChoiceTests
         Accept(game, Answer("west", false));
 
         // Re-pinned from the code in VW1-390: with the new brigades=/number= fields stripped, the text still hashes to the old pin.
-        Assert.Equal("b30698f2cae720ed50a0df4c906b7fb2f83a1d7cd26374d631a968288a79d221", game.ComputeHash());
+        Assert.Equal("899febd311397e42b0d2463a2961bf64293036a5f6aa123324eb9ca593811a62", game.ComputeHash());
     }
 }
