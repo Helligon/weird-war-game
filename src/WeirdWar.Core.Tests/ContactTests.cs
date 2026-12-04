@@ -10,8 +10,8 @@ public class ContactTests
     // Every Section costs 1 SP per hex, so a Brigade costs 3 per hex.
     private const string TypesJson =
         "{\"version\":1,\"sectionTypes\":{" +
-        "\"infantry\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":10,\"health\":10,\"sight\":1,\"capacityContribution\":35,\"consumptionPerHex\":1}," +
-        "\"thrall\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":10,\"health\":10,\"sight\":1,\"capacityContribution\":35,\"consumptionPerHex\":1,\"slow\":true}}}";
+        "\"infantry\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":10,\"health\":10,\"sight\":1,\"capacityContribution\":35,\"consumptionPerHex\":1,\"attack\":1,\"target\":\"soft\",\"weapon\":\"ordinary\",\"defence\":0}," +
+        "\"thrall\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":10,\"health\":10,\"sight\":1,\"capacityContribution\":35,\"consumptionPerHex\":1,\"attack\":1,\"target\":\"soft\",\"weapon\":\"ordinary\",\"defence\":0,\"slow\":true}}}";
 
     private static string MapJson(string westSections) =>
         "{\"version\":1,\"width\":4,\"height\":10," +
@@ -413,7 +413,7 @@ public class ContactTests
         Assert.Contains("label=west 1 east 1\nlastknown=east 2 0,2\nlastknown=west 1 0,3\nidentified=east 2", game.CanonicalText());
         Assert.Contains("identified=east 2 number=1 sections=infantry:10,infantry:10,infantry:10\nidentified=west 1 number=1 sections=infantry:10,infantry:10,infantry:10\n", game.CanonicalText());
         // Re-pinned from the code in VW1-390: with the new brigades=/number= fields stripped, the text still hashes to the old pin.
-        Assert.Equal("b1b8add1d90b0a47588b1b41e151ed37f7f116a2b69ab176c63fbeecc38d52ff", game.ComputeHash());
+        Assert.Equal("5ae229c179a4331f9b323be0773b0347b559f1a588a6406f241cac59d96ea71c", game.ComputeHash());
     }
 
     // ---- BIN-002: supply states are fixed when the battle starts. Capacity is 3 x 35 = 105: Well Supplied above 78.75, Overextended below 26.25.

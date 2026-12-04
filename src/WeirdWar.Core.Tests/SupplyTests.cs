@@ -10,7 +10,7 @@ public class SupplyTests
     private static readonly Supply Supply = new Supply(Types, Params);
 
     private const string OneTypeJson =
-        "{\"version\":1,\"sectionTypes\":{\"x\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":1,\"health\":1,\"sight\":1,\"capacityContribution\":100,\"consumptionPerHex\":1}}}";
+        "{\"version\":1,\"sectionTypes\":{\"x\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":1,\"health\":1,\"sight\":1,\"capacityContribution\":100,\"consumptionPerHex\":1,\"attack\":1,\"target\":\"soft\",\"weapon\":\"ordinary\",\"defence\":0}}}";
 
     private static Brigade Make(int sp, params string[] sections)
         => new Brigade(1, "east", sp, HexCoord.FromOffset(0, 0), sections.Select(t => new Section(t, 1)).ToList());
@@ -27,8 +27,8 @@ public class SupplyTests
     public void SUP_021_capacity_and_cost_are_sums_of_the_section_profiles()
     {
         var types = SectionTypeTable.Parse("{\"version\":1,\"sectionTypes\":{" +
-            "\"a\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":1,\"health\":1,\"sight\":1,\"capacityContribution\":40,\"consumptionPerHex\":3}," +
-            "\"b\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":1,\"health\":1,\"sight\":2,\"capacityContribution\":7,\"consumptionPerHex\":5}}}");
+            "\"a\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":1,\"health\":1,\"sight\":1,\"capacityContribution\":40,\"consumptionPerHex\":3,\"attack\":1,\"target\":\"soft\",\"weapon\":\"ordinary\",\"defence\":0}," +
+            "\"b\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":1,\"health\":1,\"sight\":2,\"capacityContribution\":7,\"consumptionPerHex\":5,\"attack\":1,\"target\":\"soft\",\"weapon\":\"ordinary\",\"defence\":0}}}");
         var supply = new Supply(types, Params);
 
         var brigade = Make(0, "a", "a", "b");
@@ -153,7 +153,7 @@ public class SupplyTests
     public void SUP_003_a_non_dyadic_threshold_is_exact_on_its_boundary()
     {
         // 0.70 * 90 is 62.99999999999999 in double; exactly 70% of 90 is 63, which is not above the threshold.
-        var types = SectionTypeTable.Parse("{\"version\":1,\"sectionTypes\":{\"x\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":1,\"health\":1,\"sight\":1,\"capacityContribution\":90,\"consumptionPerHex\":1}}}");
+        var types = SectionTypeTable.Parse("{\"version\":1,\"sectionTypes\":{\"x\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":1,\"health\":1,\"sight\":1,\"capacityContribution\":90,\"consumptionPerHex\":1,\"attack\":1,\"target\":\"soft\",\"weapon\":\"ordinary\",\"defence\":0}}}");
         var supply = new Supply(types, ParameterTable.Parse("P-SUP-01 = 0.70\nP-SUP-02 = 0.25\nP-SUP-08 = 1\n"));
 
         Assert.Equal(SupplyState.Supplied, supply.StateOf(Make(63, "x")));

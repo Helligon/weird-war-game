@@ -8,7 +8,7 @@ public class NewFobCardTests
 {
     private const string TypesJson =
         "{\"version\":1,\"sectionTypes\":{" +
-        "\"infantry\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":10,\"health\":10,\"sight\":1,\"capacityContribution\":35,\"consumptionPerHex\":1}}}";
+        "\"infantry\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":10,\"health\":10,\"sight\":1,\"capacityContribution\":35,\"consumptionPerHex\":1,\"attack\":1,\"target\":\"soft\",\"weapon\":\"ordinary\",\"defence\":0}}}";
 
     // 14x10. East's HQ is at (6,5) with territory radius 2 (P-FOW-03 hq=3, minus 1). Around the Brigade's usual hex (6,4): (5,3) is an
     // unbridged river, (7,3) a bridged river, (5,4) a mountain, (6,3) and (7,4) are plain and inside the territory, (6,6) is two hexes

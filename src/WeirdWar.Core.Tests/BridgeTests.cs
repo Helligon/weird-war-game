@@ -11,7 +11,7 @@ public class BridgeTests
     // Mountain (1,0) and sea (1,1). Seed 7 gives west the first turn.
     private const string TypesJson =
         "{\"version\":1,\"sectionTypes\":{" +
-        "\"infantry\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":10,\"health\":10,\"sight\":1,\"capacityContribution\":35,\"consumptionPerHex\":1}}}";
+        "\"infantry\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":10,\"health\":10,\"sight\":1,\"capacityContribution\":35,\"consumptionPerHex\":1,\"attack\":1,\"target\":\"soft\",\"weapon\":\"ordinary\",\"defence\":0}}}";
 
     private static string MapJson(string? bridges = "[[0,3]]") =>
         "{\"version\":1,\"width\":4,\"height\":10," +
@@ -249,11 +249,11 @@ public class BridgeTests
         // Re-pinned from the code in AR1-379 (only the parameter digest changed), so the current value is not an independent check.
         var fileOnly = NewGame();
         // Re-pinned from the code in VW1-390: with the new brigades=/number= fields stripped, the text still hashes to the old pin.
-        Assert.Equal("4ea1af9daaeac467acd530661499db06fae82f1a6f0e93d7c3c7e0883a8e3574", fileOnly.ComputeHash());
+        Assert.Equal("2b88e8a3ebe6b99136ebe281ab6b6df594c77d7fa67f6bd267291298a333be2a", fileOnly.ComputeHash());
 
         var built = NewGame();
         Assert.True(built.ApplyCommand(new BuildBridgeCommand(At(0, 7))).Accepted);
-        Assert.Equal("13d7185c7b231c397e003c72bf4f7029259d6c50ebdd4e093d3a60327ac9fc7b", built.ComputeHash());
+        Assert.Equal("05b60bc1a7cdb2318a206c5250e2200d3f631ffa03ef663f2399ce41377cb1a3", built.ComputeHash());
     }
 
     // ---- MAP-054: contact and battle

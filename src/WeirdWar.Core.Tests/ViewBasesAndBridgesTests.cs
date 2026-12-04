@@ -8,7 +8,7 @@ namespace WeirdWar.Core.Tests;
 public class ViewBasesAndBridgesTests
 {
     private const string Types =
-        "{\"version\":1,\"sectionTypes\":{\"a\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":10,\"health\":10,\"sight\":1,\"capacityContribution\":35,\"consumptionPerHex\":1}}}";
+        "{\"version\":1,\"sectionTypes\":{\"a\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":10,\"health\":10,\"sight\":1,\"capacityContribution\":35,\"consumptionPerHex\":1,\"attack\":1,\"target\":\"soft\",\"weapon\":\"ordinary\",\"defence\":0}}}";
 
     // West HQ (0,0), east HQ (19,0), supply-1 (9,2), cmd-1 (10,2). Rivers at (9,5) and, bridged by the map, (15,3).
     private const string Map =

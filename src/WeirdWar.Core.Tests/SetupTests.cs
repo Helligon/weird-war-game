@@ -9,9 +9,9 @@ public class SetupTests
 {
     private const string TypesJson =
         "{\"version\":1,\"sectionTypes\":{" +
-        "\"infantry\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":10,\"health\":10,\"sight\":1,\"capacityContribution\":35,\"consumptionPerHex\":1}," +
-        "\"artillery\":{\"class\":\"Artillery\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":6,\"health\":6,\"sight\":1,\"capacityContribution\":35,\"consumptionPerHex\":2}," +
-        "\"recon\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":4,\"health\":4,\"sight\":3,\"capacityContribution\":25,\"consumptionPerHex\":1}}}";
+        "\"infantry\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":10,\"health\":10,\"sight\":1,\"capacityContribution\":35,\"consumptionPerHex\":1,\"attack\":1,\"target\":\"soft\",\"weapon\":\"ordinary\",\"defence\":0}," +
+        "\"artillery\":{\"class\":\"Artillery\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":6,\"health\":6,\"sight\":1,\"capacityContribution\":35,\"consumptionPerHex\":2,\"attack\":1,\"target\":\"soft\",\"weapon\":\"ordinary\",\"defence\":0}," +
+        "\"recon\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":4,\"health\":4,\"sight\":3,\"capacityContribution\":25,\"consumptionPerHex\":1,\"attack\":1,\"target\":\"soft\",\"weapon\":\"ordinary\",\"defence\":0}}}";
 
     private const string Hqs =
         "{\"id\":\"hq-east\",\"type\":\"hq\",\"at\":[5,1],\"faction\":\"east\"}," +
@@ -351,10 +351,10 @@ public class SetupTests
     }
 
     [Theory]
-    [InlineData("{\"version\":1,\"sectionTypes\":{\"a\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":1,\"health\":1,\"sight\":4,\"capacityContribution\":1,\"consumptionPerHex\":1}}}")]
-    [InlineData("{\"version\":1,\"sectionTypes\":{\"a\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":1,\"health\":0,\"sight\":1,\"capacityContribution\":1,\"consumptionPerHex\":1}}}")]
+    [InlineData("{\"version\":1,\"sectionTypes\":{\"a\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":1,\"health\":1,\"sight\":4,\"capacityContribution\":1,\"consumptionPerHex\":1,\"attack\":1,\"target\":\"soft\",\"weapon\":\"ordinary\",\"defence\":0}}}")]
+    [InlineData("{\"version\":1,\"sectionTypes\":{\"a\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":1,\"health\":0,\"sight\":1,\"capacityContribution\":1,\"consumptionPerHex\":1,\"attack\":1,\"target\":\"soft\",\"weapon\":\"ordinary\",\"defence\":0}}}")]
     [InlineData("{\"version\":1,\"sectionTypes\":{\"a\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":1,\"health\":1,\"sight\":1,\"capacityContribution\":1}}}")]
-    [InlineData("{\"version\":1,\"sectionTypes\":{\"a\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":1,\"health\":1,\"sight\":1,\"capacityContribution\":1,\"consumptionPerHex\":1,\"sp\":1}}}")]
+    [InlineData("{\"version\":1,\"sectionTypes\":{\"a\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":1,\"health\":1,\"sight\":1,\"capacityContribution\":1,\"consumptionPerHex\":1,\"attack\":1,\"target\":\"soft\",\"weapon\":\"ordinary\",\"defence\":0,\"sp\":1}}}")]
     [InlineData("{\"version\":1,\"sectionTypes\":{}}")]
     [InlineData("{\"version\":2,\"sectionTypes\":{}}")]
     [InlineData("{\"sectionTypes\":{}}")]
@@ -388,7 +388,7 @@ public class SetupTests
             "weirdwar.state.v1\nseed=7\nrandom=11400714819323198492\ntally=0\n" +
             "map=" + PinnedMapDigest + "\n" +
             "parameters=da687122885762fd78390f0f813b41cc03a03c23728acf3dc144fb23cc44d8c6\n" +
-            "sectiontypes=112c78174a1ff84d08284198c7614f21d3328cd78a677dbe6351db8ccd9c563b\n" +
+            "sectiontypes=f0640924a8a870efe35b29e90f706cf5487e7499ee9339152661688a4011bfec\n" +
             "faction=east reserve=5 cp=0 brigades=1\nfaction=west reserve=10 cp=2 brigades=1\n" +
             "location=command-1 owner=-\nlocation=hq-east owner=east\nlocation=hq-west owner=west\n" +
             "location=major-1 owner=-\nlocation=supply-1 owner=-\n" +
@@ -403,7 +403,7 @@ public class SetupTests
             "log=0\ndigest=" + new string('0', 64) + "\n",
             game.CanonicalText());
         // Re-pinned from the code in VW1-390: with the new brigades=/number= fields stripped, the text still hashes to the old pin.
-        Assert.Equal("e97873878a02d7c26940c5d09cefe8aa705552f32856fe4515c40acd61bbc4b2", game.ComputeHash());
+        Assert.Equal("8b9cb2b00b516f5f2478e10ca22e58c9b473d4eeb821aa6a861d7b3acd05702e", game.ComputeHash());
     }
 
     [Fact]
@@ -413,7 +413,7 @@ public class SetupTests
         Assert.True(game.ApplyCommand(new AddToTallyCommand(5, "west")).Accepted);
 
         // Re-pinned from the code in VW1-390: with the new brigades=/number= fields stripped, the text still hashes to the old pin.
-        Assert.Equal("f11dc8b30d2d1c298a13ebf2f5ae8e7023db9a2ceea1d2e136cc426a7b763504", game.ComputeHash());
+        Assert.Equal("bebf08f756aa323641375691f3a54c18154852d313f18f47796e7d32e4823d33", game.ComputeHash());
     }
 
     [Fact]
@@ -426,7 +426,7 @@ public class SetupTests
 
         Assert.Contains("turn=2 active=east phase=Actions\n", game.CanonicalText());
         // Re-pinned from the code in VW1-390: with the new brigades=/number= fields stripped, the text still hashes to the old pin.
-        Assert.Equal("6e4ea5bf55eeb6b9c7ba76e853b39b4f83d2efe229d83d467d1c28361ceafeba", game.ComputeHash());
+        Assert.Equal("3143ce0c0dacd667cae9f05eaf4842eb2feff29fd2a8964e3833fa4b8110cd8d", game.ComputeHash());
     }
 
     [Fact]

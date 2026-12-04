@@ -11,8 +11,8 @@ public class MovementTests
     // Seed 7 gives west the first turn (see TurnTests). Every Section here costs 1 SP per hex, so a Brigade costs 3 per hex.
     private const string TypesJson =
         "{\"version\":1,\"sectionTypes\":{" +
-        "\"infantry\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":10,\"health\":10,\"sight\":1,\"capacityContribution\":35,\"consumptionPerHex\":1}," +
-        "\"thrall\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":10,\"health\":10,\"sight\":1,\"capacityContribution\":35,\"consumptionPerHex\":1,\"slow\":true}}}";
+        "\"infantry\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":10,\"health\":10,\"sight\":1,\"capacityContribution\":35,\"consumptionPerHex\":1,\"attack\":1,\"target\":\"soft\",\"weapon\":\"ordinary\",\"defence\":0}," +
+        "\"thrall\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":10,\"health\":10,\"sight\":1,\"capacityContribution\":35,\"consumptionPerHex\":1,\"attack\":1,\"target\":\"soft\",\"weapon\":\"ordinary\",\"defence\":0,\"slow\":true}}}";
 
     private static string MapJson(string westSections = "\"infantry\",\"infantry\",\"infantry\"") =>
         "{\"version\":1,\"width\":4,\"height\":10," +
@@ -530,7 +530,7 @@ public class MovementTests
     [InlineData("\"slow\":null")]
     public void TAG_010_a_slow_value_that_is_not_true_or_false_is_rejected(string slow)
     {
-        var json = "{\"version\":1,\"sectionTypes\":{\"x\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":1,\"health\":1,\"sight\":1,\"capacityContribution\":1,\"consumptionPerHex\":1," + slow + "}}}";
+        var json = "{\"version\":1,\"sectionTypes\":{\"x\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":1,\"health\":1,\"sight\":1,\"capacityContribution\":1,\"consumptionPerHex\":1,\"attack\":1,\"target\":\"soft\",\"weapon\":\"ordinary\",\"defence\":0," + slow + "}}}";
 
         Assert.Throws<SectionTypeFormatException>(() => SectionTypeTable.Parse(json));
     }
@@ -577,7 +577,7 @@ public class MovementTests
     [Fact]
     public void SUP_005_a_section_type_that_costs_no_sp_to_move_is_rejected_by_the_data_loader()
     {
-        var json = "{\"version\":1,\"sectionTypes\":{\"x\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":1,\"health\":1,\"sight\":1,\"capacityContribution\":1,\"consumptionPerHex\":0}}}";
+        var json = "{\"version\":1,\"sectionTypes\":{\"x\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":1,\"health\":1,\"sight\":1,\"capacityContribution\":1,\"consumptionPerHex\":0,\"attack\":1,\"target\":\"soft\",\"weapon\":\"ordinary\",\"defence\":0}}}";
 
         var e = Assert.Throws<SectionTypeFormatException>(() => SectionTypeTable.Parse(json));
         Assert.Contains("SUP-005", e.Message);
@@ -586,7 +586,7 @@ public class MovementTests
     [Fact]
     public void SUP_005_a_section_type_with_a_capacity_contribution_of_zero_is_rejected_naming_type_and_field()
     {
-        var json = "{\"version\":1,\"sectionTypes\":{\"x\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":1,\"health\":1,\"sight\":1,\"capacityContribution\":0,\"consumptionPerHex\":1}}}";
+        var json = "{\"version\":1,\"sectionTypes\":{\"x\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":1,\"health\":1,\"sight\":1,\"capacityContribution\":0,\"consumptionPerHex\":1,\"attack\":1,\"target\":\"soft\",\"weapon\":\"ordinary\",\"defence\":0}}}";
 
         var e = Assert.Throws<SectionTypeFormatException>(() => SectionTypeTable.Parse(json));
         Assert.Contains("\"x\"", e.Message);
@@ -596,7 +596,7 @@ public class MovementTests
     [Fact]
     public void SUP_005_a_section_type_with_a_capacity_contribution_of_one_loads()
     {
-        var json = "{\"version\":1,\"sectionTypes\":{\"x\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":1,\"health\":1,\"sight\":1,\"capacityContribution\":1,\"consumptionPerHex\":1}}}";
+        var json = "{\"version\":1,\"sectionTypes\":{\"x\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":1,\"health\":1,\"sight\":1,\"capacityContribution\":1,\"consumptionPerHex\":1,\"attack\":1,\"target\":\"soft\",\"weapon\":\"ordinary\",\"defence\":0}}}";
 
         Assert.Equal(1, SectionTypeTable.Parse(json).Get("x").CapacityContribution);
     }
@@ -685,7 +685,7 @@ public class MovementTests
         Assert.True(Move(game, 2).Accepted);
 
         // Re-pinned from the code in VW1-390: with the new brigades=/number= fields stripped, the text still hashes to the old pin.
-        Assert.Equal("870775942f7153c92ef7841745abae1d651175b426958995d6171e1bb3f3791f", game.ComputeHash());
+        Assert.Equal("2999841c8fc5e06d09733abcbc8dbe628c08278a8642e406c7563426fa045aed", game.ComputeHash());
     }
 
     // ---- Carried from the PR 98 review

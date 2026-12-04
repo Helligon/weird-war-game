@@ -22,7 +22,7 @@ public class FogOfWarTests
         T("a", a) + "," + T("b", b) + "," + T("c", c) + "}}";
 
     private static string T(string id, int sight) =>
-        "\"" + id + "\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":3,\"maxUnits\":3,\"health\":9,\"sight\":" + sight + ",\"capacityContribution\":1,\"consumptionPerHex\":1}";
+        "\"" + id + "\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":3,\"maxUnits\":3,\"health\":9,\"sight\":" + sight + ",\"capacityContribution\":1,\"consumptionPerHex\":1,\"attack\":1,\"target\":\"soft\",\"weapon\":\"ordinary\",\"defence\":0}";
 
     private static Brigade Of(params string[] types) =>
         new Brigade(1, "west", 40, default(HexCoord), types.Select(t => new Section(t, 9)).ToList());

@@ -11,9 +11,9 @@ public class StartSetupTests
     // Roster in id order: artillery, infantry, recon.
     private const string TypesJson =
         "{\"version\":1,\"sectionTypes\":{" +
-        "\"infantry\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":10,\"health\":10,\"sight\":1,\"capacityContribution\":35,\"consumptionPerHex\":1}," +
-        "\"artillery\":{\"class\":\"Artillery\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":6,\"health\":6,\"sight\":1,\"capacityContribution\":35,\"consumptionPerHex\":2}," +
-        "\"recon\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":4,\"health\":4,\"sight\":3,\"capacityContribution\":25,\"consumptionPerHex\":1}}}";
+        "\"infantry\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":10,\"health\":10,\"sight\":1,\"capacityContribution\":35,\"consumptionPerHex\":1,\"attack\":1,\"target\":\"soft\",\"weapon\":\"ordinary\",\"defence\":0}," +
+        "\"artillery\":{\"class\":\"Artillery\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":6,\"health\":6,\"sight\":1,\"capacityContribution\":35,\"consumptionPerHex\":2,\"attack\":1,\"target\":\"soft\",\"weapon\":\"ordinary\",\"defence\":0}," +
+        "\"recon\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":4,\"health\":4,\"sight\":3,\"capacityContribution\":25,\"consumptionPerHex\":1,\"attack\":1,\"target\":\"soft\",\"weapon\":\"ordinary\",\"defence\":0}}}";
 
     private const string MapJson =
         "{\"version\":1,\"width\":6,\"height\":4,\"terrain\":{\"mountain\":[[1,1]]},\"factions\":[\"east\",\"west\"],\"locations\":[" +
@@ -403,7 +403,7 @@ public class StartSetupTests
         // First computed independently in Python from the canonical text format and SplitMix64, not from this code.
         // Re-pinned from the code in AR1-379 (only the parameter digest changed), so the current value is not an independent check.
         var game = NewGame();
-        Assert.Equal("f3239dc3f240d5cfdfa0173b9c66043d864b82e9fc0e9b5287792752b25c33c8", game.ComputeHash());
+        Assert.Equal("6d76dec89b85ad6126b2772f8f1bcb757c4223d4859d07b9e9524ae678298eca", game.ComputeHash());
         Accept(game, new PickOfficerCommand("west", Officer.Generic));
         Accept(game, RollAt("west"));
         Accept(game, RollAt("east"));
@@ -411,11 +411,11 @@ public class StartSetupTests
 
         Assert.Equal("infantry,artillery,infantry", Roll(game, "east"));
         // Re-pinned from the code in VW1-390: with the new brigades=/number= fields stripped, the text still hashes to the old pin.
-        Assert.Equal("0e836cc246289957391032fa646cd39f4cb44107496c1ccff6075934f081ae59", game.ComputeHash());
+        Assert.Equal("91385c6856075b9723cfede1888c05ed83ced6dfaa0308b6ec788f7ea5855122", game.ComputeHash());
 
         Accept(game, new ConfirmBrigadeCommand("east"));
 
-        Assert.Equal("bd850daded7bedde8821fbf83abfcb8880dfcfcdbf0997db99e368e9ff88f1f1", game.ComputeHash());
+        Assert.Equal("07f3f6aa063b443f937ffb3caa133b00f25062750ad6a91cbd7c7acf92d8a240", game.ComputeHash());
     }
 
     [Fact]

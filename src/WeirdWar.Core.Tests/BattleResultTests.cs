@@ -11,8 +11,8 @@ public class BattleResultTests
     // Brigade 4 (east) next to the defender only. Each Section is infantry with 10 health.
     private const string TypesJson =
         "{\"version\":1,\"sectionTypes\":{" +
-        "\"infantry\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":10,\"health\":10,\"sight\":1,\"capacityContribution\":35,\"consumptionPerHex\":1}," +
-        "\"thrall\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":10,\"health\":10,\"sight\":1,\"capacityContribution\":35,\"consumptionPerHex\":1,\"slow\":true}}}";
+        "\"infantry\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":10,\"health\":10,\"sight\":1,\"capacityContribution\":35,\"consumptionPerHex\":1,\"attack\":1,\"target\":\"soft\",\"weapon\":\"ordinary\",\"defence\":0}," +
+        "\"thrall\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":10,\"health\":10,\"sight\":1,\"capacityContribution\":35,\"consumptionPerHex\":1,\"attack\":1,\"target\":\"soft\",\"weapon\":\"ordinary\",\"defence\":0,\"slow\":true}}}";
 
     private static string MapJson(string westSections) =>
         "{\"version\":1,\"width\":4,\"height\":10," +
@@ -384,7 +384,7 @@ public class BattleResultTests
         Accept(game, Result("east", BattleOutcome.AttackerWins));
 
         // Re-pinned from the code when AR1-402 (spent Sections, BOM-034) was merged with VW1-390 (Brigade numbers); not an independent check.
-        Assert.Equal("9a2dfa248e6632ca09094feb6ad40fc931dea43fbafc6f69991148632c49e339", game.ComputeHash());
+        Assert.Equal("43590cd654bccbbc4de4f7ba82079c76871c50edb03bc20a6202919d6ecd3f18", game.ComputeHash());
     }
 
     [Fact]
@@ -397,6 +397,6 @@ public class BattleResultTests
         Accept(game, Result("east", BattleOutcome.Draw, Loss(Attacker, 0, 4), Loss(Defender, 2, 10)));
 
         // Re-pinned from the code when AR1-402 (spent Sections, BOM-034) was merged with VW1-390 (Brigade numbers); not an independent check.
-        Assert.Equal("ab3bef33c90f95d9e403fd92a47da048d752fd1251d5fb6c59b4e3dbee5130ac", game.ComputeHash());
+        Assert.Equal("65c85fb8cb66c847a0d1803cd90f06c8db6897a74316f4e54a0896a056fea5cd", game.ComputeHash());
     }
 }

@@ -12,7 +12,7 @@ namespace WeirdWar.Core.Tests;
 public class FogOfWarClosingTests
 {
     private static string Types(int sight = 1) =>
-        "{\"version\":1,\"sectionTypes\":{\"a\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":10,\"health\":10,\"sight\":" + sight + ",\"capacityContribution\":35,\"consumptionPerHex\":1}}}";
+        "{\"version\":1,\"sectionTypes\":{\"a\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":10,\"health\":10,\"sight\":" + sight + ",\"capacityContribution\":35,\"consumptionPerHex\":1,\"attack\":1,\"target\":\"soft\",\"weapon\":\"ordinary\",\"defence\":0}}}";
 
     // West HQ (5,4), east HQ (11,7), a Supply ST at (3,1) far from both HQs, and a neutral major at (8,1).
     private const string Map =
