@@ -99,10 +99,14 @@ namespace WeirdWar.Core.Simulation
     /// <summary>The Faction's waiting Random small Brigade draw (BRG-042, BRG-043) and what can be done with it now.</summary>
     public sealed class CardRoll
     {
-        internal CardRoll(IReadOnlyList<SectionChoice> sections, int rerollCp, bool canReroll, IReadOnlyList<string> locations, IReadOnlyList<string> officers)
-        { Sections = sections; RerollCp = rerollCp; CanReroll = canReroll; Locations = locations; Officers = officers; }
+        internal CardRoll(string cardId, IReadOnlyList<SectionChoice> sections, int rerollCp, bool canReroll, IReadOnlyList<string> locations, IReadOnlyList<string> officers)
+        { CardId = cardId; Sections = sections; RerollCp = rerollCp; CanReroll = canReroll; Locations = locations; Officers = officers; }
+        /// <summary>The Card that made the draw, which stays in the hand until the confirm (BRG-043).</summary>
+        public string CardId { get; }
         /// <summary>The rolled Sections, in roll order, so an index here is the index to hold (BRG-037).</summary>
         public IReadOnlyList<SectionChoice> Sections { get; }
+        /// <summary>The SP a confirm takes from the reserve (BRG-008, BRG-034).</summary>
+        public int SpCost => Sections.Sum(s => s.SpCost);
         /// <summary>The CP the next re-roll costs (BRG-003).</summary>
         public int RerollCp { get; }
         public bool CanReroll { get; }
@@ -141,7 +145,35 @@ namespace WeirdWar.Core.Simulation
             if (player == null || state.Cards == null || !state.Cards.TryGet(cardId, out var card)
                 || !player.Hand.Contains(cardId) || player.Cp < card.CpCost || TakesNoTarget(state, player, cardId))
                 return play.Validate(state);
+            if (cardId == BigGunsCard.CardId && BigGunsRefusal(state, player) is string why) return why;
             return card.Name + " has no valid target now";
+        }
+
+        // The command's reason for the cheapest Brigade at an HQ or FOB: too little SP, or no free hex.
+        private static string? BigGunsRefusal(GameState state, FactionState player)
+        {
+            var at = state.Locations.Where(l => l.Owner == player.Id && (l.Type == LocationType.Hq || l.Type == LocationType.Fob))
+                .Select(l => l.Id).OrderBy(id => id, StringComparer.Ordinal).FirstOrDefault();
+            var cheapest = state.SectionTypes?.All.OrderBy(t => t.SpCost).FirstOrDefault();
+            if (at == null || cheapest == null || state.BrigadeRules == null) return null;
+            return new PlayCardCommand(player.Id, BigGunsCard.CardId, BigGunsCard.Target(at,
+                Enumerable.Repeat(cheapest.Id, state.BrigadeRules.MinFormedSections), Officer.Generic)).Validate(state);
+        }
+
+        /// <summary>
+        /// The Section types Call In The Big Guns accepts next, after those picked, in a Brigade of <paramref name="count"/>
+        /// Sections: with each, the rest can still be paid for (BRG-032, BRG-034). Empty once the count is picked.
+        /// </summary>
+        public static IReadOnlyList<string> BigGunsNext(GameState state, string faction, int count, IReadOnlyList<string> picked)
+        {
+            if (picked == null) throw new ArgumentNullException(nameof(picked));
+            var choices = Of(state, faction, BigGunsCard.CardId).BigGuns;
+            if (choices == null || !choices.Counts.Contains(count) || picked.Count >= count) return new List<string>();
+            var cheapest = choices.Sections.OrderBy(s => s.SpCost).First().TypeId;
+            return choices.Sections.Select(s => s.TypeId)
+                .Where(id => Accepts(state, choices.Command(choices.Locations[0],
+                    picked.Append(id).Concat(Enumerable.Repeat(cheapest, count - picked.Count - 1)))))
+                .ToList();
         }
 
         // Such a Card's one candidate names nothing. Call In The Big Guns has its own choices instead of candidates.
@@ -229,6 +261,7 @@ namespace WeirdWar.Core.Simulation
             var officers = new[] { Officer.Generic }.Concat(state.Officers.Available(faction)).ToList();
             var locations = own.Where(l => Accepts(state, new ConfirmBrigadeCommand(faction, Officer.Generic, l))).ToList();
             return new CardRoll(
+                roll.CardId,
                 roll.SectionTypeIds.Select(id => new SectionChoice(id, state.SectionTypes!.Get(id).SpCost)).ToList(),
                 state.BrigadeRules!.RerollCp(roll.RerollCount),
                 Accepts(state, new RerollBrigadeCommand(faction)),

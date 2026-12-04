@@ -284,6 +284,28 @@ namespace WeirdWar.Unity.Tests
                 bar.style.top.value.value);
         }
 
+        [Test]
+        public void SCR_006_the_Card_follow_up_forms_are_drawn_in_the_side_panel()
+        {
+            var guns = new CampaignSession(Situations.Build("big-guns"));
+            guns.ClickCard("bigGuns");
+            var root = new VisualElement();
+            CampaignScreen.Show(root, guns);
+            Assert.IsNotNull(root.Q(CampaignScreen.BigGunsName));
+            Assert.IsNull(root.Q(CampaignScreen.PlayName));
+            for (var i = 0; i < 3; i++) guns.AddSection("medic");
+            CampaignScreen.Show(root, guns);
+            Assert.IsNotNull(root.Q(CampaignScreen.PlayName));
+            Assert.IsNotNull(root.Q(CampaignScreen.GunPickedName + "-2"));
+
+            var draw = new CampaignSession(Situations.Build("random-brigade"));
+            draw.ClickCard("randomBrigade");
+            Assert.IsTrue(draw.ConfirmAction());
+            CampaignScreen.Show(root, draw);
+            Assert.IsNotNull(root.Q(CampaignScreen.FormPlaceName));
+            Assert.IsNotNull(root.Q(CampaignScreen.FormConfirmName));
+        }
+
         private static void Select(CampaignSession session, int column, int row)
         {
             var (x, y) = HexLayout.Centre(column, row);

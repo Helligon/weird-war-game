@@ -88,6 +88,18 @@ march+=(-press hex:10,3)
 "$root/scripts/screenshot.sh" "$out/march-halted.png" march "${march[@]}"
 march+=(-press march)
 "$root/scripts/screenshot.sh" "$out/march-order.png" march "${march[@]}"
+# The Cards with follow-ups: Call In The Big Guns picked and played, and Random small Brigade drawn,
+# held and re-rolled, closed, reopened and confirmed.
+guns=(-press card-3)
+"$root/scripts/screenshot.sh" "$out/guns.png" big-guns "${guns[@]}"
+guns+=(-press gun-count-5 -press gun-section-field-gun -press gun-section-riflemen -press gun-section-medic -press gun-section-medic -press gun-section-snipers)
+"$root/scripts/screenshot.sh" "$out/guns-picked.png" big-guns "${guns[@]}"
+"$root/scripts/screenshot.sh" "$out/guns-played.png" big-guns "${guns[@]}" -press play
+draw=(-press card-7 -press play)
+"$root/scripts/screenshot.sh" "$out/draw.png" random-brigade "${draw[@]}"
+draw+=(-press form-hold-0 -press form-reroll -press form-close)
+"$root/scripts/screenshot.sh" "$out/draw-waiting.png" random-brigade "${draw[@]}"
+"$root/scripts/screenshot.sh" "$out/draw-confirmed.png" random-brigade "${draw[@]}" -press form -press form-confirm
 # The winner screen, and the starting position again after pressing restart on it.
 "$root/scripts/screenshot.sh" "$out/won.png" won
 "$root/scripts/screenshot.sh" "$out/restarted.png" won -press restart
@@ -99,4 +111,4 @@ march+=(-press march)
 "$root/scripts/screenshot.sh" "$out/letterbox-wide.png" few-turns -window 1500x720 -press card-8 -press end-turn
 
 echo
-echo "All Unity checks passed. Screenshots: $out/start.png (east), $out/west.png (west), contact.png, spotted.png, revealed.png, selected.png, selected-five.png, moved.png, targeting.png, gun-targeting.png, no-target.png, base.png, base-targeting.png, enemy-hq.png, form.png, rolled.png, forming.png, formed.png, resupply.png, resupplied.png, card-confirm.png, card-played.png, card-targeting.png, card-refused.png, recon.png, depot-targets.png, march-pick.png, march-to.png, march-halted.png, march-order.png, won.png, restarted.png, few-turns.png, desertion.png, ended.png, discarded.png, letterbox-tall.png, letterbox-wide.png"
+echo "All Unity checks passed. Screenshots: $out/start.png (east), $out/west.png (west), contact.png, spotted.png, revealed.png, selected.png, selected-five.png, moved.png, targeting.png, gun-targeting.png, no-target.png, base.png, base-targeting.png, enemy-hq.png, form.png, rolled.png, forming.png, formed.png, resupply.png, resupplied.png, card-confirm.png, card-played.png, card-targeting.png, card-refused.png, recon.png, depot-targets.png, march-pick.png, march-to.png, march-halted.png, march-order.png, guns.png, guns-picked.png, guns-played.png, draw.png, draw-waiting.png, draw-confirmed.png, won.png, restarted.png, few-turns.png, desertion.png, ended.png, discarded.png, letterbox-tall.png, letterbox-wide.png"
