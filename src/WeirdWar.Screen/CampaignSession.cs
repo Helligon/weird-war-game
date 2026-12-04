@@ -37,11 +37,14 @@ namespace WeirdWar.Screen
         private CardTarget? _picked;
         private IReadOnlyList<CardTarget> _choices = Array.Empty<CardTarget>();
         private int _amount;
+        // The HQ or FOB picked for a Brigade a Card makes, and the Sections picked for Call In The Big Guns.
+        private int _place;
+        private readonly List<string> _guns = new List<string>();
         // The Brigade picked to march by the Card being played (CRD-022).
         private int? _marcher;
 
         /// <summary>Which action is under way.</summary>
-        private enum Aim { None, Bombard, Attack, Card, Resupply, March }
+        private enum Aim { None, Bombard, Attack, Card, Resupply, March, BigGuns }
 
         public CampaignSession(GameState state, bool reveal = false)
         {
@@ -183,16 +186,25 @@ namespace WeirdWar.Screen
             _refusal = null;
             _form = false;
             Revision++;
+            // BRG-043: the Card of a waiting draw goes back to it.
+            if (Draw()?.CardId == cardId)
+            {
+                OpenForm();
+                return;
+            }
             if (CardTargets.Refusal(State, State.ActiveFaction!, cardId) is string reason)
             {
                 _refusal = ScreenText.Refusal(State, State.ActiveFaction!, reason);
                 return;
             }
             var options = CardTargets.Of(State, State.ActiveFaction!, cardId);
-            // The Cards that roll or draw a Brigade are not on the screen yet.
-            if (options.BigGuns != null || cardId == "randomBrigade")
+            if (options.BigGuns is BigGunsChoices guns)
             {
-                _refusal = Hand.First(c => c.Id == cardId).Name.ToUpperInvariant() + " CANNOT BE PLAYED ON THE SCREEN YET";
+                _card = cardId;
+                _aim = Aim.BigGuns;
+                _guns.Clear();
+                _count = _officer = 0;
+                SelectPlace(guns.Locations, Math.Max(0, IndexOf(guns.Locations, _base)));
                 return;
             }
             _card = cardId;
@@ -346,13 +358,99 @@ namespace WeirdWar.Screen
             if (_aim == Aim.Resupply)
                 return Send(new DistributeSpCommand(State.ActiveFaction, _selected!.Value, _amount));
             if (!PlayingCard || _picked == null) return false;
-            return Send(_picked.MaxAmount != null ? _picked.WithAmount(_amount) : _picked.Command);
+            var accepted = Send(_picked.MaxAmount != null ? _picked.WithAmount(_amount) : _picked.Command);
+            // A Card that draws a Brigade shows its draw at once (BRG-042).
+            if (accepted && Draw()?.CardId == _card)
+            {
+                ResetForm();
+                OpenForm();
+            }
+            return accepted;
+        }
+
+        private CardRoll? Draw() => CardTargets.PendingRoll(State, State.ActiveFaction!);
+
+        private BigGunsChoices? Guns() => _aim == Aim.BigGuns ? CardOptionsNow().BigGuns : null;
+
+        private static int IndexOf(IReadOnlyList<string> ids, string? id) => ids.ToList().IndexOf(id!);
+
+        // The picked location is selected, so the map shows which it is.
+        private void SelectPlace(IReadOnlyList<string> locations, int index)
+        {
+            if (locations.Count == 0) return;
+            _place = index % locations.Count;
+            (_selected, _base) = (null, locations[_place]);
+            if (SelectedBase() is ViewLocation at) JumpTo(at.Position);
+        }
+
+        private string PlaceText(IReadOnlyList<string> locations)
+        {
+            if (locations.Count == 0) return "";
+            var i = _place % locations.Count;
+            var name = MapModel.ShortName(View().Locations.First(l => l.Id == locations[i]).Type);
+            return "AT: " + name + (locations.Count > 1 ? " (" + (i + 1) + " OF " + locations.Count + ")" : "");
+        }
+
+        /// <summary>Goes to the next HQ or FOB the new Brigade can form at (BRG-008, BRG-032).</summary>
+        public void NextPlace()
+        {
+            var locations = Guns()?.Locations ?? Draw()?.Locations;
+            if (locations == null) return;
+            SelectPlace(locations, _place + 1);
+            _refusal = null;
+            Revision++;
+        }
+
+        /// <summary>The open Call In The Big Guns form, otherwise null (SCR-006).</summary>
+        public BigGunsPanel? BigGuns
+        {
+            get
+            {
+                if (!(Guns() is BigGunsChoices choices)) return null;
+                var card = Hand.First(c => c.Id == _card);
+                var count = GunCount(choices);
+                var next = CardTargets.BigGunsNext(State, State.ActiveFaction!, count, _guns);
+                return new BigGunsPanel(card.Name.ToUpperInvariant(), PlaceText(choices.Locations), choices.Counts, count,
+                    choices.Sections.Select(s => new GunSection(s.TypeId, FormPanel.Name(s.TypeId), s.SpCost, next.Contains(s.TypeId))).ToList(),
+                    _guns.Select(FormPanel.Name).ToList(),
+                    "COST " + _guns.Sum(id => choices.Sections.First(s => s.TypeId == id).SpCost) + " OF " + choices.Reserve + " SP",
+                    "OFFICER: " + FormPanel.Name(choices.Officers[_officer % choices.Officers.Count]));
+            }
+        }
+
+        private int GunCount(BigGunsChoices choices) => choices.Counts.Contains(_count) ? _count : choices.Counts[0];
+
+        /// <summary>Adds a Section to the Brigade being called in, if the core accepts it (BRG-032).</summary>
+        public void AddSection(string typeId)
+        {
+            if (!(Guns() is BigGunsChoices choices)
+                || !CardTargets.BigGunsNext(State, State.ActiveFaction!, GunCount(choices), _guns).Contains(typeId)) return;
+            _guns.Add(typeId);
+            _refusal = null;
+            Revision++;
+        }
+
+        /// <summary>Takes a picked Section out again.</summary>
+        public void RemoveSection(int index)
+        {
+            if (index < 0 || index >= _guns.Count) return;
+            _guns.RemoveAt(index);
+            _refusal = null;
+            Revision++;
+        }
+
+        /// <summary>Plays Call In The Big Guns with what is picked (BRG-032). True if accepted.</summary>
+        public bool PlayBigGuns()
+        {
+            if (!(Guns() is BigGunsChoices choices) || _guns.Count != GunCount(choices)) return false;
+            return Send(choices.Command(choices.Locations[_place % choices.Locations.Count], _guns,
+                choices.Officers[_officer % choices.Officers.Count]));
         }
 
         /// <summary>Backs out of targeting, a Card or a resupply, if on.</summary>
         public void CancelTargeting()
         {
-            if (!Targeting && !Attacking && !PlayingCard && !Marching && _aim != Aim.Resupply) return;
+            if (!Targeting && !Attacking && !PlayingCard && !Marching && _aim != Aim.Resupply && _aim != Aim.BigGuns) return;
             _aim = Aim.None;
             _refusal = null;
             Revision++;
@@ -366,12 +464,12 @@ namespace WeirdWar.Screen
             : (IReadOnlyList<int>)Array.Empty<int>();
 
         /// <summary>
-        /// The words of the button that opens the form, or null when there is none: "FORMING" goes back to a waiting roll
+        /// The words of the button that opens the form, or null when there is none: "FORMING" goes back to a waiting roll or draw
         /// from anywhere, "FORM" starts one at the selected HQ or FOB (SCR-006).
         /// </summary>
         public string? FormButton =>
             GameOver != null || Form != null || MustDiscard ? null
-            : Rolled() != null ? "FORMING"
+            : Rolled() != null || Draw() != null ? "FORMING"
             : FormCounts().Count > 0 ? "FORM" : null;
 
         /// <summary>The open form, otherwise null (SCR-006).</summary>
@@ -380,7 +478,11 @@ namespace WeirdWar.Screen
             get
             {
                 // A hand over the limit must be seen to be discarded.
-                if (!_form || MustDiscard || !(SelectedBase() is ViewLocation l) || !IsOwn(l)) return null;
+                if (!_form || MustDiscard) return null;
+                // A draw has no location of its own (BRG-008).
+                if (Draw() is CardRoll draw)
+                    return FormPanel.Draw(draw, _held, DrawOfficer(draw), PlaceText(draw.Locations));
+                if (!(SelectedBase() is ViewLocation l) || !IsOwn(l)) return null;
                 var place = MapModel.ShortName(l.Type);
                 if (Rolled() is RolledBrigade roll)
                     return roll.LocationId == l.Id
@@ -400,6 +502,7 @@ namespace WeirdWar.Screen
                 (_selected, _base) = (null, roll.LocationId);
                 if (SelectedBase() is ViewLocation at) JumpTo(at.Position);
             }
+            else if (Draw() is CardRoll draw) SelectPlace(draw.Locations, Math.Max(0, IndexOf(draw.Locations, _base)));
             _form = true;
             _aim = Aim.None;
             _refusal = null;
@@ -418,6 +521,7 @@ namespace WeirdWar.Screen
         public void PickCount(int count)
         {
             _count = count;
+            _guns.Clear();
             _refusal = null;
             Revision++;
         }
@@ -450,11 +554,27 @@ namespace WeirdWar.Screen
             Revision++;
         }
 
-        /// <summary>Makes the rolled Brigade with the picked officer and closes the form (BRG-037).</summary>
+        private string DrawOfficer(CardRoll draw) =>
+            draw.Officers.Count == 0 ? Officer.Generic : draw.Officers[_officer % draw.Officers.Count];
+
+        // The picked location; if the core offers none, any own one, so that its refusal says why.
+        private string DrawPlace(CardRoll draw) => draw.Locations.Count > 0
+            ? draw.Locations[_place % draw.Locations.Count]
+            : View().Locations.Where(l => IsBase(l) && IsOwn(l)).Select(l => l.Id).FirstOrDefault() ?? "";
+
+        /// <summary>
+        /// Makes the rolled or drawn Brigade with the picked officer, a draw at the picked HQ or FOB, and closes the form
+        /// (BRG-037, BRG-008).
+        /// </summary>
         public bool Confirm()
         {
-            if (!(Rolled() is RolledBrigade roll)) return false;
-            var accepted = Send(new ConfirmBrigadeCommand(State.ActiveFaction, roll.Officers[_officer % roll.Officers.Count]));
+            ConfirmBrigadeCommand command;
+            if (Draw() is CardRoll draw)
+                command = new ConfirmBrigadeCommand(State.ActiveFaction, DrawOfficer(draw), DrawPlace(draw));
+            else if (Rolled() is RolledBrigade roll)
+                command = new ConfirmBrigadeCommand(State.ActiveFaction, roll.Officers[_officer % roll.Officers.Count]);
+            else return false;
+            var accepted = Send(command);
             if (accepted) ResetForm();
             return accepted;
         }
@@ -519,6 +639,9 @@ namespace WeirdWar.Screen
                 if (Targeting) return "CLICK A RED HEX TO SHELL IT, OR PRESS CANCEL";
                 if (Attacking) return "CLICK A RED HEX TO ATTACK IT, OR PRESS CANCEL";
                 if (Marching) return "CLICK A RED HEX TO MARCH THERE, OR PRESS CANCEL";
+                if (BigGuns is BigGunsPanel guns) return guns.Ready
+                    ? "PRESS PLAY TO CALL IN THE BRIGADE, OR CANCEL"
+                    : "PICK THE SECTIONS: GREY ONES CANNOT BE ADDED. OR CANCEL";
                 if (PlayingCard && _marcher is int who)
                     return "CLICK A RED HEX TO MARCH " + Title(who) + " THERE, OR CANCEL";
                 if (PlayingCard && _picked == null && CardOptionsNow().Targets.Any(t => t.Path != null))
@@ -539,7 +662,7 @@ namespace WeirdWar.Screen
                 if (halted != null)
                     return Title(halted.BrigadeId) + " HAS " + halted.HexesLeft + " FORCED MARCH HEX" + (halted.HexesLeft == 1 ? "" : "ES")
                         + " LEFT: " + (_selected != null ? "PRESS MARCH" : "SELECT IT AND PRESS MARCH");
-                if (_selected == null && Rolled() != null)
+                if (_selected == null && (Rolled() != null || Draw() != null))
                     return "A ROLLED BRIGADE IS WAITING: PRESS FORMING TO CONFIRM IT";
                 if (HqSelected) return CanAttack
                     ? "YOUR HQ: PRESS BOMBARD OR ATTACK, OR CLICK A BRIGADE"
@@ -637,7 +760,7 @@ namespace WeirdWar.Screen
                 Revision++;
             }
             // A map click puts the resupply picker away and then acts as usual.
-            if (_aim == Aim.Resupply) CancelTargeting();
+            if (_aim == Aim.Resupply || _aim == Aim.BigGuns) CancelTargeting();
             if (PlayingCard)
             {
                 var here = _picked == null

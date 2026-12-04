@@ -104,6 +104,10 @@ namespace WeirdWar.Screen
                     Move(2, (8, 3), (9, 3), (10, 4), (11, 4), (12, 4), (13, 3)),
                     End, DiscardIfOver, End, DiscardIfOver,
                 },
+                // West is to move holding Call In The Big Guns, with the SP for it.
+                ["big-guns"] = Turns(10).Concat(new Func<GameState, ICommand?>[] { End, DiscardIfOver }).ToArray(),
+                // East is to move holding Random small Brigade.
+                ["random-brigade"] = Turns(14),
                 // East's gun Brigade (2ND), beside the HQ, is short of SP after marching out and back.
                 ["resupply"] = new[]
                 {

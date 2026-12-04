@@ -43,6 +43,14 @@ namespace WeirdWar.Unity
         public const string FormOfficerName = "form-officer";
         public const string FormConfirmName = "form-confirm";
         public const string FormCloseName = "form-close";
+        public const string FormPlaceName = "form-place";
+        public const string BigGunsName = "big-guns";
+        public const string GunPlaceName = "gun-place";
+        public const string GunCountName = "gun-count";
+        public const string GunSectionName = "gun-section";
+        public const string GunPickedName = "gun-picked";
+        public const string GunCostName = "gun-cost";
+        public const string GunOfficerName = "gun-officer";
         public const string HandName = "hand";
         public const string ResupplyName = "resupply";
         public const string MarchName = "march";
@@ -254,6 +262,7 @@ namespace WeirdWar.Unity
                 ScreenLayout.PanelWidth, ScreenLayout.PanelHeight);
             // The form takes the whole side panel while it is open (SCR-006).
             if (session.Form is FormPanel form) DrawForm(side, session, form);
+            else if (session.BigGuns is BigGunsPanel guns) DrawBigGuns(side, session, guns);
             else if (session.CardAction is CardPanel action) DrawCardPanel(side, session, action);
             else DrawSelection(side, session);
 
@@ -322,7 +331,7 @@ namespace WeirdWar.Unity
         /// </summary>
         private static void DrawForm(VisualElement side, CampaignSession session, FormPanel form)
         {
-            var parent = Place(side, FormName, 14, 12, PanelContentWidth, 420);
+            var parent = Place(side, FormName, 14, 12, PanelContentWidth, 460);
             Write(parent, FormTitleName, form.Title, 0, 1, PixelStyle.Selection);
 
             void Wide(string name, int y, string text, Action pressed)
@@ -363,8 +372,70 @@ namespace WeirdWar.Unity
             Write(parent, FormCostName, form.CostText, 0, below, PixelStyle.Text);
             Wide(FormRerollName, below + 28, form.RerollText, () => session.Reroll());
             Wide(FormOfficerName, below + 60, form.OfficerText, session.NextOfficer);
-            Wide(FormConfirmName, below + 100, "CONFIRM", () => session.Confirm());
-            Wide(FormCloseName, below + 132, "CLOSE", session.CloseForm);
+            var next = below + 100;
+            if (form.PlaceText.Length > 0)
+            {
+                Wide(FormPlaceName, below + 92, form.PlaceText, session.NextPlace);
+                next += 32;
+            }
+            Wide(FormConfirmName, next, "CONFIRM", () => session.Confirm());
+            Wide(FormCloseName, next + 32, "CLOSE", session.CloseForm);
+        }
+
+        /// <summary>
+        /// Call In The Big Guns (SCR-006): pick where and how many, click Section types to add them and picked ones to
+        /// take them out, then the officer and PLAY.
+        /// </summary>
+        private static void DrawBigGuns(VisualElement side, CampaignSession session, BigGunsPanel guns)
+        {
+            var parent = Place(side, BigGunsName, 14, 12, PanelContentWidth, ScreenLayout.PanelHeight - 24);
+            var titles = TextWrap.Lines(guns.Title, PanelContentWidth, PixelStyle.FontSize);
+            Write(parent, CardPanelTitleName, string.Join("\n", titles), 0, 1, PixelStyle.Selection);
+            var y = 7 + titles.Count * 22;
+
+            Button Row(string name, string text, Color fill, Color ink, Action pressed)
+            {
+                var button = ButtonBox(parent, name, 0, y, PanelContentWidth, 22, fill, pressed);
+                Write(button, null, text, 7, TextTop - 1, ink);
+                y += 25;
+                return button;
+            }
+
+            Row(GunPlaceName, guns.PlaceText, PixelStyle.ButtonFill, PixelStyle.Text, session.NextPlace);
+            for (var i = 0; i < guns.Counts.Count; i++)
+            {
+                var count = guns.Counts[i];
+                var picked = count == guns.Count;
+                var button = ButtonBox(parent, GunCountName + "-" + count, i * 48, y, 40, 22,
+                    picked ? PixelStyle.ButtonFill : PixelStyle.CardFill, () => session.PickCount(count));
+                if (picked) Border(button, 2, PixelStyle.Selection);
+                Write(button, null, count.ToString(), 13, TextTop - 1, picked ? PixelStyle.Selection : PixelStyle.Text);
+            }
+            y += 30;
+
+            foreach (var section in guns.Sections)
+            {
+                var type = section.TypeId;
+                var ink = section.Open ? PixelStyle.Text : PixelStyle.MutedText;
+                var button = Row(GunSectionName + "-" + type, "+ " + section.Name,
+                    section.Open ? PixelStyle.ButtonFill : PixelStyle.CardFill, ink, () => session.AddSection(type));
+                Write(button, null, section.SpCost + " SP", PanelContentWidth - 68, TextTop - 1, ink);
+            }
+
+            y += 4;
+            Write(parent, null, "PICKED " + guns.Picked.Count + " OF " + guns.Count, 0, y, PixelStyle.MutedText);
+            y += 22;
+            for (var i = 0; i < guns.Picked.Count; i++)
+            {
+                var index = i;
+                Row(GunPickedName + "-" + i, guns.Picked[i], PixelStyle.CardFill, PixelStyle.Selection,
+                    () => session.RemoveSection(index));
+            }
+            Write(parent, GunCostName, guns.CostText, 0, y, PixelStyle.Text);
+            y += 24;
+            Row(GunOfficerName, guns.OfficerText, PixelStyle.ButtonFill, PixelStyle.Text, session.NextOfficer);
+            if (guns.Ready) Row(PlayName, "PLAY", PixelStyle.ButtonFill, PixelStyle.Text, () => session.PlayBigGuns());
+            Row(CancelName, "CANCEL", PixelStyle.ButtonFill, PixelStyle.Text, session.CancelTargeting);
         }
 
         /// <summary>Playing a Card or resupplying (SCR-006): what it is, any choice or amount, then confirm or cancel.</summary>

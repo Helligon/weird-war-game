@@ -26,8 +26,9 @@ namespace WeirdWar.Screen
     public sealed class FormPanel
     {
         private FormPanel(string title, IReadOnlyList<int> counts, int count, IReadOnlyList<RolledRow> rows,
-            string costText, string rerollText, string officerText)
+            string costText, string rerollText, string officerText, string placeText = "")
         {
+            PlaceText = placeText;
             Title = title;
             Counts = counts;
             Count = count;
@@ -48,6 +49,8 @@ namespace WeirdWar.Screen
         public string CostText { get; }
         public string RerollText { get; }
         public string OfficerText { get; }
+        /// <summary>The HQ or FOB picked for a Card's draw (BRG-008); empty when there is none to pick.</summary>
+        public string PlaceText { get; }
 
         public static FormPanel Before(string place, IReadOnlyList<int> counts, int count) =>
             new FormPanel("FORM AT " + place, counts, count, new RolledRow[0], "", "", "");
@@ -59,6 +62,12 @@ namespace WeirdWar.Screen
             roll.FreeRerolls > 0 ? "RE-ROLL: FREE (" + roll.FreeRerolls + " LEFT)" : "RE-ROLL: " + roll.RerollCp + " CP",
             "OFFICER: " + Name(officer));
 
-        private static string Name(string id) => id.Replace('-', ' ').ToUpperInvariant();
+        /// <summary>The same form for a Card's draw, which gets its HQ or FOB at confirm (BRG-008, BRG-042).</summary>
+        public static FormPanel Draw(CardRoll draw, ICollection<int> held, string officer, string placeText) => new FormPanel(
+            "DRAWN BRIGADE", new int[0], draw.Sections.Count,
+            draw.Sections.Select((s, i) => new RolledRow(Name(s.TypeId), s.SpCost, held.Contains(i))).ToList(),
+            "COST " + draw.SpCost + " SP", "RE-ROLL: " + draw.RerollCp + " CP", "OFFICER: " + Name(officer), placeText);
+
+        internal static string Name(string id) => id.Replace('-', ' ').ToUpperInvariant();
     }
 }
