@@ -204,6 +204,54 @@ namespace WeirdWar.Unity.Tests
             Assert.AreEqual((float)ScreenLayout.PanelX, root.Q(CampaignScreen.SidePanelName).style.left.value.value);
         }
 
+        [Test]
+        public void SCR_011_SCR_013_the_hand_shows_each_card_with_its_cost_and_the_log_is_under_it()
+        {
+            var session = new CampaignSession(Situations.Build("few-turns"));
+            var root = new VisualElement();
+
+            CampaignScreen.Show(root, session);
+
+            var cards = root.Q(CampaignScreen.HandName).Query(className: CampaignScreen.CardClass).ToList();
+            Assert.AreEqual(session.Hand.Count, cards.Count);
+            for (var i = 0; i < cards.Count; i++)
+            {
+                var words = cards[i].Query<Label>().ToList().Select(l => l.text).ToList();
+                CollectionAssert.Contains(words, session.Hand[i].Name.ToUpperInvariant());
+                CollectionAssert.Contains(words, session.Hand[i].CpCost + " CP");
+            }
+            var lines = root.Q(CampaignScreen.LogName).Query<Label>(className: CampaignScreen.LogLineClass).ToList();
+            Assert.IsNotEmpty(lines);
+            CollectionAssert.AreEqual(session.Log(284).Take(lines.Count).ToList(), lines.Select(l => l.text).ToList());
+        }
+
+        [Test]
+        public void SCR_006_cards_are_buttons_only_while_one_must_be_discarded()
+        {
+            var root = new VisualElement();
+
+            CampaignScreen.Show(root, new CampaignSession(DemoGame.Start()));
+            Assert.IsEmpty(root.Q(CampaignScreen.HandName).Query<Button>().ToList());
+
+            var over = new CampaignSession(Situations.Build("few-turns"));
+            CampaignScreen.Show(root, over);
+            Assert.AreEqual(over.Hand.Count, root.Q(CampaignScreen.HandName).Query<Button>().ToList().Count);
+            Assert.NotNull(root.Q<Button>(CampaignScreen.EndTurnName));
+        }
+
+        [Test]
+        public void SCR_010_UPK_012_deserting_brigades_are_named_beside_the_upkeep_figure()
+        {
+            var state = Situations.Build("desertion");
+            var root = new VisualElement();
+
+            CampaignScreen.Show(root, new CampaignSession(state));
+
+            var view = state.FogOfWar.ViewFor(state, state.ActiveFaction);
+            Assert.AreEqual(TopBarText.Desertion(view, state.BrigadeTitles),
+                root.Q(CampaignScreen.TopBarName).Q<Label>(CampaignScreen.DesertionName).text);
+        }
+
         private static void Select(CampaignSession session, int column, int row)
         {
             var (x, y) = HexLayout.Centre(column, row);

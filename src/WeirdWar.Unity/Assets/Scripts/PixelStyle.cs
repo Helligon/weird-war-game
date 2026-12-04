@@ -24,6 +24,9 @@ namespace WeirdWar.Unity
         public static readonly Color32 Health = Rgb(0x688c42);
         public static readonly Color32 HealthMissing = Rgb(0x3e2c2c);
 
+        public static readonly Color32 CardFill = Rgb(0x362e28);
+        public static readonly Color32 Warning = Rgb(0x8a3028);
+
         private static FontAsset font;
 
         /// <summary>Silkscreen (Open Font Licence, beside the font file), rastered without smoothing.</summary>

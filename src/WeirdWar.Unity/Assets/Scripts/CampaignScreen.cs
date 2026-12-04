@@ -32,6 +32,12 @@ namespace WeirdWar.Unity
         public const string BottomBarName = "bottom-bar";
         public const string BottomLineName = "bottom-line";
 
+        public const string DesertionName = "desertion";
+        public const string CardName = "card";
+        public const string CardClass = "card";
+        public const string CardHeadingName = "cards-heading";
+        public const string LogName = "log";
+        public const string LogLineClass = "log-line";
         public const string BrigadeTitleName = "brigade-title";
         public const string SupplyLineName = "supply";
         public const string SectionNameClass = "section-name";
@@ -182,29 +188,95 @@ namespace WeirdWar.Unity
             Write(top, TurnLabelName, text.Turn, 4, TextTop, turnColour);
             Write(top, SpLabelName, text.Sp, 194, TextTop, PixelStyle.Text);
             Write(top, UpkeepLabelName, text.Upkeep, 290, TextTop, PixelStyle.Text);
-            Write(top, CpLabelName, text.Cp, 446, TextTop, PixelStyle.Text);
+            // SCR-010: the warning goes right after the upkeep figure and pushes CP along.
+            var cpX = 446;
+            if (TopBarText.Desertion(view, state.BrigadeTitles) is string deserting)
+            {
+                var x = 290 + (int)TextWrap.WidthOf(text.Upkeep, PixelStyle.FontSize) + 16;
+                var width = (int)Math.Ceiling(TextWrap.WidthOf(deserting, PixelStyle.FontSize));
+                Place(top, null, x - 4, 1, width + 8, 18).style.backgroundColor = (Color)PixelStyle.Warning;
+                Write(top, DesertionName, deserting, x, TextTop, PixelStyle.Text);
+                cpX = Math.Max(cpX, x + width + 20);
+            }
+            Write(top, CpLabelName, text.Cp, cpX, TextTop, PixelStyle.Text);
 
-            // Wired to its command in a later Story.
-            var endTurn = Frame(root, EndTurnName, 1162, 0, ScreenLayout.Width - 1162, ScreenLayout.BarHeight);
-            endTurn.style.backgroundColor = (Color)PixelStyle.ButtonFill;
-            Write(endTurn, null, "END TURN", 9, TextTop, PixelStyle.Text);
+            var endTurn = ButtonBox(root, EndTurnName, 1162, 0, ScreenLayout.Width - 1162, ScreenLayout.BarHeight,
+                PixelStyle.ButtonFill, () => session.EndTurn());
+            Write(endTurn, null, "END TURN", 7, TextTop - 2, PixelStyle.Text);
 
             var map = Place(root, MapName, 0, ScreenLayout.PanelY, ScreenLayout.MapWidth, ScreenLayout.PanelHeight);
             map.style.overflow = Overflow.Hidden;
             DrawMap(map, session);
 
-            // Empty places for later Stories, at the mockup's heights.
+            // The action buttons' place is for a later Story.
             var side = Frame(root, SidePanelName, ScreenLayout.PanelX, ScreenLayout.PanelY,
                 ScreenLayout.PanelWidth, ScreenLayout.PanelHeight);
             var selection = Place(side, SelectionName, 14, 12, PanelContentWidth, PanelLayout.SelectionHeight);
             if (session.Panel is BrigadePanel brigade) DrawBrigade(selection, brigade);
             Place(side, ActionsName, 14, 240, 284, 24);
-            Write(side, null, "CARDS", 14, 301, PixelStyle.MutedText);
-            Place(side, HandName, 14, 332, 284, 322);
+            DrawHandAndLog(side, session);
 
-            var bottom = Frame(root, BottomBarName, 0, ScreenLayout.Height - ScreenLayout.BarHeight,
-                ScreenLayout.Width, ScreenLayout.BarHeight);
-            Write(bottom, BottomLineName, session.BottomLine, 4, TextTop, (Color)ToColour(MapPainter.ReachGold));
+            var height = session.BottomBarHeight;
+            var bottom = Frame(root, BottomBarName, 0, ScreenLayout.Height - height, ScreenLayout.Width, height);
+            Write(bottom, BottomLineName, string.Join("\n", session.BottomLines), 4, TextTop,
+                (Color)ToColour(MapPainter.ReachGold));
+        }
+
+        /// <summary>The hand (SCR-011), whose Cards are buttons while one must be discarded, and the log under it (SCR-013).</summary>
+        private static void DrawHandAndLog(VisualElement side, CampaignSession session)
+        {
+            var cards = session.Hand;
+            var discard = session.MustDiscard;
+            var layout = HandLayout.For(cards.Count);
+
+            Write(side, CardHeadingName, discard ? "CARDS: DISCARD ONE" : "CARDS", 14, HandLayout.HeadingTop,
+                discard ? PixelStyle.Selection : PixelStyle.MutedText);
+            var hand = Place(side, HandName, 14, HandLayout.CardsTop, PanelContentWidth, cards.Count * layout.Step);
+            for (var i = 0; i < cards.Count; i++)
+            {
+                var id = cards[i].Id;
+                VisualElement box = discard
+                    ? (VisualElement)ButtonBox(hand, CardName + "-" + i, 0, i * layout.Step, PanelContentWidth, layout.Step - 2,
+                        PixelStyle.CardFill, () => session.Discard(id))
+                    : Frame(hand, CardName + "-" + i, 0, i * layout.Step, PanelContentWidth, layout.Step - 2);
+                box.style.backgroundColor = (Color)PixelStyle.CardFill;
+                box.AddToClassList(CardClass);
+                var top = (layout.Step - 26) / 2 + TextTop;
+                Write(box, null, cards[i].Name.ToUpperInvariant(), 6, top, PixelStyle.Text);
+                Write(box, null, cards[i].CpCost + " CP", PanelContentWidth - 48, top, PixelStyle.Selection);
+            }
+
+            Write(side, null, "LOG", 14, layout.LogHeadingTop, PixelStyle.MutedText);
+            var log = Place(side, LogName, 14, layout.LogTop, PanelContentWidth, layout.LogLines * HandLayout.LogLineHeight);
+            var lines = session.Log(PanelContentWidth);
+            for (var i = 0; i < Math.Min(lines.Count, layout.LogLines); i++)
+            {
+                var line = Text(null, lines[i], 0, i * HandLayout.LogLineHeight, PixelStyle.Text);
+                line.style.fontSize = HandLayout.LogTextSize;
+                line.AddToClassList(LogLineClass);
+                log.Add(line);
+            }
+        }
+
+        /// <summary>A framed box that is a real button. It takes no keyboard focus, so a key never presses it.</summary>
+        private static Button ButtonBox(VisualElement parent, string name, int x, int y, int width, int height,
+            Color fill, Action pressed)
+        {
+            var button = new Button(pressed) { name = name, focusable = false };
+            var style = button.style;
+            style.position = Position.Absolute;
+            style.left = x;
+            style.top = y;
+            style.width = width;
+            style.height = height;
+            style.marginTop = style.marginBottom = style.marginLeft = style.marginRight = 0;
+            style.paddingTop = style.paddingBottom = style.paddingLeft = style.paddingRight = 0;
+            style.borderTopLeftRadius = style.borderTopRightRadius = 0;
+            style.borderBottomLeftRadius = style.borderBottomRightRadius = 0;
+            style.backgroundColor = fill;
+            Border(button, 2, PixelStyle.Frame);
+            parent.Add(button);
+            return button;
         }
 
         /// <summary>The selected Brigade (SCR-003), its name in full (SCR-022).</summary>
@@ -384,13 +456,19 @@ namespace WeirdWar.Unity
         /// </summary>
         private IEnumerator Click((int Column, int Row) hex)
         {
+            var (x, y) = HexLayout.Centre(hex.Column, hex.Row);
+            return ClickAt(x - session.Scroll.X, ScreenLayout.PanelY + y - session.Scroll.Y);
+        }
+
+        /// <summary>A left click at a layout point.</summary>
+        private IEnumerator ClickAt(float x, float y)
+        {
             InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
             var mouse = Mouse.current ?? InputSystem.AddDevice<Mouse>();
             var box = WindowBox();
-            var (x, y) = HexLayout.Centre(hex.Column, hex.Row);
-            var position = new Vector2(
-                box.X + (x - session.Scroll.X) * box.Scale,
-                UnityEngine.Screen.height - (box.Y + (ScreenLayout.PanelY + y - session.Scroll.Y) * box.Scale));
+            var position = new Vector2(box.X + x * box.Scale, UnityEngine.Screen.height - (box.Y + y * box.Scale));
+            InputSystem.QueueStateEvent(mouse, new MouseState { position = position });
+            yield return null;
             InputSystem.QueueStateEvent(mouse, new MouseState { position = position }.WithButton(UnityEngine.InputSystem.LowLevel.MouseButton.Left));
             yield return null;
             yield return null;
@@ -401,7 +479,7 @@ namespace WeirdWar.Unity
         private IEnumerator Capture(LaunchOptions options)
         {
             var path = options.ScreenshotPath;
-            UnityEngine.Screen.SetResolution(ScreenLayout.Width, ScreenLayout.Height, FullScreenMode.Windowed);
+            UnityEngine.Screen.SetResolution(options.Window.Width, options.Window.Height, FullScreenMode.Windowed);
             // The window changes size at the end of a frame; give it and the panel a few to settle.
             for (var i = 0; i < 10; i++) yield return null;
             foreach (var (column, row) in options.Clicks)
@@ -410,6 +488,18 @@ namespace WeirdWar.Unity
                 if (session.SelectedHex != (column, row))
                 {
                     Debug.LogError("The click on hex " + column + "," + row + " selected " + session.SelectedHex);
+                    Application.Quit(1);
+                    yield break;
+                }
+            }
+            foreach (var name in options.Presses)
+            {
+                var button = GetComponent<UIDocument>().rootVisualElement.Q<Button>(name);
+                var revision = session.Revision;
+                if (button != null) yield return ClickAt(button.worldBound.center.x, button.worldBound.center.y);
+                if (session.Revision == revision)
+                {
+                    Debug.LogError("Pressing " + name + " did nothing");
                     Application.Quit(1);
                     yield break;
                 }
