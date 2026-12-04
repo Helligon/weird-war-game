@@ -37,7 +37,7 @@ The first playable campaign screen in Unity. One person plays whichever side's t
 - **SCR-012** (`decided`, DEC-151): A bottom bar MUST show one plain line saying what to do now, or why a command was refused: the core's reason with rule IDs removed. (DEC-154) A reason MUST name Brigades as the screen does ("1ST INF"), not by internal id. Parameter IDs need not be removed.
 - **SCR-013** (`decided`, DEC-151): A short log of recent events MUST show only the current side's own actions and results, so it cannot leak through fog (FOW-001). (DEC-154) It MUST also show what the enemy did to that side, such as shelling, a base attack or sabotage, without revealing anything fog hides.
 - **SCR-014** (`decided`, DEC-151): The view MUST be that of the side whose turn it is (FOW-001), except as in SCR-008. A key MUST toggle revealing the whole map. There is no hand-over screen.
-- **SCR-015** (`decided`, DEC-151): The selected Brigade MUST have corner brackets. (DEC-161) The area it can reach MUST have a thin, dim gold outline round its outer edge only, and a very faint tint, explained in the bottom bar. Fog MUST be darkened and dithered.
+- **SCR-015** (`decided`, DEC-151): The selected Brigade MUST have corner brackets. (DEC-161) The area it can reach MUST have a thin, dim gold outline round its outer edge only, and a very faint tint, explained in the bottom bar. (DEC-162) The outline MUST be a little thicker than one pixel block, and each hex the Brigade can move to MUST have a gold dot at its centre. Fog MUST be darkened and dithered.
 - **SCR-016** (`decided`, DEC-151): (DEC-161) The map MUST zoom between two or three fixed steps; the control and the steps are the builder's choice. A map bigger than the screen MUST scroll by drag and arrow keys. The view MUST jump to the selected Brigade and to the side whose turn it is. The bars and side panel MUST stay put.
 
 - **SCR-024** (`decided`, DEC-161): The hand heading MUST show how many Cards are held out of the hand limit (P-CRD-03), such as "CARDS 5/8".
@@ -51,7 +51,7 @@ The first playable campaign screen in Unity. One person plays whichever side's t
 ### Labels
 - **SCR-020** (`decided`, DEC-151): An own Brigade's label MUST be an ordinal plus a short title ("1ST INF", "2ND ART", "3RD HVY", "1ST COMB"; "SUP" for Support, "STR" for Strange). The number MUST stay with the Brigade and MUST NOT change when another is lost. (DEC-152) There is one count per side across all titles, and a number is never reused.
 - **SCR-021** (`decided`, DEC-151): Enemy labels MUST show only what fog allows: a spotted Brigade its Faction name and number (FOW-012), an identified one its normal name marked as an enemy (FOW-017). The mockup's blue "1ST COMB" does not follow this and is not to be copied. (DEC-154) An identified enemy's name includes its number, like an own Brigade's. (DEC-157) An enemy shown at its last known hex MUST be faded with an eye symbol over it. The mark for an identified enemy is the builder's choice.
-- **SCR-022** (`decided`, DEC-151): (DEC-161) A label MUST be the side panel's text size and stay within the hex width. A label too long for a hex MUST be shortened on the map and shown in full in the side panel.
+- **SCR-022** (`decided`, DEC-151): (DEC-161) A label MUST be the side panel's text size and stay within the hex width. (DEC-162) Hovering over any Brigade MUST show its full name, as far as fog allows (SCR-021). A label too long for a hex MUST be shortened on the map and shown in full in the side panel.
 
 ## Parameters
 None.
