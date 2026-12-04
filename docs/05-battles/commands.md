@@ -71,6 +71,7 @@ The player gives orders to Sections from a tactical view. The command set is del
 | P-CMD-12 | Radius of a Unit or Officer as something a shot can hit, in centimetres (HIE-012) | `40` | placeholder |
 | P-CMD-13 | Damage per shot, per weapon (HIE-016). Keys as P-CMD-05 | `rifle=2 shotgun=1 sniper-rifle=3 machine-gun=1 pistol=1 gun=6 officer-rifle=2` | placeholder |
 | P-CMD-14 | Gap between neighbouring Units of a Section, which stand in a line across its facing, in centimetres (HIE-001, HIE-012) | `200` | placeholder |
+| P-CMD-15 | Protect distance: how near a protecting Section keeps to the Section it guards, centre to centre, in centimetres (CMD-010, DEC-170) | `500` | placeholder |
 
 ## Removed parameters
 - ~~P-CMD-03~~ (moving accuracy loss): removed by DEC-172. Hits are decided by geometry (HIE-012), so moving only widens spread (P-CMD-08).
