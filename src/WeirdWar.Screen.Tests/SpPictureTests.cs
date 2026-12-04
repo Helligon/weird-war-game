@@ -22,8 +22,8 @@ public class SpPictureTests
 
         var upkeep = lines.IndexOf("UPKEEP");
         var net = view.Income.Sum(i => i.Sp) - view.Upkeep.TotalSp;
-        var netAt = lines.IndexOf("NET CHANGE " + (net > 0 ? "+" : "") + net);
-        Assert.Equal("INCOME", lines[0]);
+        var netAt = lines.IndexOf("NET CHANGE, ALL SP " + (net > 0 ? "+" : "") + net);
+        Assert.Equal("NEXT INCOME", lines[0]);
         Assert.StartsWith("  HQ +", lines[1]);
         Assert.Equal(view.Income.Count, upkeep - 1);
         Assert.Equal(view.OwnBrigades.Count, netAt - upkeep - 1);

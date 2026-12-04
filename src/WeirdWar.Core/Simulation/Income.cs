@@ -13,7 +13,7 @@ namespace WeirdWar.Core.Simulation
         public int Cp { get; }
     }
 
-    /// <summary>The SP one location pays its owner this turn (SCR-025).</summary>
+    /// <summary>The SP one location would pay its owner at the next income, as things stand (SCR-025).</summary>
     public sealed class IncomeSource
     {
         public IncomeSource(string locationId, LocationType type, int sp) { LocationId = locationId; Type = type; Sp = sp; }

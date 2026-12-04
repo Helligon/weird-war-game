@@ -9,7 +9,7 @@ namespace WeirdWar.Screen
     {
         public static IReadOnlyList<string> Lines(FactionView view, BrigadeTitles titles)
         {
-            var lines = new List<string> { "INCOME" };
+            var lines = new List<string> { "NEXT INCOME" };
             lines.AddRange(view.Income.Select(i => "  " + LogText.PlaceOf(i.Type) + " +" + i.Sp));
             lines.Add("UPKEEP");
             lines.AddRange(view.Upkeep.ByBrigade.Select(paid =>
@@ -19,7 +19,7 @@ namespace WeirdWar.Screen
                 return "  " + ScreenText.Label(b.Number, title) + " " + (paid.Sp == 0 ? "0" : "-" + paid.Sp);
             }));
             var net = view.Income.Sum(i => i.Sp) - view.Upkeep.TotalSp;
-            lines.Add("NET CHANGE " + (net > 0 ? "+" : "") + net);
+            lines.Add("NET CHANGE, ALL SP " + (net > 0 ? "+" : "") + net);
             lines.Add("UPKEEP COMES OUT OF EACH BRIGADE'S");
             lines.Add("OWN SP, NOT THE RESERVE.");
             return lines;
