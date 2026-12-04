@@ -15,11 +15,11 @@ namespace WeirdWar.Screen
     {
         public const string Start = "start";
 
-        private static readonly Dictionary<string, Func<GameState, ICommand>[]> All =
-            new Dictionary<string, Func<GameState, ICommand>[]>(StringComparer.Ordinal)
+        private static readonly Dictionary<string, Func<GameState, ICommand?>[]> All =
+            new Dictionary<string, Func<GameState, ICommand?>[]>(StringComparer.Ordinal)
             {
-                [Start] = Array.Empty<Func<GameState, ICommand>>(),
-                ["second-turn"] = new Func<GameState, ICommand>[] { End },
+                [Start] = Array.Empty<Func<GameState, ICommand?>>(),
+                ["second-turn"] = new Func<GameState, ICommand?>[] { End },
                 // East sees one identified enemy now and remembers another at its last known hex.
                 ["contact"] = new[]
                 {
@@ -41,6 +41,18 @@ namespace WeirdWar.Screen
                     Move(5, (14, 6), (13, 6), (12, 7), (11, 7), (10, 8), (9, 7), (8, 7), (7, 6), (6, 6), (5, 6), (5, 5)),
                     End,
                 },
+                // Three turns each, with moves and discards: east is to move with a log and a hand over the limit.
+                ["few-turns"] = new[]
+                {
+                    Move(1, (4, 5), (4, 4), (5, 3), (5, 2), (6, 2)),
+                    End, DiscardIfOver, End, DiscardIfOver,
+                    Move(3, (3, 6)),
+                    End, DiscardIfOver, End, DiscardIfOver,
+                    Move(3, (3, 7)),
+                    End, DiscardIfOver, End,
+                },
+                // East's 1st Brigade has marched far outside its territory and back and forth until its SP is spent.
+                ["desertion"] = Marched(),
                 // East's 2nd Brigade gives all its Sections away and is disbanded.
                 ["brigade-lost"] = new[]
                 {
@@ -53,6 +65,31 @@ namespace WeirdWar.Screen
             };
 
         private static ICommand End(GameState s) => new EndTurnCommand(s.ActiveFaction);
+
+        private static ICommand DiscardFirst(GameState s) => new DiscardCommand(
+            s.ActiveFaction, s.FogOfWar!.ViewFor(s, s.ActiveFaction!).Hand[0].Id);
+
+        // Null, so skipped, when the hand is within the limit.
+        private static ICommand? DiscardIfOver(GameState s)
+        {
+            var command = new DiscardCommand(s.ActiveFaction, s.FogOfWar!.ViewFor(s, s.ActiveFaction!).Hand[0].Id);
+            return command.Validate(s) == null ? command : null;
+        }
+
+        private static Func<GameState, ICommand?>[] Marched()
+        {
+            var steps = new List<Func<GameState, ICommand?>>
+            {
+                Move(1, (5, 5), (6, 5), (7, 4), (8, 4), (9, 3), (10, 4), (11, 4), (12, 4), (13, 3), (14, 3), (15, 2),
+                    (16, 2), (17, 1), (18, 1), (19, 0)),
+            };
+            for (var turn = 0; turn < 6; turn++)
+            {
+                steps.AddRange(new Func<GameState, ICommand?>[] { End, DiscardIfOver, End, DiscardIfOver });
+                steps.Add(Move(1, (19, turn % 2 == 0 ? 1 : 0)));
+            }
+            return steps.ToArray();
+        }
 
         private static Func<GameState, ICommand> Move(int brigade, params (int Column, int Row)[] path) =>
             s => new MoveBrigadeCommand(s.ActiveFaction, brigade, path.Select(p => HexCoord.FromOffset(p.Column, p.Row)));
@@ -67,7 +104,8 @@ namespace WeirdWar.Screen
             var state = DemoGame.Start();
             foreach (var step in steps)
             {
-                var result = state.ApplyCommand(step(state));
+                if (!(step(state) is ICommand command)) continue;
+                var result = state.ApplyCommand(command);
                 if (!result.Accepted)
                     throw new InvalidOperationException("Situation " + name + ": " + result.Reason);
             }
