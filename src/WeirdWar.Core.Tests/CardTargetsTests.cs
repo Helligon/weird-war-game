@@ -307,4 +307,19 @@ public class CardTargetsTests
         Assert.Equal(position, g.Random.Position);
         Assert.Equal(log, g.Log.Count);
     }
+
+    [Fact]
+    public void SCR_012_Big_Guns_says_the_SP_cost_when_only_the_first_location_has_no_free_hex()
+    {
+        var g = Game("bigGuns");
+        West(g).Reserve = 0;
+        // Sorts before hq-west, and its own and every adjacent hex are taken.
+        var full = At(8, 3);
+        g.AddLocation(new LocationState(new Location("fob-8-3", LocationType.Fob, full, null), "west", 20));
+        var id = 100;
+        foreach (var hex in full.Neighbours().Append(full))
+            g.AddBrigade(new Brigade(id++, "west", 1, hex, new List<Section> { new Section("riflemen", 1) }, Officer.Generic));
+
+        Assert.StartsWith("The Sections cost", CardTargets.Refusal(g, "west", "bigGuns"));
+    }
 }

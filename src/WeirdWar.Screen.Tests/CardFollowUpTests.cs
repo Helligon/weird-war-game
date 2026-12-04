@@ -1,3 +1,4 @@
+using WeirdWar.Core;
 using WeirdWar.Core.Commands;
 using WeirdWar.Core.Maps;
 using WeirdWar.Core.Simulation;
@@ -211,5 +212,49 @@ public class CardFollowUpTests
         Assert.False(s.MustDiscard);
         Assert.Equal(card, s.Hand[index].Id);
         Assert.Null(CardTargets.Refusal(s.State, s.State.ActiveFaction!, card));
+    }
+
+    [Fact]
+    public void SCR_006_Big_Guns_forms_the_Brigade_at_the_location_and_with_the_officer_picked()
+    {
+        var parameters = ParameterTable.LoadShippedDemo();
+        var map = MapImporter.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Data", "demo-map.json")), parameters);
+        var officers = new OfficerSetup(new Dictionary<string, IReadOnlyList<string>> { ["east"] = new[] { "iron-anna" } });
+        var scenario = Scenario.Parse("{\"version\":1,\"brigades\":["
+            + "{\"faction\":\"east\",\"at\":[4,6],\"sections\":[\"riflemen\",\"riflemen\",\"riflemen\"]},"
+            + "{\"faction\":\"west\",\"at\":[15,5],\"sections\":[\"riflemen\",\"riflemen\",\"riflemen\"]}]}");
+        var state = scenario.Start(DemoGame.Seed, map, SectionTypeTable.LoadShipped(), parameters, officers, CardTable.LoadShipped());
+        var east = state.Factions.Single(f => f.Id == "east");
+        east._hand.Clear();
+        east._hand.AddRange(new[] { "newFob", "bigGuns" });
+        east.Cp = 10;
+        east.Reserve = 100;
+        var s = new CampaignSession(state);
+        Assert.True(s.Send(CardTargets.Of(state, "east", "newFob").Targets[0].Command));
+        var fob = state.Locations.Single(l => l.Owner == "east" && l.Type == LocationType.Fob);
+
+        s.ClickCard("bigGuns");
+        for (var i = 0; i < 2 && !s.BigGuns!.PlaceText.StartsWith("AT: FOB"); i++) s.NextPlace();
+        Assert.StartsWith("AT: FOB", s.BigGuns!.PlaceText);
+        s.NextOfficer();
+        Assert.Equal("OFFICER: IRON ANNA", s.BigGuns.OfficerText);
+        for (var i = 0; i < 3; i++) s.AddSection("riflemen");
+        Assert.True(s.PlayBigGuns());
+
+        var made = state.Brigades.Last();
+        Assert.Equal("iron-anna", made.OfficerId);
+        Assert.True(made.Position.DistanceTo(fob.Position) <= 1);
+    }
+
+    [Fact]
+    public void SCR_006_picking_the_count_already_picked_keeps_the_Sections()
+    {
+        var s = Holding(100, "bigGuns");
+        s.ClickCard("bigGuns");
+        s.AddSection("riflemen");
+
+        s.PickCount(s.BigGuns!.Count);
+
+        Assert.Single(s.BigGuns!.Picked);
     }
 }

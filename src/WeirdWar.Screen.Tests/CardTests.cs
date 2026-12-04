@@ -319,7 +319,11 @@ public class CardTests
         Click(s, Guns);
 
         var ends = Marches(s).Where(t => t.BrigadeId == guns.Id && t.Hex != guns.Position).ToList();
-        Assert.All(ends, t => Assert.Contains(t.Hex!.Value.ToOffset(), s.TargetHexes));
+        // The destinations and the other marchers to switch to, and nothing else.
+        var others = Marches(s).Where(t => t.BrigadeId != guns.Id)
+            .Select(t => s.State.Brigades.Single(b => b.Id == t.BrigadeId).Position);
+        Assert.Equal(ends.Select(t => t.Hex!.Value).Concat(others).Select(h => h.ToOffset()).Distinct().OrderBy(h => h),
+            s.TargetHexes.OrderBy(h => h));
         Assert.Single(East(s).Hand);
         var far = ends.First(t => t.Path!.Count == 3).Hex!.Value;
         var logged = s.State.Log.Count;
@@ -437,8 +441,15 @@ public class CardTests
         Assert.False(fought.CanMarch);
         Assert.DoesNotContain("FORCED MARCH H", fought.BottomLine);
 
-        var (ended, _, _) = Halted();
-        Assert.True(ended.EndTurn());
+        // Round to east again, with the Brigade selected, so that only the turn's end can have removed the order.
+        var (ended, marched, _) = Halted();
+        for (var side = 0; side < 2; side++)
+        {
+            while (ended.MustDiscard) Assert.True(ended.Discard(ended.Hand[0].Id));
+            Assert.True(ended.EndTurn());
+        }
+        Click(ended, marched.Position.ToOffset());
+        Assert.Equal(marched.Position.ToOffset(), ended.SelectedHex);
         Assert.False(ended.CanMarch);
         Assert.DoesNotContain("FORCED MARCH H", ended.BottomLine);
     }

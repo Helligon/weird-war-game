@@ -260,6 +260,19 @@ namespace WeirdWar.Unity.Tests
         }
 
         [Test]
+        public void SCR_012_end_turn_does_not_look_live_once_the_game_is_won()
+        {
+            var live = new VisualElement();
+            var won = new VisualElement();
+
+            CampaignScreen.Show(live, new CampaignSession(Situations.Build("start")));
+            CampaignScreen.Show(won, new CampaignSession(Situations.Build("won")));
+
+            Assert.AreNotEqual(live.Q<Label>(CampaignScreen.EndTurnTextName).style.color.value,
+                won.Q<Label>(CampaignScreen.EndTurnTextName).style.color.value);
+        }
+
+        [Test]
         public void SCR_010_UPK_012_deserting_brigades_are_named_beside_the_upkeep_figure()
         {
             var state = Situations.Build("desertion");

@@ -264,8 +264,9 @@ public class EventLogTests
         var g = NewGame();
         foreach (var id in new[] { Of(g, "east").Id, 99 })
         {
+            // The viewer is west, so hq-west is its own.
             Assert.Equal("There is no such Brigade", ScreenText.Refusal(g, "west", $"There is no Brigade {id}"));
-            Assert.Equal("There is no such enemy Brigade adjacent to hq-west", ScreenText.Refusal(g, "west", $"There is no enemy Brigade {id} adjacent to hq-west (MAP-036)"));
+            Assert.Equal("There is no such enemy Brigade adjacent to your HQ", ScreenText.Refusal(g, "west", $"There is no enemy Brigade {id} adjacent to hq-west (MAP-036)"));
             Assert.Equal("There is no pending battle attacked by that Brigade", ScreenText.Refusal(g, "west", $"There is no pending battle attacked by Brigade {id}"));
             Assert.Equal("That Brigade is not in this battle", ScreenText.Refusal(g, "west", $"Brigade {id} is not in this battle"));
         }
