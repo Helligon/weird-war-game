@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using WeirdWar.Core.Commands;
+using WeirdWar.Core.Maps;
 using WeirdWar.Core.Simulation;
 
 namespace WeirdWar.Screen
@@ -53,7 +54,8 @@ namespace WeirdWar.Screen
                 case BaseAttackCommand.TypeName: return "YOUR " + Place(entry.LocationId, view) + " ATTACKED";
                 // The view names no played Card; playing one is not on the screen yet.
                 case PlayCardCommand.TypeName: return "YOU PLAYED A CARD";
-                default: return "ORDER CARRIED OUT";
+                // Any other command, the demo's setup among them: its results say what happened.
+                default: return null;
             }
         }
 
@@ -67,8 +69,8 @@ namespace WeirdWar.Screen
             EventResultKind.SectionAdded => Name(r.Brigade) + " GAINED " + Section(r),
             EventResultKind.SectionRemoved => Name(r.Brigade) + " LOST " + Section(r),
             EventResultKind.SectionHealthChanged => Name(r.Brigade) + " " + Section(r) + " HEALTH " + Signed(r.Amount),
-            EventResultKind.LocationGained => "YOU TOOK A " + Place(r.LocationId, view),
-            EventResultKind.LocationLost => "YOU LOST A " + Place(r.LocationId, view),
+            EventResultKind.LocationGained => "YOU TOOK " + APlace(r.LocationId, view),
+            EventResultKind.LocationLost => "YOU LOST " + APlace(r.LocationId, view),
             EventResultKind.BaseHealthChanged => Place(r.LocationId, view) + " HEALTH " + Signed(r.Amount),
             EventResultKind.IncomeSabotaged => Place(r.LocationId, view) + " INCOME PAUSED",
             EventResultKind.ReserveChanged => "RESERVE SP " + Signed(r.Amount),
@@ -87,10 +89,24 @@ namespace WeirdWar.Screen
         private static string Signed(int amount) =>
             (amount > 0 ? "+" : "") + amount.ToString(CultureInfo.InvariantCulture);
 
-        private static string Place(string? locationId, FactionView view)
+        /// <summary>A location as a sentence names it; the map's short names are for flags only.</summary>
+        private static string Place(string? locationId, FactionView view) =>
+            view.Locations.FirstOrDefault(l => l.Id == locationId)?.Type switch
+            {
+                null => "LOCATION",
+                LocationType.Hq => "HQ",
+                LocationType.Fob => "FOB",
+                LocationType.Supply => "SUPPLY TERRITORY",
+                LocationType.Command => "COMMAND TERRITORY",
+                LocationType.Major => "MAJOR TERRITORY",
+                _ => throw new System.ArgumentOutOfRangeException(nameof(locationId)),
+            };
+
+        // "AN HQ" and "AN FOB", as the letters are said.
+        private static string APlace(string? locationId, FactionView view)
         {
-            var location = view.Locations.FirstOrDefault(l => l.Id == locationId);
-            return location == null ? "LOCATION" : MapModel.ShortName(location.Type);
+            var place = Place(locationId, view);
+            return (place == "HQ" || place == "FOB" ? "AN " : "A ") + place;
         }
     }
 }

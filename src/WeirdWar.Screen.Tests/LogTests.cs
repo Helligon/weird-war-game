@@ -1,5 +1,6 @@
 using System.Reflection;
 using WeirdWar.Core.Commands;
+using WeirdWar.Core.Maps;
 using WeirdWar.Core.Simulation;
 
 namespace WeirdWar.Screen.Tests;
@@ -84,10 +85,47 @@ public class LogTests
     [InlineData(BombardCommand.TypeName, "2ND ART BOMBARDED")]
     [InlineData(BaseAttackCommand.TypeName, "YOUR LOCATION ATTACKED")]
     [InlineData(PlayCardCommand.TypeName, "YOU PLAYED A CARD")]
-    [InlineData("somethingElse", "ORDER CARRIED OUT")]
     public void SCR_013_the_sides_own_actions_have_words(string command, string line)
     {
         Assert.Equal(new[] { line }, Words(EventAction.Own, command));
+    }
+
+    [Fact]
+    public void SCR_013_a_command_with_no_words_of_its_own_has_no_heading()
+    {
+        Assert.Empty(Words(EventAction.Own, "somethingElse"));
+        Assert.Equal(new[] { "2ND ART FORMED" }, Words(EventAction.Own, "somethingElse", Result(EventResultKind.BrigadeFormed)));
+    }
+
+    [Theory]
+    [InlineData("east")]
+    [InlineData("west")]
+    public void SCR_013_the_demo_games_opening_log_reads_as_what_happened(string faction)
+    {
+        var state = DemoGame.Start();
+
+        var lines = LogText.Lines(View(state, faction), 284, HandLayout.LogTextSize);
+
+        Assert.Contains("1ST INF FORMED", lines);
+        Assert.All(lines, l => Assert.DoesNotContain("ORDER", l));
+    }
+
+    [Theory]
+    [InlineData(LocationType.Hq, "YOU LOST AN HQ")]
+    [InlineData(LocationType.Supply, "YOU LOST A SUPPLY TERRITORY")]
+    [InlineData(LocationType.Command, "YOU LOST A COMMAND TERRITORY")]
+    [InlineData(LocationType.Major, "YOU LOST A MAJOR TERRITORY")]
+    public void SCR_013_a_location_is_named_as_a_sentence_names_it(LocationType type, string line)
+    {
+        var state = Situations.Build("few-turns");
+        // Either side's record of a location of this type will do.
+        var view = new[] { View(state, "east"), View(state, "west") }.First(v => v.Locations.Any(l => l.Type == type));
+        var result = Result(EventResultKind.LocationLost);
+        Set(result, "LocationId", view.Locations.First(l => l.Type == type).Id);
+
+        var entry = Make<EventEntry>(1, EventAction.Other, new[] { result });
+
+        Assert.Equal(new[] { line }, LogText.For(entry, view));
     }
 
     [Fact]

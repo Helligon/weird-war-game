@@ -1,3 +1,4 @@
+using WeirdWar.Core.Commands;
 using WeirdWar.Core.Maps;
 using WeirdWar.Core.Simulation;
 
@@ -164,6 +165,41 @@ public class TurnEndTests
         Assert.Equal(text, string.Join(" ", lines));
         Assert.All(lines, l => Assert.True(TextWrap.WidthOf(l, ScreenLayout.PanelTextSize) <= ScreenLayout.Width - 16));
         Assert.Equal(ScreenLayout.BarHeight, Start().BottomBarHeight);
+    }
+
+    // A command the core refuses with a reason too long for one line.
+    private sealed class LongRefusal : ICommand
+    {
+        public string Type => "longRefusal";
+        public string Issuer => "east";
+        public TurnPhase? RequiredPhase => null;
+        public string? Validate(GameState state) => string.Join(" ", Enumerable.Repeat("WORDS", 60));
+        public void Apply(GameState state) { }
+        public Dictionary<string, object?> ToJson() => new Dictionary<string, object?>();
+    }
+
+    [Fact]
+    public void SCR_012_a_two_line_bottom_bar_grows_upwards_over_neither_the_log_nor_a_clickable_map()
+    {
+        var s = Start();
+        // A point at the foot of the map, clear of a one-line bar.
+        const float x = 100, y = 690;
+        s.PointerDown(x, y);
+        Assert.True(s.PointerUp(x, y));
+
+        Assert.False(s.Send(new LongRefusal()));
+
+        Assert.True(s.BottomLines.Count > 1);
+        var barTop = ScreenLayout.Height - s.BottomBarHeight;
+        Assert.True(barTop < y);
+        s.PointerDown(x, y);
+        Assert.False(s.PointerUp(x, y));
+        for (var cards = 0; cards <= 9; cards++)
+        {
+            var layout = HandLayout.For(cards, s.BottomBarHeight);
+            var logFoot = ScreenLayout.PanelY + 2 + layout.LogTop + layout.LogLines * HandLayout.LogLineHeight;
+            Assert.True(logFoot <= barTop, cards + " Cards: the log reaches " + logFoot);
+        }
     }
 
     [Fact]

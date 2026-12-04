@@ -4,6 +4,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.UIElements;
+using WeirdWar.Core.Commands;
 using WeirdWar.Core.Simulation;
 using WeirdWar.Screen;
 using WeirdWar.Unity.Editor;
@@ -250,6 +251,36 @@ namespace WeirdWar.Unity.Tests
             var view = state.FogOfWar.ViewFor(state, state.ActiveFaction);
             Assert.AreEqual(TopBarText.Desertion(view, state.BrigadeTitles),
                 root.Q(CampaignScreen.TopBarName).Q<Label>(CampaignScreen.DesertionName).text);
+        }
+
+        // A command the core refuses with a reason too long for one line.
+        private sealed class LongRefusal : ICommand
+        {
+            public string Type => "longRefusal";
+            public string Issuer => "east";
+            public TurnPhase? RequiredPhase => null;
+            public string Validate(GameState state) => string.Join(" ", Enumerable.Repeat("WORDS", 60));
+            public void Apply(GameState state) { }
+            public System.Collections.Generic.Dictionary<string, object> ToJson() =>
+                new System.Collections.Generic.Dictionary<string, object>();
+        }
+
+        [Test]
+        public void SCR_012_a_long_refusal_is_drawn_on_two_lines_above_which_the_log_ends()
+        {
+            var session = new CampaignSession(DemoGame.Start());
+            var root = new VisualElement();
+            session.Send(new LongRefusal());
+
+            CampaignScreen.Show(root, session);
+
+            var bar = root.Q(CampaignScreen.BottomBarName);
+            Assert.AreEqual((float)session.BottomBarHeight, bar.style.height.value.value);
+            Assert.AreEqual((float)(ScreenLayout.Height - session.BottomBarHeight), bar.style.top.value.value);
+            StringAssert.Contains("\n", bar.Q<Label>(CampaignScreen.BottomLineName).text);
+            var log = root.Q(CampaignScreen.LogName);
+            Assert.LessOrEqual(ScreenLayout.PanelY + 2 + log.style.top.value.value + log.style.height.value.value,
+                bar.style.top.value.value);
         }
 
         private static void Select(CampaignSession session, int column, int row)

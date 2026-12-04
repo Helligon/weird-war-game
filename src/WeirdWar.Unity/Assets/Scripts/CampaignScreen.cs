@@ -227,7 +227,7 @@ namespace WeirdWar.Unity
         {
             var cards = session.Hand;
             var discard = session.MustDiscard;
-            var layout = HandLayout.For(cards.Count);
+            var layout = HandLayout.For(cards.Count, session.BottomBarHeight);
 
             Write(side, CardHeadingName, discard ? "CARDS: DISCARD ONE" : "CARDS", 14, HandLayout.HeadingTop,
                 discard ? PixelStyle.Selection : PixelStyle.MutedText);
