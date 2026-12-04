@@ -310,6 +310,33 @@ namespace WeirdWar.Unity.Tests
                 root.Q(CampaignScreen.TopBarName).Q<Label>(CampaignScreen.DesertionName).text);
         }
 
+        [Test]
+        public void SCR_024_the_hand_heading_shows_the_count_and_limit()
+        {
+            var session = new CampaignSession(DemoGame.Start());
+            var root = new VisualElement();
+
+            CampaignScreen.Show(root, session);
+
+            Assert.AreEqual(HandLayout.Heading(session.Hand.Count, session.HandLimit, session.MustDiscard),
+                root.Q<Label>(CampaignScreen.CardHeadingName).text);
+        }
+
+        [Test]
+        public void SCR_025_the_sp_picture_is_hidden_until_shown_and_goes_again()
+        {
+            var root = new VisualElement();
+            CampaignScreen.Show(root, new CampaignSession(DemoGame.Start()));
+            var picture = root.Q(CampaignScreen.SpPictureName);
+            Assert.AreEqual(DisplayStyle.None, picture.style.display.value);
+
+            CampaignScreen.ShowSpPicture(root, true);
+            Assert.AreEqual(DisplayStyle.Flex, picture.style.display.value);
+
+            CampaignScreen.ShowSpPicture(root, false);
+            Assert.AreEqual(DisplayStyle.None, picture.style.display.value);
+        }
+
         // A command the core refuses with a reason too long for one line.
         private sealed class LongRefusal : ICommand
         {

@@ -1,5 +1,7 @@
 using System;
 using System.Collections;
+using System.Linq;
+using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -20,6 +22,7 @@ namespace WeirdWar.Unity
         public const string SpLabelName = "sp";
         public const string UpkeepLabelName = "upkeep";
         public const string CpLabelName = "cp";
+        public const string SpPictureName = "sp-picture";
         public const string EndTurnName = "end-turn";
         public const string EndTurnTextName = "end-turn-text";
         public const string MapName = "map";
@@ -247,6 +250,10 @@ namespace WeirdWar.Unity
             Write(top, TurnLabelName, turn, 4, TextTop, turnColour);
             Write(top, SpLabelName, text.Sp, 194, TextTop, PixelStyle.Text);
             Write(top, UpkeepLabelName, text.Upkeep, 290, TextTop, PixelStyle.Text);
+            // SCR-025: the SP picture shows only while the pointer is over the upkeep figure.
+            var figure = top.Q<Label>(UpkeepLabelName);
+            figure.RegisterCallback<PointerEnterEvent>(_ => ShowSpPicture(root, true));
+            figure.RegisterCallback<PointerLeaveEvent>(_ => ShowSpPicture(root, false));
             // SCR-010: the warning goes right after the upkeep figure and pushes CP along.
             var cpX = 446;
             if (TopBarText.Desertion(view, state.BrigadeTitles) is string deserting)
@@ -285,6 +292,7 @@ namespace WeirdWar.Unity
                 (Color)ToColour(MapPainter.ReachGold));
 
             if (session.Banner is string banner) DrawBanner(map, banner, turnColour);
+            DrawSpPicture(root, SpPictureText.Lines(view, state.BrigadeTitles));
             // Over everything but the bottom bar, so that neither side's own things show to both players (SCR-007).
             if (session.ResultForm is ResultPanel result) DrawResult(root, session, result, ScreenLayout.Height - height);
 
@@ -292,6 +300,20 @@ namespace WeirdWar.Unity
             var winner = view.Winner == "east" ? PixelStyle.East : view.Winner == "west" ? PixelStyle.West : PixelStyle.Text;
             DrawGameOver(map, over, winner, () => restarted?.Invoke(session.Restart()));
         }
+
+        /// <summary>The side's SP picture, hidden until asked for (SCR-025). It never takes the pointer.</summary>
+        private static void DrawSpPicture(VisualElement root, IReadOnlyList<string> lines)
+        {
+            const int step = HandLayout.LogLineHeight;
+            var width = (int)Math.Ceiling(lines.Max(line => TextWrap.WidthOf(line, PixelStyle.FontSize))) + 24;
+            var box = Frame(root, SpPictureName, 286, ScreenLayout.PanelY, width, lines.Count * step + 16);
+            box.pickingMode = PickingMode.Ignore;
+            for (var i = 0; i < lines.Count; i++) Write(box, null, lines[i], 8, 6 + i * step, PixelStyle.Text);
+            box.style.display = DisplayStyle.None;
+        }
+
+        public static void ShowSpPicture(VisualElement root, bool shown) =>
+            root.Q(SpPictureName).style.display = shown ? DisplayStyle.Flex : DisplayStyle.None;
 
         /// <summary>
         /// A side's battle choice (SCR-007), over its own hand and log. An offer made outside the screen cannot be
@@ -627,7 +649,7 @@ namespace WeirdWar.Unity
             var discard = session.MustDiscard;
             var layout = HandLayout.For(cards.Count, session.BottomBarHeight);
 
-            Write(side, CardHeadingName, discard ? "CARDS: DISCARD ONE" : "CARDS", 14, HandLayout.HeadingTop,
+            Write(side, CardHeadingName, HandLayout.Heading(cards.Count, session.HandLimit, discard), 14, HandLayout.HeadingTop,
                 discard ? PixelStyle.Selection : PixelStyle.MutedText);
             var hand = Place(side, HandName, 14, HandLayout.CardsTop, PanelContentWidth, cards.Count * layout.Step);
             for (var i = 0; i < cards.Count; i++)

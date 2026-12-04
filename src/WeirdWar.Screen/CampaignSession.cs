@@ -755,6 +755,7 @@ namespace WeirdWar.Screen
 
         /// <summary>The side's hand (SCR-011).</summary>
         public IReadOnlyList<ViewCard> Hand => View().Hand;
+        public int HandLimit => View().HandLimit;
 
         /// <summary>True while the core lets a Card be discarded, which is when the hand is over the limit (CRD-020).</summary>
         // BIN-014: a discard waits for the battle.
