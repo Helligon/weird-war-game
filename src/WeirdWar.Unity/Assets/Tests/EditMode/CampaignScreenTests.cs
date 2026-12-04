@@ -388,15 +388,15 @@ namespace WeirdWar.Unity.Tests
             var root = new VisualElement();
             Select(session, 2, 5);
             CampaignScreen.Show(root, session);
-            var labels = root.Query<Label>().ToList();
+            var texts = root.Query<TextElement>().ToList();
 
             Assert.IsNotEmpty(root.Query<Label>(className: CampaignScreen.BrigadeLabelClass).ToList());
             Assert.IsNotEmpty(root.Query<Label>(className: CampaignScreen.LogLineClass).ToList());
             // A label with no size of its own takes the root's.
             Assert.AreEqual(ScreenLayout.PanelTextSize, root.style.fontSize.value.value);
-            foreach (var label in labels)
-                if (label.style.fontSize.keyword != StyleKeyword.Null)
-                    Assert.AreEqual(ScreenLayout.PanelTextSize, label.style.fontSize.value.value, label.text);
+            foreach (var text in texts)
+                if (text.style.fontSize.keyword != StyleKeyword.Null)
+                    Assert.AreEqual(ScreenLayout.PanelTextSize, text.style.fontSize.value.value, text.text);
         }
 
         private static System.Collections.Generic.List<string> BrigadeLabels(VisualElement root) =>

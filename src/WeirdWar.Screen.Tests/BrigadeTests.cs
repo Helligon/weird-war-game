@@ -152,12 +152,11 @@ public class BrigadeTests
         Assert.Equal(ScreenLayout.PanelTextSize, MapLabels.TextSize);
     }
 
-    // Silkscreen is drawn on a grid of 8 pixels to the em: other sizes make its pixels uneven.
     [Fact]
     public void SCR_017_every_text_size_is_one_the_font_is_sharp_at()
     {
         Assert.All(new[] { ScreenLayout.PanelTextSize, MapLabels.TextSize, HandLayout.LogTextSize },
-            size => Assert.Equal(0, size % 8));
+            size => Assert.Equal(0, size % ScreenLayout.FontGrid));
     }
 
     [Fact]
