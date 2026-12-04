@@ -145,7 +145,7 @@ public class TidyTests
         var brigades = Enumerable.Range(1, count)
             .Select(i => new ViewOwnBrigade(i, i, 0, like.Position, like.Sections, like.SupplyState)).ToList();
         return new FactionView(v.Faction, v.Terrain, v.Locations, brigades, v.EnemyBrigades, v.Reserve, v.Cp, v.Winner, v.IsDraw,
-            v.Battles, v.Trenches, new UpkeepProjection(0, brigades.Select(b => b.Id).ToList()), v.Hand, v.Bridges, v.Events);
+            v.Battles, v.Trenches, new UpkeepProjection(brigades.Select(b => new BrigadeUpkeep(b.Id, 0)).ToList(), brigades.Select(b => b.Id).ToList()), v.Hand, v.Bridges, v.Events, v.Income, v.HandLimit);
     }
 
     [Theory]

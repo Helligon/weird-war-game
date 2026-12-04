@@ -9,7 +9,7 @@ namespace WeirdWar.Screen
 {
     /// <summary>
     /// What the person at the screen has chosen: the selection, the scroll and the reveal key. It reads the game and
-    /// changes it only by sending commands (SCR-001, DLV-013). Pointer positions are layout points (<see cref="Letterbox.FromPointer"/>).
+    /// changes it only by sending commands (SCR-001, DLV-013). Pointer positions are layout points (<see cref="ScreenSize.FromPointer"/>).
     /// </summary>
     public sealed class CampaignSession
     {
@@ -54,17 +54,32 @@ namespace WeirdWar.Screen
         /// <summary>Which action is under way.</summary>
         private enum Aim { None, Bombard, Attack, Card, Resupply, March, BigGuns, Retreat }
 
-        public CampaignSession(GameState state, bool reveal = false)
+        public CampaignSession(GameState state, bool reveal = false, ScreenSize? size = null)
         {
+            Size = size ?? ScreenLayout.Fit(ScreenLayout.Width, ScreenLayout.Height);
             State = state;
             Reveal = reveal;
             var (width, height) = HexLayout.MapSize(state.Map!.Width, state.Map.Height);
-            Scroll = new MapScroll(width, height, ScreenLayout.MapWidth, ScreenLayout.PanelHeight);
+            Scroll = new MapScroll(width, height, Size.MapWidth, Size.PanelHeight);
             Sync();
         }
 
         public GameState State { get; }
         public MapScroll Scroll { get; }
+
+        /// <summary>The layout as it fills the window (SCR-017).</summary>
+        public ScreenSize Size { get; private set; }
+
+        /// <summary>Lays the screen out for a window of this size. True if it changed.</summary>
+        public bool Resize(int windowWidth, int windowHeight)
+        {
+            if (windowWidth <= 0 || windowHeight <= 0
+                || (windowWidth == Size.WindowWidth && windowHeight == Size.WindowHeight)) return false;
+            Size = ScreenLayout.Fit(windowWidth, windowHeight);
+            Scroll.Resize(Size.MapWidth, Size.PanelHeight);
+            Revision++;
+            return true;
+        }
 
         /// <summary>The reveal key is on (SCR-014).</summary>
         public bool Reveal { get; private set; }
@@ -79,7 +94,7 @@ namespace WeirdWar.Screen
         /// A new session on the demo's starting position, so that nothing of this one is left for the next person
         /// (SCR-009).
         /// </summary>
-        public CampaignSession Restart() => new CampaignSession(DemoGame.Start());
+        public CampaignSession Restart() => new CampaignSession(DemoGame.Start(), size: Size);
 
         public MapModel Map() => MapModel.For(State, Reveal, Viewer);
 
@@ -755,6 +770,7 @@ namespace WeirdWar.Screen
 
         /// <summary>The side's hand (SCR-011).</summary>
         public IReadOnlyList<ViewCard> Hand => View().Hand;
+        public int HandLimit => View().HandLimit;
 
         /// <summary>True while the core lets a Card be discarded, which is when the hand is over the limit (CRD-020).</summary>
         // BIN-014: a discard waits for the battle.
@@ -773,7 +789,7 @@ namespace WeirdWar.Screen
 
         /// <summary>The bottom bar's line broken to the width of the bar, which grows to hold it (SCR-012).</summary>
         public IReadOnlyList<string> BottomLines =>
-            TextWrap.Lines(BottomLine, ScreenLayout.Width - 16, ScreenLayout.PanelTextSize);
+            TextWrap.Lines(BottomLine, Size.Width - 16, ScreenLayout.PanelTextSize);
 
         public int BottomBarHeight => ScreenLayout.BarHeight + (BottomLines.Count - 1) * ScreenLayout.BottomLineStep;
 
@@ -943,6 +959,15 @@ namespace WeirdWar.Screen
             if (GameOver == null) Scroll.By(dx * ArrowSpeed * seconds, dy * ArrowSpeed * seconds);
         }
 
+        /// <summary>Steps the map's zoom (SCR-016). Like dragging, not once the game is won or under the result form.</summary>
+        public void ZoomTo(int zoom)
+        {
+            if (GameOver != null || ResultForm != null) return;
+            var before = Scroll.Zoom;
+            Scroll.ZoomTo(zoom);
+            if (Scroll.Zoom != before) Revision++;
+        }
+
         /// <summary>The Esc key: backs out of targeting and puts the form away (SCR-006).</summary>
         public void Escape()
         {
@@ -950,10 +975,27 @@ namespace WeirdWar.Screen
             CloseForm();
         }
 
+        /// <summary>
+        /// The full name of the Brigade whose hex is under the pointer, or null (SCR-022). The name is the one the map
+        /// model holds, so it says no more than fog allows (SCR-021).
+        /// </summary>
+        public NameHover? HoverAt(float x, float y)
+        {
+            if (GameOver != null || ResultForm != null || !OnMap(x, y)) return null;
+            var hex = HexLayout.Pick((x + Scroll.X) / Scroll.Zoom, (y - ScreenLayout.PanelY + Scroll.Y) / Scroll.Zoom,
+                State.Map!.Width, State.Map.Height);
+            // The last drawn is the one on top.
+            var brigade = Map().Brigades.LastOrDefault(b => hex == (b.Column, b.Row));
+            if (brigade == null) return null;
+            var (cx, cy) = HexLayout.Centre(brigade.Column, brigade.Row);
+            return NameHover.Over(brigade.FullName, cx * Scroll.Zoom - Scroll.X,
+                ScreenLayout.PanelY + cy * Scroll.Zoom - Scroll.Y, Scroll.Zoom, Size);
+        }
+
         // A bottom bar grown to two lines covers the foot of the map.
         private bool OnMap(float x, float y) =>
-            x >= 0 && x < ScreenLayout.MapWidth && y >= ScreenLayout.PanelY
-            && y < Math.Min(ScreenLayout.PanelY + ScreenLayout.PanelHeight, ScreenLayout.Height - BottomBarHeight);
+            x >= 0 && x < Size.MapWidth && y >= ScreenLayout.PanelY
+            && y < Math.Min(ScreenLayout.PanelY + Size.PanelHeight, Size.Height - BottomBarHeight);
 
         /// <summary>
         /// While targeting, shells or attacks a marked hex or else backs out (SCR-004, SCR-005). Otherwise moves the
@@ -962,7 +1004,8 @@ namespace WeirdWar.Screen
         /// </summary>
         private void Click(float x, float y)
         {
-            var hex = HexLayout.Pick(x + Scroll.X, y - ScreenLayout.PanelY + Scroll.Y, State.Map!.Width, State.Map.Height);
+            var hex = HexLayout.Pick((x + Scroll.X) / Scroll.Zoom, (y - ScreenLayout.PanelY + Scroll.Y) / Scroll.Zoom,
+                State.Map!.Width, State.Map.Height);
             _refusal = null;
             if (_back)
             {

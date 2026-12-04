@@ -34,14 +34,14 @@ public class ScrollTests
     }
 
     [Fact]
-    public void SCR_016_a_map_smaller_than_the_view_does_not_scroll()
+    public void SCR_016_SCR_017_a_map_smaller_than_the_view_is_centred_and_does_not_scroll()
     {
         var scroll = new MapScroll(500, 300, 960, 668);
 
         scroll.By(40, 40);
         scroll.CentreOn((400, 200));
 
-        Assert.Equal((0, 0), At(scroll));
+        Assert.Equal((-230, -184), At(scroll));
     }
 
     [Theory]
@@ -108,36 +108,18 @@ public class ScrollTests
         Assert.Equal((3, 7), s.SelectedHex);
     }
 
-    // A pointer comes in window pixels counted from the bottom; the frame is letterboxed in the window.
+    // A pointer comes in window pixels counted from the bottom.
     [Theory]
     [InlineData(1280, 720, 0, 720, 0, 0)]
     [InlineData(1280, 720, 0, 0, 0, 720)]
     [InlineData(2560, 1440, 200, 1240, 100, 100)]
-    [InlineData(1280, 800, 100, 660, 100, 100)]    // 40px bars above and below
-    [InlineData(1600, 720, 260, 620, 100, 100)]    // 160px bars left and right
-    [InlineData(1920, 1200, 150, 990, 100, 100)]   // scale 1.5, 60px bars
+    [InlineData(2880, 1864, 225, 1639, 100, 100)]
     public void SCR_017_SCR_016_a_pointer_maps_to_the_layout_with_y_turned_over(int width, int height, int px, int py, int x, int y)
     {
         var (lx, ly) = ScreenLayout.Fit(width, height).FromPointer(px, py, height);
 
         Assert.Equal(x, lx, 3);
         Assert.Equal(y, ly, 3);
-    }
-
-    [Fact]
-    public void SCR_017_SCR_003_a_click_high_in_a_letterboxed_window_selects_the_brigade_drawn_there()
-    {
-        var s = new CampaignSession(DemoGame.Start());
-        var (cx, cy) = HexLayout.Centre(2, 5);
-        var box = ScreenLayout.Fit(1920, 1200);
-        var windowX = box.X + (cx - s.Scroll.X) * box.Scale;
-        var fromTop = box.Y + (ScreenLayout.PanelY + cy - s.Scroll.Y) * box.Scale;
-
-        var (x, y) = box.FromPointer(windowX, 1200 - fromTop, 1200);
-        s.PointerDown(x, y);
-        s.PointerUp(x, y);
-
-        Assert.Equal((2, 5), s.SelectedHex);
     }
 
     [Fact]

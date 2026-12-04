@@ -48,6 +48,8 @@ A battle starts when a Brigade attacks an enemy Brigade by moving onto its hex. 
 - **BIN-027** (`decided`, DEC-167): After a round in which a Section took no damage, a Medic in its Brigade MUST give it a little health back (ROS-009, P-ROS-02). A destroyed Section MUST NOT be revived.
 - **BIN-028** (`decided`, DEC-168): Damage MUST be rounded to the nearest whole health point, and a hit that gets through MUST do at least 1.
 - (DEC-168) In BIN-022, the defender's territory bonus means the Strategic Territory bonus (MAP-030). Plain ground in the defender's own territory gives no bonus.
+- (DEC-169) Confirmed: reinforcements join in round P-BIN-07 and a side cannot lose before they arrive; routed Sections do not count towards health left at the round limit (BIN-025) and cannot rally during auto-resolve; a damaged Section hits as hard as a full one; "a quarter of its health" (BIN-026) means of full health, and a destroyed Section costs the whole side morale; a Medic heals 1 a round up to the health it started with, itself included, and Medics do not stack; both sides see the enemy's losses in the summary; a typed result is still accepted after both agree.
+- (DEC-169) A defender gets the territory or base bonus (MAP-030) by standing there, held or not. Reinforcing Brigades get none.
 
 ```mermaid
 flowchart TD

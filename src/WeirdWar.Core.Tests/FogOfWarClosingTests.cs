@@ -259,6 +259,9 @@ public class FogOfWarClosingTests
             "view.Hand=empty",            // SCR-011: the game has no Cards
             "view.OwnBrigades[0].SupplyState=WellSupplied",
             "view.Upkeep.TotalSp=0",
+            "view.Upkeep.ByBrigade[0].BrigadeId=" + west.Id, "view.Upkeep.ByBrigade[0].Sp=0", // SCR-025: own only
+            "view.HandLimit=0",           // SCR-024: the game has no Cards
+            "view.Income[0].LocationId=hq-west", "view.Income[0].Type=Hq", "view.Income[0].Sp=5", // SCR-025: own only
             "view.Upkeep.DesertingBrigades=empty",
         };
         // What is left is terrain (one entry per hex) and the three own Sections, and nothing else.
@@ -276,7 +279,7 @@ public class FogOfWarClosingTests
     {
         var allowed = new Dictionary<Type, string[]>
         {
-            [typeof(FactionView)] = new[] { "Cp", "EnemyBrigades", "Faction", "IsDraw", "Locations", "OwnBrigades", "Reserve", "Terrain", "Winner", "Battles", "Trenches", "Upkeep", "Hand", "Bridges", "Events" },
+            [typeof(FactionView)] = new[] { "Cp", "EnemyBrigades", "Faction", "IsDraw", "Locations", "OwnBrigades", "Reserve", "Terrain", "Winner", "Battles", "Trenches", "Upkeep", "Hand", "Bridges", "Events", "HandLimit", "Income" },
             [typeof(EventEntry)] = new[] { "Action", "Brigade", "CardId", "CardName","CommandType", "Hex", "LocationId", "Results", "Turn" },
             [typeof(EventResult)] = new[] { "Amount", "Brigade", "From", "Kind", "LocationId", "SectionTypeId", "To" },
             [typeof(EventBrigade)] = new[] { "Id", "Number", "Title" },
@@ -286,7 +289,9 @@ public class FogOfWarClosingTests
             [typeof(ViewLocation)] = new[] { "Health", "Id", "InSightNow", "MaxHealth", "Owner", "Position", "Type" },
             [typeof(ViewOwnBrigade)] = new[] { "Id", "Number", "Position", "SP", "Sections", "SupplyState" },
             [typeof(ViewCard)] = new[] { "CpCost", "Id", "Name" },
-            [typeof(UpkeepProjection)] = new[] { "DesertingBrigades", "TotalSp" },
+            [typeof(UpkeepProjection)] = new[] { "ByBrigade", "DesertingBrigades", "TotalSp" },
+            [typeof(BrigadeUpkeep)] = new[] { "BrigadeId", "Sp" },
+            [typeof(IncomeSource)] = new[] { "LocationId", "Sp", "Type" },
             [typeof(ViewSection)] = new[] { "Health", "TypeId" },
             [typeof(ViewEnemyBrigade)] = new[] { "Faction", "InIdentifyingRange", "IsEnemy", "Label", "Name", "Number", "Position", "SectionCount", "Sections", "Title" },
         };

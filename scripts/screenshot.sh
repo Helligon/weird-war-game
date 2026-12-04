@@ -19,5 +19,5 @@ if grep -q "Exception" "$log"; then
   echo "The app logged an exception: $log"; exit 1
 fi
 [[ -f "$png" ]] || { echo "No screenshot written: $log"; exit 1; }
-# A letterboxed window is not the size the check expects; there the button presses are the check.
+# A -window run is not the size the check expects; there the button presses are the check.
 [[ " $* " == *" -window "* ]] || python3 "$root/scripts/check_screenshot.py" "$png" ${LAYOUT:+"--$LAYOUT"}

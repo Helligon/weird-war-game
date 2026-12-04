@@ -79,15 +79,15 @@ namespace WeirdWar.Core.Simulation
         public UpkeepProjection Project(GameState state, string faction)
         {
             var territory = new HashSet<HexCoord>(state.Territory!.HexesOf(state, faction));
-            var total = 0;
+            var byBrigade = new List<BrigadeUpkeep>();
             var deserting = new List<int>();
             foreach (var b in state.Brigades.Where(x => x.Faction == faction))
             {
                 var paid = Paid(state, b, territory);
-                total += paid;
+                byBrigade.Add(new BrigadeUpkeep(b.Id, paid));
                 if (b.SP - paid == 0) deserting.Add(b.Id);
             }
-            return new UpkeepProjection(total, deserting);
+            return new UpkeepProjection(byBrigade, deserting);
         }
 
         /// <summary>
@@ -126,14 +126,26 @@ namespace WeirdWar.Core.Simulation
         }
     }
 
+    /// <summary>The SP one Brigade pays at the end of its owner's turn.</summary>
+    public sealed class BrigadeUpkeep
+    {
+        public BrigadeUpkeep(int brigadeId, int sp) { BrigadeId = brigadeId; Sp = sp; }
+        public int BrigadeId { get; }
+        public int Sp { get; }
+    }
+
     /// <summary>The upkeep projection for one Faction (UPK-012).</summary>
     public sealed class UpkeepProjection
     {
-        public UpkeepProjection(int totalSp, IReadOnlyList<int> desertingBrigades)
+        public UpkeepProjection(IReadOnlyList<BrigadeUpkeep> byBrigade, IReadOnlyList<int> desertingBrigades)
         {
-            TotalSp = totalSp;
+            ByBrigade = byBrigade;
+            TotalSp = byBrigade.Sum(b => b.Sp);
             DesertingBrigades = desertingBrigades;
         }
+
+        /// <summary>What each of the Faction's Brigades pays from its own SP (UPK-007, SCR-025), in list order.</summary>
+        public IReadOnlyList<BrigadeUpkeep> ByBrigade { get; }
 
         /// <summary>The SP the Faction's Brigades pay at the end of this turn.</summary>
         public int TotalSp { get; }
