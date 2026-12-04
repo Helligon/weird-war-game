@@ -7,7 +7,7 @@ public class BattleOrderTests
 {
     // 10 steps a second at 1000 cm/s: one whole unit of distance per step.
     private static BattleSettings Settings() =>
-        BattleSettings.Parse("{\"stepsPerSecond\":10,\"P-CMD-01\":2,\"P-CMD-04\":3,\"P-CMD-09\":{\"riflemen\":2000},\"P-CMD-10\":{\"riflemen\":1000}}");
+        BattleSettings.Parse("{" + TestWeapons.Json("riflemen") + "\"stepsPerSecond\":10,\"P-CMD-01\":2,\"P-CMD-04\":3,\"P-CMD-09\":{\"riflemen\":2000},\"P-CMD-10\":{\"riflemen\":1000}}");
 
     private static FixedVector2 At(int x, int y) => new(Fixed.FromInt(x), Fixed.FromInt(y));
 
@@ -245,7 +245,7 @@ public class BattleOrderTests
     public void DLV_014_P_CMD_10_a_speed_too_slow_to_move_a_section_each_step_is_rejected()
     {
         static BattleSettings Slowest(int stepsPerSecond) => BattleSettings.Parse(
-            "{\"stepsPerSecond\":" + stepsPerSecond + ",\"P-CMD-01\":2,\"P-CMD-04\":3,\"P-CMD-09\":{\"riflemen\":300},\"P-CMD-10\":{\"riflemen\":1}}");
+            "{" + TestWeapons.Json("riflemen") + "\"stepsPerSecond\":" + stepsPerSecond + ",\"P-CMD-01\":2,\"P-CMD-04\":3,\"P-CMD-09\":{\"riflemen\":300},\"P-CMD-10\":{\"riflemen\":1}}");
 
         Assert.Throws<FormatException>(() => Slowest(1000)); // rounds down to no movement
         Assert.Throws<FormatException>(() => Slowest(400)); // too small to move on a diagonal
@@ -263,8 +263,8 @@ public class BattleOrderTests
 
         Assert.Equal(2, shipped.MaxWaypoints);
         Assert.All(SectionTypeTable.LoadShipped().All, t => Assert.True(shipped.WalkSpeed(t.Id) > 0));
-        Assert.Throws<FormatException>(() => BattleSettings.Parse("{\"stepsPerSecond\":30,\"P-CMD-10\":{}}"));
-        Assert.Throws<FormatException>(() => BattleSettings.Parse("{\"stepsPerSecond\":30,\"P-CMD-01\":2}"));
+        Assert.Throws<FormatException>(() => BattleSettings.Parse("{" + TestWeapons.Json("riflemen") + "\"stepsPerSecond\":30,\"P-CMD-10\":{}}"));
+        Assert.Throws<FormatException>(() => BattleSettings.Parse("{" + TestWeapons.Json("riflemen") + "\"stepsPerSecond\":30,\"P-CMD-01\":2}"));
         Assert.Throws<FormatException>(() => shipped.WalkSpeed("nothing"));
     }
 }

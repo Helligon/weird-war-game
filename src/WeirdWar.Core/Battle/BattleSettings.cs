@@ -14,9 +14,16 @@ namespace WeirdWar.Core.Battle
 
         private readonly SortedDictionary<string, int> _sprintSpeeds;
 
-        private BattleSettings(int stepsPerSecond, int maxWaypoints, int coverDistance,
+        private readonly SortedDictionary<string, Weapon> _weapons;
+
+        private BattleSettings(SortedDictionary<string, Weapon> weapons, int movingSpread, Fixed targetRadius,
+            Fixed unitSpacing, int stepsPerSecond, int maxWaypoints, int coverDistance,
             SortedDictionary<string, int> walkSpeeds, SortedDictionary<string, int> sprintSpeeds)
         {
+            _weapons = weapons;
+            MovingSpread = movingSpread;
+            TargetRadius = targetRadius;
+            UnitSpacing = unitSpacing;
             CoverDistance = coverDistance;
             _sprintSpeeds = sprintSpeeds;
             StepsPerSecond = stepsPerSecond;
@@ -32,6 +39,21 @@ namespace WeirdWar.Core.Battle
 
         /// <summary>How close to cover's edge a waypoint counts as next to it, in metres (CMD-005, P-CMD-04).</summary>
         public int CoverDistance { get; }
+
+        /// <summary>Spread added while moving, in tenths of a degree (CMD-023, P-CMD-08).</summary>
+        public int MovingSpread { get; }
+
+        /// <summary>The radius of a Unit or Officer as something to hit, in metres (HIE-012, P-CMD-12).</summary>
+        public Fixed TargetRadius { get; }
+
+        /// <summary>The gap between neighbouring Units of a Section, in metres (P-CMD-14).</summary>
+        public Fixed UnitSpacing { get; }
+
+        /// <summary>The weapon a Section type's Units carry.</summary>
+        public Weapon Weapon(string typeId) =>
+            _weapons.TryGetValue(typeId, out var weapon)
+                ? weapon
+                : throw new FormatException("Battle settings have no weapon for Section type \"" + typeId + "\".");
 
         /// <summary>Walking speed of a Section type, in centimetres per second (P-CMD-10).</summary>
         public int WalkSpeed(string typeId) => Speed(_walkSpeeds, "P-CMD-10 walking", typeId);
@@ -49,10 +71,43 @@ namespace WeirdWar.Core.Battle
             var values = Json.Parse(json) as Dictionary<string, object?>
                 ?? throw new FormatException("Battle settings must be a JSON object.");
             var stepsPerSecond = Positive(values, "stepsPerSecond", MaxStepsPerSecond);
-            return new BattleSettings(stepsPerSecond, Positive(values, "P-CMD-01", int.MaxValue),
-                Positive(values, "P-CMD-04", MaxCoverDistance),
-                Speeds(values, "P-CMD-10", stepsPerSecond), Speeds(values, "P-CMD-09", stepsPerSecond));
+            var maxWaypoints = Positive(values, "P-CMD-01", int.MaxValue);
+            var coverDistance = Positive(values, "P-CMD-04", MaxCoverDistance);
+            var walkSpeeds = Speeds(values, "P-CMD-10", stepsPerSecond);
+            var sprintSpeeds = Speeds(values, "P-CMD-09", stepsPerSecond);
+            return new BattleSettings(Weapons(values), Number(values, "P-CMD-08", 0, MaxSpread),
+                Metres(values, "P-CMD-12"), Metres(values, "P-CMD-14"), stepsPerSecond, maxWaypoints, coverDistance,
+                walkSpeeds, sprintSpeeds);
         }
+
+        private static Dictionary<string, object?> Group(Dictionary<string, object?> values, string key) =>
+            values.TryGetValue(key, out var value) && value is Dictionary<string, object?> group
+                ? group
+                : throw new FormatException("Battle settings need \"" + key + "\": a list of values by name.");
+
+        // Which weapon each Section type carries; every weapon carried needs every value (DLV-014).
+        private static SortedDictionary<string, Weapon> Weapons(Dictionary<string, object?> values)
+        {
+            var carried = Group(values, "weapons");
+            var range = Group(values, "P-CMD-05");
+            var rate = Group(values, "P-CMD-06");
+            var spread = Group(values, "P-CMD-07");
+            var shots = Group(values, "P-CMD-11");
+            var damage = Group(values, "P-CMD-13");
+            var weapons = new SortedDictionary<string, Weapon>(StringComparer.Ordinal);
+            foreach (var type in carried)
+            {
+                var id = type.Value as string
+                    ?? throw new FormatException("Battle settings: \"weapons\" must name a weapon for \"" + type.Key + "\".");
+                weapons[type.Key] = new Weapon(id, Positive(range, id, MaxRange), Positive(rate, id, MaxRate),
+                    Number(spread, id, 0, MaxSpread), Positive(shots, id, MaxShots), Positive(damage, id, MaxDamage));
+            }
+            return weapons;
+        }
+
+        // Centimetres in the data, metres in the simulation.
+        private static Fixed Metres(Dictionary<string, object?> values, string key) =>
+            Fixed.FromInt(Positive(values, key, MaxSize)) / Fixed.FromInt(100);
 
         private static SortedDictionary<string, int> Speeds(Dictionary<string, object?> values, string id, int stepsPerSecond)
         {
@@ -77,11 +132,19 @@ namespace WeirdWar.Core.Battle
         private const int MaxStepsPerSecond = 1000;
         private const int MaxSpeed = 10000;
         private const int MaxCoverDistance = 16384;
+        private const int MaxRange = 16384;
+        private const int MaxRate = 60000;
+        private const int MaxSpread = 300;
+        private const int MaxShots = 100;
+        private const int MaxDamage = 10000;
+        private const int MaxSize = 10000;
 
-        private static int Positive(Dictionary<string, object?> values, string key, int max)
+        private static int Positive(Dictionary<string, object?> values, string key, int max) => Number(values, key, 1, max);
+
+        private static int Number(Dictionary<string, object?> values, string key, int min, int max)
         {
-            if (!values.TryGetValue(key, out var value) || !(value is long number) || number <= 0 || number > max)
-                throw new FormatException("Battle settings need \"" + key + "\": a whole number from 1 to " + max + ".");
+            if (!values.TryGetValue(key, out var value) || !(value is long number) || number < min || number > max)
+                throw new FormatException("Battle settings need \"" + key + "\": a whole number from " + min + " to " + max + ".");
             return (int)number;
         }
 

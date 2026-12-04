@@ -30,6 +30,7 @@ namespace WeirdWar.Core.Battle
     {
         private readonly List<BattleLogEntry> _log = new List<BattleLogEntry>();
         private string _logDigest = "";
+        private readonly List<BattleShot> _shots = new List<BattleShot>();
 
         public BattleState(BattleSettings settings, ulong seed, BattleSetup setup, SectionTypeTable types)
         {
@@ -40,6 +41,7 @@ namespace WeirdWar.Core.Battle
             Seed = seed;
             Random = new SeededRandom(seed);
             Log = _log.AsReadOnly();
+            Shots = _shots.AsReadOnly();
         }
 
         public BattleSettings Settings { get; }
@@ -57,10 +59,16 @@ namespace WeirdWar.Core.Battle
 
         internal SeededRandom Random { get; }
 
+        /// <summary>The shots fired since the last step was taken, in the order fired, with what each hit.</summary>
+        public IReadOnlyList<BattleShot> Shots { get; }
+
+        internal void Record(BattleShot shot) => _shots.Add(shot);
+
         /// <summary>Takes one fixed step, in which Sections walk (CMD-005). Nothing else moves the clock.</summary>
         public void Advance()
         {
             Step = checked(Step + 1);
+            _shots.Clear();
             foreach (var section in Sections) section.Walk();
         }
 
@@ -109,6 +117,8 @@ namespace WeirdWar.Core.Battle
                 Settings.StepsPerSecond, Seed, Step, Random.Position, _log.Count, _logDigest, Settings.MaxWaypoints));
             text.Append(string.Format(CultureInfo.InvariantCulture, "coverdistance={0}\nmap={1},{2} {3},{4} edges={5},{6}\n",
                 Settings.CoverDistance, Map.Min.X.Raw, Map.Min.Y.Raw, Map.Max.X.Raw, Map.Max.Y.Raw, Map.SideEdges[0], Map.SideEdges[1]));
+            text.Append(string.Format(CultureInfo.InvariantCulture, "movingspread={0} radius={1} spacing={2}\n",
+                Settings.MovingSpread, Settings.TargetRadius.Raw, Settings.UnitSpacing.Raw));
             foreach (var c in Map.Cover)
                 text.Append(string.Format(CultureInfo.InvariantCulture, "cover={0},{1} {2},{3}\n",
                     c.Min.X.Raw, c.Min.Y.Raw, c.Max.X.Raw, c.Max.Y.Raw));
@@ -136,9 +146,17 @@ namespace WeirdWar.Core.Battle
                             text.Append(string.Format(CultureInfo.InvariantCulture, " {0},{1},{2}",
                                 s.Waypoints[i].X.Raw, s.Waypoints[i].Y.Raw, s.Sprints[i] ? 1 : 0));
                         text.Append('\n');
+                        text.Append(string.Format(CultureInfo.InvariantCulture,
+                            "weapon={0} range={1} interval={2} spread={3} shots={4} damage={5} movingfire={6} next={7}\n",
+                            s.Weapon.Id, s.Weapon.Range, s.FiringInterval, s.Weapon.Spread, s.Weapon.ShotsPerFiring,
+                            s.Weapon.Damage, s.FiresWhileMoving ? 1 : 0, s.NextFiringStep));
                     }
                 }
             }
+            foreach (var shot in _shots)
+                text.Append(string.Format(CultureInfo.InvariantCulture, "shot={0},{1} direction={2} end={3},{4} hit={5} section={6} unit={7}\n",
+                    shot.ShooterSectionId, shot.ShooterUnit, shot.Direction.Raw, shot.End.X.Raw, shot.End.Y.Raw, shot.Kind,
+                    shot.Section?.Id ?? -1, shot.Unit));
             return Sha256(text.ToString());
         }
 

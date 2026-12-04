@@ -45,6 +45,20 @@ namespace WeirdWar.Core.Battle
         private readonly BattleEdge _ownEdge;
         private readonly Fixed _coverDistance;
 
+        private readonly Fixed _unitSpacing;
+        private readonly int _movingSpread;
+
+        internal Weapon Weapon { get; }
+
+        /// <summary>Steps from one firing to the next, rounded up so it is never faster than P-CMD-06.</summary>
+        internal int FiringInterval { get; }
+
+        /// <summary>Heavy and Artillery Sections do not (CMD-019).</summary>
+        internal bool FiresWhileMoving { get; }
+
+        /// <summary>The first clock step at which the Section may fire again (CMD-022).</summary>
+        internal int NextFiringStep { get; private set; }
+
         // A Stop was given: pending while there are waypoints, holding once there are none (CMD-006).
         private bool _stop;
 
@@ -59,6 +73,11 @@ namespace WeirdWar.Core.Battle
         internal BattleSection(int id, SectionSetup setup, SectionType type, BattleSettings settings, BattleMap map, BattleEdge ownEdge)
         {
             _map = map;
+            Weapon = settings.Weapon(type.Id);
+            FiringInterval = (60 * settings.StepsPerSecond + Weapon.RoundsPerMinute - 1) / Weapon.RoundsPerMinute;
+            FiresWhileMoving = type.Class != SectionClass.Heavy && type.Class != SectionClass.Artillery;
+            _movingSpread = settings.MovingSpread;
+            _unitSpacing = settings.UnitSpacing;
             _ownEdge = ownEdge;
             _coverDistance = Fixed.FromInt(settings.CoverDistance);
             SprintDistance = BattleSettings.StepDistance(settings.SprintSpeed(type.Id), settings.StepsPerSecond);
@@ -89,6 +108,45 @@ namespace WeirdWar.Core.Battle
         public int UnitCount => (int)((Health.Raw + HealthPerUnit.Raw - 1) / HealthPerUnit.Raw);
 
         public bool IsDestroyed => Health == Fixed.Zero;
+
+        /// <summary>
+        /// Where each Unit stands (HIE-001): a line across the Section's facing, centred on its position,
+        /// P-CMD-14 apart. It closes up as Units are lost (HIE-004).
+        /// </summary>
+        public IReadOnlyList<FixedVector2> UnitPositions
+        {
+            get
+            {
+                var across = new FixedVector2(-Facing.Sin(), Facing.Cos());
+                var positions = new FixedVector2[UnitCount];
+                for (var i = 0; i < positions.Length; i++)
+                    positions[i] = Position + across * Fixed.FromRaw(_unitSpacing.Raw * (2 * i - (positions.Length - 1)) / 2);
+                return positions;
+            }
+        }
+
+        private bool IsSprinting => _waypoints.Count > 0 && _sprints[0];
+
+        /// <summary>Why the Section may not fire at this step, or null (CMD-019, CMD-022, CMD-025).</summary>
+        internal string? CannotFire(int step)
+        {
+            if (IsSprinting) return "A sprinting Section does not fire.";
+            if (Order == SectionOrder.Moving && !FiresWhileMoving) return "That Section does not fire while moving.";
+            if (step < NextFiringStep) return "That Section is not ready to fire again.";
+            return null;
+        }
+
+        /// <summary>Every Unit fires its weapon at the aim point, each shot resolved on its own (HIE-012, HIE-016).</summary>
+        internal void Fire(BattleState state, FixedVector2 aim)
+        {
+            // Moving widens the spread and does nothing else (CMD-023).
+            var spread = Weapon.Spread + (Order == SectionOrder.Moving ? _movingSpread : 0);
+            var positions = UnitPositions;
+            for (var unit = 0; unit < positions.Count; unit++)
+                for (var shot = 0; shot < Weapon.ShotsPerFiring; shot++)
+                    state.Record(Ballistics.Shoot(state, this, unit, positions[unit], aim, spread));
+            NextFiringStep = checked(state.Step + FiringInterval);
+        }
 
         /// <summary>Waypoints still to reach, in order (CMD-005).</summary>
         public IReadOnlyList<FixedVector2> Waypoints { get; }
