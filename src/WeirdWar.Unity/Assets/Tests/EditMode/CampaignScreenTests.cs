@@ -84,6 +84,38 @@ namespace WeirdWar.Unity.Tests
         }
 
         [Test]
+        public void SCR_001_the_map_picture_is_the_painted_model_the_right_way_up()
+        {
+            var state = DemoGame.Start();
+            var image = MapPainter.Paint(MapModel.For(state));
+            var root = new VisualElement();
+
+            CampaignScreen.Show(root, state);
+
+            var texture = root.Q(CampaignScreen.MapPictureName).style.backgroundImage.value.texture;
+            Assert.AreEqual(new Vector2Int(image.Width, image.Height), new Vector2Int(texture.width, texture.height));
+            Assert.AreEqual(FilterMode.Point, texture.filterMode);
+            var (x, y) = HexLayout.Centre(2, 6);
+            // Texture rows count from the bottom.
+            Color32 seen = texture.GetPixel(x - 15, texture.height - 1 - (y - 29));
+            var expected = image.At(x - 15, y - 29);
+            Assert.AreEqual(expected, (seen.r << 16) | (seen.g << 8) | seen.b);
+        }
+
+        [Test]
+        public void SCR_018_each_flag_in_the_view_is_named_and_no_other()
+        {
+            var state = DemoGame.Start();
+            var model = MapModel.For(state);
+            var root = new VisualElement();
+
+            CampaignScreen.Show(root, state);
+
+            var names = root.Q(CampaignScreen.MapName).Query<Label>(className: CampaignScreen.FlagLabelClass).ToList();
+            CollectionAssert.AreEqual(model.Flags.Select(f => f.Name).ToList(), names.Select(l => l.text).ToList());
+        }
+
+        [Test]
         public void SCR_001_the_built_scene_holds_the_screen_with_a_ui_toolkit_panel()
         {
             EditorSceneManager.OpenScene(MacBuild.Scene);
