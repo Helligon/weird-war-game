@@ -83,10 +83,17 @@ FRAME_POINTS = {
 }
 
 
-def frame_problem(data):
-    """Why the bars and side panel are not where the mockup has them, in its colours, or None."""
-    sampled = read_pixels(data, FRAME_POINTS)[3]
-    for point, expected in FRAME_POINTS.items():
+# The battle result form covers everything but the bottom bar (SCR-007).
+RESULT_POINTS = {
+    (700, 0): FRAME, (700, 12): FILL, (0, 360): FRAME, (1270, 360): FILL, (1279, 360): FRAME,  # the form
+    (700, 695): FRAME, (700, 696): FRAME, (700, 708): FILL, (700, 719): FRAME,  # its foot and the bottom bar
+}
+
+
+def frame_problem(data, points=FRAME_POINTS):
+    """Why the frames are not where the layout has them, in the mockup's colours, or None."""
+    sampled = read_pixels(data, points)[3]
+    for point, expected in points.items():
         seen = sampled[point]
         wanted = expected.to_bytes(3, "big")
         if any(abs(a - b) > 2 for a, b in zip(seen, wanted)):
@@ -97,7 +104,7 @@ def frame_problem(data):
 def main(argv):
     with open(argv[1], "rb") as file:
         data = file.read()
-    error = problem(data) or frame_problem(data)
+    error = problem(data) or frame_problem(data, RESULT_POINTS if "--result" in argv[2:] else FRAME_POINTS)
     print(f"{argv[1]}: {error or 'OK'}")
     return 1 if error else 0
 

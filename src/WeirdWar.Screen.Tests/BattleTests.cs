@@ -85,8 +85,9 @@ public class BattleTests
         Assert.True(s.Reinforce(s.Battle!.Reinforcements.Count - 1));
 
         Assert.Equal(BattleStep.AwaitingResult, BattleChoices.Next(s.State)!.Step);
-        Assert.True(s.Battle!.Restart);
-        Assert.Equal("THE RESULT CANNOT BE ENTERED YET: PRESS RESTART", s.BottomLine);
+        Assert.False(s.Battle!.Restart);
+        Assert.NotNull(s.ResultForm);
+        Assert.Equal("BOTH PLAYERS: SET THE LOSSES AND PICK WHO WON", s.BottomLine);
         Assert.Equal("east", s.Viewer);
         Assert.Null(s.Restart().Battle);
     }
@@ -272,5 +273,112 @@ public class BattleTests
         Assert.NotNull(s.Battle);
         Assert.NotEqual("east", s.Viewer);
         Assert.Null(s.Panel);
+    }
+
+    private static CampaignSession Fought()
+    {
+        var (s, _) = Reinforced();
+        Assert.True(s.Reinforce(s.Battle!.Reinforcements.Count - 1));
+        return s;
+    }
+
+    [Fact]
+    public void SCR_007_the_result_form_lists_every_Section_of_every_Brigade_on_both_sides()
+    {
+        var s = Attacked();
+        Assert.Null(s.ResultForm);
+        s = Fought();
+        var battle = s.State.Battles[0];
+
+        var form = s.ResultForm!;
+
+        Assert.Equal("EAST ATTACKED WEST", form.Subtitle);
+        Assert.Equal(new[] { "EAST WINS", "WEST WINS", "DRAW" }, form.Outcomes);
+        Assert.Equal(new[] { "EAST ATTACKER", "WEST DEFENDER", "WEST JOINED" }, form.Columns.Select(c => c.Heading));
+        Assert.Equal(new[] { 0, 2, 3 }, form.Columns.Select(c => c.Slot));
+        Assert.Equal(new[] { battle.AttackerId, battle.DefenderId, battle.DefenderReinforcementId!.Value }, form.Columns.Select(c => c.BrigadeId));
+        foreach (var column in form.Columns)
+        {
+            var brigade = s.State.Brigades.Single(b => b.Id == column.BrigadeId);
+            Assert.Equal(brigade.Sections.Select(x => x.Health), column.Sections.Select(x => x.Health));
+            Assert.Equal(brigade.Sections.Select(x => x.TypeId.Replace('-', ' ').ToUpperInvariant()), column.Sections.Select(x => x.Name));
+        }
+    }
+
+    [Fact]
+    public void SCR_007_a_confirmed_form_sends_the_result_command_and_clears_the_battle()
+    {
+        var s = Fought();
+        var column = s.ResultForm!.Columns[1];
+        var (id, health) = (column.BrigadeId, column.Sections[0].Health);
+        var commands = s.State.Log.Count;
+        Assert.False(s.ResultForm.Ready);
+        Assert.False(s.ConfirmResult());
+        Assert.Equal(commands, s.State.Log.Count);
+
+        s.ChangeLoss(id, 0, 3);
+        s.ChangeLoss(id, 0, -1);
+        s.ChangeLoss(id, 1, -1);
+        s.PickOutcome((int)BattleOutcome.DefenderWins);
+        Assert.Equal(2, s.ResultForm!.Columns[1].Sections[0].Loss);
+        Assert.Equal(0, s.ResultForm.Columns[1].Sections[1].Loss);
+        Assert.Equal("BOTH PLAYERS: CHECK THE LOSSES AND PRESS CONFIRM", s.BottomLine);
+        Assert.True(s.ConfirmResult());
+
+        var sent = Assert.IsType<BattleResultCommand>(s.State.Log.Entries.Last().Command);
+        Assert.Equal(BattleOutcome.DefenderWins, sent.Outcome);
+        Assert.Equal(new[] { new SectionLoss(id, 0, 2) }, sent.Losses);
+        Assert.Equal(health - 2, s.State.Brigades.Single(b => b.Id == id).Sections[0].Health);
+        Assert.Empty(s.State.Battles);
+        Assert.Null(s.ResultForm);
+        Assert.Null(s.Battle);
+    }
+
+    [Fact]
+    public void SCR_007_a_loss_stops_at_the_Sections_health()
+    {
+        var s = Fought();
+        var column = s.ResultForm!.Columns[0];
+
+        s.ChangeLoss(column.BrigadeId, 0, 1000);
+
+        Assert.Equal(column.Sections[0].Health, s.ResultForm!.Columns[0].Sections[0].Loss);
+    }
+
+    [Fact]
+    public void SCR_007_SCR_012_a_refused_result_keeps_the_form_and_the_bottom_bar_says_why()
+    {
+        var s = Fought();
+        var attacker = s.State.Battles[0].AttackerId;
+        s.PickOutcome((int)BattleOutcome.Draw);
+
+        Assert.False(s.Send(new BattleResultCommand("east", attacker, BattleOutcome.Draw, new[] { new SectionLoss(attacker, 99, 1) })));
+
+        Assert.Equal((int)BattleOutcome.Draw, s.ResultForm!.Outcome);
+        Assert.EndsWith("has no Section 99", s.BottomLine);
+        Assert.Single(s.State.Battles);
+    }
+
+    [Fact]
+    public void SCR_008_once_the_form_is_done_the_view_is_that_of_the_side_whose_turn_it_is()
+    {
+        var s = Fought();
+        s.PickOutcome((int)BattleOutcome.Draw);
+
+        Assert.True(s.ConfirmResult());
+
+        AssertSeesOnly(s, "east");
+        Assert.Equal(s.State.ActiveFaction, s.Viewer);
+        Assert.Null(s.Banner);
+    }
+
+    [Fact]
+    public void SCR_007_a_click_on_the_result_form_is_not_a_click_on_the_map_under_it()
+    {
+        var s = Fought();
+
+        s.PointerDown(300, 160);
+
+        Assert.False(s.PointerUp(300, 160));
     }
 }

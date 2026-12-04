@@ -49,6 +49,31 @@ namespace WeirdWar.Unity.Tests
         }
 
         [Test]
+        public void SCR_007_a_fought_battle_shows_the_result_form_with_both_sides_and_confirm_only_with_an_outcome()
+        {
+            var session = new CampaignSession(Situations.Build("contact"));
+            var attacker = session.State.Brigades.First(b => b.Faction == "east" && Reach.Of(session.State, "east", b.Id).Attacks.Count > 0);
+            var path = Reach.Of(session.State, "east", attacker.Id).Attacks[0].Path;
+            Assert.IsTrue(session.Send(new MoveBrigadeCommand("east", attacker.Id, path)));
+            Assert.IsTrue(session.Fight());
+            Assert.IsTrue(session.Reinforce(session.Battle.Reinforcements.Count - 1));
+            Assert.IsTrue(session.Reinforce(session.Battle.Reinforcements.Count - 1));
+            var root = new VisualElement();
+
+            CampaignScreen.Show(root, session);
+
+            Assert.IsNotNull(root.Q(CampaignScreen.ResultName));
+            Assert.IsNotNull(root.Q<Button>(CampaignScreen.ResultMoreName + "-0-0"));
+            Assert.IsNotNull(root.Q<Button>(CampaignScreen.ResultMoreName + "-2-0"));
+            Assert.IsNull(root.Q<Button>(CampaignScreen.ResultConfirmName));
+            Assert.IsNull(root.Q<Button>(CampaignScreen.RestartName));
+
+            session.PickOutcome(0);
+            CampaignScreen.Show(root, session);
+            Assert.IsNotNull(root.Q<Button>(CampaignScreen.ResultConfirmName));
+        }
+
+        [Test]
         public void SCR_017_the_frame_is_1280x720_with_point_filtering()
         {
             var texture = PixelStyle.CreateFrameTexture();

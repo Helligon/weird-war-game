@@ -99,8 +99,8 @@ namespace WeirdWar.Core.Simulation
     /// <summary>The Faction's waiting Random small Brigade draw (BRG-042, BRG-043) and what can be done with it now.</summary>
     public sealed class CardRoll
     {
-        internal CardRoll(string cardId, IReadOnlyList<SectionChoice> sections, int rerollCp, bool canReroll, IReadOnlyList<string> locations, IReadOnlyList<string> officers)
-        { CardId = cardId; Sections = sections; RerollCp = rerollCp; CanReroll = canReroll; Locations = locations; Officers = officers; }
+        internal CardRoll(string cardId, IReadOnlyList<SectionChoice> sections, int rerollCp, bool canReroll, IReadOnlyList<string> locations, IReadOnlyList<string> officers, string? refusalLocation)
+        { RefusalLocation = refusalLocation; CardId = cardId; Sections = sections; RerollCp = rerollCp; CanReroll = canReroll; Locations = locations; Officers = officers; }
         /// <summary>The Card that made the draw, which stays in the hand until the confirm (BRG-043).</summary>
         public string CardId { get; }
         /// <summary>The rolled Sections, in roll order, so an index here is the index to hold (BRG-037).</summary>
@@ -112,6 +112,8 @@ namespace WeirdWar.Core.Simulation
         public bool CanReroll { get; }
         /// <summary>The HQs and FOBs the Brigade can be confirmed at now (BRG-008); empty if it cannot be confirmed.</summary>
         public IReadOnlyList<string> Locations { get; }
+        /// <summary>Where to send a confirm when <see cref="Locations"/> is empty, so that its refusal says why (SCR-012).</summary>
+        public string? RefusalLocation { get; }
         /// <summary>The officers a confirm accepts (BRG-007); empty if it cannot be confirmed.</summary>
         public IReadOnlyList<string> Officers { get; }
     }
@@ -150,12 +152,16 @@ namespace WeirdWar.Core.Simulation
         }
 
         // The command's reason for the cheapest Brigade at an HQ or FOB: too little SP, or no free hex.
+        // The own HQ or FOB to ask a refusal of when none accepts: one with a free forming hex first, so that a full one
+        // does not hide the real reason (SCR-012).
+        private static string? RefusalLocation(GameState state, string faction) =>
+            state.Locations.Where(l => l.Owner == faction && (l.Type == LocationType.Hq || l.Type == LocationType.Fob))
+                .Select(l => l.Id).OrderBy(id => RollBrigadeCommand.FormingPlace(state, faction, id).Reason == null ? 0 : 1)
+                .ThenBy(id => id, StringComparer.Ordinal).FirstOrDefault();
+
         private static string? BigGunsRefusal(GameState state, FactionState player)
         {
-            var at = state.Locations.Where(l => l.Owner == player.Id && (l.Type == LocationType.Hq || l.Type == LocationType.Fob))
-                // One with a free forming hex first, so that a full one does not hide the real reason (SCR-012).
-                .Select(l => l.Id).OrderBy(id => RollBrigadeCommand.FormingPlace(state, player.Id, id).Reason == null ? 0 : 1)
-                .ThenBy(id => id, StringComparer.Ordinal).FirstOrDefault();
+            var at = RefusalLocation(state, player.Id);
             var cheapest = state.SectionTypes?.All.OrderBy(t => t.SpCost).FirstOrDefault();
             if (at == null || cheapest == null || state.BrigadeRules == null) return null;
             return new PlayCardCommand(player.Id, BigGunsCard.CardId, BigGunsCard.Target(at,
@@ -268,7 +274,8 @@ namespace WeirdWar.Core.Simulation
                 state.BrigadeRules!.RerollCp(roll.RerollCount),
                 Accepts(state, new RerollBrigadeCommand(faction)),
                 locations,
-                locations.Count == 0 ? new List<string>() : officers.Where(o => Accepts(state, new ConfirmBrigadeCommand(faction, o, locations[0]))).ToList());
+                locations.Count == 0 ? new List<string>() : officers.Where(o => Accepts(state, new ConfirmBrigadeCommand(faction, o, locations[0]))).ToList(),
+                RefusalLocation(state, faction));
         }
 
         private static BigGunsChoices? BigGuns(GameState state, FactionState player)

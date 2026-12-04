@@ -322,4 +322,22 @@ public class CardTargetsTests
 
         Assert.StartsWith("The Sections cost", CardTargets.Refusal(g, "west", "bigGuns"));
     }
+
+    [Fact]
+    public void SCR_012_a_draw_with_nowhere_to_go_is_not_asked_of_a_full_location()
+    {
+        var g = Game("randomBrigade");
+        Assert.True(g.ApplyCommand(CardTargets.Of(g, "west", "randomBrigade").Targets[0].Command).Accepted);
+        West(g).Reserve = 0;
+        var full = At(8, 3);
+        g.AddLocation(new LocationState(new Location("fob-8-3", LocationType.Fob, full, null), "west", 20));
+        var id = 100;
+        foreach (var hex in full.Neighbours().Append(full))
+            g.AddBrigade(new Brigade(id++, "west", 1, hex, new List<Section> { new Section("riflemen", 1) }, Officer.Generic));
+
+        var roll = CardTargets.PendingRoll(g, "west")!;
+
+        Assert.Empty(roll.Locations);
+        Assert.Equal("hq-west", roll.RefusalLocation);
+    }
 }

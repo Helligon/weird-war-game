@@ -45,6 +45,37 @@ namespace WeirdWar.Core.Simulation
         public ReinforceCommand? Decline { get; internal set; }
     }
 
+    /// <summary>One Brigade in a battle that awaits its result, with every Section it has.</summary>
+    public sealed class BattleBrigade
+    {
+        internal BattleBrigade(Brigade brigade, string label, bool attacking, bool reinforcing)
+        {
+            BrigadeId = brigade.Id; Faction = brigade.Faction; Label = label; Attacking = attacking; Reinforcing = reinforcing;
+            Sections = brigade.Sections.Select(s => (s.TypeId, s.Health)).ToList();
+        }
+        public int BrigadeId { get; }
+        public string Faction { get; }
+        /// <summary>Its label as its own side sees it (SCR-020).</summary>
+        public string Label { get; }
+        public bool Attacking { get; }
+        public bool Reinforcing { get; }
+        /// <summary>In Section order, so an index here is the one a <see cref="SectionLoss"/> names.</summary>
+        public IReadOnlyList<(string TypeId, int Health)> Sections { get; }
+    }
+
+    /// <summary>
+    /// What the result of the pending battle is entered against: both sides in full, fog or not, as the result form is
+    /// looked at by both players together (SCR-007, DEC-159, an exception to FOW-016). Never part of a Faction's view.
+    /// </summary>
+    public sealed class BattleResultQuery
+    {
+        internal BattleResultQuery(int attackerBrigadeId, IReadOnlyList<BattleBrigade> brigades)
+        { AttackerBrigadeId = attackerBrigadeId; Brigades = brigades; }
+        public int AttackerBrigadeId { get; }
+        /// <summary>The attacker, its reinforcement, the defender, its reinforcement; those not there are left out.</summary>
+        public IReadOnlyList<BattleBrigade> Brigades { get; }
+    }
+
     /// <summary>
     /// The pending battle's next choice (SCR-007, SCR-001). Options are judged by the commands' own checks, so the rules live
     /// in one place. A query: it changes nothing and draws nothing (DLV-013, TEC-008).
@@ -64,6 +95,25 @@ namespace WeirdWar.Core.Simulation
             if (battle.Mode == BattleMode.AutoResolveOffered) return new BattleChoice(BattleStep.AnswerOffer, attacker.Faction);
             if (!battle.AttackerReinforcementSettled) return Naming(state, BattleStep.AttackerReinforcement, attacker.Faction, attacker.Id);
             return new BattleChoice(BattleStep.AwaitingResult, null);
+        }
+
+        /// <summary>The battle awaiting its result (BIN-017), or null while there is none.</summary>
+        public static BattleResultQuery? Result(GameState state)
+        {
+            if (Next(state)?.Step != BattleStep.AwaitingResult) return null;
+            var battle = state.Battles[0];
+            var brigades = new List<BattleBrigade>();
+            void Add(int? id, bool attacking, bool reinforcing)
+            {
+                var b = state.Brigades.FirstOrDefault(x => x.Id == id);
+                if (b != null)
+                    brigades.Add(new BattleBrigade(b, ScreenText.Label(b.Number, state.BrigadeTitles!.TitleOf(b)), attacking, reinforcing));
+            }
+            Add(battle.AttackerId, true, false);
+            Add(battle.AttackerReinforcementId, true, true);
+            Add(battle.DefenderId, false, false);
+            Add(battle.DefenderReinforcementId, false, true);
+            return new BattleResultQuery(battle.AttackerId, brigades);
         }
 
         private static BattleChoice Defending(GameState state, Brigade defender, Brigade attacker)

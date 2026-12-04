@@ -43,6 +43,10 @@ namespace WeirdWar.Screen
         // The Brigade picked to march by the Card being played (CRD-022).
         private int? _marcher;
 
+        // What is picked in the battle result form (SCR-007). A loss is keyed by Brigade and Section place.
+        private BattleOutcome? _outcome;
+        private readonly Dictionary<(int Brigade, int Section), int> _losses = new Dictionary<(int, int), int>();
+
         // The view is the other side's (SCR-008), or has just come back from it.
         private bool _away;
         private bool _back;
@@ -111,10 +115,12 @@ namespace WeirdWar.Screen
                 if (battle.DefenderChoice == DefenderChoice.Fight)
                     lines.Add(battle.DefenderFaction.ToUpperInvariant() + " CHOSE TO FIGHT");
                 if (battle.EnemyReinforcementPosition != null) lines.Add("AN ENEMY BRIGADE JOINED");
+                // The result is typed into <see cref="ResultForm"/>, which covers this panel.
+                if (choice.Faction == null)
+                    return new BattlePanel(lines, null, null, Array.Empty<string>(), restart: false);
                 // The screen never makes an offer, so it has no answer to one.
-                if (choice.Faction == null || choice.Step == BattleStep.AnswerOffer)
+                if (choice.Step == BattleStep.AnswerOffer)
                 {
-                    if (choice.Faction == null) lines.Add("THE BATTLE IS TO BE FOUGHT.");
                     lines.Add("ITS RESULT CANNOT BE ENTERED YET.");
                     return new BattlePanel(lines, null, null, Array.Empty<string>(), restart: true);
                 }
@@ -137,6 +143,57 @@ namespace WeirdWar.Screen
                     choice.Retreats.Count == 0 ? null : _aim == Aim.Retreat ? "CANCEL" : "RETREAT",
                     Array.Empty<string>(), restart: false);
             }
+        }
+
+        /// <summary>
+        /// The neutral result form both players look at, once every choice is made, otherwise null (SCR-007). It names every
+        /// Section on both sides, whatever the view's fog hides (DEC-159).
+        /// </summary>
+        public ResultPanel? ResultForm
+        {
+            get
+            {
+                if (GameOver != null || !(BattleChoices.Result(State) is BattleResultQuery result)) return null;
+                return ResultPanel.For(result, _outcome, _losses);
+            }
+        }
+
+        /// <summary>Picks the outcome at this place in <see cref="ResultPanel.Outcomes"/>.</summary>
+        public void PickOutcome(int index)
+        {
+            if (ResultForm == null || index < 0 || index > (int)BattleOutcome.Draw) return;
+            _outcome = (BattleOutcome)index;
+            _refusal = null;
+            Revision++;
+        }
+
+        /// <summary>Raises or lowers a Section's loss, from 0 to the health it has.</summary>
+        public void ChangeLoss(int brigadeId, int sectionIndex, int by)
+        {
+            var section = ResultForm?.Columns.Where(c => c.BrigadeId == brigadeId)
+                .SelectMany(c => c.Sections).FirstOrDefault(s => s.Index == sectionIndex);
+            if (section == null) return;
+            _losses[(brigadeId, sectionIndex)] = Math.Max(0, Math.Min(section.Health, section.Loss + by));
+            _refusal = null;
+            Revision++;
+        }
+
+        /// <summary>
+        /// Sends the result as typed (SCR-007). A refusal keeps the form and says why (SCR-012). True if accepted.
+        /// </summary>
+        public bool ConfirmResult()
+        {
+            if (_outcome is not BattleOutcome outcome || !(BattleChoices.Result(State) is BattleResultQuery result)) return false;
+            // BIN-017: either side may send it; the side whose turn it is does.
+            var accepted = Send(new BattleResultCommand(State.ActiveFaction, result.AttackerBrigadeId, outcome,
+                _losses.Where(l => l.Value > 0).OrderBy(l => l.Key)
+                    .Select(l => new SectionLoss(l.Key.Brigade, l.Key.Section, l.Value))));
+            if (accepted)
+            {
+                _outcome = null;
+                _losses.Clear();
+            }
+            return accepted;
         }
 
         /// <summary>
@@ -666,10 +723,10 @@ namespace WeirdWar.Screen
         private string DrawOfficer(CardRoll draw) =>
             draw.Officers.Count == 0 ? Officer.Generic : draw.Officers[_officer % draw.Officers.Count];
 
-        // The picked location; if the core offers none, any own one, so that its refusal says why.
+        // The picked location; if the core offers none, the one it names, so that the refusal says why.
         private string DrawPlace(CardRoll draw) => draw.Locations.Count > 0
             ? draw.Locations[_place % draw.Locations.Count]
-            : View().Locations.Where(l => IsBase(l) && IsOwn(l)).Select(l => l.Id).FirstOrDefault() ?? "";
+            : draw.RefusalLocation ?? "";
 
         /// <summary>
         /// Makes the rolled or drawn Brigade with the picked officer, a draw at the picked HQ or FOB, and closes the form
@@ -750,6 +807,9 @@ namespace WeirdWar.Screen
                             : battle.Retreats.Count > 0 ? "YOU ARE ATTACKED: PRESS FIGHT OR RETREAT" : "YOU ARE ATTACKED: PRESS FIGHT",
                         BattleStep.DefenderReinforcement or BattleStep.AttackerReinforcement =>
                             "PICK A REINFORCEMENT IN THE SIDE PANEL, OR NONE",
+                        BattleStep.AwaitingResult => _outcome == null
+                            ? "BOTH PLAYERS: SET THE LOSSES AND PICK WHO WON"
+                            : "BOTH PLAYERS: CHECK THE LOSSES AND PRESS CONFIRM",
                         _ => "THE RESULT CANNOT BE ENTERED YET: PRESS RESTART",
                     };
                 if (Targeting) return "CLICK A RED HEX TO SHELL IT, OR PRESS CANCEL";
@@ -851,7 +911,8 @@ namespace WeirdWar.Screen
 
         public void PointerDown(float x, float y)
         {
-            _press = GameOver == null && OnMap(x, y) ? (x, y) : ((float, float)?)null;
+            // The result form covers the map: a click on it must not redraw the screen under its buttons.
+            _press = GameOver == null && ResultForm == null && OnMap(x, y) ? (x, y) : ((float, float)?)null;
             _last = (x, y);
             _dragged = false;
         }
