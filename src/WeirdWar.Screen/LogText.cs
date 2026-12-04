@@ -78,6 +78,8 @@ namespace WeirdWar.Screen
             EventResultKind.BattleWon => Name(r.Brigade) + " WON THE BATTLE",
             EventResultKind.BattleLost => Name(r.Brigade) + " LOST THE BATTLE",
             EventResultKind.BattleDrawn => Name(r.Brigade) + " DREW THE BATTLE",
+            EventResultKind.Retreated => Name(r.Brigade) + " RETREATED",
+            EventResultKind.EnemyRetreated => "THE ENEMY RETREATED FROM " + Name(r.Brigade),
             _ => throw new System.ArgumentOutOfRangeException(nameof(r)),
         };
 
