@@ -161,22 +161,33 @@ public class DemoGameTests
         var spotter = g.Brigades.Single(b => b.Faction == side && b.Number == 1);
         var guns = g.Brigades.Single(b => b.Faction == side && b.Number == 2);
 
-        Apply(new MoveBrigadeCommand(side, guns.Id, Path((3, 4), (4, 4), (5, 3), (6, 3), (7, 2), (8, 3), (9, 3), (10, 3), (11, 3), (12, 4))));
+        void Discard(string faction)
+        {
+            var hand = g.Factions.Single(f => f.Id == faction).Hand;
+            while (hand.Count > g.HandLimit) Apply(new DiscardCommand(faction, hand[0])); // CRD-020
+        }
+        void NextTurn()
+        {
+            Apply(new EndTurnCommand(side));
+            Discard(enemy);
+            Apply(new EndTurnCommand(enemy));
+            Discard(side);
+        }
+
+        // DEM-008: 10 hexes each, so each march takes two turns.
+        Apply(new MoveBrigadeCommand(side, guns.Id, Path((3, 4), (4, 4), (5, 3), (6, 3), (7, 2), (8, 3))));
+        Apply(new MoveBrigadeCommand(side, spotter.Id, Path((5, 5), (6, 5), (7, 4), (8, 4), (9, 3), (10, 3))));
+        NextTurn();
+        Apply(new MoveBrigadeCommand(side, guns.Id, Path((9, 3), (10, 3), (11, 3), (12, 4))));
         // BOM-007: in range, but the guns cannot see the HQ themselves.
         var unseen = g.ApplyCommand(new BombardCommand(side, null, target, guns.Id));
         Assert.False(unseen.Accepted);
         Assert.Contains("BOM-007", unseen.Reason);
-        Apply(new MoveBrigadeCommand(side, spotter.Id, Path((5, 5), (6, 5), (7, 4), (8, 4), (9, 3), (10, 3), (11, 3), (12, 4), (13, 4), (14, 5))));
+        Apply(new MoveBrigadeCommand(side, spotter.Id, Path((11, 3), (12, 4), (13, 4), (14, 5))));
         // Three shots, one a turn (BOM-023), so no win before turn 5 without a Card.
         for (var shot = 1; shot <= 3; shot++)
         {
-            if (shot > 1)
-            {
-                Apply(new EndTurnCommand(side));
-                Apply(new EndTurnCommand(enemy));
-                var hand = g.Factions.Single(f => f.Id == side).Hand;
-                while (hand.Count > g.HandLimit) Apply(new DiscardCommand(side, hand[0])); // CRD-020
-            }
+            if (shot > 1) NextTurn();
             Assert.False(g.IsGameOver);
             Apply(new BombardCommand(side, null, target, guns.Id));
             if (shot < 3) Assert.False(g.ApplyCommand(new BombardCommand(side, null, target, guns.Id)).Accepted);
