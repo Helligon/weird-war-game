@@ -3,7 +3,7 @@ id: REG-Q
 title: Open questions register
 status: decided
 tags: [register]
-updated: 2026-12-03
+updated: 2026-12-04
 ---
 
 # Open questions register
