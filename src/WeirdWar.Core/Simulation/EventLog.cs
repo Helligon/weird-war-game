@@ -64,6 +64,8 @@ namespace WeirdWar.Core.Simulation
         /// <summary>The command's <see cref="ICommand.Type"/>; only for <see cref="EventAction.Own"/>.</summary>
         public string? CommandType { get; internal set; }
         public string? CardId { get; internal set; }
+        /// <summary>The name of the Card the side itself played.</summary>
+        public string? CardName { get; internal set; }
         /// <summary>The own Brigade that was ordered to move or bombard, or that a base attack was aimed at.</summary>
         public EventBrigade? Brigade { get; internal set; }
         public string? LocationId { get; internal set; }
@@ -143,7 +145,10 @@ namespace WeirdWar.Core.Simulation
             {
                 case MoveBrigadeCommand c: brigade = c.BrigadeId; break;
                 case ForcedMarchContinueCommand c: brigade = c.BrigadeId; break;
-                case PlayCardCommand c: entry.CardId = c.CardId; break;
+                case PlayCardCommand c:
+                    entry.CardId = c.CardId;
+                    if (_state.Cards != null && _state.Cards.TryGet(c.CardId, out var card)) entry.CardName = card.Name;
+                    break;
                 case BaseAttackCommand c: entry.LocationId = c.LocationId; break;
                 case UpgradeFobCommand c: entry.LocationId = c.LocationId; break;
                 case BombardCommand c:

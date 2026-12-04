@@ -27,6 +27,9 @@ namespace WeirdWar.Core.Simulation
         public bool IsAttack { get; }
         /// <summary>Resupply only: every amount from 1 to this is accepted; <see cref="Command"/> asks for this much (CRD-021, SUP-028).</summary>
         public int? MaxAmount { get; }
+        /// <summary>Resupply only: the play for a chosen amount (CRD-021).</summary>
+        public PlayCardCommand WithAmount(int amount) => new PlayCardCommand(Command.Issuer, Command.CardId,
+            BrigadeId!.Value.ToString(CultureInfo.InvariantCulture) + " " + amount.ToString(CultureInfo.InvariantCulture));
     }
 
     /// <summary>A Section type that can be chosen, and its SP cost (BRG-034).</summary>
@@ -124,6 +127,24 @@ namespace WeirdWar.Core.Simulation
             if (cardId == BigGunsCard.CardId) return new CardOptions(cardId, new List<CardTarget>(), BigGuns(state, player));
             return new CardOptions(cardId, Candidates(state, player, cardId).Where(t => Accepts(state, t.Command)).ToList());
         }
+
+        /// <summary>Why a Card in hand cannot be played now (SCR-006, SCR-012), or null if it can.</summary>
+        public static string? Refusal(GameState state, string faction, string cardId)
+        {
+            if (Of(state, faction, cardId).Playable) return null;
+            var play = new PlayCardCommand(faction, cardId);
+            var turn = state.CheckTurn(play);
+            if (turn != null) return turn;
+            var player = state.Factions.FirstOrDefault(f => f.Id == faction);
+            // The command's own reason says what is wrong, unless it would only be that no target was named.
+            if (player == null || state.Cards == null || !state.Cards.TryGet(cardId, out var card)
+                || !player.Hand.Contains(cardId) || player.Cp < card.CpCost || TakesNoTarget(cardId))
+                return play.Validate(state);
+            return card.Name + " has no valid target now";
+        }
+
+        private static bool TakesNoTarget(string cardId) => cardId == Draw2Card.CardId || cardId == FreeRerollsCard.CardId
+            || cardId == GainSpCard.CardId || cardId == RandomBrigadeCard.CardId;
 
         private static IEnumerable<CardTarget> Candidates(GameState state, FactionState player, string cardId)
         {
