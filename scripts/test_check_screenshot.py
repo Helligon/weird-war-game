@@ -32,6 +32,9 @@ class ScreenshotCheckTests(unittest.TestCase):
     def test_DLV_011_rejects_something_that_is_not_a_png(self):
         self.assertEqual("not a PNG", check_screenshot.problem(b"nope"))
 
+    def test_SCR_017_rejects_a_screen_without_the_bars_and_palette(self):
+        self.assertIn("expected", check_screenshot.frame_problem(png(1280, 720, odd_pixel=True)))
+
 
 if __name__ == "__main__":
     unittest.main()

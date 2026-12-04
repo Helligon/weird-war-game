@@ -21,10 +21,15 @@ public class CoreArchitectureTests
     private static IEnumerable<string> ProjectAndSourceFiles()
     {
         var sep = Path.DirectorySeparatorChar;
-        // Build output and Unity's own ignored folders are generated, not source.
-        var generated = new[] { "bin", "obj", "Library", "Temp", "Logs", "Builds", "UserSettings" };
+        // Build output and Unity's own ignored folders are generated, not source. Unity's are skipped only
+        // directly under its project, so a source folder of the same name elsewhere is still checked.
+        var build = new[] { "bin", "obj" };
+        var unity = new[] { "Library", "Temp", "Logs", "Builds", "UserSettings" }
+            .Select(g => Path.Combine(SrcDirectory(), "WeirdWar.Unity", g) + sep)
+            .ToArray();
         return Directory.EnumerateFiles(SrcDirectory(), "*", SearchOption.AllDirectories)
-            .Where(f => !generated.Any(g => f.Contains($"{sep}{g}{sep}")))
+            .Where(f => !build.Any(g => f.Contains($"{sep}{g}{sep}")))
+            .Where(f => !unity.Any(g => f.StartsWith(g, StringComparison.Ordinal)))
             .Where(f => f.EndsWith(".csproj") || f.EndsWith(".cs") || f.EndsWith(".props")
                      || f.EndsWith(".targets") || f.EndsWith(".sln") || f.EndsWith(".slnx")
                      || f.EndsWith(".json") || f.EndsWith(".asmdef") || f.EndsWith(".asset")
