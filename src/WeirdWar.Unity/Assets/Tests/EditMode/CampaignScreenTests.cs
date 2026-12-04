@@ -174,6 +174,19 @@ namespace WeirdWar.Unity.Tests
         }
 
         [Test]
+        public void SCR_012_SCR_015_the_bottom_bar_says_what_the_session_says()
+        {
+            var session = new CampaignSession(DemoGame.Start());
+            var root = new VisualElement();
+            Select(session, 4, 6);
+
+            CampaignScreen.Show(root, session);
+
+            var line = root.Q(CampaignScreen.BottomBarName).Q<Label>(CampaignScreen.BottomLineName);
+            Assert.AreEqual("GOLD OUTLINE: WHERE 1ST INFANTRY CAN MOVE", line.text);
+        }
+
+        [Test]
         public void SCR_016_scrolling_moves_the_map_picture_and_nothing_else()
         {
             var session = new CampaignSession(DemoGame.Start());

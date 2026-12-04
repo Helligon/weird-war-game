@@ -211,8 +211,9 @@ public class ScrollTests
     [Fact]
     public void SCR_003_a_screenshot_run_can_be_told_which_hex_to_click()
     {
-        Assert.Equal((3, 7), LaunchOptions.Parse(new[] { "app", "-click", "3,7" }).Click);
-        Assert.Null(LaunchOptions.Parse(new[] { "app" }).Click);
+        Assert.Equal(new[] { (3, 7) }, LaunchOptions.Parse(new[] { "app", "-click", "3,7" }).Clicks);
+        Assert.Equal(new[] { (4, 6), (6, 5) }, LaunchOptions.Parse(new[] { "app", "-click", "4,6", "-click", "6,5" }).Clicks);
+        Assert.Empty(LaunchOptions.Parse(new[] { "app" }).Clicks);
         Assert.Throws<ArgumentException>(() => LaunchOptions.Parse(new[] { "app", "-click", "3" }));
     }
 

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using WeirdWar.Core.Maps;
 
 namespace WeirdWar.Screen
@@ -40,6 +41,12 @@ namespace WeirdWar.Screen
         public const int WestFigure = 0x3a5c98;
         public const int EyeWhite = 0xf0f0e8;
         public const int SelectionGold = 0xffe25a;
+        public const int ReachGold = 0xe8cc64;
+        private const int TintColour = 0xe8e4c0;
+        /// <summary>How much of the pale tint lies over a reachable hex, in hundredths.</summary>
+        private const int ReachTint = 10;
+        /// <summary>The outline's thickness in blocks.</summary>
+        private const int ReachBorder = 3;
 
         /// <summary>How far below a hex centre the names start: a Brigade's label, and a flag's with and without a Brigade on it.</summary>
         public const int BrigadeLabelTop = 14;
@@ -159,7 +166,8 @@ namespace WeirdWar.Screen
 
         public static int FlagColour(string? owner) => owner == "east" ? East : owner == "west" ? West : Gold;
 
-        public static PixelImage Paint(MapModel map, (int Column, int Row)? selected = null)
+        public static PixelImage Paint(MapModel map, (int Column, int Row)? selected = null,
+            IEnumerable<(int Column, int Row)>? reachable = null)
         {
             var (width, height) = HexLayout.MapSize(map.Columns, map.Rows);
             var image = new PixelImage(width, height);
@@ -167,6 +175,9 @@ namespace WeirdWar.Screen
             // All edges first, so that no edge covers a neighbour's fill.
             foreach (var hex in map.Hexes) PaintEdge(image, hex);
             foreach (var hex in map.Hexes) PaintHex(image, hex);
+            // Under the flags and figures, so that both stay clear.
+            if (reachable != null)
+                foreach (var hex in reachable) PaintReach(image, hex.Column, hex.Row);
             foreach (var flag in map.Flags)
                 if (!map.Occupied(flag.Column, flag.Row)) PaintFlag(image, flag);
             foreach (var brigade in map.Brigades) PaintBrigade(image, brigade);
@@ -175,6 +186,19 @@ namespace WeirdWar.Screen
                 if (map.Occupied(flag.Column, flag.Row)) PaintSmallFlag(image, flag);
             if (selected is (int column, int row)) PaintBrackets(image, column, row);
             return image;
+        }
+
+        /// <summary>A solid gold outline just inside the hex and a light tint within it (SCR-015).</summary>
+        private static void PaintReach(PixelImage image, int column, int row)
+        {
+            var (cx, cy) = HexLayout.Centre(column, row);
+            for (var y = -HalfHeight; y < HalfHeight; y++)
+                for (var x = -HalfWidth; x < HalfWidth; x++)
+                {
+                    if (!HexLayout.Inside(x + 0.5f, y + 0.5f, HalfWidth, HalfHeight)) continue;
+                    var inner = HexLayout.Inside(x + 0.5f, y + 0.5f, HalfWidth - ReachBorder, HalfHeight - ReachBorder);
+                    Set(image, cx, cy, x, y, inner ? Mix(TintColour, image.At(cx + x * Block, cy + y * Block), ReachTint) : ReachGold);
+                }
         }
 
         /// <summary>The corner brackets round the selected Brigade's figure (SCR-015), as in the mockup.</summary>

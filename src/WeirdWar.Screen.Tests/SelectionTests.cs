@@ -26,6 +26,22 @@ public class SelectionTests
         s.PointerUp(x, y);
     }
 
+    private static GameState ShellFromContact()
+    {
+        var start = Situations.Build("contact");
+        foreach (var gun in start.Brigades.Where(g => g.Faction == "east"))
+            foreach (var move in Reach.Of(start, "east", gun.Id).Moves)
+            {
+                var state = Situations.Build("contact");
+                state.ApplyCommand(new MoveBrigadeCommand("east", gun.Id, move.Path));
+                var shell = state.Brigades.Where(b => b.Faction == "west")
+                    .Select(b => new BombardCommand("east", null, b.Position, gun.Id))
+                    .FirstOrDefault(c => c.Validate(state) == null);
+                if (shell != null && state.ApplyCommand(shell).Accepted) return state;
+            }
+        throw new InvalidOperationException("No shot found");
+    }
+
     private static void Select(CampaignSession s, int number)
     {
         var (x, y) = OnScreen(s, Own(s, number).Position);
@@ -54,6 +70,21 @@ public class SelectionTests
         var row = new SectionRow("HEAVY INFANTRY", 7, SectionTypeTable.LoadShipped().Get("heavy-infantry").Health);
 
         Assert.Equal("7/12", row.HealthText);
+    }
+
+    [Fact]
+    public void SCR_003_the_panel_made_for_a_damaged_brigade_shows_the_damage()
+    {
+        // East's guns close up and shell a west Brigade; this is west's view of it.
+        var state = ShellFromContact();
+        var damaged = state.FogOfWar!.ViewFor(state, "west").OwnBrigades
+            .First(b => b.Sections.Any(x => x.Health < state.SectionTypes!.Get(x.TypeId).Health));
+
+        var panel = BrigadePanel.For(damaged, state.SectionTypes!, state.BrigadeTitles!);
+
+        Assert.Equal(damaged.Sections.Select(x => x.Health), panel.Sections.Select(r => r.Health));
+        Assert.Equal(damaged.Sections.Select(x => state.SectionTypes!.Get(x.TypeId).Health), panel.Sections.Select(r => r.MaxHealth));
+        Assert.Contains(panel.Sections, r => r.Health < r.MaxHealth && r.HealthText == r.Health + "/" + r.MaxHealth);
     }
 
     [Theory]
@@ -104,7 +135,10 @@ public class SelectionTests
     {
         var s = Start();
         Select(s, 1);
-        var (x, y) = OnScreen(s, HexCoord.FromOffset(Own(s, 1).Position.ToOffset().Item1 + 3, Own(s, 1).Position.ToOffset().Item2));
+        // Ground it cannot move to: an outlined hex would be a move order (SCR-006).
+        var nowhere = s.Map().Hexes.First(h => h.Terrain == TerrainType.Sea);
+        s.Scroll.CentreOn(HexLayout.Centre(nowhere.Column, nowhere.Row));
+        var (x, y) = OnScreen(s, HexCoord.FromOffset(nowhere.Column, nowhere.Row));
 
         Click(s, x, y);
 
