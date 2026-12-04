@@ -52,6 +52,14 @@ step "Screenshot from the built app"
 "$root/scripts/screenshot.sh" "$out/selected-five.png" start -click 3,5
 # Select, then click an outlined hex: the move is made and the Brigade stays selected.
 "$root/scripts/screenshot.sh" "$out/moved.png" start -click 4,6 -click 6,5
+"$root/scripts/screenshot.sh" "$out/few-turns.png" few-turns
+"$root/scripts/screenshot.sh" "$out/desertion.png" desertion
+# Real button presses with the mouse; the app fails if one does nothing.
+"$root/scripts/screenshot.sh" "$out/ended.png" start -press end-turn
+"$root/scripts/screenshot.sh" "$out/discarded.png" few-turns -press card-0 -press end-turn
+# The same in taller and wider windows, so that the layout is letterboxed.
+"$root/scripts/screenshot.sh" "$out/letterbox-tall.png" few-turns -window 1280x900 -press card-8 -press end-turn
+"$root/scripts/screenshot.sh" "$out/letterbox-wide.png" few-turns -window 1500x720 -press card-8 -press end-turn
 
 echo
-echo "All Unity checks passed. Screenshots: $out/start.png (east), $out/west.png (west), contact.png, spotted.png, revealed.png, selected.png, selected-five.png, moved.png"
+echo "All Unity checks passed. Screenshots: $out/start.png (east), $out/west.png (west), contact.png, spotted.png, revealed.png, selected.png, selected-five.png, moved.png, few-turns.png, desertion.png, ended.png, discarded.png, letterbox-tall.png, letterbox-wide.png"
