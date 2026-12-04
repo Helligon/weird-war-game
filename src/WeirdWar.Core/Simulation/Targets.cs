@@ -40,6 +40,15 @@ namespace WeirdWar.Core.Simulation
                 .ToList();
         }
 
+        /// <summary>The most SP the resupply command would move to a Brigade now, or 0 if it is refused (SUP-028, P-SUP-08).</summary>
+        public static int Resupply(GameState state, string faction, int brigadeId)
+        {
+            if (state == null) throw new ArgumentNullException(nameof(state));
+            if (!Accepts(state, new DistributeSpCommand(faction, brigadeId, 1))) return 0;
+            var brigade = state.Brigades.Single(b => b.Id == brigadeId);
+            return Math.Min(state.Supply!.CapacityOf(brigade) - brigade.SP, state.Factions.Single(f => f.Id == faction).Reserve);
+        }
+
         private static IReadOnlyList<HexCoord> Bombardable(GameState state, string faction, Func<HexCoord, BombardCommand> command)
             => Visible(state, faction).Where(hex => Accepts(state, command(hex))).ToList();
 

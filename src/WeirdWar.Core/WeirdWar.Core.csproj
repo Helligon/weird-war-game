@@ -16,6 +16,7 @@
     <Content Include="Data/demo-map.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Data/demo-scenario.json" CopyToOutputDirectory="PreserveNewest" />
     <InternalsVisibleTo Include="WeirdWar.Core.Tests" />
+    <InternalsVisibleTo Include="WeirdWar.Screen.Tests" />
   </ItemGroup>
 
 </Project>

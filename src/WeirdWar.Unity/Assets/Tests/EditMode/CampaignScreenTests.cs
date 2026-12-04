@@ -227,12 +227,13 @@ namespace WeirdWar.Unity.Tests
         }
 
         [Test]
-        public void SCR_006_cards_are_buttons_only_while_one_must_be_discarded()
+        public void SCR_006_every_card_in_hand_is_a_button_to_play_or_discard_it()
         {
             var root = new VisualElement();
 
-            CampaignScreen.Show(root, new CampaignSession(DemoGame.Start()));
-            Assert.IsEmpty(root.Q(CampaignScreen.HandName).Query<Button>().ToList());
+            var session = new CampaignSession(DemoGame.Start());
+            CampaignScreen.Show(root, session);
+            Assert.AreEqual(session.Hand.Count, root.Q(CampaignScreen.HandName).Query<Button>().ToList().Count);
 
             var over = new CampaignSession(Situations.Build("few-turns"));
             CampaignScreen.Show(root, over);
@@ -386,6 +387,26 @@ namespace WeirdWar.Unity.Tests
 
             Assert.IsNull(root.Q(CampaignScreen.FormName));
             Assert.AreEqual("FORMING", root.Q(CampaignScreen.FormButtonName).Query<Label>().Last().text);
+        }
+
+        [Test]
+        public void SCR_006_resupply_shows_the_amount_with_its_buttons()
+        {
+            var session = new CampaignSession(Situations.Build("resupply"));
+            var root = new VisualElement();
+            Select(session, 2, 5);
+            CampaignScreen.Show(root, session);
+            Assert.NotNull(root.Q<Button>(CampaignScreen.ResupplyName));
+
+            session.OpenResupply();
+            CampaignScreen.Show(root, session);
+
+            Assert.AreEqual(session.CardAction.Amount + " SP", root.Q<Label>(CampaignScreen.AmountName).text);
+            Assert.NotNull(root.Q<Button>(CampaignScreen.AmountLessName));
+            Assert.NotNull(root.Q<Button>(CampaignScreen.AmountMoreName));
+            Assert.NotNull(root.Q<Button>(CampaignScreen.PlayName));
+            Assert.NotNull(root.Q<Button>(CampaignScreen.CancelName));
+            Assert.IsNull(root.Q(CampaignScreen.HandName));
         }
 
         [Test]

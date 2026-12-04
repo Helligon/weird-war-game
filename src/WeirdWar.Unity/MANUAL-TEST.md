@@ -10,9 +10,9 @@ Needs a logged-in Mac session and Unity 6000.3.29f1, with the editor not holding
 2. Launch: `open src/WeirdWar.Unity/Builds/WeirdWar.app`, or double-click that app in Finder.
 3. Quit with Cmd+Q.
 
-To start in a prepared position, quit first, then run `open src/WeirdWar.Unity/Builds/WeirdWar.app --args -situation <name>`. The names used below are `contact`, `spotted`, `gun-target`, `base-attack`, `enemy-hq`, `few-turns`, `desertion`, `saved` and `won`.
+To start in a prepared position, quit first, then run `open src/WeirdWar.Unity/Builds/WeirdWar.app --args -situation <name>`. The names used below are `contact`, `spotted`, `gun-target`, `base-attack`, `enemy-hq`, `few-turns`, `desertion`, `saved`, `resupply` and `won`.
 
-Keys: R reveals the whole map and back, arrow keys scroll, Esc cancels bombard or attack targeting and closes the form.
+Keys: R reveals the whole map and back, arrow keys scroll, Esc cancels bombard, attack or Card targeting and resupply, and closes the form.
 
 ## 1. First launch and looks
 - [ ] Run the whole of this script from a fresh build.
@@ -73,7 +73,20 @@ Keys: R reveals the whole map and back, arrow keys scroll, Esc cancels bombard o
 - [ ] With too little SP, or too little CP to re-roll, the bottom bar says why.
 - [ ] A FOB, once you have one, forms the same way.
 
-## 8. Winning and restarting
+## 8. Resupply and Cards
+- [ ] Select a Brigade by your HQ that is short of SP (`-situation resupply`, the 2ND): RESUPPLY is offered. Pick an amount and confirm: its SP and the reserve in the top bar change, and the log says so.
+- [ ] A Brigade that is full, or far from any resupply point, has no RESUPPLY button.
+- [ ] Click Draw 2, Free re-rolls or Gain SP: it asks before playing. CANCEL and Esc both back out; PLAY plays it and the log names it.
+- [ ] Click Extra Section, Heal Brigade or Rousing Speech: only Brigades it can be used on are marked; click one to play it.
+- [ ] Click Resupply (the Card): pick a marked Brigade, then the amount, then PLAY.
+- [ ] Click Hasty Repairs, Fortified Position or Sabotage: only valid locations are marked; click one to play it.
+- [ ] Click Continuous Shelling after a shot: the HQ or gun Brigade is marked. Where both share a hex, the side panel asks which.
+- [ ] A Card with no valid target, or too little CP, is not played and the bottom bar says why.
+- [ ] Cards aimed at a hex (Recon, Dig in and the like) and the Brigade-rolling Cards say they are not on the screen yet.
+- [ ] With the hand over the limit, clicking a Card discards it.
+- [ ] Judge the looks: the red marks on a helpful Card, and the amount buttons.
+
+## 9. Winning and restarting
 - [ ] Play a whole game to a win by shelling the enemy HQ: march a gun Brigade to within five hexes of it, keep it in sight (another Brigade close by helps), then Bombard it each turn.
 - [ ] The winner screen says plainly who won, and the next step is obvious (`-situation won` goes straight there).
 - [ ] Scroll, select something or press R during a game, win it, then press RESTART: it looks exactly like a first launch.

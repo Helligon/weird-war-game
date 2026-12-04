@@ -261,6 +261,39 @@ public class CardTargetsTests
         Assert.Null(CardTargets.PendingRoll(g, "west"));
     }
 
+    [Fact]
+    public void SCR_006_Refusal_says_why_a_Card_cannot_be_played_and_is_null_when_it_can()
+    {
+        var g = Game("hastyRepairs", "gainSp");
+        Assert.Null(CardTargets.Refusal(g, "west", "gainSp"));
+        Assert.Equal("Hasty Repairs has no valid target now", CardTargets.Refusal(g, "west", "hastyRepairs"));
+        West(g).Cp = 0;
+        Assert.Contains("CP", CardTargets.Refusal(g, "west", "hastyRepairs"));
+    }
+
+    [Fact]
+    public void SCR_006_SUP_028_Targets_Resupply_is_the_most_the_command_would_move()
+    {
+        var g = Game();
+        var b = Of(g, "west");
+        Assert.Equal(0, Targets.Resupply(g, "west", b.Id)); // (3,2) is out of range of the HQ
+        b.Position = At(1, 2);
+        West(g).Reserve = 4;
+        Assert.Equal(4, Targets.Resupply(g, "west", b.Id));
+        Assert.Equal(0, Targets.Resupply(g, "east", b.Id));
+    }
+
+    [Fact]
+    public void SCR_015_CRD_020_Reach_offers_nothing_while_the_hand_is_over_the_limit()
+    {
+        var g = Game();
+        var id = Of(g, "west").Id;
+        Assert.NotEmpty(Reach.Of(g, "west", id).Moves);
+        West(g)._hand.AddRange(Enumerable.Repeat("gainSp", 12));
+        Assert.Empty(Reach.Of(g, "west", id).Moves);
+        Assert.Empty(Reach.Of(g, "west", id).Attacks);
+    }
+
     [Theory]
     [MemberData(nameof(Shipped))]
     public void DLV_013_TEC_008_the_Card_queries_change_nothing_and_draw_nothing(string card)
