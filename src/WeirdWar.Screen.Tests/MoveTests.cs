@@ -224,15 +224,19 @@ public class MoveTests
             var (c, r) = (hex.Column, hex.Row);
             var (cx, cy) = HexLayout.Centre(c, r);
             var up = r - 1 + (c & 1);
-            // A point on each of the six edges, and the hex across it.
+            // A point in the outline block on each of the six edges, and the hex across it. The slanted edges are
+            // sampled in the block just past a quarter of the height, above and below the middle.
+            const int block = MapPainter.Block, halfHeight = HexLayout.Height / 2;
+            const int slant = HexLayout.Height / 4 + 1;
+            const int side = HexLayout.Width * 3 / 8;
             var edges = new[]
             {
-                (X: cx, Y: cy - 42, Next: (c, r - 1)),
-                (X: cx, Y: cy + 40, Next: (c, r + 1)),
-                (X: cx - 36, Y: cy - 22, Next: (c - 1, up)),
-                (X: cx + 34, Y: cy - 22, Next: (c + 1, up)),
-                (X: cx - 36, Y: cy + 20, Next: (c - 1, up + 1)),
-                (X: cx + 34, Y: cy + 20, Next: (c + 1, up + 1)),
+                (X: cx, Y: cy - halfHeight, Next: (c, r - 1)),
+                (X: cx, Y: cy + halfHeight - block, Next: (c, r + 1)),
+                (X: cx - side, Y: cy - slant, Next: (c - 1, up)),
+                (X: cx + side - block, Y: cy - slant, Next: (c + 1, up)),
+                (X: cx - side, Y: cy + slant - block, Next: (c - 1, up + 1)),
+                (X: cx + side - block, Y: cy + slant - block, Next: (c + 1, up + 1)),
             };
             foreach (var edge in edges)
             {
@@ -246,8 +250,8 @@ public class MoveTests
                 if (area.Contains((c, r))) between++;
             }
             // Thin: one block, then the hex's own fill.
-            Assert.NotEqual(MapPainter.ReachEdge, painted.At(cx, cy - 40));
-            var inner = (X: cx - 30, Y: cy);
+            Assert.NotEqual(MapPainter.ReachEdge, painted.At(cx, cy - halfHeight + block));
+            var inner = (X: cx - side + 3 * block, Y: cy);
             var lift = Brightness(painted.At(inner.X, inner.Y)) - Brightness(plain.At(inner.X, inner.Y));
             if (reachable.Contains((c, r))) Assert.InRange(lift, 1, 30);
             else Assert.Equal(0, lift);
