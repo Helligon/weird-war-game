@@ -10,9 +10,9 @@ Needs a logged-in Mac session and Unity 6000.3.29f1, with the editor not holding
 2. Launch: `open src/WeirdWar.Unity/Builds/WeirdWar.app`, or double-click that app in Finder.
 3. Quit with Cmd+Q.
 
-To start in a prepared position, quit first, then run `open src/WeirdWar.Unity/Builds/WeirdWar.app --args -situation <name>`. The names used below are `contact`, `spotted`, `gun-target`, `base-attack`, `enemy-hq`, `few-turns`, `desertion` and `won`.
+To start in a prepared position, quit first, then run `open src/WeirdWar.Unity/Builds/WeirdWar.app --args -situation <name>`. The names used below are `contact`, `spotted`, `gun-target`, `base-attack`, `enemy-hq`, `few-turns`, `desertion`, `saved` and `won`.
 
-Keys: R reveals the whole map and back, arrow keys scroll, Esc cancels bombard or attack targeting.
+Keys: R reveals the whole map and back, arrow keys scroll, Esc cancels bombard or attack targeting and closes the form.
 
 ## 1. First launch and looks
 - [ ] Run the whole of this script from a fresh build.
@@ -63,7 +63,17 @@ Keys: R reveals the whole map and back, arrow keys scroll, Esc cancels bombard o
 - [ ] Select the enemy HQ in sight (`-situation enemy-hq`): its health shows and no button does. Once out of sight it says so.
 - [ ] A FOB, once you have one, has the same panel (no BOMBARD).
 
-## 7. Winning and restarting
+## 7. Forming a Brigade
+- [ ] Select your HQ and press FORM: the Section counts are clear, and so is how to back out.
+- [ ] Pick a count and press ROLL: the rolled Sections and their SP costs read well, with five Sections too.
+- [ ] Click a Section to hold it, then re-roll: the held one stays and the others may change. CP drops and the cost shown goes up.
+- [ ] After playing a Free re-rolls Card, the re-roll button says free and how many are left.
+- [ ] Press CLOSE, select something else, then press FORMING: the same roll is back. Esc and a map click also close it.
+- [ ] Pick the officer (only GENERIC in the demo) and press CONFIRM: the new Brigade is on the map (`-situation saved`, as the demo starts with too little SP).
+- [ ] With too little SP, or too little CP to re-roll, the bottom bar says why.
+- [ ] A FOB, once you have one, forms the same way.
+
+## 8. Winning and restarting
 - [ ] Play a whole game to a win by shelling the enemy HQ: march a gun Brigade to within five hexes of it, keep it in sight (another Brigade close by helps), then Bombard it each turn.
 - [ ] The winner screen says plainly who won, and the next step is obvious (`-situation won` goes straight there).
 - [ ] Scroll, select something or press R during a game, win it, then press RESTART: it looks exactly like a first launch.

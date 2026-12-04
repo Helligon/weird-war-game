@@ -56,12 +56,18 @@ step "Screenshot from the built app"
 "$root/scripts/screenshot.sh" "$out/targeting.png" spotted -click 2,6 -press bombard
 "$root/scripts/screenshot.sh" "$out/gun-targeting.png" gun-target -click 2,5 -press bombard
 "$root/scripts/screenshot.sh" "$out/no-target.png" start -click 2,5 -press bombard
-# The HQ panel with its attack, the targets marked, the attack made, and a seen enemy HQ.
+# The HQ panel with its attack, the targets marked, and a seen enemy HQ.
 "$root/scripts/screenshot.sh" "$out/base.png" base-attack -click 2,6
 "$root/scripts/screenshot.sh" "$out/base-targeting.png" base-attack -click 2,6 -press attack
 "$root/scripts/screenshot.sh" "$out/enemy-hq.png" enemy-hq -click 17,5
 "$root/scripts/screenshot.sh" "$out/few-turns.png" few-turns
 "$root/scripts/screenshot.sh" "$out/desertion.png" desertion
+# Forming a Brigade at the HQ: the count picker, a roll with a Section held and re-rolled, the form closed with
+# the roll waiting, and the new Brigade confirmed.
+"$root/scripts/screenshot.sh" "$out/form.png" start -click 2,6 -press form -press form-count-5
+"$root/scripts/screenshot.sh" "$out/rolled.png" start -click 2,6 -press form -press form-count-5 -press form-roll -press form-hold-0 -press form-reroll
+"$root/scripts/screenshot.sh" "$out/forming.png" start -click 2,6 -press form -press form-roll -press form-close
+"$root/scripts/screenshot.sh" "$out/formed.png" saved -click 2,6 -press form -press form-roll -press form-close -press form -press form-confirm
 # The winner screen, and the starting position again after pressing restart on it.
 "$root/scripts/screenshot.sh" "$out/won.png" won
 "$root/scripts/screenshot.sh" "$out/restarted.png" won -press restart
@@ -73,4 +79,4 @@ step "Screenshot from the built app"
 "$root/scripts/screenshot.sh" "$out/letterbox-wide.png" few-turns -window 1500x720 -press card-8 -press end-turn
 
 echo
-echo "All Unity checks passed. Screenshots: $out/start.png (east), $out/west.png (west), contact.png, spotted.png, revealed.png, selected.png, selected-five.png, moved.png, targeting.png, gun-targeting.png, no-target.png, base.png, base-targeting.png, enemy-hq.png, won.png, restarted.png, few-turns.png, desertion.png, ended.png, discarded.png, letterbox-tall.png, letterbox-wide.png"
+echo "All Unity checks passed. Screenshots: $out/start.png (east), $out/west.png (west), contact.png, spotted.png, revealed.png, selected.png, selected-five.png, moved.png, targeting.png, gun-targeting.png, no-target.png, base.png, base-targeting.png, enemy-hq.png, form.png, rolled.png, forming.png, formed.png, won.png, restarted.png, few-turns.png, desertion.png, ended.png, discarded.png, letterbox-tall.png, letterbox-wide.png"

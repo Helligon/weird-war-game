@@ -32,6 +32,17 @@ namespace WeirdWar.Unity
         public const string AttackName = "attack";
         public const string BaseTitleName = "base-title";
         public const string BaseHealthName = "base-health";
+        public const string FormButtonName = "form";
+        public const string FormName = "form-panel";
+        public const string FormTitleName = "form-title";
+        public const string FormCountName = "form-count";
+        public const string FormRollName = "form-roll";
+        public const string FormHoldName = "form-hold";
+        public const string FormCostName = "form-cost";
+        public const string FormRerollName = "form-reroll";
+        public const string FormOfficerName = "form-officer";
+        public const string FormConfirmName = "form-confirm";
+        public const string FormCloseName = "form-close";
         public const string HandName = "hand";
         public const string BottomBarName = "bottom-bar";
         public const string BottomLineName = "bottom-line";
@@ -106,7 +117,12 @@ namespace WeirdWar.Unity
                     redraw = true;
                 }
                 // SCR-004, SCR-005: a second way out of targeting, besides the button.
-                if (keys.escapeKey.wasPressedThisFrame) session.CancelTargeting();
+                if (keys.escapeKey.wasPressedThisFrame)
+                {
+                    session.CancelTargeting();
+                    // SCR-006: and a way out of the form.
+                    session.CloseForm();
+                }
                 // SCR-016
                 session.Arrows(Axis(keys.leftArrowKey, keys.rightArrowKey), Axis(keys.upArrowKey, keys.downArrowKey),
                     Time.unscaledDeltaTime);
@@ -226,23 +242,9 @@ namespace WeirdWar.Unity
 
             var side = Frame(root, SidePanelName, ScreenLayout.PanelX, ScreenLayout.PanelY,
                 ScreenLayout.PanelWidth, ScreenLayout.PanelHeight);
-            var selection = Place(side, SelectionName, 14, 12, PanelContentWidth, PanelLayout.SelectionHeight);
-            if (session.Panel is BrigadePanel brigade) DrawBrigade(selection, brigade);
-            else if (session.Base is BasePanel baseAt) DrawBase(selection, baseAt);
-            var actions = Place(side, ActionsName, 14, 240, PanelContentWidth, 24);
-            if (session.CanBombard)
-            {
-                var bombard = ButtonBox(actions, BombardName, 0, 0, 120, 24, PixelStyle.ButtonFill, session.Bombard);
-                Write(bombard, null, session.Targeting ? "CANCEL" : "BOMBARD", 7, TextTop, PixelStyle.Text);
-            }
-            if (session.CanAttack)
-            {
-                // Beside the Bombard button where there is one.
-                var attack = ButtonBox(actions, AttackName, session.CanBombard ? 128 : 0, 0, 120, 24, PixelStyle.ButtonFill,
-                    session.Attack);
-                Write(attack, null, session.Attacking ? "CANCEL" : "ATTACK", 7, TextTop, PixelStyle.Text);
-            }
-            DrawHandAndLog(side, session);
+            // The form takes the whole side panel while it is open (SCR-006).
+            if (session.Form is FormPanel form) DrawForm(side, session, form);
+            else DrawSelection(side, session);
 
             var height = session.BottomBarHeight;
             var bottom = Frame(root, BottomBarName, 0, ScreenLayout.Height - height, ScreenLayout.Width, height);
@@ -252,6 +254,90 @@ namespace WeirdWar.Unity
             if (!(session.GameOver is string over)) return;
             var winner = view.Winner == "east" ? PixelStyle.East : view.Winner == "west" ? PixelStyle.West : PixelStyle.Text;
             DrawGameOver(map, over, winner, () => restarted?.Invoke(session.Restart()));
+        }
+
+        /// <summary>The selection, its buttons, the hand and the log (SCR-011).</summary>
+        private static void DrawSelection(VisualElement side, CampaignSession session)
+        {
+            var selection = Place(side, SelectionName, 14, 12, PanelContentWidth, PanelLayout.SelectionHeight);
+            if (session.Panel is BrigadePanel brigade) DrawBrigade(selection, brigade);
+            else if (session.Base is BasePanel baseAt) DrawBase(selection, baseAt);
+            var actions = Place(side, ActionsName, 14, 240, PanelContentWidth, 24);
+            // Three buttons are narrower, to fit the one row.
+            var formText = session.FormButton;
+            var buttonWidth = session.CanBombard && session.CanAttack && formText != null ? 90 : 120;
+            var buttonX = 0;
+            if (session.CanBombard)
+            {
+                var bombard = ButtonBox(actions, BombardName, buttonX, 0, buttonWidth, 24, PixelStyle.ButtonFill, session.Bombard);
+                Write(bombard, null, session.Targeting ? "CANCEL" : "BOMBARD", 7, TextTop, PixelStyle.Text);
+                buttonX += buttonWidth + 7;
+            }
+            if (session.CanAttack)
+            {
+                // Beside the Bombard button where there is one.
+                var attack = ButtonBox(actions, AttackName, buttonX, 0, buttonWidth, 24, PixelStyle.ButtonFill,
+                    session.Attack);
+                Write(attack, null, session.Attacking ? "CANCEL" : "ATTACK", 7, TextTop, PixelStyle.Text);
+                buttonX += buttonWidth + 7;
+            }
+            if (formText != null)
+            {
+                var open = ButtonBox(actions, FormButtonName, buttonX, 0, buttonWidth, 24, PixelStyle.ButtonFill, session.OpenForm);
+                Write(open, null, formText, 7, TextTop, PixelStyle.Text);
+            }
+            DrawHandAndLog(side, session);
+        }
+
+        /// <summary>
+        /// Forming a Brigade (SCR-006): pick a count and roll, then click Sections to hold them, re-roll, pick the officer
+        /// and confirm. CLOSE puts the form away and leaves a roll waiting (BRG-039).
+        /// </summary>
+        private static void DrawForm(VisualElement side, CampaignSession session, FormPanel form)
+        {
+            var parent = Place(side, FormName, 14, 12, PanelContentWidth, 420);
+            Write(parent, FormTitleName, form.Title, 0, 1, PixelStyle.Selection);
+
+            void Wide(string name, int y, string text, Action pressed)
+            {
+                var button = ButtonBox(parent, name, 0, y, PanelContentWidth, 24, PixelStyle.ButtonFill, pressed);
+                Write(button, null, text, 7, TextTop, PixelStyle.Text);
+            }
+
+            if (!form.Rolled)
+            {
+                Write(parent, null, "SECTIONS", 0, 29, PixelStyle.MutedText);
+                for (var i = 0; i < form.Counts.Count; i++)
+                {
+                    var count = form.Counts[i];
+                    var picked = count == form.Count;
+                    var button = ButtonBox(parent, FormCountName + "-" + count, i * 48, 54, 40, 24,
+                        picked ? PixelStyle.ButtonFill : PixelStyle.CardFill, () => session.PickCount(count));
+                    if (picked) Border(button, 2, PixelStyle.Selection);
+                    Write(button, null, count.ToString(), 13, TextTop, picked ? PixelStyle.Selection : PixelStyle.Text);
+                }
+                Wide(FormRollName, 96, "ROLL", () => session.Roll());
+                Wide(FormCloseName, 128, "CLOSE", session.CloseForm);
+                return;
+            }
+
+            for (var i = 0; i < form.Rows.Count; i++)
+            {
+                var index = i;
+                var row = form.Rows[i];
+                var box = ButtonBox(parent, FormHoldName + "-" + i, 0, 29 + i * 28, PanelContentWidth, 24,
+                    row.Held ? PixelStyle.ButtonFill : PixelStyle.CardFill, () => session.ToggleHold(index));
+                if (row.Held) Border(box, 2, PixelStyle.Selection);
+                Write(box, null, row.Name, 6, TextTop, PixelStyle.Text);
+                if (row.Held) Write(box, null, "HELD", 160, TextTop, PixelStyle.Selection);
+                Write(box, null, row.SpCost + " SP", PanelContentWidth - 68, TextTop, PixelStyle.Text);
+            }
+            var below = 29 + form.Rows.Count * 28 + 4;
+            Write(parent, FormCostName, form.CostText, 0, below, PixelStyle.Text);
+            Wide(FormRerollName, below + 28, form.RerollText, () => session.Reroll());
+            Wide(FormOfficerName, below + 60, form.OfficerText, session.NextOfficer);
+            Wide(FormConfirmName, below + 100, "CONFIRM", () => session.Confirm());
+            Wide(FormCloseName, below + 132, "CLOSE", session.CloseForm);
         }
 
         /// <summary>Who won and the way on, in a box over the middle of the finished map (SCR-009).</summary>
@@ -522,7 +608,8 @@ namespace WeirdWar.Unity
         {
             var (x, y) = HexLayout.Centre(hex.Column, hex.Row);
             // A person would scroll to a hex out of view before clicking it.
-            if (x < session.Scroll.X || x >= session.Scroll.X + ScreenLayout.MapWidth) session.Scroll.CentreOn((x, y));
+            if (x < session.Scroll.X || x >= session.Scroll.X + ScreenLayout.MapWidth
+                || y < session.Scroll.Y || y >= session.Scroll.Y + ScreenLayout.PanelHeight) session.Scroll.CentreOn((x, y));
             return ClickAt(x - session.Scroll.X, ScreenLayout.PanelY + y - session.Scroll.Y);
         }
 
