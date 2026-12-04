@@ -46,6 +46,8 @@ A battle starts when a Brigade attacks an enemy Brigade by moving onto its hex. 
 - **BIN-025** (`decided`, DEC-167): If no side has lost after P-BIN-05 rounds, the side with less total health left MUST lose, and retreats as a beaten side does (TRN-013, TRN-015). Equal totals MUST be a draw (VIC-008).
 - **BIN-026** (`decided`, DEC-167): A Section MUST lose morale in proportion to the health it loses (a quarter of its health costs 25 points), and a smaller amount when a friendly Section is destroyed (P-BIN-06).
 - **BIN-027** (`decided`, DEC-167): After a round in which a Section took no damage, a Medic in its Brigade MUST give it a little health back (ROS-009, P-ROS-02). A destroyed Section MUST NOT be revived.
+- **BIN-028** (`decided`, DEC-168): Damage MUST be rounded to the nearest whole health point, and a hit that gets through MUST do at least 1.
+- (DEC-168) In BIN-022, the defender's territory bonus means the Strategic Territory bonus (MAP-030). Plain ground in the defender's own territory gives no bonus.
 
 ```mermaid
 flowchart TD
