@@ -37,7 +37,7 @@ namespace WeirdWar.Core.Battle
     /// <summary>What a shot reached first (HIE-012).</summary>
     public enum ShotHitKind { Nothing, Cover, Unit, Officer }
 
-    /// <summary>One shot and what it hit. Nothing takes damage from it here.</summary>
+    /// <summary>One shot and what it hit.</summary>
     public sealed class BattleShot
     {
         internal BattleShot(int shooterSectionId, int shooterUnit, FixedVector2 origin, FixedAngle direction)
@@ -67,7 +67,8 @@ namespace WeirdWar.Core.Battle
         public BattleOfficer? Officer { get; internal set; }
         public CoverObject? Cover { get; internal set; }
 
-        /// <summary>The weapon's damage per shot when a Unit or Officer is struck (HIE-016), otherwise zero.</summary>
+        /// <summary>The weapon's damage per shot when a Unit or Officer is struck (HIE-016), otherwise zero. This is before armour
+        /// and defence (HIE-013, HIE-014); an Officer takes none yet.</summary>
         public Fixed Damage { get; internal set; }
     }
 
