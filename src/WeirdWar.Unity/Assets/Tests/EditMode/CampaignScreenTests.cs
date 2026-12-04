@@ -423,7 +423,7 @@ namespace WeirdWar.Unity.Tests
 
             CampaignScreen.ShowNameHover(root, session, cx - session.Scroll.X, ScreenLayout.PanelY + cy - session.Scroll.Y);
             Assert.AreEqual(DisplayStyle.Flex, hover.style.display.value);
-            Assert.AreEqual(brigade.Name, hover.Q<Label>().text);
+            Assert.AreEqual(brigade.FullName, hover.Q<Label>().text);
 
             CampaignScreen.ShowNameHover(root, session, ScreenLayout.PanelX + 5, 300);
             Assert.AreEqual(DisplayStyle.None, hover.style.display.value);

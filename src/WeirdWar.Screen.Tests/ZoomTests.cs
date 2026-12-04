@@ -153,11 +153,22 @@ public class ZoomTests
             var (x, y) = Over(s, brigade.Column, brigade.Row);
             var hover = s.HoverAt(x, y);
             Assert.NotNull(hover);
-            Assert.Equal(brigade.Name, hover.Name);
-            Assert.True(hover.Width >= MapLabels.WidthOf(brigade.Name));
+            Assert.Equal(brigade.FullName, hover.Name);
+            Assert.True(hover.Width >= MapLabels.WidthOf(brigade.FullName));
             Assert.InRange(hover.X, 0, ScreenLayout.MapWidth - hover.Width);
             Assert.InRange(hover.Y, ScreenLayout.PanelY, ScreenLayout.PanelY + ScreenLayout.PanelHeight - NameHover.Height);
         }
+    }
+
+    [Fact]
+    public void SCR_022_hovering_spells_the_title_out()
+    {
+        var s = new CampaignSession(DemoGame.Start());
+        var support = s.Map().Brigades.First(b => b.Name.EndsWith(" SUP"));
+
+        var (x, y) = Over(s, support.Column, support.Row);
+
+        Assert.Equal(support.Name.Replace(" SUP", " SUPPORT"), s.HoverAt(x, y)!.Name);
     }
 
     [Fact]
