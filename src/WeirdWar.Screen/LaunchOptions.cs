@@ -29,7 +29,7 @@ namespace WeirdWar.Screen
         /// <summary>"-click column,row", repeatable: in a screenshot run, click those hexes with the mouse first, in order.</summary>
         public IReadOnlyList<(int Column, int Row)> Clicks { get; }
 
-        /// <summary>"-press name", repeatable: in a screenshot run, after any clicks, press those buttons with the mouse.</summary>
+        /// <summary>"-press name", repeatable: in a screenshot run, after any clicks, press those buttons with the mouse; "hex:column,row" clicks the map there instead.</summary>
         public IReadOnlyList<string> Presses { get; }
 
         /// <summary>"-window widthxheight": a screenshot run's window, to try letterboxing. 1280x720 if not given.</summary>
