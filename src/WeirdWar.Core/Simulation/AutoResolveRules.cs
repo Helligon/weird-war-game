@@ -9,8 +9,10 @@ namespace WeirdWar.Core.Simulation
     /// <summary>One Brigade's part in a side: its Sections and the morale each of them starts with (MOR-004).</summary>
     internal sealed class AutoResolveBrigade
     {
-        public AutoResolveBrigade(IReadOnlyList<Section> sections, int morale)
+        public AutoResolveBrigade(IReadOnlyList<Section> sections, int morale, decimal defenceBonus = 0m, int joinsRound = 1)
         {
+            DefenceBonus = defenceBonus;
+            JoinsRound = joinsRound;
             if (morale < 0 || morale > BattleRules.MaxMorale) throw new ArgumentOutOfRangeException(nameof(morale));
             Sections = sections ?? throw new ArgumentNullException(nameof(sections));
             Morale = morale;
@@ -18,6 +20,10 @@ namespace WeirdWar.Core.Simulation
 
         public IReadOnlyList<Section> Sections { get; }
         public int Morale { get; }
+        /// <summary>Extra defence of its Sections, as a fraction (BIN-022, HIE-014).</summary>
+        public decimal DefenceBonus { get; }
+        /// <summary>The first round, from 1, it takes part in (BIN-022). Before it, its Sections neither fire nor are targeted.</summary>
+        public int JoinsRound { get; }
     }
 
     /// <summary>
@@ -27,8 +33,9 @@ namespace WeirdWar.Core.Simulation
     internal sealed class AutoResolveResult
     {
         public AutoResolveResult(AutoResolveOutcome outcome, int[] firstHealth, int[] secondHealth,
-            int[] firstMorale, int[] secondMorale, bool[] firstRouted, bool[] secondRouted)
+            int[] firstMorale, int[] secondMorale, bool[] firstRouted, bool[] secondRouted, int rounds)
         {
+            Rounds = rounds;
             Outcome = outcome;
             FirstHealth = firstHealth;
             SecondHealth = secondHealth;
@@ -39,6 +46,8 @@ namespace WeirdWar.Core.Simulation
         }
 
         public AutoResolveOutcome Outcome { get; }
+        /// <summary>The rounds that were played.</summary>
+        public int Rounds { get; }
         public IReadOnlyList<int> FirstHealth { get; }
         public IReadOnlyList<int> SecondHealth { get; }
         public IReadOnlyList<int> FirstMorale { get; }
@@ -103,6 +112,8 @@ namespace WeirdWar.Core.Simulation
                 Morale = brigades.SelectMany(b => b.Sections.Select(_ => b.Morale)).ToArray();
                 BrigadeOf = brigades.SelectMany((b, i) => b.Sections.Select(_ => i)).ToArray();
                 Routed = new bool[sections.Length];
+                DefenceBonus = brigades.SelectMany(b => b.Sections.Select(_ => b.DefenceBonus)).ToArray();
+                JoinsRound = brigades.SelectMany(b => b.Sections.Select(_ => b.JoinsRound)).ToArray();
             }
 
             public SectionType[] Types { get; }
@@ -113,10 +124,18 @@ namespace WeirdWar.Core.Simulation
             public bool[] Routed { get; }
             public int Count => Health.Length;
 
-            /// <summary>Neither destroyed nor routed (BIN-021).</summary>
-            public bool Standing(int i) => Health[i] > 0 && !Routed[i];
-            public bool AnyStanding => Enumerable.Range(0, Count).Any(Standing);
-            public int StandingHealth => Enumerable.Range(0, Count).Where(Standing).Sum(i => Health[i]);
+            public decimal[] DefenceBonus { get; }
+            public int[] JoinsRound { get; }
+            /// <summary>The round being played, from 1.</summary>
+            public int Round { get; set; }
+
+            /// <summary>Neither destroyed nor routed (BIN-021), whether or not it has arrived yet.</summary>
+            public bool Unbeaten(int i) => Health[i] > 0 && !Routed[i];
+            /// <summary>Unbeaten and in the battle this round (BIN-022).</summary>
+            public bool Standing(int i) => Unbeaten(i) && JoinsRound[i] <= Round;
+            // A side with a reinforcement still to arrive has not lost.
+            public bool AnyUnbeaten => Enumerable.Range(0, Count).Any(Unbeaten);
+            public int UnbeatenHealth => Enumerable.Range(0, Count).Where(Unbeaten).Sum(i => Health[i]);
         }
 
         public AutoResolveResult Resolve(IReadOnlyList<AutoResolveBrigade> first, IReadOnlyList<AutoResolveBrigade> second, SeededRandom random)
@@ -124,8 +143,10 @@ namespace WeirdWar.Core.Simulation
             var a = new SideState(first, _types);
             var b = new SideState(second, _types);
 
-            for (var round = 0; round < _mostRounds && a.AnyStanding && b.AnyStanding; round++)
+            var rounds = 0;
+            while (rounds < _mostRounds && a.AnyUnbeaten && b.AnyUnbeaten)
             {
+                a.Round = b.Round = ++rounds;
                 // One draw per side per round (BIN-020). Both sides fire at once, so both work from the health at the start.
                 var firstFactor = Factor(random);
                 var secondFactor = Factor(random);
@@ -137,13 +158,13 @@ namespace WeirdWar.Core.Simulation
 
             // A side with nobody standing has a total of 0, so this covers both a broken side (BIN-021, VIC-007) and the
             // round limit (BIN-025).
-            var difference = a.StandingHealth.CompareTo(b.StandingHealth);
+            var difference = a.UnbeatenHealth.CompareTo(b.UnbeatenHealth);
             var outcome = difference > 0 ? AutoResolveOutcome.FirstWins
                 : difference < 0 ? AutoResolveOutcome.SecondWins
                 : AutoResolveOutcome.Draw;
             CutRoutedHealth(a);
             CutRoutedHealth(b);
-            return new AutoResolveResult(outcome, a.Health, b.Health, a.Morale, b.Morale, a.Routed, b.Routed);
+            return new AutoResolveResult(outcome, a.Health, b.Health, a.Morale, b.Morale, a.Routed, b.Routed, rounds);
         }
 
         /// <summary>The percent chance to rout (MOR-007, MOR-008, P-MOR-02, P-MOR-03).</summary>
@@ -221,11 +242,12 @@ namespace WeirdWar.Core.Simulation
             var standing = Enumerable.Range(0, targets.Count).Where(targets.Standing).ToList();
             var standingTypes = standing.Select(i => targets.Types[i]).ToList();
             var damage = new int[targets.Count];
+            if (standing.Count == 0) return damage; // only a reinforcement still to arrive
             for (var i = 0; i < shooters.Count; i++)
             {
                 if (!shooters.Standing(i)) continue;
                 var target = standing[PickTarget(shooters.Types[i], standingTypes, random)];
-                damage[target] += _hits.WholeDamage(shooters.Types[i].Attack * factor, shooters.Types[i].Weapon, targets.Types[target]);
+                damage[target] += _hits.WholeDamage(shooters.Types[i].Attack * factor, shooters.Types[i].Weapon, targets.Types[target], targets.DefenceBonus[target]);
             }
             return damage;
         }
