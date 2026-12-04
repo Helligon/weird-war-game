@@ -22,7 +22,7 @@ namespace WeirdWar.Screen
 
     /// <summary>
     /// Draws the map from code in 2-pixel blocks (SCR-001, SCR-018): hexes, terrain symbols, bridges, fog (SCR-015)
-    /// and flags. Flag names are text, so the screen writes them. Colours and shapes are the mockup's.
+    /// flags and Brigade figures (SCR-019, SCR-021). Names are text, so the screen writes them. Colours and shapes are the mockup's.
     /// </summary>
     public static class MapPainter
     {
@@ -36,6 +36,20 @@ namespace WeirdWar.Screen
         public const int Gold = 0xc9a03a;
         public const int East = 0xdc6050;
         public const int West = 0x6890d8;
+        public const int EastFigure = 0xa83c34;
+        public const int WestFigure = 0x3a5c98;
+        public const int EyeWhite = 0xf0f0e8;
+
+        /// <summary>How far below a hex centre the names start: a Brigade's label, and a flag's with and without a Brigade on it.</summary>
+        public const int BrigadeLabelTop = 14;
+        public const int FlagNameTop = 10;
+        public const int OccupiedFlagNameTop = 25;
+
+        private const int EastShine = 0xe47870;
+        private const int WestShine = 0x78a0e8;
+        private const int Outline = 0x080808;
+        /// <summary>How much of a remembered figure's colour stays over the ground, in hundredths.</summary>
+        private const int RememberedShade = 40;
 
         private const int HexEdge = 0x161816;
         private const int Pole = 0x141414;
@@ -85,6 +99,63 @@ namespace WeirdWar.Screen
             "..........ww...............",
         };
 
+        // The mockup's meeple: o outline, f the Faction's colour, h its highlight.
+        private static readonly string[] Figure =
+        {
+            ".........oooooo.........",
+            "........ooffffoo........",
+            ".......ooffffffoo.......",
+            ".......offhfffffo.......",
+            ".......offffffffo.......",
+            ".......offffffffo.......",
+            ".......offffffffo.......",
+            ".......offffffffoo......",
+            "...ooooooffffffoooooo...",
+            ".oooffffffffffffffffooo.",
+            "ooffffffffffffffffffffoo",
+            "offffffffffffffffffffffo",
+            "offffffffffffffffffffffo",
+            "offffffffffffffffffffffo",
+            "offffffffffffffffffffffo",
+            "oooooooffffffffffooooooo",
+            ".....offfffffffffoo.....",
+            "....ooffffffffffffo.....",
+            "....offffffffffffffoo...",
+            "...ooffffffffffffffoo...",
+            "...offffffffffffffffoo..",
+            "..ooffffffooofffffffo...",
+            "..offffffffooffffffffo..",
+            ".oofffffffoooofffffffo..",
+            ".offffffffo..offffffffo.",
+            ".oooooooooo..oooooooooo.",
+        };
+
+        // Crossed blades: g gold on a dark ground.
+        private static readonly string[] EnemyMark =
+        {
+            "ooooooooo",
+            "ogooooogo",
+            "oogooogoo",
+            "ooogogooo",
+            "oooogoooo",
+            "ooogogooo",
+            "oggoooggo",
+            "oggoooggo",
+            "ooooooooo",
+        };
+
+        // w the white of the eye, o the rim and pupil.
+        private static readonly string[] Eye =
+        {
+            ".....ooooo.....",
+            "...oowwwwwoo...",
+            ".oowwwooowwwoo.",
+            "owwwwoooowwwwwo",
+            ".oowwwooowwwoo.",
+            "...oowwwwwoo...",
+            ".....ooooo.....",
+        };
+
         public static int FlagColour(string? owner) => owner == "east" ? East : owner == "west" ? West : Gold;
 
         public static PixelImage Paint(MapModel map)
@@ -95,7 +166,12 @@ namespace WeirdWar.Screen
             // All edges first, so that no edge covers a neighbour's fill.
             foreach (var hex in map.Hexes) PaintEdge(image, hex);
             foreach (var hex in map.Hexes) PaintHex(image, hex);
-            foreach (var flag in map.Flags) PaintFlag(image, flag);
+            foreach (var flag in map.Flags)
+                if (!map.Occupied(flag.Column, flag.Row)) PaintFlag(image, flag);
+            foreach (var brigade in map.Brigades) PaintBrigade(image, brigade);
+            // A flag with a Brigade on it is drawn small beside the figure's head, so that both can be seen.
+            foreach (var flag in map.Flags)
+                if (map.Occupied(flag.Column, flag.Row)) PaintSmallFlag(image, flag);
             return image;
         }
 
@@ -179,6 +255,42 @@ namespace WeirdWar.Screen
             Fill(image, cx, cy, -8, -15, 2, 18, Pole);
             Fill(image, cx, cy, -6, -15, 12, 8, cloth);
             Fill(image, cx, cy, -4, -13, 4, 4, Darken(Darken(cloth)));
+        }
+
+        private static void PaintSmallFlag(PixelImage image, MapFlag flag)
+        {
+            var (cx, cy) = HexLayout.Centre(flag.Column, flag.Row);
+            Fill(image, cx, cy, 6, -19, 1, 9, Pole);
+            Fill(image, cx, cy, 7, -19, 7, 5, FlagColour(flag.Owner));
+        }
+
+        private static void PaintBrigade(PixelImage image, MapBrigade brigade)
+        {
+            var (cx, cy) = HexLayout.Centre(brigade.Column, brigade.Row);
+            var east = brigade.Faction == "east";
+            Stamp(image, cx, cy, -12, -20, Figure,
+                c => c == 'o' ? Outline : c == 'f' ? (east ? EastFigure : WestFigure) : (east ? EastShine : WestShine),
+                brigade.Remembered ? RememberedShade : 100);
+            if (brigade.EnemyMark) Stamp(image, cx, cy, -15, -19, EnemyMark, c => c == 'g' ? Gold : Outline, 100);
+            if (brigade.Remembered) Stamp(image, cx, cy, -7, -10, Eye, c => c == 'w' ? EyeWhite : Outline, 100);
+        }
+
+        /// <summary>Draws block art with its top left at x, y; opacity in hundredths over what is there.</summary>
+        private static void Stamp(PixelImage image, int cx, int cy, int x, int y, string[] art, Func<char, int> colour, int opacity)
+        {
+            for (var dy = 0; dy < art.Length; dy++)
+                for (var dx = 0; dx < art[dy].Length; dx++)
+                {
+                    if (art[dy][dx] == '.') continue;
+                    var under = image.At(cx + (x + dx) * Block, cy + (y + dy) * Block);
+                    Set(image, cx, cy, x + dx, y + dy, Mix(colour(art[dy][dx]), under, opacity));
+                }
+        }
+
+        private static int Mix(int over, int under, int opacity)
+        {
+            int Channel(int shift) => (((over >> shift) & 255) * opacity + ((under >> shift) & 255) * (100 - opacity)) / 100;
+            return Channel(16) << 16 | Channel(8) << 8 | Channel(0);
         }
 
         private static void Fill(PixelImage image, int cx, int cy, int x, int y, int width, int height, int colour)

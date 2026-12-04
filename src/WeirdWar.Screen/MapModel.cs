@@ -45,13 +45,43 @@ namespace WeirdWar.Screen
         public string? Owner { get; }
     }
 
-    /// <summary>What the map shows one side (SCR-001, SCR-014): only what its view and visible hexes report.</summary>
+    /// <summary>A Brigade's figure and label (SCR-019 to SCR-022).</summary>
+    public sealed class MapBrigade
+    {
+        public MapBrigade(int column, int row, string faction, string name, bool enemyMark, bool remembered)
+        {
+            Column = column;
+            Row = row;
+            Faction = faction;
+            Name = name;
+            Label = MapLabels.Fit(name);
+            EnemyMark = enemyMark;
+            Remembered = remembered;
+        }
+
+        public int Column { get; }
+        public int Row { get; }
+        public string Faction { get; }
+        /// <summary>The label in full.</summary>
+        public string Name { get; }
+        /// <summary>The label as the map shows it, shortened if need be (SCR-022).</summary>
+        public string Label { get; }
+        /// <summary>An identified enemy (SCR-021, FOW-017).</summary>
+        public bool EnemyMark { get; }
+        /// <summary>An enemy shown at its last known hex (FOW-020): drawn faded under an eye (SCR-021).</summary>
+        public bool Remembered { get; }
+    }
+
+    /// <summary>What the map shows one side (SCR-001, SCR-014): only what its view and visible hexes report,
+    /// or everything while the reveal key is on.</summary>
     public sealed class MapModel
     {
         private readonly Dictionary<(int, int), MapHex> _byPosition;
 
-        public MapModel(int columns, int rows, IReadOnlyList<MapHex> hexes, IReadOnlyList<MapFlag> flags)
+        public MapModel(int columns, int rows, IReadOnlyList<MapHex> hexes, IReadOnlyList<MapFlag> flags,
+            IReadOnlyList<MapBrigade> brigades)
         {
+            Brigades = brigades;
             Columns = columns;
             Rows = rows;
             Hexes = hexes;
@@ -64,30 +94,64 @@ namespace WeirdWar.Screen
         public IReadOnlyList<MapHex> Hexes { get; }
         public IReadOnlyList<MapFlag> Flags { get; }
 
+        public IReadOnlyList<MapBrigade> Brigades { get; }
+
+        public bool Occupied(int column, int row) => Brigades.Any(b => b.Column == column && b.Row == row);
+
         public MapHex At(int column, int row) => _byPosition[(column, row)];
 
-        /// <summary>The map of the side whose turn it is (SCR-014).</summary>
-        public static MapModel For(GameState state)
+        /// <summary>
+        /// The map of the side whose turn it is, or the whole map with no fog while the reveal key is on (SCR-014).
+        /// </summary>
+        public static MapModel For(GameState state, bool reveal = false)
         {
+            if (reveal) return Revealed(state);
             var faction = state.ActiveFaction!;
-            return For(state.FogOfWar!.ViewFor(state, faction), state.FogOfWar.VisibleHexes(state, faction));
+            var view = state.FogOfWar!.ViewFor(state, faction);
+            var seen = new HashSet<HexCoord>(state.FogOfWar.VisibleHexes(state, faction));
+
+            var brigades = view.OwnBrigades.Select(b => Brigade(b.Position, faction,
+                ScreenText.Label(b.Number, state.BrigadeTitles!.TitleOf(b.Sections.Select(s => s.TypeId).ToList())))).ToList();
+            // FOW-020: one with no hex is not drawn.
+            foreach (var enemy in view.EnemyBrigades)
+                if (enemy.Position is HexCoord at)
+                    brigades.Add(Brigade(at, enemy.Faction,
+                        // SCR-021: a spotted one has its Faction name and number only (FOW-012).
+                        enemy.IsEnemy ? ScreenText.Label(enemy.Number!.Value, enemy.Title!.Value) : enemy.Label.ToUpperInvariant(),
+                        enemy.IsEnemy, !seen.Contains(at)));
+
+            return Build(view.Terrain, view.Bridges.Select(b => b.Position), seen.Contains, view.Locations, brigades);
         }
 
-        public static MapModel For(FactionView view, IEnumerable<HexCoord> visible)
+        // The reveal data is for drawing the revealed view and nothing else.
+        private static MapModel Revealed(GameState state)
         {
-            var seen = new HashSet<HexCoord>(visible);
-            var bridges = new HashSet<HexCoord>(view.Bridges.Select(b => b.Position));
-            var hexes = view.Terrain.Select(h =>
+            var all = state.FogOfWar!.UnfoggedViewOf(state);
+            var brigades = all.Brigades.Select(b => Brigade(b.Position, b.Faction, ScreenText.Label(b.Number, b.Title))).ToList();
+            return Build(all.Terrain, all.Bridges, _ => true, all.Locations, brigades);
+        }
+
+        private static MapBrigade Brigade(HexCoord at, string faction, string name, bool enemyMark = false, bool remembered = false)
+        {
+            var (column, row) = at.ToOffset();
+            return new MapBrigade(column, row, faction, name, enemyMark, remembered);
+        }
+
+        private static MapModel Build(IReadOnlyList<ViewHex> terrain, IEnumerable<HexCoord> bridgeHexes, Func<HexCoord, bool> visible,
+            IReadOnlyList<ViewLocation> locations, IReadOnlyList<MapBrigade> brigades)
+        {
+            var bridges = new HashSet<HexCoord>(bridgeHexes);
+            var hexes = terrain.Select(h =>
             {
                 var (column, row) = h.Position.ToOffset();
-                return new MapHex(column, row, h.Terrain, bridges.Contains(h.Position), !seen.Contains(h.Position));
+                return new MapHex(column, row, h.Terrain, bridges.Contains(h.Position), !visible(h.Position));
             }).ToList();
-            var flags = view.Locations.Select(l =>
+            var flags = locations.Select(l =>
             {
                 var (column, row) = l.Position.ToOffset();
                 return new MapFlag(l.Id, column, row, ShortName(l.Type), l.Owner);
             }).ToList();
-            return new MapModel(hexes.Max(h => h.Column) + 1, hexes.Max(h => h.Row) + 1, hexes, flags);
+            return new MapModel(hexes.Max(h => h.Column) + 1, hexes.Max(h => h.Row) + 1, hexes, flags, brigades);
         }
 
         public static string ShortName(LocationType type) => type switch

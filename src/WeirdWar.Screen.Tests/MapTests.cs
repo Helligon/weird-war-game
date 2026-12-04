@@ -127,7 +127,7 @@ public class MapTests
         new MapHex(0, 0, terrain, bridge, fogged);
 
     private static PixelImage Paint(MapHex hex, params MapFlag[] flags) =>
-        MapPainter.Paint(new MapModel(1, 1, new[] { hex }, flags));
+        MapPainter.Paint(new MapModel(1, 1, new[] { hex }, flags, Array.Empty<MapBrigade>()));
 
     /// <summary>A square from the middle of the one hex, wholly inside it.</summary>
     private static int[] HexPixels(MapHex hex)

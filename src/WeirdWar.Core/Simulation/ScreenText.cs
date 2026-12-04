@@ -36,8 +36,8 @@ namespace WeirdWar.Core.Simulation
             return text.StartsWith("that ", System.StringComparison.Ordinal) ? "T" + text.Substring(1) : text;
         }
 
-        // SCR-020: "1ST INF".
-        private static string Label(int number, BrigadeTitle title)
+        /// <summary>An own or identified Brigade's label (SCR-020, SCR-021): "1ST INF".</summary>
+        public static string Label(int number, BrigadeTitle title)
         {
             var tens = number % 100;
             var suffix = tens >= 11 && tens <= 13 ? "TH" : number % 10 == 1 ? "ST" : number % 10 == 2 ? "ND" : number % 10 == 3 ? "RD" : "TH";
