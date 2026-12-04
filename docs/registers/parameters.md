@@ -100,6 +100,7 @@ Every tunable value in one place, generated from the **Parameters** tables in th
 | P-CMD-07 | Spread, per rifle (CMD-022, DEC-116) | – | open | [[commands]] |
 | P-CMD-08 | Spread penalty while moving (CMD-023, DEC-116) | – | open | [[commands]] |
 | P-CMD-09 | Sprint speed, per unit type (CMD-024, DEC-116) | – | open | [[commands]] |
+| P-CMD-10 | Walking speed, per Section type, in centimetres per second (DEC-170). Keys (TEC-017), in this order: `riflemen`, `shotgunners`, `snipers`, `sappers`, `heavy-infantry`, `medic`, `field-gun` | `riflemen=150 shotgunners=150 snipers=150 sappers=150 heavy-infantry=120 medic=150 field-gun=100` | placeholder | [[commands]] |
 | P-DAI-01 | Nearby cover distance (DAI-001) | 25 m (Spike 2 placeholder) | proposed | [[default-ai-behaviour]] |
 | P-DAI-02 | Protect distance: how far in front of the protected Section an uncontrolled officer stands (DAI-005, DEC-102) | 6 m (Spike 2 placeholder) | proposed | [[default-ai-behaviour]] |
 | P-DAI-03 | Time between an uncontrolled officer's shots (DAI-005, DEC-102) | 2 s (Spike 2 placeholder) | proposed | [[default-ai-behaviour]] |
