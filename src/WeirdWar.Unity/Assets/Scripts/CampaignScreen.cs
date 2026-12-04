@@ -3,6 +3,8 @@ using System.Collections;
 using System.IO;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Controls;
+using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.UIElements;
 using WeirdWar.Core.Simulation;
 using WeirdWar.Screen;
@@ -29,10 +31,16 @@ namespace WeirdWar.Unity
         public const string HandName = "hand";
         public const string BottomBarName = "bottom-bar";
 
+        public const string BrigadeTitleName = "brigade-title";
+        public const string SupplyLineName = "supply";
+        public const string SectionNameClass = "section-name";
+        public const string SectionHealthClass = "section-health";
+        public const string HealthSegmentClass = "health-segment";
+        public const string MissingSegmentClass = "health-missing";
+
         private RenderTexture frame;
         private PanelSettings panel;
-        private GameState game;
-        private bool reveal;
+        private CampaignSession session;
 
         private IEnumerator Start()
         {
@@ -43,9 +51,9 @@ namespace WeirdWar.Unity
                 options = LaunchOptions.Parse(Environment.GetCommandLineArgs());
                 state = Situations.Build(options.Situation);
                 DrawIntoFrame(GetComponent<UIDocument>().panelSettings);
-                reveal = options.Reveal;
-                Show(GetComponent<UIDocument>().rootVisualElement, state, reveal);
-                game = state;
+                var started = new CampaignSession(state, options.Reveal);
+                Show(GetComponent<UIDocument>().rootVisualElement, started);
+                session = started;
             }
             catch (Exception e)
             {
@@ -65,15 +73,52 @@ namespace WeirdWar.Unity
                 yield break;
             }
 
-            yield return Capture(options.ScreenshotPath);
+            yield return Capture(options);
         }
 
         private void Update()
         {
-            // SCR-014: R shows the whole map, and R again the side's own view.
-            if (game == null || Keyboard.current == null || !Keyboard.current.rKey.wasPressedThisFrame) return;
-            reveal = !reveal;
-            Show(GetComponent<UIDocument>().rootVisualElement, game, reveal);
+            if (session == null) return;
+            var redraw = session.Sync();
+
+            var keys = Keyboard.current;
+            if (keys != null)
+            {
+                // SCR-014: R shows the whole map, and R again the side's own view.
+                if (keys.rKey.wasPressedThisFrame)
+                {
+                    session.ToggleReveal();
+                    redraw = true;
+                }
+                // SCR-016
+                session.Arrows(Axis(keys.leftArrowKey, keys.rightArrowKey), Axis(keys.upArrowKey, keys.downArrowKey),
+                    Time.unscaledDeltaTime);
+            }
+
+            var mouse = Mouse.current;
+            if (mouse != null)
+            {
+                var pointer = mouse.position.ReadValue();
+                var (x, y) = WindowBox().FromPointer(pointer.x, pointer.y, UnityEngine.Screen.height);
+                var button = mouse.leftButton;
+                if (button.wasPressedThisFrame) session.PointerDown(x, y);
+                if (button.isPressed) session.PointerMove(x, y);
+                if (button.wasReleasedThisFrame) redraw |= session.PointerUp(x, y);
+            }
+
+            var root = GetComponent<UIDocument>().rootVisualElement;
+            if (redraw) Show(root, session);
+            else Scroll(root.Q(MapPictureName), session);
+        }
+
+        private static int Axis(ButtonControl back, ButtonControl forward) =>
+            (forward.isPressed ? 1 : 0) - (back.isPressed ? 1 : 0);
+
+        /// <summary>Only the picture and what is on it moves; the bars and side panel stay put (SCR-016).</summary>
+        public static void Scroll(VisualElement picture, CampaignSession session)
+        {
+            picture.style.left = -session.Scroll.X;
+            picture.style.top = -session.Scroll.Y;
         }
 
         /// <summary>
@@ -111,8 +156,9 @@ namespace WeirdWar.Unity
         }
 
         /// <summary>The bars, the map's place and the side panel (SCR-010, SCR-011), laid out as in the mockup.</summary>
-        public static void Show(VisualElement root, GameState state, bool reveal = false)
+        public static void Show(VisualElement root, CampaignSession session)
         {
+            var state = session.State;
             var view = state.FogOfWar.ViewFor(state, state.ActiveFaction);
             var text = TopBarText.For(view);
 
@@ -139,12 +185,13 @@ namespace WeirdWar.Unity
 
             var map = Place(root, MapName, 0, ScreenLayout.PanelY, ScreenLayout.MapWidth, ScreenLayout.PanelHeight);
             map.style.overflow = Overflow.Hidden;
-            DrawMap(map, MapModel.For(state, reveal));
+            DrawMap(map, session);
 
             // Empty places for later Stories, at the mockup's heights.
             var side = Frame(root, SidePanelName, ScreenLayout.PanelX, ScreenLayout.PanelY,
                 ScreenLayout.PanelWidth, ScreenLayout.PanelHeight);
-            Place(side, SelectionName, 14, 12, 284, 224);
+            var selection = Place(side, SelectionName, 14, 12, PanelContentWidth, PanelLayout.SelectionHeight);
+            if (session.Panel is BrigadePanel brigade) DrawBrigade(selection, brigade);
             Place(side, ActionsName, 14, 240, 284, 24);
             Write(side, null, "CARDS", 14, 301, PixelStyle.MutedText);
             Place(side, HandName, 14, 332, 284, 322);
@@ -153,21 +200,67 @@ namespace WeirdWar.Unity
                 ScreenLayout.Width, ScreenLayout.BarHeight);
         }
 
+        /// <summary>The selected Brigade (SCR-003), its name in full (SCR-022).</summary>
+        private static void DrawBrigade(VisualElement parent, BrigadePanel brigade)
+        {
+            Write(parent, BrigadeTitleName, brigade.Title, 0, 1, PixelStyle.Selection);
+            Write(parent, SupplyLineName, brigade.SupplyLine, 0, 29, PixelStyle.Text);
+
+            var rows = PanelLayout.For(brigade.Sections.Count);
+            for (var i = 0; i < brigade.Sections.Count; i++)
+            {
+                var section = brigade.Sections[i];
+                var top = PanelLayout.FirstRowTop + rows.Step * i;
+                Write(parent, null, section.Name, 0, top, PixelStyle.Text);
+                parent[parent.childCount - 1].AddToClassList(SectionNameClass);
+                WriteRight(parent, section.HealthText, top, PixelStyle.MutedText).AddToClassList(SectionHealthClass);
+
+                // One segment per health point, as wide as the mockup's unless that would not fit.
+                var step = Math.Min(23, (PanelContentWidth + 2) / section.MaxHealth);
+                for (var point = 0; point < section.MaxHealth; point++)
+                {
+                    var segment = Place(parent, null, point * step, top + rows.BarTop, step - 2, rows.BarHeight);
+                    var missing = point >= section.Health;
+                    segment.AddToClassList(missing ? MissingSegmentClass : HealthSegmentClass);
+                    segment.style.backgroundColor = (Color)(missing ? PixelStyle.HealthMissing : PixelStyle.Health);
+                }
+            }
+        }
+
+        /// <summary>Text ending at the right of the panel, with its drop shadow.</summary>
+        private static Label WriteRight(VisualElement parent, string text, int y, Color colour)
+        {
+            Label Right(int x, int top, Color ink)
+            {
+                var label = Text(null, text, x, top, ink);
+                label.style.width = PanelContentWidth;
+                label.style.unityTextAlign = TextAnchor.UpperRight;
+                parent.Add(label);
+                return label;
+            }
+
+            Right(2, y + 2, Color.black);
+            return Right(0, y, colour);
+        }
+
+        private const int PanelContentWidth = 284;
         private const int TextTop = -2;
         private static Texture2D mapTexture;
 
         /// <summary>
-        /// The painted map (SCR-018) with the flag names and Brigade labels over it. The picture is the whole map; what does not fit
-        /// is cut off until the map scrolls.
+        /// The painted map (SCR-018) with the flag names and Brigade labels over it. The picture is the whole map, scrolled
+        /// under the map area (SCR-016).
         /// </summary>
-        private static void DrawMap(VisualElement map, MapModel model)
+        private static void DrawMap(VisualElement map, CampaignSession session)
         {
-            var image = MapPainter.Paint(model);
+            var model = session.Map();
+            var image = MapPainter.Paint(model, session.SelectedHex);
             // Only one map is on screen, so the last picture is finished with.
             if (mapTexture != null) DestroyImmediate(mapTexture);
             mapTexture = ToTexture(image);
             var picture = Place(map, MapPictureName, 0, 0, image.Width, image.Height);
             picture.style.backgroundImage = new StyleBackground(mapTexture);
+            Scroll(picture, session);
 
             foreach (var flag in model.Flags)
             {
@@ -278,11 +371,42 @@ namespace WeirdWar.Unity
             return label;
         }
 
-        private static IEnumerator Capture(string path)
+        /// <summary>
+        /// Presses and releases the left button over a hex through the Input System, so that a scripted run takes the
+        /// same path as a person's click. The position is worked out as the frame is drawn, then counted from the bottom.
+        /// </summary>
+        private IEnumerator Click((int Column, int Row) hex)
         {
+            InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            var mouse = Mouse.current ?? InputSystem.AddDevice<Mouse>();
+            var box = WindowBox();
+            var (x, y) = HexLayout.Centre(hex.Column, hex.Row);
+            var position = new Vector2(
+                box.X + (x - session.Scroll.X) * box.Scale,
+                UnityEngine.Screen.height - (box.Y + (ScreenLayout.PanelY + y - session.Scroll.Y) * box.Scale));
+            InputSystem.QueueStateEvent(mouse, new MouseState { position = position }.WithButton(UnityEngine.InputSystem.LowLevel.MouseButton.Left));
+            yield return null;
+            yield return null;
+            InputSystem.QueueStateEvent(mouse, new MouseState { position = position });
+            for (var i = 0; i < 5; i++) yield return null;
+        }
+
+        private IEnumerator Capture(LaunchOptions options)
+        {
+            var path = options.ScreenshotPath;
             UnityEngine.Screen.SetResolution(ScreenLayout.Width, ScreenLayout.Height, FullScreenMode.Windowed);
             // The window changes size at the end of a frame; give it and the panel a few to settle.
             for (var i = 0; i < 10; i++) yield return null;
+            if (options.Click is (int column, int row))
+            {
+                yield return Click((column, row));
+                if (session.SelectedHex != (column, row))
+                {
+                    Debug.LogError("The click on hex " + column + "," + row + " selected " + session.SelectedHex);
+                    Application.Quit(1);
+                    yield break;
+                }
+            }
             yield return new WaitForEndOfFrame();
 
             var code = 1;

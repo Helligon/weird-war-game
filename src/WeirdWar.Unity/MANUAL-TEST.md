@@ -14,3 +14,8 @@ Looks and feel are signed off by Alex only. Build first with `scripts/check_unit
 - [ ] An identified enemy is clearly an enemy.
 - [ ] An enemy at its last known hex is faded with an eye over it (`open src/WeirdWar.Unity/Builds/WeirdWar.app --args -situation contact`).
 - [ ] The reveal key (R) shows everything and toggles back.
+- [ ] Click a Brigade: the one under the pointer is selected, near the top and the bottom of the map, full screen with letterbox bars.
+- [ ] Corner brackets on the selected Brigade match the mockup.
+- [ ] Panel matches the mockup (name in gold, `SP 34  SUPPLIED`, Section rows with segmented health bars); a five-Section Brigade is still readable.
+- [ ] Drag and arrow keys scroll smoothly enough, with no way to lose the map off screen.
+- [ ] Selecting jumps to the Brigade.

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Usage: scripts/screenshot.sh <out.png> [situation] [-reveal]
+# Usage: scripts/screenshot.sh <out.png> [situation] [-reveal] [-click column,row]
 # Runs the already built app, which saves a PNG and quits, then checks the PNG. Needs a logged-in Mac session.
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"

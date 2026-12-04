@@ -47,6 +47,9 @@ step "Screenshot from the built app"
 "$root/scripts/screenshot.sh" "$out/contact.png" contact
 "$root/scripts/screenshot.sh" "$out/spotted.png" spotted
 "$root/scripts/screenshot.sh" "$out/revealed.png" contact -reveal
+# A mouse click sent through the Input System; the app fails if it does not select that hex.
+"$root/scripts/screenshot.sh" "$out/selected.png" start -click 3,7
+"$root/scripts/screenshot.sh" "$out/selected-five.png" start -click 3,5
 
 echo
-echo "All Unity checks passed. Screenshots: $out/start.png (east), $out/west.png (west), contact.png, spotted.png, revealed.png"
+echo "All Unity checks passed. Screenshots: $out/start.png (east), $out/west.png (west), contact.png, spotted.png, revealed.png, selected.png, selected-five.png"

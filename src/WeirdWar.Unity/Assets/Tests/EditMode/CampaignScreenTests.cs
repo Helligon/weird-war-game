@@ -24,7 +24,7 @@ namespace WeirdWar.Unity.Tests
         {
             var root = new VisualElement();
 
-            CampaignScreen.Show(root, DemoGame.Start());
+            CampaignScreen.Show(root, new CampaignSession(DemoGame.Start()));
 
             Assert.AreEqual("EAST'S TURN", root.Q<Label>(CampaignScreen.TurnLabelName).text);
         }
@@ -44,7 +44,7 @@ namespace WeirdWar.Unity.Tests
         {
             var root = new VisualElement();
 
-            CampaignScreen.Show(root, DemoGame.Start());
+            CampaignScreen.Show(root, new CampaignSession(DemoGame.Start()));
 
             var font = root.style.unityFontDefinition.value.fontAsset;
             Assert.AreEqual("Silkscreen", font.faceInfo.familyName);
@@ -58,7 +58,7 @@ namespace WeirdWar.Unity.Tests
             var text = TopBarText.For(state.FogOfWar.ViewFor(state, state.ActiveFaction));
             var root = new VisualElement();
 
-            CampaignScreen.Show(root, state);
+            CampaignScreen.Show(root, new CampaignSession(state));
 
             var top = root.Q(CampaignScreen.TopBarName);
             Assert.AreEqual(text.Sp, top.Q<Label>(CampaignScreen.SpLabelName).text);
@@ -72,7 +72,7 @@ namespace WeirdWar.Unity.Tests
         {
             var root = new VisualElement();
 
-            CampaignScreen.Show(root, DemoGame.Start());
+            CampaignScreen.Show(root, new CampaignSession(DemoGame.Start()));
 
             var side = root.Q(CampaignScreen.SidePanelName);
             Assert.AreEqual(0f, root.Q(CampaignScreen.MapName).style.left.value.value);
@@ -90,7 +90,7 @@ namespace WeirdWar.Unity.Tests
             var image = MapPainter.Paint(MapModel.For(state));
             var root = new VisualElement();
 
-            CampaignScreen.Show(root, state);
+            CampaignScreen.Show(root, new CampaignSession(state));
 
             var texture = root.Q(CampaignScreen.MapPictureName).style.backgroundImage.value.texture;
             Assert.AreEqual(new Vector2Int(image.Width, image.Height), new Vector2Int(texture.width, texture.height));
@@ -112,7 +112,7 @@ namespace WeirdWar.Unity.Tests
             var model = MapModel.For(state);
             var root = new VisualElement();
 
-            CampaignScreen.Show(root, state);
+            CampaignScreen.Show(root, new CampaignSession(state));
 
             var names = root.Q(CampaignScreen.MapName).Query<Label>(className: CampaignScreen.FlagLabelClass).ToList();
             CollectionAssert.AreEqual(model.Flags.Select(f => f.Name).ToList(), names.Select(l => l.text).ToList());
@@ -124,22 +124,78 @@ namespace WeirdWar.Unity.Tests
             var state = Situations.Build("contact");
             var root = new VisualElement();
 
-            CampaignScreen.Show(root, state);
+            CampaignScreen.Show(root, new CampaignSession(state));
 
             CollectionAssert.AreEqual(MapModel.For(state).Brigades.Select(b => b.Label).ToList(), BrigadeLabels(root));
         }
 
         [Test]
-        public void SCR_014_the_revealed_screen_labels_every_brigade_and_hiding_it_restores_the_view()
+        public void SCR_014_every_redraw_keeps_the_reveal_until_it_is_toggled_off()
         {
-            var state = DemoGame.Start();
+            var session = new CampaignSession(DemoGame.Start());
             var root = new VisualElement();
+            var revealed = MapModel.For(session.State, true).Brigades.Count;
 
-            CampaignScreen.Show(root, state, true);
-            Assert.AreEqual(MapModel.For(state, true).Brigades.Count, BrigadeLabels(root).Count);
+            session.ToggleReveal();
+            CampaignScreen.Show(root, session);
+            Assert.AreEqual(revealed, BrigadeLabels(root).Count);
 
-            CampaignScreen.Show(root, state, false);
-            Assert.AreEqual(MapModel.For(state).Brigades.Count, BrigadeLabels(root).Count);
+            // A redraw for another reason: a selection.
+            Select(session, 4, 6);
+            CampaignScreen.Show(root, session);
+            Assert.AreEqual(revealed, BrigadeLabels(root).Count);
+
+            session.ToggleReveal();
+            CampaignScreen.Show(root, session);
+            Assert.AreEqual(MapModel.For(session.State).Brigades.Count, BrigadeLabels(root).Count);
+        }
+
+        [Test]
+        public void SCR_003_SCR_022_a_selected_brigade_fills_the_side_panel()
+        {
+            var session = new CampaignSession(DemoGame.Start());
+            var root = new VisualElement();
+            Select(session, 4, 6);
+            var panel = session.Panel;
+
+            CampaignScreen.Show(root, session);
+
+            var selection = root.Q(CampaignScreen.SelectionName);
+            Assert.AreEqual("1ST INFANTRY", selection.Q<Label>(CampaignScreen.BrigadeTitleName).text);
+            Assert.AreEqual(panel.SupplyLine, selection.Q<Label>(CampaignScreen.SupplyLineName).text);
+            CollectionAssert.AreEqual(panel.Sections.Select(r => r.Name).ToList(),
+                selection.Query<Label>(className: CampaignScreen.SectionNameClass).ToList().Select(l => l.text).ToList());
+            CollectionAssert.AreEqual(panel.Sections.Select(r => r.HealthText).ToList(),
+                selection.Query<Label>(className: CampaignScreen.SectionHealthClass).ToList().Select(l => l.text).ToList());
+            Assert.AreEqual(panel.Sections.Sum(r => r.Health),
+                selection.Query(className: CampaignScreen.HealthSegmentClass).ToList().Count);
+            Assert.AreEqual(panel.Sections.Sum(r => r.MaxHealth - r.Health),
+                selection.Query(className: CampaignScreen.MissingSegmentClass).ToList().Count);
+        }
+
+        [Test]
+        public void SCR_016_scrolling_moves_the_map_picture_and_nothing_else()
+        {
+            var session = new CampaignSession(DemoGame.Start());
+            var root = new VisualElement();
+            CampaignScreen.Show(root, session);
+            var picture = root.Q(CampaignScreen.MapPictureName);
+            Assert.AreEqual(-session.Scroll.Y, picture.style.top.value.value);
+
+            session.Arrows(1, -1, 0.1f);
+            CampaignScreen.Scroll(picture, session);
+
+            Assert.AreEqual(-session.Scroll.X, picture.style.left.value.value);
+            Assert.AreEqual(-session.Scroll.Y, picture.style.top.value.value);
+            Assert.AreEqual(0f, root.Q(CampaignScreen.MapName).style.left.value.value);
+            Assert.AreEqual((float)ScreenLayout.PanelX, root.Q(CampaignScreen.SidePanelName).style.left.value.value);
+        }
+
+        private static void Select(CampaignSession session, int column, int row)
+        {
+            var (x, y) = HexLayout.Centre(column, row);
+            session.PointerDown(x - session.Scroll.X, ScreenLayout.PanelY + y - session.Scroll.Y);
+            session.PointerUp(x - session.Scroll.X, ScreenLayout.PanelY + y - session.Scroll.Y);
         }
 
         [Test]
