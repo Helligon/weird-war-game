@@ -329,9 +329,13 @@ public class AutoResolveTests
     [Fact]
     public void BIN_027_a_Medic_in_another_Brigade_does_not_heal()
     {
+        // Hit in round 1, then left alone in some later round: any regain would leave a number that is not a whole ten.
         var result = Rules(variation: "0").Resolve(
-            Side(("idle", 10)), new[] { Brigade(100, ("idle", 50)), Brigade(100, ("medic", 100)) }, new SeededRandom(1));
-        Assert.Equal(new[] { 50, 100 }, result.SecondHealth);
+            Side(("ten", 100)), new[] { Brigade(100, ("idle", 100)), Brigade(100, ("medic", 100)) }, new SeededRandom(SeedHitting(0)));
+
+        Assert.InRange(result.SecondHealth[0], 50, 90);
+        Assert.True(result.SecondHealth[1] < 100); // the Medic was hit instead in at least one round
+        Assert.Equal(0, result.SecondHealth[0] % 10);
     }
 
     [Fact]
@@ -349,6 +353,54 @@ public class AutoResolveTests
             Side(("idle", 10)), new[] { Brigade(100, ("medic", 100), ("idle", 50), ("idle", 0)) }, new SeededRandom(1));
 
         Assert.Equal(new[] { 100, 50, 0 }, result.SecondHealth);
+    }
+
+    [Fact]
+    public void ROS_009_a_Section_destroyed_in_the_battle_is_not_revived()
+    {
+        // Two rounds: destroyed in the first, and not there to be hit again in the second.
+        var result = Rules(variation: "0", rounds: 2).Resolve(
+            Side(("ten", 100)), new[] { Brigade(100, ("medic", 100), ("idle", 1)) }, new SeededRandom(SeedHitting(1)));
+
+        Assert.Equal(0, result.SecondHealth[1]);
+    }
+
+    [Fact]
+    public void MOR_008_each_rout_roll_takes_the_next_draw_of_the_seeded_source()
+    {
+        for (ulong seed = 0; seed < 50; seed++)
+        {
+            var random = new SeededRandom(seed);
+            var result = Rules(variation: "0", rounds: 1).Resolve(Side(("ten", 100)), new[] { Brigade(20, ("idle", 100)) }, random);
+            var expected = new SeededRandom(seed);
+            expected.NextInt(10001);
+            expected.NextInt(10001);
+            expected.NextInt(1);
+            expected.NextInt(1);
+
+            Assert.Equal(expected.NextInt(100) < 50, result.SecondRouted[0]);
+            Assert.Equal(expected.Position, random.Position);
+        }
+    }
+
+    [Theory]
+    [InlineData(15, 0)]
+    [InlineData(10, 0)]
+    [InlineData(9, 55)]
+    public void MOR_011_the_rout_threshold_is_read_from_the_data(int morale, int chance)
+    {
+        var parameters = ParameterTable.Parse("P-HIE-03 = 0.25\nP-BIN-04 = 0\nP-BIN-05 = 1\n" + MoraleParameters.Replace("P-MOR-02 = 20", "P-MOR-02 = 10"));
+
+        Assert.Equal(chance, new AutoResolveRules(parameters, Types).RoutChance(morale));
+    }
+
+    [Fact]
+    public void VIC_003_a_routed_Section_of_the_first_side_is_cut_too()
+    {
+        var result = OneRound(new[] { Brigade(1, ("idle", 100)) }, Side(("ten", 100)));
+
+        Assert.True(result.FirstRouted[0]);
+        Assert.Equal(25, result.FirstHealth[0]);
     }
 
     [Theory]
