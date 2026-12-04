@@ -25,13 +25,13 @@ namespace WeirdWar.Screen
         public int Width { get; }
 
         /// <summary>Above the figure, or below it when there is no room, and always inside the map area.</summary>
-        public static NameHover Over(string name, int centreX, int centreY, int zoom)
+        public static NameHover Over(string name, int centreX, int centreY, int zoom, ScreenSize size)
         {
             var width = (int)Math.Ceiling(MapLabels.WidthOf(name)) + 2 * Padding;
-            var x = Math.Clamp(centreX - width / 2, 0, ScreenLayout.MapWidth - width);
+            var x = Math.Clamp(centreX - width / 2, 0, size.MapWidth - width);
             var y = centreY - FigureTop * zoom - Height;
             if (y < ScreenLayout.PanelY) y = centreY + FigureFoot * zoom;
-            y = Math.Clamp(y, ScreenLayout.PanelY, ScreenLayout.PanelY + ScreenLayout.PanelHeight - Height);
+            y = Math.Clamp(y, ScreenLayout.PanelY, ScreenLayout.PanelY + size.PanelHeight - Height);
             return new NameHover(name, x, y, width);
         }
     }
