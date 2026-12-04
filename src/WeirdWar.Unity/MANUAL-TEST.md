@@ -100,7 +100,19 @@ Keys: R reveals the whole map and back, arrow keys scroll, Esc cancels bombard, 
 - [ ] With the hand over the limit, clicking a Card discards it.
 - [ ] Judge the looks: the red marks on a helpful Card, and the amount buttons.
 
-## 9. Winning and restarting
+## 9. Attacking and battle choices
+- [ ] Select east's 1ST (`-situation contact`): the enemy it can attack is marked red, beside the gold outlines.
+- [ ] Click the red hex: the banner says the view has switched to West, the top bar says West chooses, and the map, hand and log are West's.
+- [ ] West is offered FIGHT and RETREAT, with the retreat's cost, and never auto-resolve.
+- [ ] Press RETREAT: the hexes are marked; CANCEL and Esc back out. Pick one: the view comes back to East with a banner, and East's log says the enemy retreated. A map click clears the banner.
+- [ ] Again, press FIGHT: West is asked for a reinforcement or none, then the view comes back and East is asked the same.
+- [ ] East's panel then says West chose to fight, and the attacker's hex has red brackets. If a West Brigade joined, the panel says so and its hex has red brackets too.
+- [ ] After both, the panel and bottom bar say the result cannot be entered yet; RESTART there gives a fresh game.
+- [ ] During a battle, map and Card clicks change nothing, and END TURN is refused in plain words.
+- [ ] A Forced march ending on a marked enemy also starts a battle.
+- [ ] Judge the looks: the banner and the battle panel.
+
+## 10. Winning and restarting
 - [ ] Play a whole game to a win by shelling the enemy HQ: march a gun Brigade to within five hexes of it, keep it in sight (another Brigade close by helps), then Bombard it each turn.
 - [ ] The winner screen says plainly who won, and the next step is obvious (`-situation won` goes straight there).
 - [ ] Scroll, select something or press R during a game, win it, then press RESTART: it looks exactly like a first launch.

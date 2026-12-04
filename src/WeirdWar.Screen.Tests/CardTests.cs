@@ -423,7 +423,8 @@ public class CardTests
         s.March();
         s.CancelTargeting();
         Assert.False(s.Marching);
-        Assert.Empty(s.TargetHexes);
+        // SCR-007: the march targets go; only the selected Brigade's attacks on the enemy now seen are marked.
+        Assert.Equal(Reach.Of(s.State, "east", guns.Id).Attacks.Select(a => a.Hex.ToOffset()), s.TargetHexes);
         Assert.Equal(at, guns.Position);
         Assert.True(s.CanMarch);
     }

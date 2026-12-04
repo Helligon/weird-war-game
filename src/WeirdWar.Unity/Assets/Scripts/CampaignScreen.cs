@@ -67,6 +67,11 @@ namespace WeirdWar.Unity
         public const string GameOverName = "game-over";
         public const string GameOverTitleName = "game-over-title";
         public const string RestartName = "restart";
+        public const string BannerName = "banner";
+        public const string BattleName = "battle";
+        public const string FightName = "fight";
+        public const string RetreatName = "retreat";
+        public const string ReinforceName = "reinforce";
 
         public const string DesertionName = "desertion";
         public const string CardName = "card";
@@ -221,7 +226,7 @@ namespace WeirdWar.Unity
         public static void Show(VisualElement root, CampaignSession session, Action<CampaignSession> restarted = null)
         {
             var state = session.State;
-            var view = state.FogOfWar.ViewFor(state, state.ActiveFaction);
+            var view = state.FogOfWar.ViewFor(state, session.Viewer);
             var text = TopBarText.For(view);
 
             root.Clear();
@@ -235,7 +240,9 @@ namespace WeirdWar.Unity
             var top = Frame(root, TopBarName, 0, 0, ScreenLayout.Width, ScreenLayout.BarHeight);
             var turnColour = view.Faction == "west" ? PixelStyle.West : PixelStyle.East;
             // Positions inside a frame are measured from inside its 2px border.
-            Write(top, TurnLabelName, text.Turn, 4, TextTop, turnColour);
+            // SCR-008: a side choosing out of turn is not told it is its turn.
+            var turn = session.Viewer == state.ActiveFaction ? text.Turn : session.Viewer.ToUpperInvariant() + " CHOOSES";
+            Write(top, TurnLabelName, turn, 4, TextTop, turnColour);
             Write(top, SpLabelName, text.Sp, 194, TextTop, PixelStyle.Text);
             Write(top, UpkeepLabelName, text.Upkeep, 290, TextTop, PixelStyle.Text);
             // SCR-010: the warning goes right after the upkeep figure and pushes CP along.
@@ -261,7 +268,8 @@ namespace WeirdWar.Unity
             var side = Frame(root, SidePanelName, ScreenLayout.PanelX, ScreenLayout.PanelY,
                 ScreenLayout.PanelWidth, ScreenLayout.PanelHeight);
             // The form takes the whole side panel while it is open (SCR-006).
-            if (session.Form is FormPanel form) DrawForm(side, session, form);
+            if (session.Battle is BattlePanel battle) DrawBattle(side, session, battle, restarted);
+            else if (session.Form is FormPanel form) DrawForm(side, session, form);
             else if (session.BigGuns is BigGunsPanel guns) DrawBigGuns(side, session, guns);
             else if (session.CardAction is CardPanel action) DrawCardPanel(side, session, action);
             else DrawSelection(side, session);
@@ -271,9 +279,55 @@ namespace WeirdWar.Unity
             Write(bottom, BottomLineName, string.Join("\n", session.BottomLines), 4, TextTop,
                 (Color)ToColour(MapPainter.ReachGold));
 
+            if (session.Banner is string banner) DrawBanner(map, banner, turnColour);
+
             if (!(session.GameOver is string over)) return;
             var winner = view.Winner == "east" ? PixelStyle.East : view.Winner == "west" ? PixelStyle.West : PixelStyle.Text;
             DrawGameOver(map, over, winner, () => restarted?.Invoke(session.Restart()));
+        }
+
+        /// <summary>
+        /// A side's battle choice (SCR-007), over its own hand and log. A fought battle has no result form yet, so it
+        /// offers only a restart.
+        /// </summary>
+        private static void DrawBattle(VisualElement side, CampaignSession session, BattlePanel battle,
+            Action<CampaignSession> restarted)
+        {
+            var parent = Place(side, BattleName, 14, 12, PanelContentWidth, HandLayout.HeadingTop - 16);
+            Write(parent, CardPanelTitleName, "BATTLE", 0, 1, PixelStyle.Selection);
+            var y = 29;
+            foreach (var line in battle.Lines)
+                foreach (var part in TextWrap.Lines(line, PanelContentWidth, PixelStyle.FontSize))
+                {
+                    Write(parent, null, part, 0, y, PixelStyle.Text);
+                    y += 20;
+                }
+            y += 8;
+
+            void Wide(string name, string text, Action pressed)
+            {
+                var button = ButtonBox(parent, name, 0, y, PanelContentWidth, 24, PixelStyle.ButtonFill, pressed);
+                Write(button, null, text, 7, TextTop, PixelStyle.Text);
+                y += 28;
+            }
+
+            if (battle.FightText != null) Wide(FightName, battle.FightText, () => session.Fight());
+            if (battle.RetreatText != null) Wide(RetreatName, battle.RetreatText, session.PickRetreat);
+            for (var i = 0; i < battle.Reinforcements.Count; i++)
+            {
+                var index = i;
+                Wide(ReinforceName + "-" + i, battle.Reinforcements[i], () => session.Reinforce(index));
+            }
+            if (battle.Restart) Wide(RestartName, "RESTART", () => restarted?.Invoke(session.Restart()));
+            DrawHandAndLog(side, session);
+        }
+
+        /// <summary>Whose view the screen has switched to, across the top of the map (SCR-008).</summary>
+        private static void DrawBanner(VisualElement map, string text, Color colour)
+        {
+            const int width = 520, height = 36;
+            var box = Frame(map, BannerName, (ScreenLayout.MapWidth - width) / 2, 8, width, height);
+            Centred(box, null, text, 6, width - 4, colour);
         }
 
         /// <summary>The selection, its buttons, the hand and the log (SCR-011).</summary>
@@ -623,7 +677,8 @@ namespace WeirdWar.Unity
         private static void DrawMap(VisualElement map, CampaignSession session)
         {
             var model = session.Map();
-            var image = MapPainter.Paint(model, session.SelectedHex, session.MoveHexes, session.TargetHexes);
+            var image = MapPainter.Paint(model, session.SelectedHex, session.MoveHexes, session.TargetHexes,
+                session.BattleHexes);
             // Only one map is on screen, so the last picture is finished with.
             if (mapTexture != null) DestroyImmediate(mapTexture);
             mapTexture = ToTexture(image);

@@ -31,6 +31,24 @@ namespace WeirdWar.Unity.Tests
         }
 
         [Test]
+        public void SCR_007_SCR_008_a_battle_shows_the_defenders_banner_and_choices_and_no_auto_resolve()
+        {
+            var state = Situations.Build("contact");
+            var attacker = state.Brigades.First(b => b.Faction == "east" && Reach.Of(state, "east", b.Id).Attacks.Count > 0);
+            var path = Reach.Of(state, "east", attacker.Id).Attacks[0].Path;
+            Assert.IsTrue(state.ApplyCommand(new MoveBrigadeCommand("east", attacker.Id, path)).Accepted);
+            var root = new VisualElement();
+
+            CampaignScreen.Show(root, new CampaignSession(state));
+
+            Assert.AreEqual("WEST CHOOSES", root.Q<Label>(CampaignScreen.TurnLabelName).text);
+            Assert.IsNotNull(root.Q(CampaignScreen.BannerName));
+            Assert.IsNotNull(root.Q<Button>(CampaignScreen.FightName));
+            Assert.IsNotNull(root.Q<Button>(CampaignScreen.RetreatName));
+            Assert.IsEmpty(root.Query<Label>().ToList().Where(l => l.text.Contains("AUTO")).ToList());
+        }
+
+        [Test]
         public void SCR_017_the_frame_is_1280x720_with_point_filtering()
         {
             var texture = PixelStyle.CreateFrameTexture();

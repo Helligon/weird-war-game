@@ -101,12 +101,13 @@ namespace WeirdWar.Screen
         public MapHex At(int column, int row) => _byPosition[(column, row)];
 
         /// <summary>
-        /// The map of the side whose turn it is, or the whole map with no fog while the reveal key is on (SCR-014).
+        /// The map of one side, by default the side whose turn it is, or the whole map with no fog while the reveal key is on
+        /// (SCR-008, SCR-014).
         /// </summary>
-        public static MapModel For(GameState state, bool reveal = false)
+        public static MapModel For(GameState state, bool reveal = false, string? viewer = null)
         {
             if (reveal) return Revealed(state);
-            var faction = state.ActiveFaction!;
+            var faction = viewer ?? state.ActiveFaction!;
             var view = state.FogOfWar!.ViewFor(state, faction);
             var seen = new HashSet<HexCoord>(state.FogOfWar.VisibleHexes(state, faction));
 
