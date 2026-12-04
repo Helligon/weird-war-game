@@ -89,7 +89,7 @@ public class DemoGameTests
             var brigades = g.Brigades.Where(b => b.Faction == f).ToList();
             Assert.All(brigades, b => Assert.InRange(b.Sections.Count, 3, 5)); // BRG-021
             Assert.Equal(
-                new[] { BrigadeTitle.Infantry, BrigadeTitle.Artillery, BrigadeTitle.Heavy, BrigadeTitle.Combined },
+                new[] { BrigadeTitle.Infantry, BrigadeTitle.Support, BrigadeTitle.Heavy, BrigadeTitle.Combined },
                 brigades.Select(b => titles.TitleOf(b)));
         }
     }
@@ -110,11 +110,14 @@ public class DemoGameTests
     }
 
     [Fact]
-    public void DEM_003_each_side_starts_with_a_Brigade_that_has_a_field_gun_Section()
+    public void DEM_003_each_side_starts_with_one_gun_Brigade_of_exactly_one_field_gun_Section()
     {
         var g = DemoGame.Start();
         foreach (var f in g.Map!.Factions)
-            Assert.Contains(g.Brigades, b => b.Faction == f && b.Sections.Any(s => s.TypeId == "field-gun"));
+        {
+            var gunBrigade = Assert.Single(g.Brigades, b => b.Faction == f && b.Sections.Any(s => s.TypeId == "field-gun"));
+            Assert.Single(gunBrigade.Sections, s => s.TypeId == "field-gun");
+        }
     }
 
     [Fact]
@@ -164,13 +167,23 @@ public class DemoGameTests
         Assert.False(unseen.Accepted);
         Assert.Contains("BOM-007", unseen.Reason);
         Apply(new MoveBrigadeCommand(side, spotter.Id, Path((5, 5), (6, 5), (7, 4), (8, 4), (9, 3), (10, 3), (11, 3), (12, 4), (13, 4), (14, 5))));
-        Apply(new BombardCommand(side, null, target, guns.Id));
-        Assert.False(g.IsGameOver);
-        Apply(new EndTurnCommand(side));
-        Apply(new EndTurnCommand(enemy));
-        Apply(new BombardCommand(side, null, target, guns.Id));
+        // Three shots, one a turn (BOM-023), so no win before turn 5 without a Card.
+        for (var shot = 1; shot <= 3; shot++)
+        {
+            if (shot > 1)
+            {
+                Apply(new EndTurnCommand(side));
+                Apply(new EndTurnCommand(enemy));
+                var hand = g.Factions.Single(f => f.Id == side).Hand;
+                while (hand.Count > g.HandLimit) Apply(new DiscardCommand(side, hand[0])); // CRD-020
+            }
+            Assert.False(g.IsGameOver);
+            Apply(new BombardCommand(side, null, target, guns.Id));
+            if (shot < 3) Assert.False(g.ApplyCommand(new BombardCommand(side, null, target, guns.Id)).Accepted);
+        }
 
         Assert.True(g.IsGameOver);
+        Assert.True(g.TurnNumber >= 5, "Won on turn " + g.TurnNumber);
         Assert.Equal(side, g.Winner);
     }
 
