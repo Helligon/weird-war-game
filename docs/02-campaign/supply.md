@@ -5,7 +5,7 @@ status: decided
 phase: unassigned
 tags: [campaign, economy, battle-modifier]
 related: ["[[resources]]", "[[upkeep-and-desertion]]", "[[deployment]]", "[[map-and-locations]]"]
-updated: 2026-12-03
+updated: 2026-12-04
 ---
 
 # Supply
@@ -49,7 +49,7 @@ Each Brigade carries SP up to its **supply capacity**. SP is spent to move. A Br
 - **SUP-021** (`decided`): Model: each Section type has a supply profile (capacity contribution, consumption per hex) (P-SUP-09). A Brigade's capacity is the sum of its Sections' contributions, and its cost per hex is the sum of their consumption. This produces SUP-019 and SUP-020 automatically.
 
 ### Undead
-- **SUP-024** (`decided`): Brigades MUST NOT have a general hexes-per-turn cap; SP is the limit. Only Sections with the **Slow** tag (see [[unit-tags]]) impose a movement cap (P-SUP-10).
+- **SUP-024** (`decided`): Brigades MUST NOT have a general hexes-per-turn cap; SP is the limit. Only Sections with the **Slow** tag (see [[unit-tags]]) impose a movement cap (P-SUP-10). (DEC-158) The demo is an exception (DEM-008).
 - **SUP-025** (`decided`, revised by DEC-145): A Brigade MUST move as fast and as far as its slowest Section. (DEC-145) The Slow cap (P-SUP-10) MUST be checked against the whole ordered path, even when an unseen enemy would cut it short (TRN-041).
 - **SUP-022** (`decided`): Undead Sections (Thralls/Ghouls, Vampires) MUST use supply more slowly. Thralls/Ghouls MUST have the Slow tag (P-SUP-10); Vampires MUST NOT. Individual unit designs are to come later. Example flavour: an all-undead Brigade has high capacity and doesn't need feeding, so it lasts a long time, but it moves slowly.
 - **SUP-023** (`decided`): Undead Sections MUST suffer losses ("rot away") when their Brigade has gone more than P-SUP-12 consecutive turns without a battle (P-SUP-11). Fighting a real-time battle counts as feeding and resets the count; bombardment does not (BOM-020).
