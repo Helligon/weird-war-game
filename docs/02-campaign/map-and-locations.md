@@ -5,7 +5,7 @@ status: decided
 phase: unassigned
 tags: [campaign, map]
 related: ["[[supply]]", "[[upkeep-and-desertion]]", "[[brigades]]", "[[battle-maps]]", "[[fog-of-war]]", "[[resources]]", "[[map-editor]]"]
-updated: 2026-12-03
+updated: 2026-12-04
 ---
 
 # Map and locations
@@ -123,7 +123,7 @@ The campaign is played on fixed, hand-made hex maps (about 50 wide by 30 tall to
 | P-MAP-03 | Supply ST→FOB upgrade cost. Keys (TEC-017), in this order: `sp` (standard SP cost), `cp` (CP cost of the first upgrade), `cpStep` (CP added for each upgrade the Faction has ever made, at least 1). CP cost = `cp` + `cpStep` × upgrades ever made (MAP-012) | standard SP + rising CP | decided (values open) |
 | P-MAP-04 | Starting map size | ~50×30 hexes (50 wide, 30 tall) | decided |
 | P-MAP-07 | Major ST bombardment defence | – | open |
-| P-MAP-08 | Defender morale/defence bonus by ST type, also used for a base and Dig in (CRD-028) (DEC-139) | +10 percentage points morale, +10 percentage points defence; Major ST the same for now (MAP-030, DEC-140) | placeholder |
+| P-MAP-08 | Defender morale/defence bonus by ST type, also used for a base and Dig in (CRD-028) (DEC-139) | +10 percentage points morale, +10 percentage points defence; Major ST the same for now (MAP-030, DEC-140). Written `morale=10 defence=10`, keys in that order (TEC-017) | placeholder |
 | P-MAP-09 | HQ and FOB health | – | open |
 | P-MAP-10 | Assault damage (normal vs heavy weaponry) | very low / proper | decided (principle), open (values) |
 | P-MAP-11 | HQ/FOB health recovery per turn: a fraction of maximum health, rounded up, at least 1 (MAP-038) | placeholder in the data | open |
