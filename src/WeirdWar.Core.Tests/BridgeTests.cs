@@ -24,7 +24,7 @@ public class BridgeTests
         "\"east\":{\"brigade\":{\"sections\":[\"infantry\",\"infantry\",\"infantry\"]}}," +
         "\"west\":{\"brigade\":{\"sections\":[\"infantry\",\"infantry\",\"infantry\"]}}}}";
 
-    private const string Params = "P-BRG-01 = min=3 max=5\nP-BRG-07 = 7\nP-BRG-03 = base=1 step=1\nP-TAG-01 = 4\nP-UPK-01 = 0\nP-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2\nP-UPK-03 = min=0.10 max=0.20\nP-OFF-04 = 3\nP-DEP-02 = 2\nP-BIN-01 = 1\nP-MOR-01 = 50\nP-MOR-07 = 10\nP-BRG-06 = 1\nP-BRG-05 = 3\nP-BRG-09 = 90\nP-RES-05 = 50\nP-RES-06 = 0\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 1\nP-FOW-03 = hq=3 fob=2 major=2 command=1 supply=1\nP-MAP-02 = minus=1 min=1\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-09 = hq=40 fob=20\nP-MAP-11 = 0.10\nP-MAP-12 = 0.10\nP-MAP-01 = 0.5\nP-BOM-03 = 2\nP-BOM-02 = damage=6 morale=10\nP-BOM-05 = 0.25\nP-MAP-07 = 0.25\nP-BOM-04 = 1\nP-BOM-06 = 4\nP-MAP-03 = sp=5 cp=1 cpStep=1\nP-MAP-14 = 1";
+    private const string Params = "P-BRG-01 = min=3 max=5\nP-BRG-07 = 7\nP-BRG-03 = base=1 step=1\nP-TAG-01 = 4\nP-UPK-01 = 0\nP-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2\nP-UPK-03 = min=0.10 max=0.20\nP-OFF-04 = 3\nP-DEP-02 = 2\nP-BIN-01 = 1\nP-MOR-01 = 50\nP-MOR-07 = 10\nP-BRG-06 = 1\nP-BRG-05 = 3\nP-BRG-09 = 90\nP-RES-05 = 50\nP-RES-06 = 0\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 1\nP-FOW-03 = hq=3 fob=2 major=2 command=1 supply=1\nP-MAP-02 = minus=1 min=1\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-09 = hq=40 fob=20\nP-MAP-11 = 0.10\nP-MAP-12 = 0.10\nP-MAP-01 = 0.5\nP-BOM-01 = fieldgun=5\nP-BOM-03 = hq=2 fieldgun=2\nP-BOM-02 = damage=6 morale=10 fieldgun=4\nP-BOM-05 = 0.25\nP-MAP-07 = 0.25\nP-BOM-04 = 1\nP-BOM-06 = 4\nP-MAP-03 = sp=5 cp=1 cpStep=1\nP-MAP-14 = 1";
 
     /// <summary>Test-only command standing in for the Bridgelayer Card (CD1-152): builds a bridge through the internal state method.</summary>
     private sealed class BuildBridgeCommand : ICommand
@@ -245,13 +245,14 @@ public class BridgeTests
     [Fact]
     public void MAP_054_the_hash_of_a_state_with_a_file_bridge_and_a_built_bridge_is_pinned()
     {
-        // Pinned values computed independently in Python (scratchpad pin206.py), not from this code.
+        // First computed independently in Python (scratchpad pin206.py), not from this code.
+        // Re-pinned from the code in AR1-379 (only the parameter digest changed), so the current value is not an independent check.
         var fileOnly = NewGame();
-        Assert.Equal("7e980744e1ed0a3fd2162416d51e8a442c3b1b3ccc5a007eb98c4a2481c15c1b", fileOnly.ComputeHash());
+        Assert.Equal("bb8d4f2f06e9f1b239bba914396692e25529ad614c8a87406cc7f9c7ffed02ea", fileOnly.ComputeHash());
 
         var built = NewGame();
         Assert.True(built.ApplyCommand(new BuildBridgeCommand(At(0, 7))).Accepted);
-        Assert.Equal("db548a8d7e7ff5ba3552eb1e63c91470dce70d6f4a1a39b8f574041c74574b06", built.ComputeHash());
+        Assert.Equal("fa2b1bdc763772c9e9b05a7d5081df7c86a6ab43a4056a67924dc0980a362d19", built.ComputeHash());
     }
 
     // ---- MAP-054: contact and battle

@@ -829,6 +829,9 @@ namespace WeirdWar.Core.Simulation
                 {
                     if (i > 0) sb.Append(',');
                     sb.Append(b.Sections[i].TypeId).Append(':').Append(b.Sections[i].Health.ToString(CultureInfo.InvariantCulture));
+                    // Written only during the turn it matters (BOM-034). The number is the Brigade that may still fire it, 0 for none.
+                    if (b.Sections[i].UsedTurn == TurnNumber && TurnNumber > 0)
+                        sb.Append("/used=").Append(b.Sections[i].UsedFromBrigadeId.ToString(CultureInfo.InvariantCulture));
                 }
                 // Written only for a named officer, so a game with Generic Officers hashes as before.
                 if (b.OfficerId != Officer.Generic) sb.Append(" officer=").Append(b.OfficerId);
@@ -843,6 +846,10 @@ namespace WeirdWar.Core.Simulation
                 if (b.LimpTurn > 0) sb.Append(" limp=").Append(b.LimpTurn.ToString(CultureInfo.InvariantCulture));
                 // Written only once the Brigade has fought (TRN-031), so a game with no battle result hashes as before.
                 if (b.FoughtTurn > 0) sb.Append(" fought=").Append(b.FoughtTurn.ToString(CultureInfo.InvariantCulture));
+                // Written only once the Brigade has bombarded (BOM-011, BOM-023), so a game with no Brigade shot hashes as before.
+                if (b.BombardedTurn > 0) sb.Append(" bombarded=").Append(b.BombardedTurn.ToString(CultureInfo.InvariantCulture));
+                // Written only while a reload is unfired (BOM-023), so any other game hashes as before.
+                if (b.ReloadedTurn > 0) sb.Append(" reloaded=").Append(b.ReloadedTurn.ToString(CultureInfo.InvariantCulture));
                 // Written only when it is not P-MOR-01 (MOR-002, MOR-015), whose value is in the parameter digest. An integer (TEC-019).
                 if (b.ChangedMorale != null && b.ChangedMorale != BattleRules!.DefaultMorale)
                     sb.Append(" morale=").Append(b.ChangedMorale.Value.ToString(CultureInfo.InvariantCulture));

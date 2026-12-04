@@ -50,6 +50,7 @@ namespace WeirdWar.Core.Simulation
             if (mover.Faction != player.Id) return "There is no Brigade " + mover.Id; // FOW-021
             var most = state.ForcedMarchHexes;
             if (mover.HasFoughtIn(state.TurnNumber)) return Fought(mover);
+            if (mover.HasBombardedIn(state.TurnNumber)) return Bombarded(mover);
             if (path.Count > most) return "Forced march moves up to " + most + " hexes (P-CRD-06) and this path has " + path.Count;
             return CheckPath(state, mover, path);
         }
@@ -81,6 +82,8 @@ namespace WeirdWar.Core.Simulation
         }
 
         internal static string Fought(Brigade mover) => "Brigade " + mover.Id + " has fought a battle this turn and cannot move again (TRN-031)";
+
+        internal static string Bombarded(Brigade mover) => "Brigade " + mover.Id + " has bombarded this turn and cannot move again (BOM-011)";
 
         /// <summary>Moves a checked path. Returns the hexes walked when an unseen enemy halted it (CRD-031), else null.</summary>
         internal static int? March(GameState state, Brigade mover, IReadOnlyList<HexCoord> path)

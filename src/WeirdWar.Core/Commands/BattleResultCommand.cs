@@ -84,7 +84,7 @@ namespace WeirdWar.Core.Commands
             var battle = state.Battles.Single(b => b.AttackerId == AttackerBrigadeId);
             foreach (var b in state.Brigades.Where(b => battle.Involves(b.Id)))
             {
-                b.FoughtTurn = state.TurnNumber;
+                b.Fought(state.TurnNumber); // BOM-034
                 // MOR-015; VIC-008: none for a draw. Interim: a reinforcing Brigade changes with its side.
                 if (Outcome == BattleOutcome.Draw) continue;
                 var attacking = b.Id == battle.AttackerId || b.Id == battle.AttackerReinforcementId;

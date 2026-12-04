@@ -24,7 +24,7 @@ public class BattleResultTests
         "\"east\":{\"brigade\":{\"sections\":[\"infantry\",\"infantry\",\"infantry\"]}}," +
         "\"west\":{\"brigade\":{\"sections\":[" + westSections + "]}}}}";
 
-    private const string Params = "P-BRG-01 = min=3 max=5\nP-BRG-06 = 1\nP-BRG-07 = 7\nP-BRG-03 = base=1 step=1\nP-BRG-05 = 3\nP-BRG-09 = 90\nP-RES-05 = 50\nP-RES-06 = 0\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 1\nP-FOW-03 = hq=3 fob=2 major=2 command=1 supply=1\nP-MAP-02 = minus=1 min=1\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-09 = hq=40 fob=20\nP-MAP-11 = 0.10\nP-MAP-12 = 0.10\nP-MAP-01 = 0.5\nP-BOM-03 = 2\nP-BOM-02 = damage=6 morale=10\nP-BOM-05 = 0.25\nP-MAP-07 = 0.25\nP-BOM-04 = 1\nP-BOM-06 = 4\nP-MAP-03 = sp=5 cp=1 cpStep=1\nP-MAP-14 = 1\nP-TAG-01 = 4\nP-UPK-01 = 0\nP-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2\nP-UPK-03 = min=0.10 max=0.20\nP-OFF-04 = 3\nP-DEP-02 = 2\nP-BIN-01 = 1\nP-MOR-01 = 50\nP-MOR-07 = 10";
+    private const string Params = "P-BRG-01 = min=3 max=5\nP-BRG-06 = 1\nP-BRG-07 = 7\nP-BRG-03 = base=1 step=1\nP-BRG-05 = 3\nP-BRG-09 = 90\nP-RES-05 = 50\nP-RES-06 = 0\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 1\nP-FOW-03 = hq=3 fob=2 major=2 command=1 supply=1\nP-MAP-02 = minus=1 min=1\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-09 = hq=40 fob=20\nP-MAP-11 = 0.10\nP-MAP-12 = 0.10\nP-MAP-01 = 0.5\nP-BOM-01 = fieldgun=5\nP-BOM-03 = hq=2 fieldgun=2\nP-BOM-02 = damage=6 morale=10 fieldgun=4\nP-BOM-05 = 0.25\nP-MAP-07 = 0.25\nP-BOM-04 = 1\nP-BOM-06 = 4\nP-MAP-03 = sp=5 cp=1 cpStep=1\nP-MAP-14 = 1\nP-TAG-01 = 4\nP-UPK-01 = 0\nP-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2\nP-UPK-03 = min=0.10 max=0.20\nP-OFF-04 = 3\nP-DEP-02 = 2\nP-BIN-01 = 1\nP-MOR-01 = 50\nP-MOR-07 = 10";
 
     private static HexCoord At(int c, int r) => HexCoord.FromOffset(c, r);
     private const int Defender = 1, Attacker = 2, WestFriend = 3, EastFriend = 4; // map setup: east is Brigade 1, west is 2
@@ -376,23 +376,27 @@ public class BattleResultTests
     [Fact]
     public void TEC_008_the_hash_after_an_attacker_win_is_pinned()
     {
-        // Pinned value computed independently in Python (scratchpad pin299.py: the pre-result state with the retreat draw, both moves,
+        // First computed independently in Python (scratchpad pin299.py: the pre-result state with the retreat draw, both moves,
         // the cleared battle, the log entry and both Brigades fought=1 applied by hand), not from this code.
+        // Re-pinned from the code in AR1-379 (only the parameter digest changed), so the current value is not an independent check.
         var game = Battle();
 
         Accept(game, Result("east", BattleOutcome.AttackerWins));
 
-        Assert.Equal("db681c58e5558e874779635458f0890a6739bf3a8aee0912070ac9c57dbf6d8a", game.ComputeHash());
+        // Re-pinned from the code in AR1-402 (Sections that fought are now hashed, BOM-034); not an independent check.
+        Assert.Equal("9fabf2bf51fb6b09e830effbb6efb7b39579496bda9d2971618996c5ac5c5ddf", game.ComputeHash());
     }
 
     [Fact]
     public void TEC_008_the_hash_after_a_result_is_pinned()
     {
-        // Pinned value computed independently in Python (scratchpad pin322.py and pin280.py: the pre-result state with the losses, the cleared battle, the log entry and both Brigades fought=1 applied by hand), not from this code.
+        // First computed independently in Python (scratchpad pin322.py and pin280.py: the pre-result state with the losses, the cleared battle, the log entry and both Brigades fought=1 applied by hand), not from this code.
+        // Re-pinned from the code in AR1-379 (only the parameter digest changed), so the current value is not an independent check.
         var game = Battle();
 
         Accept(game, Result("east", BattleOutcome.Draw, Loss(Attacker, 0, 4), Loss(Defender, 2, 10)));
 
-        Assert.Equal("ee94694c181fa4c47c41a0c0a014fec33a36327d65e687f97b61ea7172f394fb", game.ComputeHash());
+        // Re-pinned from the code in AR1-402 (Sections that fought are now hashed, BOM-034); not an independent check.
+        Assert.Equal("b98272c4140abe25518ad477dd425babc0e39fc35464c6fbdd63919ffe841971", game.ComputeHash());
     }
 }

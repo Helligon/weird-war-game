@@ -62,9 +62,9 @@ A second type of combat besides the standard battle. A bombardment is **one-side
 ## Parameters
 | ID | Name | Value | Status |
 |---|---|---|---|
-| P-BOM-01 | Bombardment range by source | field gun 5 (placeholder), mortar 2 (example) | decided (examples), open (full list) |
-| P-BOM-02 | Damage and morale effect | Keys, in order: `damage`, `morale` (TEC-017, DEC-148). `morale` is in percentage points, placeholder 10. For field guns, `damage` is a placeholder of 4 per gun Section (BOM-008, DEC-151) | open |
-| P-BOM-03 | SP cost per bombardment | less than a battle; placeholder 2 SP for a field gun Brigade (DEC-151) | decided (principle), open (value) |
+| P-BOM-01 | Bombardment range by source | Keys, in order: `fieldgun` (TEC-017). field gun 5 (placeholder), mortar 2 (example) | decided (examples), open (full list) |
+| P-BOM-02 | Damage and morale effect | Keys, in order: `damage`, `morale`, `fieldgun` (TEC-017, DEC-148). `damage` is the HQ's. `morale` applies to both shooters, in percentage points, placeholder 10. `fieldgun` is damage per surviving field gun Section, placeholder 4 (BOM-008, DEC-151) | open |
+| P-BOM-03 | SP cost per bombardment | Keys, in order: `hq`, `fieldgun` (TEC-017). Less than a battle; placeholder 2 SP for a field gun Brigade (DEC-151). A Brigade pays from its own SP, an HQ from the reserve | decided (principle), open (value) |
 | P-BOM-04 | HQ bombardment cooldown | 1 turn | decided |
 | P-BOM-05 | Damage reduction on ST / Major ST; the ordinary ST share is also used for trenches (BOM-028, MAP-061) | – | open |
 | P-BOM-06 | HQ bombardment range | – | open |

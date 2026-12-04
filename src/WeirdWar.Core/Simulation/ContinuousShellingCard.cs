@@ -1,22 +1,39 @@
+using System.Globalization;
 using System.Linq;
+using WeirdWar.Core.Commands;
 using WeirdWar.Core.Maps;
 
 namespace WeirdWar.Core.Simulation
 {
     /// <summary>
-    /// The "Continuous Shelling" Card, HQ part (BOM-022, CRD-010): reloads one of the player's own HQs, ending its cooldown (BOM-012).
-    /// The target is the HQ's id. The next shot still costs SP (BOM-024) and starts the cooldown again. On an HQ that is not reloading
-    /// the play is rejected (BOM-031). Artillery Brigades and Bombers are not built yet.
+    /// The "Continuous Shelling" Card (BOM-022, CRD-010), on the player's own HQ or Artillery Brigade, named by its id. It ends an
+    /// HQ's cooldown (BOM-012), or lets a Brigade that has fired this turn fire once more (BOM-023); the Brigade still cannot move
+    /// (BOM-011). The next shot still costs SP (BOM-024). With nothing to reload the play is rejected (BOM-031), as it is on a
+    /// Brigade that has fought this turn, which could not fire (BOM-033), or has no gun able to fire (BOM-035). Bombers are not built.
     /// </summary>
     internal sealed class ContinuousShellingCard : ICardEffect
     {
         public const string CardId = "continuousShelling";
 
+        private static Brigade? FindBrigade(GameState state, string target)
+            => int.TryParse(target, NumberStyles.None, CultureInfo.InvariantCulture, out var id) ? state.Brigades.FirstOrDefault(b => b.Id == id) : null;
+
         public string? CanPlay(GameState state, FactionState player, string target)
         {
             if (state.BombardRules == null) return "There is no campaign to bombard in";
             var l = state.Locations.FirstOrDefault(x => x.Id == target);
-            if (l == null) return "Continuous Shelling needs the id of your HQ as its target";
+            if (l == null)
+            {
+                var b = FindBrigade(state, target);
+                // FOW-021: an enemy Brigade gets the same reason as an unknown one.
+                if (b == null || b.Faction != player.Id) return "Continuous Shelling needs the id of your HQ or Artillery Brigade as its target";
+                if (BombardCommand.Guns(b) == 0) return "Brigade " + b.Id + " has no field gun Section (BOM-022)";
+                if (!b.HasBombardedIn(state.TurnNumber)) return "Brigade " + b.Id + " has not bombarded this turn (BOM-031)";
+                if (b.HasFoughtIn(state.TurnNumber)) return "Brigade " + b.Id + " has fought a battle this turn and cannot bombard (BOM-033)";
+                if (!BombardCommand.GunsReady(b, state.TurnNumber).Any()) return "Brigade " + b.Id + " has no gun able to fire (BOM-035)";
+                if (b.IsReloadedIn(state.TurnNumber)) return "Brigade " + b.Id + " is already reloaded (BOM-031)";
+                return null;
+            }
             if (l.Owner != player.Id) return l.Id + " is not owned by " + player.Id + " (CRD-010, BOM-022)";
             if (l.Type != LocationType.Hq) return l.Id + " is not an HQ (CRD-010, BOM-022)";
             if (state.TurnNumber >= l.BombardReadyTurn) return l.Id + " is not on cooldown (BOM-012, BOM-031)";
@@ -25,7 +42,9 @@ namespace WeirdWar.Core.Simulation
 
         public void Apply(GameState state, FactionState player, string target)
         {
-            state.Locations.First(x => x.Id == target).BombardReadyTurn = 0;
+            var l = state.Locations.FirstOrDefault(x => x.Id == target);
+            if (l != null) l.BombardReadyTurn = 0;
+            else FindBrigade(state, target)!.ReloadedTurn = state.TurnNumber;
         }
     }
 }

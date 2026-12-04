@@ -22,7 +22,7 @@ public class LimpMoveTests
         "\"east\":{\"brigade\":{\"sections\":[\"infantry\",\"infantry\",\"infantry\"]}}," +
         "\"west\":{\"brigade\":{\"sections\":[" + west + "]}}}}";
 
-    private const string Params = "P-BRG-06 = 1\nP-BRG-01 = min=3 max=5\nP-BRG-07 = 7\nP-BRG-03 = base=1 step=1\nP-BRG-05 = 3\nP-BRG-09 = 90\nP-RES-05 = 50\nP-RES-06 = 0\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 1\nP-FOW-03 = hq=3 fob=2 major=2 command=1 supply=1\nP-MAP-02 = minus=1 min=1\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-09 = hq=40 fob=20\nP-MAP-11 = 0.10\nP-MAP-12 = 0.10\nP-MAP-01 = 0.5\nP-BOM-03 = 2\nP-BOM-02 = damage=6 morale=10\nP-BOM-05 = 0.25\nP-MAP-07 = 0.25\nP-BOM-04 = 1\nP-BOM-06 = 4\nP-MAP-03 = sp=5 cp=1 cpStep=1\nP-MAP-14 = 1\nP-TAG-01 = 4\nP-UPK-01 = 0\nP-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2\nP-UPK-03 = min=0.10 max=0.20\nP-OFF-04 = 3\nP-DEP-02 = 2\nP-BIN-01 = 1\nP-MOR-01 = 50\nP-MOR-07 = 10";
+    private const string Params = "P-BRG-06 = 1\nP-BRG-01 = min=3 max=5\nP-BRG-07 = 7\nP-BRG-03 = base=1 step=1\nP-BRG-05 = 3\nP-BRG-09 = 90\nP-RES-05 = 50\nP-RES-06 = 0\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 1\nP-FOW-03 = hq=3 fob=2 major=2 command=1 supply=1\nP-MAP-02 = minus=1 min=1\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-09 = hq=40 fob=20\nP-MAP-11 = 0.10\nP-MAP-12 = 0.10\nP-MAP-01 = 0.5\nP-BOM-01 = fieldgun=5\nP-BOM-03 = hq=2 fieldgun=2\nP-BOM-02 = damage=6 morale=10 fieldgun=4\nP-BOM-05 = 0.25\nP-MAP-07 = 0.25\nP-BOM-04 = 1\nP-BOM-06 = 4\nP-MAP-03 = sp=5 cp=1 cpStep=1\nP-MAP-14 = 1\nP-TAG-01 = 4\nP-UPK-01 = 0\nP-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2\nP-UPK-03 = min=0.10 max=0.20\nP-OFF-04 = 3\nP-DEP-02 = 2\nP-BIN-01 = 1\nP-MOR-01 = 50\nP-MOR-07 = 10";
 
     /// <summary>West with 0 SP at (0,0). <paramref name="mountains"/> is a JSON list of hexes; the default is the MovementTests map.</summary>
     private static GameState NewGame(string west = "infantry", string mountains = "[[1,0]]")
@@ -245,7 +245,8 @@ public class LimpMoveTests
     [Fact]
     public void TEC_008_replaying_the_same_limp_attack_gives_the_same_pinned_hash()
     {
-        // Pinned value computed independently in Python (scratchpad pin320.py), not from this code.
+        // First computed independently in Python (scratchpad pin320.py), not from this code.
+        // Re-pinned from the code in AR1-379 (only the parameter digest changed), so the current value is not an independent check.
         GameState Run()
         {
             var game = NewGame();
@@ -257,7 +258,7 @@ public class LimpMoveTests
         var first = Run();
 
         Assert.Equal(first.ComputeHash(), Run().ComputeHash());
-        Assert.Equal("3e21b5a1c6e9916ca0d5fa98f0d38c143833b653db883e18f32b57e33dd5dbef", first.ComputeHash());
+        Assert.Equal("c32d3714671e204d71d6b70f128d050b04f9b31366a7bdeb3d507a47403dbcf8", first.ComputeHash());
     }
 
     [Fact]
@@ -299,13 +300,14 @@ public class LimpMoveTests
     [Fact]
     public void TEC_008_the_hash_after_a_limp_move_is_pinned_and_includes_the_limp_turn()
     {
-        // Pinned value computed independently in Python (pin207.py) from the canonical text format, not from this code.
+        // First computed independently in Python (pin207.py) from the canonical text format, not from this code.
+        // Re-pinned from the code in AR1-379 (only the parameter digest changed), so the current value is not an independent check.
         var game = NewGame();
         var before = game.ComputeHash();
         Assert.True(Move(game, At(0, 1)).Accepted);
 
         Assert.Contains(" limp=1", game.CanonicalText());
         Assert.NotEqual(before, game.ComputeHash());
-        Assert.Equal("0e74511bebf4e5ce0379c8a830cf82e94dc368d719c080fee10ad81cbb102c09", game.ComputeHash());
+        Assert.Equal("177c389982405eab2bc281081a8b49aefa01936f37e9d41b40d9c85d9b4bd3b0", game.ComputeHash());
     }
 }
