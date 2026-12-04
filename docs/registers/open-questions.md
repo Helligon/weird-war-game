@@ -159,7 +159,7 @@ Generated from the **Open questions** sections of every feature note. The note i
 | Q-MOR-06 | [[morale]] | Yes to both. | answered → MOR-014 |
 | Q-MOR-04 | [[morale]] | Capped at 100%. | answered → MOR-016 |
 | Q-MOR-07 | [[morale]] | 10 percentage points of base morale; a loss lowers it by the same amount. | answered → MOR-015, DEC-140 |
-| Q-MOR-05 | [[morale]] | The event catalogue: what raises and lowers morale on the map and in battle, and by how much? | open |
+| Q-MOR-05 | [[morale]] | The event table above. | answered → MOR-019 |
 | Q-PCH-01 | [[player-character]] | Third-person controls, camera and weapon handling. Start production from the Spike 2 scheme; eased camera turning, a sweeping view switch, and weapon rules (range, rate of fire, spread, moving penalty, sprint) are decided (DEC-116). | answered → PCH-010 to PCH-014, CMD-021 to CMD-025 |
 | Q-PCH-02 | [[player-character]] | No. | answered → PCH-008 |
 | Q-VIC-01 | [[victory-and-routing]] | Morale model and rout chance. | answered → [[morale]] |

@@ -5,7 +5,7 @@ status: decided
 phase: unassigned
 tags: [battle, controls, third-person]
 related: ["[[officers]]", "[[heroes]]", "[[commands]]"]
-updated: 2026-11-27
+updated: 2026-12-04
 ---
 
 # Player character in battle
@@ -32,7 +32,7 @@ In battle, the player fights in third person as an officer or hero, and switches
 ## Parameters
 | ID | Name | Status |
 |---|---|---|
-| P-PCH-01 | Leaderless morale penalty | open |
+| P-PCH-01 | Leaderless morale penalty: 20 percentage points, on top of the loss for the death itself | placeholder |
 
 ## Open questions
 - Q-PCH-01 (answered → PCH-010 to PCH-014, CMD-021 to CMD-025): Third-person controls, camera and weapon handling. Start production from the Spike 2 scheme; eased camera turning, a sweeping view switch, and weapon rules (range, rate of fire, spread, moving penalty, sprint) are decided (DEC-116).
