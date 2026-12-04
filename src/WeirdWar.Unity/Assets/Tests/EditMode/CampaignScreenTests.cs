@@ -231,6 +231,31 @@ namespace WeirdWar.Unity.Tests
         }
 
         [Test]
+        public void SCR_016_zooming_doubles_the_map_picture_and_leaves_the_bars_panel_and_text_size()
+        {
+            var session = new CampaignSession(DemoGame.Start());
+            var root = new VisualElement();
+            CampaignScreen.Show(root, session);
+            var before = root.Q(CampaignScreen.MapPictureName).style.width.value.value;
+            var first = root.Query<Label>(className: CampaignScreen.BrigadeLabelClass).First();
+            var (left, top) = (first.style.left.value.value, first.style.top.value.value);
+
+            session.ZoomTo(2);
+            CampaignScreen.Show(root, session);
+
+            var picture = root.Q(CampaignScreen.MapPictureName);
+            Assert.AreEqual(2 * before, picture.style.width.value.value);
+            Assert.AreEqual(FilterMode.Point, picture.style.backgroundImage.value.texture.filterMode);
+            var label = root.Query<Label>(className: CampaignScreen.BrigadeLabelClass).First();
+            Assert.AreEqual((float)MapLabels.TextSize, label.style.fontSize.value.value);
+            // The label's middle and top are twice as far from the picture's corner.
+            Assert.AreEqual(2 * (left + HexLayout.Width / 2) - HexLayout.Width, label.style.left.value.value);
+            Assert.AreEqual(2 * top, label.style.top.value.value);
+            Assert.AreEqual(0f, root.Q(CampaignScreen.MapName).style.left.value.value);
+            Assert.AreEqual((float)ScreenLayout.PanelX, root.Q(CampaignScreen.SidePanelName).style.left.value.value);
+        }
+
+        [Test]
         public void SCR_016_scrolling_moves_the_map_picture_and_nothing_else()
         {
             var session = new CampaignSession(DemoGame.Start());

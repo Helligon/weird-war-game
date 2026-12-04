@@ -944,6 +944,15 @@ namespace WeirdWar.Screen
             if (GameOver == null) Scroll.By(dx * ArrowSpeed * seconds, dy * ArrowSpeed * seconds);
         }
 
+        /// <summary>Steps the map's zoom (SCR-016). Like dragging, not once the game is won or under the result form.</summary>
+        public void ZoomTo(int zoom)
+        {
+            if (GameOver != null || ResultForm != null) return;
+            var before = Scroll.Zoom;
+            Scroll.ZoomTo(zoom);
+            if (Scroll.Zoom != before) Revision++;
+        }
+
         /// <summary>The Esc key: backs out of targeting and puts the form away (SCR-006).</summary>
         public void Escape()
         {
@@ -963,7 +972,8 @@ namespace WeirdWar.Screen
         /// </summary>
         private void Click(float x, float y)
         {
-            var hex = HexLayout.Pick(x + Scroll.X, y - ScreenLayout.PanelY + Scroll.Y, State.Map!.Width, State.Map.Height);
+            var hex = HexLayout.Pick((x + Scroll.X) / Scroll.Zoom, (y - ScreenLayout.PanelY + Scroll.Y) / Scroll.Zoom,
+                State.Map!.Width, State.Map.Height);
             _refusal = null;
             if (_back)
             {

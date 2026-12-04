@@ -20,7 +20,7 @@ To play: `scripts/check_unity.sh`, then `open src/WeirdWar.Unity/Builds/WeirdWar
 - `-click column,row` (screenshot runs) clicks that hex with the mouse first (repeat it to click several in order), and fails if a Brigade is not then selected there.
 - `-press name` (screenshot runs, after any clicks) presses a button with the mouse (`end-turn`, `card-0`...) and fails if nothing happens. `-window 1280x900` sets the window size, to try letterboxing.
 - Cards are buttons only while the hand is over the limit; clicking one discards it (SCR-006).
-- In play, click a Brigade to select it; drag or use the arrow keys to scroll (SCR-003, SCR-016).
+- In play, click a Brigade to select it; drag or use the arrow keys to scroll, and press Z or use the mouse wheel to zoom (SCR-003, SCR-016).
 - With a Brigade selected, click a gold-outlined hex to move it there (SCR-006, SCR-015). The bottom bar says what to do (SCR-012).
 - In play, R toggles the reveal of the whole map (SCR-014).
 - Add a situation in `../WeirdWar.Screen/Situations.cs`, built from real commands only.

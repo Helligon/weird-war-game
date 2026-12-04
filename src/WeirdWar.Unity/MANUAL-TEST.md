@@ -147,7 +147,14 @@ The steps below cover every Card. Where no situation is named and the Card is no
 - [ ] Moving the pointer off the figure removes the panel; it also works after an action redraws the screen.
 - [ ] The panel is readable, fits on screen and covers nothing once gone.
 
-## 14. Notes and Feedback
+## 14. Map zoom (SCR-016, SCR-017, SCR-022)
+- [ ] Press Z, or turn the mouse wheel or swipe on the trackpad: the map steps between normal and double size, keeping the same middle. The bars and side panel do not move.
+- [ ] At double size the pixels and text are hard-edged; long labels show in full. Judge whether two steps are enough and the control is easy to find.
+- [ ] At both sizes a click selects the hex under the pointer, drag and arrow keys scroll and stop at the map edges, and selecting a Brigade centres it.
+- [ ] Trackpad zooming does not feel too eager.
+- [ ] On the result form and the winner screen, Z and the wheel do nothing.
+
+## 15. Notes and Feedback
 - resolution too small still - fonts aren't showing well. I am thinking a map zoom function would be good.
 - hex highlighting for movement is too much - it should be more muted.
 - the number of cards you're allowed in your hand is not visible anywhere - can we add "5/8" after where it says "CARDS"
