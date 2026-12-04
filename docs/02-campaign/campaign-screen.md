@@ -67,4 +67,4 @@ None.
 None.
 
 ## Out of scope
-- AI opponent, sound, animation, Brigade assault on a base (MAP-035), menus, save and load buttons, Windows or web builds, real-time battles, auto-resolve, setup screens, transferring Sections, upgrading FOBs.
+- AI opponent, sound, animation, Brigade assault on a base (MAP-035), menus, save and load buttons, Windows or web builds, real-time battles, setup screens, transferring Sections, upgrading FOBs.
