@@ -37,12 +37,22 @@ namespace WeirdWar.Core.Battle
             if (!values.TryGetValue("P-CMD-10", out var list) || !(list is Dictionary<string, object?> byType))
                 throw new FormatException("Battle settings need \"P-CMD-10\": a walking speed for each Section type.");
             var speeds = new SortedDictionary<string, int>(StringComparer.Ordinal);
-            foreach (var type in byType.Keys) speeds[type] = Positive(byType, type, MaxWalkSpeed);
-            return new BattleSettings(Positive(values, "stepsPerSecond", MaxStepsPerSecond),
-                Positive(values, "P-CMD-01", int.MaxValue), speeds);
+            var stepsPerSecond = Positive(values, "stepsPerSecond", MaxStepsPerSecond);
+            foreach (var type in byType.Keys)
+            {
+                speeds[type] = Positive(byType, type, MaxWalkSpeed);
+                // Under 2 raw units a step, both parts of a diagonal step can round down to 0.
+                if (StepDistance(speeds[type], stepsPerSecond).Raw < 2)
+                    throw new FormatException("Battle settings: the speed of \"" + type + "\" is too slow to move it each step.");
+            }
+            return new BattleSettings(stepsPerSecond, Positive(values, "P-CMD-01", int.MaxValue), speeds);
         }
 
-        // Range limits, not tunables: they keep every step's movement above zero and within Fixed.
+        /// <summary>The distance per step for a speed in centimetres per second, rounded down.</summary>
+        internal static Fixed StepDistance(int speed, int stepsPerSecond) =>
+            Fixed.FromRaw(Fixed.FromInt(speed).Raw / (100 * stepsPerSecond));
+
+        // Range limits, not tunables: they keep every step's movement within Fixed.
         private const int MaxStepsPerSecond = 1000;
         private const int MaxWalkSpeed = 10000;
 

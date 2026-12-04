@@ -49,7 +49,7 @@ namespace WeirdWar.Core.Battle
         internal BattleSection(int id, SectionSetup setup, SectionType type, BattleSettings settings)
         {
             // Centimetres per second to distance per step (P-CMD-10).
-            StepDistance = Fixed.FromRaw(Fixed.FromInt(settings.WalkSpeed(type.Id)).Raw / (100 * settings.StepsPerSecond));
+            StepDistance = BattleSettings.StepDistance(settings.WalkSpeed(type.Id), settings.StepsPerSecond);
             Waypoints = _waypoints.AsReadOnly();
             // P-HIE-01 and P-HIE-02, from the Section type data (DLV-014).
             MaxHealth = Fixed.FromInt(checked(type.MaxUnits * type.HealthPerUnit));

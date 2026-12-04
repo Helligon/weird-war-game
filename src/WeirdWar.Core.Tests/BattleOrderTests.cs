@@ -241,6 +241,21 @@ public class BattleOrderTests
     }
 
     [Fact]
+    public void DLV_014_P_CMD_10_a_speed_too_slow_to_move_a_section_each_step_is_rejected()
+    {
+        static BattleSettings Slowest(int stepsPerSecond) => BattleSettings.Parse(
+            "{\"stepsPerSecond\":" + stepsPerSecond + ",\"P-CMD-01\":2,\"P-CMD-10\":{\"riflemen\":1}}");
+
+        Assert.Throws<FormatException>(() => Slowest(1000)); // rounds down to no movement
+        Assert.Throws<FormatException>(() => Slowest(400)); // too small to move on a diagonal
+
+        var state = new BattleState(Slowest(300), 1, Setup(), SectionTypeTable.LoadShipped());
+        Do(state, new MoveCommand(0, At(5, 5)));
+        Steps(state, 1);
+        Assert.NotEqual(default, First(state).Position);
+    }
+
+    [Fact]
     public void DLV_014_P_CMD_01_and_P_CMD_10_come_from_the_shipped_data_with_no_default()
     {
         var shipped = BattleSettings.LoadShipped();
