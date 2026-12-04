@@ -110,6 +110,7 @@ namespace WeirdWar.Unity
                 state = Situations.Build(options.Situation);
                 DrawIntoFrame(GetComponent<UIDocument>().panelSettings);
                 var started = new CampaignSession(state, options.Reveal);
+                if (options.Zoom) started.ZoomTo(MapScroll.MaxZoom);
                 Show(GetComponent<UIDocument>().rootVisualElement, started, Replace);
                 session = started;
             }
@@ -148,6 +149,8 @@ namespace WeirdWar.Unity
                     session.ToggleReveal();
                     redraw = true;
                 }
+                // SCR-016: Z steps between the zoom sizes.
+                if (keys.zKey.wasPressedThisFrame) session.ZoomTo(session.Scroll.Zoom % MapScroll.MaxZoom + 1);
                 // SCR-004, SCR-005: a second way out of targeting, besides the button.
                 // SCR-006: and a way out of the form.
                 if (keys.escapeKey.wasPressedThisFrame) session.Escape();
@@ -161,6 +164,9 @@ namespace WeirdWar.Unity
             {
                 var pointer = mouse.position.ReadValue();
                 var (x, y) = WindowBox().FromPointer(pointer.x, pointer.y, UnityEngine.Screen.height);
+                // SCR-016: and the wheel steps in and out.
+                var wheel = mouse.scroll.ReadValue().y;
+                if (wheel != 0) session.ZoomTo(session.Scroll.Zoom + Math.Sign(wheel));
                 var button = mouse.leftButton;
                 if (button.wasPressedThisFrame) session.PointerDown(x, y);
                 if (button.isPressed) session.PointerMove(x, y);
@@ -768,7 +774,9 @@ namespace WeirdWar.Unity
             // Only one map is on screen, so the last picture is finished with.
             if (mapTexture != null) DestroyImmediate(mapTexture);
             mapTexture = ToTexture(image);
-            var picture = Place(map, MapPictureName, 0, 0, image.Width, image.Height);
+            // SCR-016: zooming stretches the picture by a whole number; text keeps its size (SCR-022).
+            var zoom = session.Scroll.Zoom;
+            var picture = Place(map, MapPictureName, 0, 0, image.Width * zoom, image.Height * zoom);
             picture.style.backgroundImage = new StyleBackground(mapTexture);
             Scroll(picture, session);
 
@@ -777,28 +785,30 @@ namespace WeirdWar.Unity
                 var (x, y) = HexLayout.Centre(flag.Column, flag.Row);
                 var colour = (Color)ToColour(MapPainter.FlagColour(flag.Owner));
                 var top = y + (model.Occupied(flag.Column, flag.Row) ? MapPainter.OccupiedFlagNameTop : MapPainter.FlagNameTop);
-                WriteOnMap(picture, flag.Name, x, top, colour, FlagLabelClass);
+                WriteOnMap(picture, flag.Name, x * zoom, top * zoom, zoom, colour, FlagLabelClass);
             }
 
             foreach (var brigade in model.Brigades)
             {
                 var (x, y) = HexLayout.Centre(brigade.Column, brigade.Row);
-                WriteOnMap(picture, brigade.Label, x, y + MapPainter.BrigadeLabelTop,
+                WriteOnMap(picture, MapLabels.Fit(brigade.Name, zoom), x * zoom, (y + MapPainter.BrigadeLabelTop) * zoom, zoom,
                     brigade.Remembered ? PixelStyle.MutedText : PixelStyle.Text, BrigadeLabelClass);
             }
         }
 
         /// <summary>A name centred under a point of the map, with its drop shadow.</summary>
-        private static void WriteOnMap(VisualElement parent, string text, int centreX, int top, Color colour, string className)
+        private static void WriteOnMap(VisualElement parent, string text, int centreX, int top, int zoom, Color colour,
+            string className)
         {
-            CentredText(parent, text, centreX + 1, top + 1, Color.black);
-            CentredText(parent, text, centreX, top, colour).AddToClassList(className);
+            var width = HexLayout.Width * zoom;
+            CentredText(parent, text, centreX + 1, top + 1, width, Color.black);
+            CentredText(parent, text, centreX, top, width, colour).AddToClassList(className);
         }
 
-        private static Label CentredText(VisualElement parent, string text, int centreX, int top, Color colour)
+        private static Label CentredText(VisualElement parent, string text, int centreX, int top, int width, Color colour)
         {
-            var label = Text(null, text, centreX - HexLayout.Width / 2, top, colour);
-            label.style.width = HexLayout.Width;
+            var label = Text(null, text, centreX - width / 2, top, colour);
+            label.style.width = width;
             label.style.fontSize = MapLabels.TextSize;
             label.style.unityTextAlign = TextAnchor.UpperCenter;
             parent.Add(label);
@@ -888,10 +898,11 @@ namespace WeirdWar.Unity
         private IEnumerator Click((int Column, int Row) hex)
         {
             var (x, y) = HexLayout.Centre(hex.Column, hex.Row);
+            var (zx, zy) = (x * session.Scroll.Zoom, y * session.Scroll.Zoom);
             // A person would scroll to a hex out of view before clicking it.
-            if (x < session.Scroll.X || x >= session.Scroll.X + ScreenLayout.MapWidth
-                || y < session.Scroll.Y || y >= session.Scroll.Y + ScreenLayout.PanelHeight) session.Scroll.CentreOn((x, y));
-            return ClickAt(x - session.Scroll.X, ScreenLayout.PanelY + y - session.Scroll.Y);
+            if (zx < session.Scroll.X || zx >= session.Scroll.X + ScreenLayout.MapWidth
+                || zy < session.Scroll.Y || zy >= session.Scroll.Y + ScreenLayout.PanelHeight) session.Scroll.CentreOn((x, y));
+            return ClickAt(zx - session.Scroll.X, ScreenLayout.PanelY + zy - session.Scroll.Y);
         }
 
         /// <summary>A left click at a layout point.</summary>

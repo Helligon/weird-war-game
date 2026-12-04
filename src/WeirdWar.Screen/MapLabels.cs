@@ -25,13 +25,15 @@ namespace WeirdWar.Screen
         /// The label as the map shows it: letters come off the longest word without a number, which is then ended with
         /// a full stop, so the number stays.
         /// </summary>
-        public static string Fit(string label)
+        public static string Fit(string label, int zoom = 1)
         {
-            if (WidthOf(label) <= MaxWidth) return label;
+            // A zoomed hex is wider and the text is not, so more of a label fits (SCR-016).
+            var max = MaxWidth + HexLayout.Width * (zoom - 1);
+            if (WidthOf(label) <= max) return label;
             var words = label.Split(' ');
             var cut = new bool[words.Length];
             string Joined() => string.Join(" ", words.Select((w, i) => cut[i] ? w + "." : w));
-            while (WidthOf(Joined()) > MaxWidth)
+            while (WidthOf(Joined()) > max)
             {
                 var longest = Enumerable.Range(0, words.Length)
                     .Where(i => words[i].Length > 1 && !words[i].Any(char.IsDigit))
@@ -43,8 +45,8 @@ namespace WeirdWar.Screen
                 cut[longest] = true;
             }
             var text = Joined();
-            if (WidthOf(text) <= MaxWidth) return text;
-            while (WidthOf(text + ".") > MaxWidth) text = text.Substring(0, text.Length - 1);
+            if (WidthOf(text) <= max) return text;
+            while (WidthOf(text + ".") > max) text = text.Substring(0, text.Length - 1);
             return text + ".";
         }
     }

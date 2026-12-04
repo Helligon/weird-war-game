@@ -52,6 +52,9 @@ step "Screenshot from the built app"
 "$root/scripts/screenshot.sh" "$out/selected-five.png" start -click 3,5
 # Select, then click an outlined hex: the move is made and the Brigade stays selected.
 "$root/scripts/screenshot.sh" "$out/moved.png" start -click 4,6 -click 6,5
+# Zoomed in: the map as it starts, and a click through the zoom.
+"$root/scripts/screenshot.sh" "$out/zoomed.png" start -zoom
+"$root/scripts/screenshot.sh" "$out/zoomed-selected.png" start -zoom -click 3,7
 # Bombard targeting from the HQ, and a gun Brigade with nothing to shell.
 "$root/scripts/screenshot.sh" "$out/targeting.png" spotted -click 2,6 -press bombard
 "$root/scripts/screenshot.sh" "$out/gun-targeting.png" gun-target -click 2,5 -press bombard
@@ -129,4 +132,4 @@ LAYOUT=result "$root/scripts/screenshot.sh" "$out/result.png" contact "${battle[
 "$root/scripts/screenshot.sh" "$out/letterbox-wide.png" few-turns -window 1500x720 -press card-8 -press end-turn
 
 echo
-echo "All Unity checks passed. Screenshots: $out/start.png (east), $out/west.png (west), contact.png, spotted.png, revealed.png, selected.png, selected-five.png, moved.png, targeting.png, gun-targeting.png, no-target.png, base.png, base-targeting.png, enemy-hq.png, form.png, rolled.png, forming.png, formed.png, resupply.png, resupplied.png, card-confirm.png, card-played.png, card-targeting.png, card-refused.png, recon.png, depot-targets.png, march-pick.png, march-to.png, march-halted.png, march-order.png, guns.png, guns-picked.png, guns-played.png, draw.png, draw-waiting.png, draw-confirmed.png, attack-marked.png, defend.png, retreat-picking.png, retreated.png, defender-reinforce.png, attacker-reinforce.png, fought.png, result.png, result-done.png, won.png, restarted.png, few-turns.png, desertion.png, ended.png, discarded.png, letterbox-tall.png, letterbox-wide.png"
+echo "All Unity checks passed. Screenshots: $out/start.png (east), $out/west.png (west), contact.png, spotted.png, revealed.png, selected.png, selected-five.png, zoomed.png, zoomed-selected.png, moved.png, targeting.png, gun-targeting.png, no-target.png, base.png, base-targeting.png, enemy-hq.png, form.png, rolled.png, forming.png, formed.png, resupply.png, resupplied.png, card-confirm.png, card-played.png, card-targeting.png, card-refused.png, recon.png, depot-targets.png, march-pick.png, march-to.png, march-halted.png, march-order.png, guns.png, guns-picked.png, guns-played.png, draw.png, draw-waiting.png, draw-confirmed.png, attack-marked.png, defend.png, retreat-picking.png, retreated.png, defender-reinforce.png, attacker-reinforce.png, fought.png, result.png, result-done.png, won.png, restarted.png, few-turns.png, desertion.png, ended.png, discarded.png, letterbox-tall.png, letterbox-wide.png"
