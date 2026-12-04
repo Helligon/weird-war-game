@@ -90,9 +90,14 @@ namespace WeirdWar.Core.Simulation
             _joinRound = parameters.GetInt("P-BIN-07");
             if (_joinRound < 1 || _joinRound > parameters.GetInt("P-BIN-05"))
                 throw new ParameterFormatException("P-BIN-07 must be from 1 to P-BIN-05.");
+            RoutedMoraleLoss = parameters.GetInt("P-VIC-03");
+            if (RoutedMoraleLoss < 0) throw new ParameterFormatException("P-VIC-03 must not be negative.");
         }
 
         public AutoResolveRules Rules { get; }
+
+        /// <summary>Base morale a Brigade loses for each of its Sections that routed and escaped (VIC-009, P-VIC-03).</summary>
+        public int RoutedMoraleLoss { get; }
 
         /// <summary>One Brigade as it goes into the battle. Its base morale is not changed.</summary>
         public AutoResolveBrigade Input(GameState state, PendingBattle battle, Brigade brigade)

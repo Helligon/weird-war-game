@@ -47,6 +47,9 @@ namespace WeirdWar.Screen
         private BattleOutcome? _outcome;
         private readonly Dictionary<(int Brigade, int Section), int> _losses = new Dictionary<(int, int), int>();
 
+        // The auto-resolve summary both players have read (BIN-023).
+        private AutoResolveSummary? _read;
+
         // The view is the other side's (SCR-008), or has just come back from it.
         private bool _away;
         private bool _back;
@@ -126,25 +129,27 @@ namespace WeirdWar.Screen
                 {
                     battle.AttackerFaction.ToUpperInvariant() + " ATTACKS " + battle.DefenderFaction.ToUpperInvariant(),
                 };
-                // FOW-016 (DEC-143, DEC-145): what each side is told of the other. An offer is not shown (SCR-007).
+                // FOW-016 (DEC-143, DEC-145): what each side is told of the other. No outcome is predicted (BIN-023).
                 if (battle.DefenderChoice == DefenderChoice.Fight)
                     lines.Add(battle.DefenderFaction.ToUpperInvariant() + " CHOSE TO FIGHT");
+                if (battle.DefenderChoice == DefenderChoice.OfferAutoResolve)
+                    lines.Add(battle.DefenderFaction.ToUpperInvariant() + " OFFERED AUTO-RESOLVE");
+                if (battle.AttackerAccepted is bool accepted)
+                    lines.Add(battle.AttackerFaction.ToUpperInvariant() + (accepted ? " ACCEPTED" : " INSISTS ON FIGHTING"));
                 if (battle.EnemyReinforcementPosition != null) lines.Add("AN ENEMY BRIGADE JOINED");
                 // The result is typed into <see cref="ResultForm"/>, which covers this panel.
                 if (choice.Faction == null)
-                    return new BattlePanel(lines, null, null, Array.Empty<string>(), restart: false);
-                // The screen never makes an offer, so it has no answer to one.
-                if (choice.Step == BattleStep.AnswerOffer)
-                {
-                    lines.Add("ITS RESULT CANNOT BE ENTERED YET.");
-                    return new BattlePanel(lines, null, null, Array.Empty<string>(), restart: true);
-                }
+                    return new BattlePanel(lines, null, null, Array.Empty<string>(),
+                        resolve: choice.Resolve == null ? null : "RESOLVE THE BATTLE");
                 lines.Add("YOUR BRIGADE: " + Title(battle.OwnBrigadeId));
+                if (choice.Step == BattleStep.AnswerOffer)
+                    return new BattlePanel(lines, null, null, Array.Empty<string>(),
+                        accept: "ACCEPT AUTO-RESOLVE", insist: "INSIST ON FIGHTING");
                 if (choice.Step != BattleStep.DefenderChoice)
                 {
                     lines.Add("NAME A REINFORCING BRIGADE?");
                     return new BattlePanel(lines, null, null,
-                        choice.Reinforcements.Select(r => Title(r.BrigadeId)).Append("NO REINFORCEMENT").ToList(), restart: false);
+                        choice.Reinforcements.Select(r => Title(r.BrigadeId)).Append("NO REINFORCEMENT").ToList());
                 }
                 var rules = State.BattleRules!;
                 if (choice.Retreats.Count > 0)
@@ -156,7 +161,7 @@ namespace WeirdWar.Screen
                 }
                 return new BattlePanel(lines, "FIGHT",
                     choice.Retreats.Count == 0 ? null : _aim == Aim.Retreat ? "CANCEL" : "RETREAT",
-                    Array.Empty<string>(), restart: false);
+                    Array.Empty<string>(), offer: "OFFER AUTO-RESOLVE");
             }
         }
 
@@ -171,6 +176,23 @@ namespace WeirdWar.Screen
                 if (GameOver != null || !(BattleChoices.Result(State) is BattleResultQuery result)) return null;
                 return ResultPanel.For(result, _outcome, _losses);
             }
+        }
+
+        // Never with a battle pending (BIN-023). The core drops it once a later battle ends, however it ends.
+        private AutoResolveSummary? Unread() =>
+            Choice() == null && AutoResolveSummary.For(State, State.ActiveFaction!) is AutoResolveSummary last && last != _read
+                ? last : null;
+
+        /// <summary>The last auto-resolve's summary until it is dismissed, otherwise null (SCR-007, BIN-023).</summary>
+        public SummaryPanel? Summary => Unread() is AutoResolveSummary last ? SummaryPanel.For(last) : null;
+
+        /// <summary>Puts the summary away.</summary>
+        public void DismissSummary()
+        {
+            if (!(Unread() is AutoResolveSummary last)) return;
+            _read = last;
+            _refusal = null;
+            Revision++;
         }
 
         /// <summary>Picks the outcome at this place in <see cref="ResultPanel.Outcomes"/>.</summary>
@@ -223,6 +245,19 @@ namespace WeirdWar.Screen
 
         /// <summary>The defender picks Fight (BIN-005). True if accepted.</summary>
         public bool Fight() => Choice()?.Fight is ChooseBattleCommand fight && Send(fight);
+
+        /// <summary>The defender picks Offer auto-resolve (BIN-005). True if accepted.</summary>
+        public bool OfferAutoResolve() => Choice()?.OfferAutoResolve is ChooseBattleCommand offer && Send(offer);
+
+        /// <summary>The attacker accepts the offer, or insists on fighting (BIN-004). True if accepted.</summary>
+        public bool AnswerOffer(bool accept) =>
+            (accept ? Choice()?.Accept : Choice()?.Insist) is AnswerAutoResolveCommand answer && Send(answer);
+
+        /// <summary>
+        /// Sends the core's resolve command for an agreed battle (BIN-004). <see cref="Send"/> does this itself, so the
+        /// button is only seen if that was refused. True if accepted.
+        /// </summary>
+        public bool Resolve() => Choice()?.Resolve is AutoResolveCommand resolve && Send(resolve);
 
         /// <summary>The Retreat button: starts picking the hex, or backs out of it (BIN-005, TRN-019).</summary>
         public void PickRetreat()
@@ -813,6 +848,8 @@ namespace WeirdWar.Screen
         {
             get
             {
+                // The summary comes before the winner screen (SCR-009).
+                if (Unread() != null) return "BOTH PLAYERS: READ THE RESULT, THEN PRESS CONTINUE";
                 if (GameOver != null) return "THE GAME IS OVER: PRESS RESTART";
                 if (_refusal != null) return _refusal;
                 if (Choice() is BattleChoice battle)
@@ -820,13 +857,16 @@ namespace WeirdWar.Screen
                     {
                         BattleStep.DefenderChoice => _aim == Aim.Retreat
                             ? "CLICK A RED HEX TO RETREAT THERE, OR PRESS CANCEL"
-                            : battle.Retreats.Count > 0 ? "YOU ARE ATTACKED: PRESS FIGHT OR RETREAT" : "YOU ARE ATTACKED: PRESS FIGHT",
+                            : battle.Retreats.Count > 0 ? "YOU ARE ATTACKED: FIGHT, RETREAT OR OFFER AUTO-RESOLVE"
+                            : "YOU ARE ATTACKED: FIGHT OR OFFER AUTO-RESOLVE",
+                        BattleStep.AnswerOffer => "ACCEPT AUTO-RESOLVE, OR INSIST ON FIGHTING",
                         BattleStep.DefenderReinforcement or BattleStep.AttackerReinforcement =>
                             "PICK A REINFORCEMENT IN THE SIDE PANEL, OR NONE",
                         BattleStep.AwaitingResult => _outcome == null
                             ? "BOTH PLAYERS: SET THE LOSSES AND PICK WHO WON"
                             : "BOTH PLAYERS: CHECK THE LOSSES AND PRESS CONFIRM",
-                        _ => "THE RESULT CANNOT BE ENTERED YET: PRESS RESTART",
+                        // Settled as soon as it is agreed (<see cref="Send"/>), so seen only if that did not happen.
+                        _ => "PRESS RESOLVE THE BATTLE IN THE SIDE PANEL",
                     };
                 if (Targeting) return "CLICK A RED HEX TO SHELL IT, OR PRESS CANCEL";
                 if (Attacking) return "CLICK A RED HEX TO ATTACK IT, OR PRESS CANCEL";
@@ -896,6 +936,8 @@ namespace WeirdWar.Screen
             }
             // The finished map is left with nothing selected and nothing to do on it (SCR-009).
             if (GameOver != null) (_selected, _base) = (null, null);
+            // BIN-004, BIN-005: the last choice of an agreed battle settles it.
+            if (result.Accepted && Choice()?.Resolve is AutoResolveCommand resolve) Send(resolve);
             return result.Accepted;
         }
 
@@ -928,7 +970,7 @@ namespace WeirdWar.Screen
         public void PointerDown(float x, float y)
         {
             // The result form covers the map: a click on it must not redraw the screen under its buttons.
-            _press = GameOver == null && ResultForm == null && OnMap(x, y) ? (x, y) : ((float, float)?)null;
+            _press = GameOver == null && ResultForm == null && Summary == null && OnMap(x, y) ? (x, y) : ((float, float)?)null;
             _last = (x, y);
             _dragged = false;
         }
@@ -962,7 +1004,7 @@ namespace WeirdWar.Screen
         /// <summary>Steps the map's zoom (SCR-016). Like dragging, not once the game is won or under the result form.</summary>
         public void ZoomTo(int zoom)
         {
-            if (GameOver != null || ResultForm != null) return;
+            if (GameOver != null || ResultForm != null || Summary != null) return;
             var before = Scroll.Zoom;
             Scroll.ZoomTo(zoom);
             if (Scroll.Zoom != before) Revision++;
@@ -981,7 +1023,7 @@ namespace WeirdWar.Screen
         /// </summary>
         public NameHover? HoverAt(float x, float y)
         {
-            if (GameOver != null || ResultForm != null || !OnMap(x, y)) return null;
+            if (GameOver != null || ResultForm != null || Summary != null || !OnMap(x, y)) return null;
             var hex = HexLayout.Pick((x + Scroll.X) / Scroll.Zoom, (y - ScreenLayout.PanelY + Scroll.Y) / Scroll.Zoom,
                 State.Map!.Width, State.Map.Height);
             // The last drawn is the one on top.
