@@ -47,6 +47,16 @@ namespace WeirdWar.Screen
                     Move(5, (8, 7), (7, 6), (6, 6), (5, 6), (5, 5)),
                     End, DiscardIfOver,
                 },
+                // A west Brigade in range and sight of east's gun Brigade (2ND), which has not moved.
+                ["gun-target"] = new[]
+                {
+                    Move(1, (4, 5), (4, 4), (5, 3), (5, 2), (6, 2)),
+                    End,
+                    Move(5, (14, 6), (13, 6), (12, 7), (11, 7), (10, 8), (9, 7)),
+                    End, DiscardIfOver, End, DiscardIfOver,
+                    Move(5, (8, 7), (7, 6), (6, 6), (5, 6), (5, 5)),
+                    End, DiscardIfOver,
+                },
                 // Three turns each, with moves and discards: east is to move with a log and a hand over the limit.
                 ["few-turns"] = new[]
                 {

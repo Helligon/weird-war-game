@@ -42,9 +42,11 @@ namespace WeirdWar.Screen
         public const int EyeWhite = 0xf0f0e8;
         public const int SelectionGold = 0xffe25a;
         public const int ReachGold = 0xe8cc64;
+        public const int TargetRed = 0xff4830;
         private const int TintColour = 0xe8e4c0;
         /// <summary>How much of the pale tint lies over a reachable hex, in hundredths.</summary>
         private const int ReachTint = 10;
+        private const int TargetTint = 30;
         /// <summary>The outline's thickness in blocks.</summary>
         private const int ReachBorder = 3;
 
@@ -167,7 +169,7 @@ namespace WeirdWar.Screen
         public static int FlagColour(string? owner) => owner == "east" ? East : owner == "west" ? West : Gold;
 
         public static PixelImage Paint(MapModel map, (int Column, int Row)? selected = null,
-            IEnumerable<(int Column, int Row)>? reachable = null)
+            IEnumerable<(int Column, int Row)>? reachable = null, IEnumerable<(int Column, int Row)>? targets = null)
         {
             var (width, height) = HexLayout.MapSize(map.Columns, map.Rows);
             var image = new PixelImage(width, height);
@@ -177,7 +179,9 @@ namespace WeirdWar.Screen
             foreach (var hex in map.Hexes) PaintHex(image, hex);
             // Under the flags and figures, so that both stay clear.
             if (reachable != null)
-                foreach (var hex in reachable) PaintReach(image, hex.Column, hex.Row);
+                foreach (var hex in reachable) PaintMark(image, hex.Column, hex.Row, ReachGold, TintColour, ReachTint);
+            if (targets != null)
+                foreach (var hex in targets) PaintMark(image, hex.Column, hex.Row, TargetRed, TargetRed, TargetTint);
             foreach (var flag in map.Flags)
                 if (!map.Occupied(flag.Column, flag.Row)) PaintFlag(image, flag);
             foreach (var brigade in map.Brigades) PaintBrigade(image, brigade);
@@ -188,8 +192,8 @@ namespace WeirdWar.Screen
             return image;
         }
 
-        /// <summary>A solid gold outline just inside the hex and a light tint within it (SCR-015).</summary>
-        private static void PaintReach(PixelImage image, int column, int row)
+        /// <summary>A solid outline just inside the hex and a tint within it: gold for a move (SCR-015), red for a target (SCR-005).</summary>
+        private static void PaintMark(PixelImage image, int column, int row, int outline, int tint, int strength)
         {
             var (cx, cy) = HexLayout.Centre(column, row);
             for (var y = -HalfHeight; y < HalfHeight; y++)
@@ -197,7 +201,7 @@ namespace WeirdWar.Screen
                 {
                     if (!HexLayout.Inside(x + 0.5f, y + 0.5f, HalfWidth, HalfHeight)) continue;
                     var inner = HexLayout.Inside(x + 0.5f, y + 0.5f, HalfWidth - ReachBorder, HalfHeight - ReachBorder);
-                    Set(image, cx, cy, x, y, inner ? Mix(TintColour, image.At(cx + x * Block, cy + y * Block), ReachTint) : ReachGold);
+                    Set(image, cx, cy, x, y, inner ? Mix(tint, image.At(cx + x * Block, cy + y * Block), strength) : outline);
                 }
         }
 

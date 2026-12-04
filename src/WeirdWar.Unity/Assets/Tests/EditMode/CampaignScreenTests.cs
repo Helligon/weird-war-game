@@ -306,6 +306,29 @@ namespace WeirdWar.Unity.Tests
             root.Query<Label>(className: CampaignScreen.BrigadeLabelClass).ToList().Select(l => l.text).ToList();
 
         [Test]
+        public void SCR_005_the_bombard_button_shows_only_for_a_shooter_and_reads_cancel_while_targeting()
+        {
+            var session = new CampaignSession(Situations.Build("spotted"));
+            var root = new VisualElement();
+            CampaignScreen.Show(root, session);
+            Assert.IsNull(root.Q(CampaignScreen.BombardName));
+
+            var (x, y) = HexLayout.Centre(2, 6);
+            session.Scroll.CentreOn((x, y));
+            session.PointerDown(x - session.Scroll.X, ScreenLayout.PanelY + y - session.Scroll.Y);
+            session.PointerUp(x - session.Scroll.X, ScreenLayout.PanelY + y - session.Scroll.Y);
+            CampaignScreen.Show(root, session);
+
+            Assert.AreEqual("BOMBARD", root.Q(CampaignScreen.BombardName).Q<Label>().parent.Query<Label>().Last().text);
+            Assert.AreEqual("HQ", root.Q<Label>(CampaignScreen.HqTitleName).text);
+
+            session.Bombard();
+            CampaignScreen.Show(root, session);
+
+            Assert.AreEqual("CANCEL", root.Q(CampaignScreen.BombardName).Query<Label>().Last().text);
+        }
+
+        [Test]
         public void SCR_001_the_built_scene_holds_the_screen_with_a_ui_toolkit_panel()
         {
             EditorSceneManager.OpenScene(MacBuild.Scene);
