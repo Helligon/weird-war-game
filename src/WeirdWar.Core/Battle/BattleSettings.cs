@@ -1,6 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
+using System.Linq;
+using System.Text;
 using WeirdWar.Core.Serialization;
 
 namespace WeirdWar.Core.Battle
@@ -76,6 +79,24 @@ namespace WeirdWar.Core.Battle
             speeds.TryGetValue(typeId, out var speed)
                 ? speed
                 : throw new FormatException("Battle settings have no " + name + " speed for Section type \"" + typeId + "\".");
+
+        /// <summary>Every value as stable text, for the data version. Comments in the data are not part of it.</summary>
+        internal string CanonicalText()
+        {
+            var text = new StringBuilder();
+            void Line(params object[] parts) => text.Append(string.Join(" ",
+                parts.Select(p => Convert.ToString(p, CultureInfo.InvariantCulture)))).Append('\n');
+            Line("battle", StepsPerSecond, MaxWaypoints, CoverDistance, OfficerHealth, MovingSpread,
+                TargetRadius.Raw, UnitSpacing.Raw, ProtectDistance.Raw);
+            foreach (var speed in _walkSpeeds) Line("walk", speed.Key, speed.Value);
+            foreach (var speed in _sprintSpeeds) Line("sprint", speed.Key, speed.Value);
+            foreach (var carried in _weapons)
+            {
+                var w = carried.Value;
+                Line("weapon", carried.Key, w.Id, w.Range, w.RoundsPerMinute, w.Spread, w.ShotsPerFiring, w.Damage);
+            }
+            return text.ToString();
+        }
 
         public static BattleSettings Parse(string json)
         {
