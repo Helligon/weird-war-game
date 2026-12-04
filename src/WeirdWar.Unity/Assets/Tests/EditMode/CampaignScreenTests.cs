@@ -329,6 +329,23 @@ namespace WeirdWar.Unity.Tests
         }
 
         [Test]
+        public void SCR_009_a_finished_game_shows_who_won_and_offers_restart()
+        {
+            var session = new CampaignSession(Situations.Build("won"));
+            var root = new VisualElement();
+
+            CampaignScreen.Show(root, session);
+
+            var box = root.Q(CampaignScreen.GameOverName);
+            Assert.AreEqual("EAST WINS", box.Q<Label>(CampaignScreen.GameOverTitleName).text);
+            Assert.NotNull(box.Q<Button>(CampaignScreen.RestartName));
+
+            CampaignScreen.Show(root, session.Restart());
+
+            Assert.IsNull(root.Q(CampaignScreen.GameOverName));
+        }
+
+        [Test]
         public void SCR_001_the_built_scene_holds_the_screen_with_a_ui_toolkit_panel()
         {
             EditorSceneManager.OpenScene(MacBuild.Scene);
