@@ -39,6 +39,7 @@ namespace WeirdWar.Screen
         public const int EastFigure = 0xa83c34;
         public const int WestFigure = 0x3a5c98;
         public const int EyeWhite = 0xf0f0e8;
+        public const int SelectionGold = 0xffe25a;
 
         /// <summary>How far below a hex centre the names start: a Brigade's label, and a flag's with and without a Brigade on it.</summary>
         public const int BrigadeLabelTop = 14;
@@ -158,7 +159,7 @@ namespace WeirdWar.Screen
 
         public static int FlagColour(string? owner) => owner == "east" ? East : owner == "west" ? West : Gold;
 
-        public static PixelImage Paint(MapModel map)
+        public static PixelImage Paint(MapModel map, (int Column, int Row)? selected = null)
         {
             var (width, height) = HexLayout.MapSize(map.Columns, map.Rows);
             var image = new PixelImage(width, height);
@@ -172,7 +173,25 @@ namespace WeirdWar.Screen
             // A flag with a Brigade on it is drawn small beside the figure's head, so that both can be seen.
             foreach (var flag in map.Flags)
                 if (map.Occupied(flag.Column, flag.Row)) PaintSmallFlag(image, flag);
+            if (selected is (int column, int row)) PaintBrackets(image, column, row);
             return image;
+        }
+
+        /// <summary>The corner brackets round the selected Brigade's figure (SCR-015), as in the mockup.</summary>
+        private static void PaintBrackets(PixelImage image, int column, int row)
+        {
+            const int left = -17, right = 17, top = -20, bottom = 6, arm = 6;
+            var (cx, cy) = HexLayout.Centre(column, row);
+            foreach (var x in new[] { left, right - arm + 1 })
+            {
+                Fill(image, cx, cy, x, top, arm, 1, SelectionGold);
+                Fill(image, cx, cy, x, bottom, arm, 1, SelectionGold);
+            }
+            foreach (var x in new[] { left, right })
+            {
+                Fill(image, cx, cy, x, top, 1, arm, SelectionGold);
+                Fill(image, cx, cy, x, bottom - arm + 1, 1, arm, SelectionGold);
+            }
         }
 
         private static void PaintEdge(PixelImage image, MapHex hex)

@@ -51,5 +51,9 @@ namespace WeirdWar.Screen
         /// <summary>A window point as a layout point, for pointer input. Outside the layout in the bars.</summary>
         public (float X, float Y) ToLayout(float windowX, float windowY) =>
             ((windowX - X) / Scale, (windowY - Y) / Scale);
+
+        /// <summary>A mouse position, which Unity counts from the window's bottom left, as a layout point.</summary>
+        public (float X, float Y) FromPointer(float pointerX, float pointerY, int windowHeight) =>
+            ToLayout(pointerX, windowHeight - pointerY);
     }
 }
