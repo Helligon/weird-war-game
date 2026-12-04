@@ -8,8 +8,11 @@ namespace WeirdWar.Screen
         public const int Width = 1280;
         public const int Height = 720;
 
-        /// <summary>The side panel's text size, also used on the map (SCR-022). Sharp only in steps of 8 (SCR-017).</summary>
+        /// <summary>The side panel's text size, also used on the map (SCR-022). Sharp only in steps of <see cref="FontGrid"/> (SCR-017).</summary>
         public const int PanelTextSize = 16;
+
+        /// <summary>Silkscreen is drawn on a grid of this many pixels to the em: other sizes make its pixels uneven.</summary>
+        public const int FontGrid = 8;
 
         /// <summary>Height of the top and bottom bars.</summary>
         public const int BarHeight = 24;

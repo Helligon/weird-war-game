@@ -135,7 +135,13 @@ The steps below cover every Card. Where no situation is named and the Card is no
 - [ ] A Brigade on a Territory: its label and the flag name below do not run together.
 - [ ] The log, now larger and showing fewer lines, reads well with 6 and with 9 Cards (`-situation few-turns`).
 
-## 12. Notes and Feedback
+## 12. Reach highlight (SCR-015)
+- [ ] Select a Brigade: the area it can reach has one thin, dim gold line round its outer edge, with no lines between reachable hexes or round the Brigade's own hex.
+- [ ] The tint is very faint, but with the outline the reach is still clear on grass, river, mountain and fogged hexes.
+- [ ] The bottom bar still explains the outline.
+- [ ] With an enemy in reach (`-situation contact`), the red target hexes still stand out beside the gold line.
+
+## 13. Notes and Feedback
 - resolution too small still - fonts aren't showing well. I am thinking a map zoom function would be good.
 - hex highlighting for movement is too much - it should be more muted.
 - the number of cards you're allowed in your hand is not visible anywhere - can we add "5/8" after where it says "CARDS"
