@@ -1,3 +1,4 @@
+using WeirdWar.Core.Commands;
 using WeirdWar.Core.Maps;
 using WeirdWar.Core.Simulation;
 
@@ -107,15 +108,40 @@ public class BrigadeTests
         Assert.True(map.At(8, 2).Fogged);
     }
 
+    private static void Apply(GameState state, ICommand command) => Assert.True(state.ApplyCommand(command).Accepted);
+
     [Fact]
-    public void SCR_021_an_enemy_with_no_known_hex_is_not_drawn()
+    public void SCR_021_FOW_020_an_enemy_with_no_known_hex_is_not_drawn()
     {
-        var state = Situations.Build("contact");
-        var view = View(state);
+        // West's Brigade, spotted by east's HQ, walks out of sight, so east sees its last hex empty (DEC-132).
+        var state = Situations.Build("spotted");
+        Apply(state, new EndTurnCommand("east"));
+        Apply(state, new MoveBrigadeCommand("west", 5,
+            new[] { (5, 6), (6, 6), (7, 6), (8, 7), (9, 7) }.Select(p => HexCoord.FromOffset(p.Item1, p.Item2))));
+        Apply(state, new EndTurnCommand("west"));
+        var gone = Assert.Single(View(state).EnemyBrigades);
+        Assert.Null(gone.Position);
 
         var map = MapModel.For(state);
 
-        Assert.Equal(view.OwnBrigades.Count + view.EnemyBrigades.Count(e => e.Position != null), map.Brigades.Count);
+        Assert.DoesNotContain(map.Brigades, b => b.Faction == "west");
+    }
+
+    [Fact]
+    public void SCR_021_FOW_020_a_remembered_never_identified_enemy_shows_its_faction_name_and_number_only()
+    {
+        var state = DemoGame.Start();
+        Apply(state, new PlayCardCommand("east", "recon", "15,5"));
+        Apply(state, new EndTurnCommand("east"));
+        Apply(state, new EndTurnCommand("west"));
+
+        var map = MapModel.For(state);
+
+        Assert.True(map.At(15, 5).Fogged);
+        var shown = At(map, 15, 5);
+        Assert.Equal("WEST 1", shown.Label);
+        Assert.True(shown.Remembered);
+        Assert.False(shown.EnemyMark);
     }
 
     [Fact]
