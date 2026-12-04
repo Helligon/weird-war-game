@@ -71,6 +71,20 @@ namespace WeirdWar.Core.Battle
         // A Stop was given: pending while there are waypoints, holding once there are none (CMD-006).
         private bool _stop;
 
+        // Whether the last step moved the Section to keep up with the one it protects (CMD-010).
+        internal bool IsFollowing { get; private set; }
+
+        private bool IsMoving => Order == SectionOrder.Moving || IsFollowing;
+
+        /// <summary>The enemy Section to attack, or null (CMD-008).</summary>
+        public BattleSection? Target { get; private set; }
+
+        /// <summary>The area of ground to fire into, or null (CMD-009).</summary>
+        public GroundArea? GroundTarget { get; private set; }
+
+        /// <summary>The allied Section being guarded, or null (CMD-010).</summary>
+        public BattleSection? Protected { get; private set; }
+
         internal Fixed HealthPerUnit { get; }
 
         /// <summary>How far the Section walks in one step.</summary>
@@ -144,7 +158,7 @@ namespace WeirdWar.Core.Battle
         internal string? CannotFire(int step)
         {
             if (IsSprinting) return "A sprinting Section does not fire.";
-            if (Order == SectionOrder.Moving && !FiresWhileMoving) return "That Section does not fire while moving.";
+            if (IsMoving && !FiresWhileMoving) return "That Section does not fire while moving.";
             if (step < NextFiringStep) return "That Section is not ready to fire again.";
             return null;
         }
@@ -153,7 +167,7 @@ namespace WeirdWar.Core.Battle
         internal void Fire(BattleState state, FixedVector2 aim)
         {
             // Moving widens the spread and does nothing else (CMD-023).
-            var spread = Weapon.Spread + (Order == SectionOrder.Moving ? _movingSpread : 0);
+            var spread = Weapon.Spread + (IsMoving ? _movingSpread : 0);
             var positions = UnitPositions;
             for (var unit = 0; unit < positions.Count; unit++)
                 for (var shot = 0; shot < Weapon.ShotsPerFiring; shot++)
@@ -201,15 +215,48 @@ namespace WeirdWar.Core.Battle
         /// <summary>Walk straight to the own side's edge and hold there (CMD-011).</summary>
         internal void FallBack()
         {
+            Engage(null, null, null);
             ClearWaypoints();
             Move(new[] { _map.PointOnEdge(Position, _ownEdge) }, false);
             Stop();
         }
 
-        /// <summary>One step's walk or sprint towards the next waypoint. Distance left over on arrival is not carried on.</summary>
-        internal void Walk()
+        /// <summary>Replaces the engagement order: a Section has at most one (CMD-008, CMD-009, CMD-010).</summary>
+        internal void Engage(BattleSection? target, GroundArea? ground, BattleSection? ward)
         {
-            if (IsDestroyed || _waypoints.Count == 0) return;
+            Target = target;
+            GroundTarget = ground;
+            Protected = ward;
+        }
+
+        /// <summary>A hold would keep the Section from its ward, so Protect ends it, as a Move does (CMD-010).</summary>
+        internal void Protect(BattleSection ward)
+        {
+            if (_waypoints.Count == 0) _stop = false;
+            Engage(null, null, ward);
+        }
+
+        /// <summary>
+        /// One step's walk towards the protected Section, no nearer than <paramref name="distance"/> (CMD-010).
+        /// Waypoints and Stop come first.
+        /// </summary>
+        internal void Follow(Fixed distance)
+        {
+            if (IsDestroyed || Order != SectionOrder.DefaultBehaviour || Protected == null || Protected.IsDestroyed) return;
+            var delta = Protected.Position - Position;
+            var length = delta.Length;
+            if (length <= distance) return;
+            var step = length - distance < StepDistance ? length - distance : StepDistance;
+            Cover = null;
+            Position += new FixedVector2(Part(delta.X, length, step), Part(delta.Y, length, step));
+            IsFollowing = true;
+        }
+
+        /// <summary>One step's walk or sprint towards the next waypoint. Distance left over on arrival is not carried on.</summary>
+        internal bool Walk()
+        {
+            IsFollowing = false;
+            if (IsDestroyed || _waypoints.Count == 0) return false;
             var target = _waypoints[0];
             var delta = target - Position;
             var length = delta.Length;
@@ -220,10 +267,11 @@ namespace WeirdWar.Core.Battle
                 _waypoints.RemoveAt(0);
                 _sprints.RemoveAt(0);
                 Cover = _map.CoverNear(target, _coverDistance);
-                return;
+                return true;
             }
             Cover = null;
             Position += new FixedVector2(Part(delta.X, length, step), Part(delta.Y, length, step));
+            return true;
         }
 
         private static Fixed Part(Fixed component, Fixed length, Fixed step) =>
