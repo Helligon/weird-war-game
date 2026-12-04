@@ -11,6 +11,9 @@ Unity 6000.3.29f1. Run these from the repo root. The editor must not have the pr
 | Plain C# tests only | `cd src && dotnet test WeirdWar.slnx` |
 | Screenshot of a situation from the last build | `scripts/screenshot.sh /path/to/out.png [situation] [-reveal] [-click column,row]` |
 
+To play: `scripts/check_unity.sh`, then `open src/WeirdWar.Unity/Builds/WeirdWar.app` (full screen; Cmd+Q quits). To test by hand, follow `MANUAL-TEST.md`.
+
+- When the game has a winner (or a draw), a box over the map says so and offers RESTART, which starts the demo afresh (SCR-009).
 - Results, logs and the screenshots are in `Logs/check/` (not committed). The app is `Builds/WeirdWar.app`.
 - Running the app, including for screenshots, needs a logged-in Mac session. CI has no Unity licence, so Unity checks run locally only.
 - App arguments: `-screenshot <path>` renders at 1280x720 in a window, saves a PNG and quits; `-situation <name>` picks the position; `-reveal` starts with the whole map revealed.
