@@ -34,6 +34,45 @@ public class TurnEndTests
         return s;
     }
 
+    [Theory]
+    [InlineData("start")]
+    [InlineData("second-turn")]
+    [InlineData("contact")]
+    [InlineData("spotted")]
+    [InlineData("brigade-lost")]
+    [InlineData("few-turns")]
+    [InlineData("desertion")]
+    public void DEM_008_every_screenshot_situation_builds_within_the_move_limit(string name)
+    {
+        Assert.NotNull(Situations.Build(name).ActiveFaction);
+    }
+
+    [Fact]
+    public void DEM_008_SCR_012_SCR_015_a_brigade_at_its_move_limit_is_offered_nowhere_until_its_next_turn()
+    {
+        var s = Start();
+        var own = View(s).OwnBrigades.Single(b => b.Number == 1);
+        var hex = own.Position;
+        Click(s, hex.ToOffset());
+        var longest = Reach.Of(s.State, "east", own.Id).Moves.OrderByDescending(m => m.Path.Count).First();
+        Assert.Equal(6, longest.Path.Count);
+
+        Click(s, longest.Hex.ToOffset());
+
+        Assert.Empty(s.MoveHexes);
+        Assert.Equal("1ST INFANTRY CANNOT MOVE NOW. CLICK ANOTHER BRIGADE", s.BottomLine);
+        // One hex more is refused in plain words, with no rule id.
+        var back = longest.Path[^2];
+        Assert.False(s.Send(new MoveBrigadeCommand("east", own.Id, new[] { back })));
+        Assert.Contains("may move 6 hexes a turn", s.BottomLine);
+        Assert.DoesNotContain("DEM-008", s.BottomLine);
+
+        s.EndTurn();
+        s.EndTurn();
+        Click(s, longest.Hex.ToOffset());
+        Assert.NotEmpty(s.MoveHexes);
+    }
+
     [Fact]
     public void SCR_006_end_turn_shows_the_other_sides_turn()
     {
