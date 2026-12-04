@@ -108,7 +108,7 @@ public class BrigadeTests
         Assert.True(map.At(8, 2).Fogged);
     }
 
-    private static void Apply(GameState state, ICommand command) => Assert.True(state.ApplyCommand(command).Accepted);
+    private static void Apply(GameState state, ICommand command) => Assert.Null(state.ApplyCommand(command).Reason);
 
     [Fact]
     public void SCR_021_FOW_020_an_enemy_with_no_known_hex_is_not_drawn()
@@ -116,6 +116,8 @@ public class BrigadeTests
         // West's Brigade, spotted by east's HQ, walks out of sight, so east sees its last hex empty (DEC-132).
         var state = Situations.Build("spotted");
         Apply(state, new EndTurnCommand("east"));
+        // West has drawn past the hand limit by this turn (CRD-020).
+        Apply(state, new DiscardCommand("west", state.FogOfWar!.ViewFor(state, "west").Hand[0].Id));
         Apply(state, new MoveBrigadeCommand("west", 5,
             new[] { (5, 6), (6, 6), (7, 6), (8, 7), (9, 7) }.Select(p => HexCoord.FromOffset(p.Item1, p.Item2))));
         Apply(state, new EndTurnCommand("west"));

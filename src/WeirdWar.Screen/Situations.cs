@@ -24,13 +24,17 @@ namespace WeirdWar.Screen
                 ["contact"] = new[]
                 {
                     End,
-                    Move(5, (14, 5), (13, 4), (12, 4), (11, 3), (10, 3), (9, 3), (8, 3), (8, 2)),
+                    Move(5, (14, 5), (13, 4), (12, 4), (11, 3), (10, 3), (9, 3)),
                     Move(7, (15, 3), (14, 3), (13, 3), (12, 4), (11, 4)),
                     Move(7, (10, 4)),
-                    End,
+                    End, DiscardIfOver, End, DiscardIfOver,
+                    // A turn on: the demo limits a Brigade's hexes a turn (DEM-008).
+                    Move(5, (8, 3), (8, 2)),
+                    End, DiscardIfOver,
                     Move(4, (3, 4), (4, 4), (5, 3), (5, 2), (6, 2)),
                     Move(1, (5, 5), (6, 5), (6, 4)),
                     Move(1, (7, 4), (7, 5), (7, 6)),
+                    End, DiscardIfOver, End, DiscardIfOver,
                     Move(1, (8, 6)),
                 },
                 // A west Brigade in sight of east's HQ only, so spotted and not identified.
@@ -38,8 +42,10 @@ namespace WeirdWar.Screen
                 {
                     Move(1, (4, 5), (4, 4), (5, 3), (5, 2), (6, 2)),
                     End,
-                    Move(5, (14, 6), (13, 6), (12, 7), (11, 7), (10, 8), (9, 7), (8, 7), (7, 6), (6, 6), (5, 6), (5, 5)),
-                    End,
+                    Move(5, (14, 6), (13, 6), (12, 7), (11, 7), (10, 8), (9, 7)),
+                    End, DiscardIfOver, End, DiscardIfOver,
+                    Move(5, (8, 7), (7, 6), (6, 6), (5, 6), (5, 5)),
+                    End, DiscardIfOver,
                 },
                 // Three turns each, with moves and discards: east is to move with a log and a hand over the limit.
                 ["few-turns"] = new[]
@@ -80,14 +86,20 @@ namespace WeirdWar.Screen
         {
             var steps = new List<Func<GameState, ICommand?>>
             {
-                Move(1, (5, 5), (6, 5), (7, 4), (8, 4), (9, 3), (10, 4), (11, 4), (12, 4), (13, 3), (14, 3), (15, 2),
-                    (16, 2), (17, 1), (18, 1), (19, 0)),
+                // Three turns' march, as the demo limits a Brigade's hexes a turn (DEM-008).
+                Move(1, (5, 5), (6, 5), (7, 4), (8, 4), (9, 3), (10, 4)),
+                End, DiscardIfOver, End, DiscardIfOver,
+                Move(1, (11, 4), (12, 4), (13, 3), (14, 3), (15, 2), (16, 2)),
+                End, DiscardIfOver, End, DiscardIfOver,
+                Move(1, (17, 1), (18, 1), (19, 0)),
             };
-            for (var turn = 0; turn < 6; turn++)
+            for (var turn = 0; turn < 5; turn++)
             {
                 steps.AddRange(new Func<GameState, ICommand?>[] { End, DiscardIfOver, End, DiscardIfOver });
                 steps.Add(Move(1, (19, turn % 2 == 0 ? 1 : 0)));
             }
+            // Two more turns of upkeep leave it with only what this turn will take.
+            steps.AddRange(new Func<GameState, ICommand?>[] { End, DiscardIfOver, End, DiscardIfOver, End, DiscardIfOver, End, DiscardIfOver });
             return steps.ToArray();
         }
 
