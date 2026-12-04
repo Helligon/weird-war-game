@@ -85,6 +85,9 @@ namespace WeirdWar.Unity
         public const string OfferName = "offer";
         public const string AcceptName = "accept";
         public const string InsistName = "insist";
+        public const string ResolveName = "resolve";
+        public const string SummaryName = "auto-resolve-summary";
+        public const string SummaryContinueName = "summary-continue";
 
         public const string DesertionName = "desertion";
         public const string CardName = "card";
@@ -304,8 +307,11 @@ namespace WeirdWar.Unity
             DrawNameHover(root);
             // Over everything but the bottom bar, so that neither side's own things show to both players (SCR-007).
             if (session.ResultForm is ResultPanel result) DrawResult(root, session, result, size.Height - height);
+            var summary = session.Summary;
+            if (summary != null) DrawSummary(root, session, summary, size.Height - height);
 
-            if (session.GameOver is string over)
+            // After the summary, if the battle that ended the game was auto-resolved (SCR-009).
+            if (summary == null && session.GameOver is string over)
             {
                 var winner = view.Winner == "east" ? PixelStyle.East : view.Winner == "west" ? PixelStyle.West : PixelStyle.Text;
                 DrawGameOver(map, over, winner, size, () => restarted?.Invoke(session.Restart()));
@@ -409,8 +415,8 @@ namespace WeirdWar.Unity
         }
 
         /// <summary>
-        /// A side's battle choice (SCR-007), over its own hand and log. An offer made outside the screen cannot be
-        /// answered, so it offers only a restart.
+        /// A side's battle choice (SCR-007), over its own hand and log: the defender's choice, the attacker's answer to
+        /// an offer, a reinforcement, or an agreed battle still to be resolved.
         /// </summary>
         private static void DrawBattle(VisualElement side, CampaignSession session, BattlePanel battle)
         {
@@ -437,6 +443,7 @@ namespace WeirdWar.Unity
             if (battle.OfferText != null) Wide(OfferName, battle.OfferText, () => session.OfferAutoResolve());
             if (battle.AcceptText != null) Wide(AcceptName, battle.AcceptText, () => session.AnswerOffer(true));
             if (battle.InsistText != null) Wide(InsistName, battle.InsistText, () => session.AnswerOffer(false));
+            if (battle.ResolveText != null) Wide(ResolveName, battle.ResolveText, () => session.Resolve());
             var places = BattleLayout.Reinforcements(battle.Reinforcements.Count, y);
             for (var i = 0; i < places.Count; i++)
             {
@@ -503,6 +510,42 @@ namespace WeirdWar.Unity
                 if (form.Outcome == i) Border(made, 2, PixelStyle.Selection);
             }
             if (form.Ready) Press(parent, ResultConfirmName, "CONFIRM", (inner - wide) / 2, height - 48, wide, () => session.ConfirmResult());
+        }
+
+        /// <summary>
+        /// The auto-resolve's result for both players to read (SCR-007, BIN-023), a column for each Brigade as in the
+        /// result form, until Continue is pressed.
+        /// </summary>
+        private static void DrawSummary(VisualElement root, CampaignSession session, SummaryPanel summary, int height)
+        {
+            const int column = 314, row = 30, wide = 220;
+            var screen = session.Size.Width;
+            var parent = Frame(root, SummaryName, 0, 0, screen, height);
+            var inner = screen - 4;
+            var margin = (screen - ScreenLayout.Width) / 2;
+            Centred(parent, null, "AUTO-RESOLVE RESULT", 14, inner, PixelStyle.MutedText);
+            Centred(parent, null, summary.Subtitle, 40, inner, PixelStyle.Text);
+            Centred(parent, null, summary.Outcome, 66, inner, PixelStyle.Selection);
+
+            foreach (var brigade in summary.Columns)
+            {
+                var x = margin + 14 + brigade.Slot * column;
+                Write(parent, null, brigade.Heading, x, 106, PixelStyle.MutedText);
+                Write(parent, null, brigade.Name, x, 128, PixelStyle.Selection);
+                Write(parent, null, "LOSS", x + 170, 154, PixelStyle.MutedText);
+                var y = 178;
+                foreach (var section in brigade.Sections)
+                {
+                    Write(parent, null, section.Name, x, y, PixelStyle.Text);
+                    Write(parent, null, section.Loss, x + 170, y, PixelStyle.Text);
+                    Write(parent, null, section.Fate, x + 206, y, PixelStyle.Selection);
+                    y += row;
+                }
+            }
+
+            var next = ButtonBox(parent, SummaryContinueName, (inner - wide) / 2, height - 48, wide, 24, PixelStyle.ButtonFill,
+                session.DismissSummary);
+            Write(next, null, "CONTINUE", 7, TextTop, PixelStyle.Text);
         }
 
         /// <summary>Whose view the screen has switched to, across the top of the map (SCR-008).</summary>

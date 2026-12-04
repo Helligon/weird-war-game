@@ -6,7 +6,7 @@ namespace WeirdWar.Screen
     public sealed class BattlePanel
     {
         public BattlePanel(IReadOnlyList<string> lines, string? fight, string? retreat, IReadOnlyList<string> reinforcements,
-            string? offer = null, string? accept = null, string? insist = null)
+            string? offer = null, string? accept = null, string? insist = null, string? resolve = null)
         {
             Lines = lines;
             FightText = fight;
@@ -15,6 +15,7 @@ namespace WeirdWar.Screen
             OfferText = offer;
             AcceptText = accept;
             InsistText = insist;
+            ResolveText = resolve;
         }
 
         public IReadOnlyList<string> Lines { get; }
@@ -29,5 +30,7 @@ namespace WeirdWar.Screen
         /// <summary>The attacker's two answers to an offer (BIN-004), otherwise null.</summary>
         public string? AcceptText { get; }
         public string? InsistText { get; }
+        /// <summary>The Resolve button's words, when an agreed battle is still to be settled, otherwise null.</summary>
+        public string? ResolveText { get; }
     }
 }

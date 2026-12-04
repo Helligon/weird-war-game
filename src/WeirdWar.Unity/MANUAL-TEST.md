@@ -107,7 +107,7 @@ The steps below cover every Card. Where no situation is named and the Card is no
 ## 9. Attacking and battle choices
 - [x] Select east's 1ST (`-situation contact`): the enemy it can attack is marked red, beside the gold outlines.
 - [x] Click the red hex: the banner says the view has switched to West, the top bar says West chooses, and the map, hand and log are West's.
-- [x] West is offered FIGHT and RETREAT, with the retreat's cost, and never auto-resolve.
+- [ ] West is offered FIGHT, RETREAT, with the retreat's cost, and OFFER AUTO-RESOLVE.
 - [x] Press RETREAT: the hexes are marked, and the attacker's red brackets go until you pick or back out; CANCEL and Esc back out. Pick one: the view comes back to East with a banner, and East's log says the enemy retreated. A map click clears the banner.
 - [x] Again, press FIGHT: West is asked for a reinforcement or none, then the view comes back and East is asked the same.
 - [x] East's panel then says West chose to fight, and the attacker's hex has red brackets. If a West Brigade joined, the panel says so and its hex has red brackets too.
@@ -120,6 +120,18 @@ The steps below cover every Card. Where no situation is named and the Card is no
 - [x] During a battle, map and Card clicks change nothing, and END TURN is refused in plain words.
 - [x] A Forced march ending on a marked enemy also starts a battle.
 - [x] Judge the looks: the banner, the battle panel and the result form.
+
+Auto-resolve (restart, then attack again as above):
+
+- [ ] Press OFFER AUTO-RESOLVE: West's panel says it offered, and West is asked for a reinforcement or none. No odds or likely losses show anywhere before the battle is settled.
+- [ ] The view comes back to East with a banner: East is offered ACCEPT AUTO-RESOLVE and INSIST ON FIGHTING.
+- [ ] Press ACCEPT AUTO-RESOLVE, then pick a reinforcement or none: no result form shows. The summary covers the screen: who attacked whom, who won or a draw, and for every Brigade on both sides each Section's loss, marked DESTROYED or ROUTED where it applies. The bottom bar says what to do.
+- [ ] A Brigade wiped out in the battle is still in the summary.
+- [ ] Map clicks, dragging and zoom do nothing under the summary.
+- [ ] Press CONTINUE: the summary goes, the view is East's, losses are taken and the log says who won. It does not come back.
+- [ ] Again, press INSIST ON FIGHTING: after the reinforcement the typed result form shows, and no summary follows CONFIRM.
+- [ ] If an auto-resolved battle wins the game, the summary shows first and the winner screen after CONTINUE (no demo position reaches this).
+- [ ] Judge the looks: the summary.
 
 ## 10. Winning and restarting
 - [ ] Play a whole game to a win by shelling the enemy HQ: march east's gun Brigade, the 2ND SUP, to within five hexes of it, keep it in sight (another Brigade close by helps), then Bombard it each turn.

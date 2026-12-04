@@ -67,6 +67,31 @@ namespace WeirdWar.Unity.Tests
         }
 
         [Test]
+        public void BIN_023_SCR_007_an_auto_resolve_shows_its_summary_with_continue()
+        {
+            var session = new CampaignSession(Situations.Build("contact"));
+            var attacker = session.State.Brigades.First(b => b.Faction == "east" && Reach.Of(session.State, "east", b.Id).Attacks.Count > 0);
+            var path = Reach.Of(session.State, "east", attacker.Id).Attacks[0].Path;
+            Assert.IsTrue(session.Send(new MoveBrigadeCommand("east", attacker.Id, path)));
+            Assert.IsTrue(session.OfferAutoResolve());
+            Assert.IsTrue(session.Reinforce(session.Battle.Reinforcements.Count - 1));
+            Assert.IsTrue(session.AnswerOffer(true));
+            Assert.IsTrue(session.Reinforce(session.Battle.Reinforcements.Count - 1));
+            var root = new VisualElement();
+
+            CampaignScreen.Show(root, session);
+
+            Assert.IsNotNull(root.Q(CampaignScreen.SummaryName));
+            Assert.IsNotNull(root.Q<Button>(CampaignScreen.SummaryContinueName));
+            Assert.IsNull(root.Q(CampaignScreen.ResultName));
+
+            session.DismissSummary();
+            CampaignScreen.Show(root, session);
+
+            Assert.IsNull(root.Q(CampaignScreen.SummaryName));
+        }
+
+        [Test]
         public void SCR_007_a_fought_battle_shows_the_result_form_with_both_sides_and_confirm_only_with_an_outcome()
         {
             var session = new CampaignSession(Situations.Build("contact"));
