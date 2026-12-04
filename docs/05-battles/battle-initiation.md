@@ -66,6 +66,7 @@ flowchart TD
 | P-BIN-04 | Most that auto-resolve damage varies either way | 20% | placeholder |
 | P-BIN-05 | Most rounds in an auto-resolve | 6 | placeholder |
 | P-BIN-06 | Morale lost by each friendly Section when one is destroyed | 10 points | placeholder |
+| P-BIN-07 | Auto-resolve round in which reinforcements join | 2 | placeholder |
 | P-BIN-02 | Retreat morale penalty (DEC-138) | Same as a beaten defender's base morale loss (P-MOR-07, a placeholder: 10 percentage points, DEC-140) | placeholder |
 
 ## Open questions
