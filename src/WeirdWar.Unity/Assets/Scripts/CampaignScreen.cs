@@ -23,6 +23,7 @@ namespace WeirdWar.Unity
         public const string UpkeepLabelName = "upkeep";
         public const string CpLabelName = "cp";
         public const string SpPictureName = "sp-picture";
+        public const string NameHoverName = "name-hover";
         public const string EndTurnName = "end-turn";
         public const string EndTurnTextName = "end-turn-text";
         public const string MapName = "map";
@@ -99,6 +100,7 @@ namespace WeirdWar.Unity
         private PanelSettings panel;
         private CampaignSession session;
         private int drawn;
+        private (float, float, int, int, int) hovered;
 
         private IEnumerator Start()
         {
@@ -180,6 +182,15 @@ namespace WeirdWar.Unity
             var root = GetComponent<UIDocument>().rootVisualElement;
             if (redraw) Show(root, session, Replace);
             else Scroll(root.Q(MapPictureName), session);
+
+            // SCR-022: looked up again only when the pointer, the scroll or the screen has changed.
+            if (mouse == null) return;
+            var at = mouse.position.ReadValue();
+            var now = (at.x, at.y, session.Scroll.X, session.Scroll.Y, session.Revision);
+            if (!redraw && now == hovered) return;
+            hovered = now;
+            var (px, py) = WindowBox().FromPointer(at.x, at.y, UnityEngine.Screen.height);
+            ShowNameHover(root, session, px, py);
         }
 
         /// <summary>The next game takes this one's place, and is drawn on the next update (SCR-009).</summary>
@@ -299,6 +310,7 @@ namespace WeirdWar.Unity
 
             if (session.Banner is string banner) DrawBanner(map, banner, turnColour);
             DrawSpPicture(root, SpPictureText.Lines(view, state.BrigadeTitles));
+            DrawNameHover(root);
             // Over everything but the bottom bar, so that neither side's own things show to both players (SCR-007).
             if (session.ResultForm is ResultPanel result) DrawResult(root, session, result, ScreenLayout.Height - height);
 
@@ -320,6 +332,32 @@ namespace WeirdWar.Unity
 
         public static void ShowSpPicture(VisualElement root, bool shown) =>
             root.Q(SpPictureName).style.display = shown ? DisplayStyle.Flex : DisplayStyle.None;
+
+        private static void DrawNameHover(VisualElement root)
+        {
+            var box = Frame(root, NameHoverName, 0, 0, 0, NameHover.Height);
+            box.pickingMode = PickingMode.Ignore;
+            var label = Text(null, "", 0, 1, PixelStyle.Text);
+            label.pickingMode = PickingMode.Ignore;
+            label.style.right = 0;
+            label.style.fontSize = MapLabels.TextSize;
+            label.style.unityTextAlign = TextAnchor.UpperCenter;
+            box.Add(label);
+            box.style.display = DisplayStyle.None;
+        }
+
+        /// <summary>The full name of the Brigade under a layout point, or nothing (SCR-022).</summary>
+        public static void ShowNameHover(VisualElement root, CampaignSession session, float x, float y)
+        {
+            var box = root.Q(NameHoverName);
+            var hover = session.HoverAt(x, y);
+            box.style.display = hover == null ? DisplayStyle.None : DisplayStyle.Flex;
+            if (hover == null) return;
+            box.style.left = hover.X;
+            box.style.top = hover.Y;
+            box.style.width = hover.Width;
+            box.Q<Label>().text = hover.Name;
+        }
 
         /// <summary>
         /// A side's battle choice (SCR-007), over its own hand and log. An offer made outside the screen cannot be
