@@ -5,7 +5,7 @@ status: decided
 phase: unassigned
 tags: [modes, multiplayer]
 related: ["[[battle-initiation]]", "[[officers]]", "[[commands]]"]
-updated: 2026-12-03
+updated: 2026-12-04
 ---
 
 # Multiplayer
@@ -26,6 +26,8 @@ The long-term goal is to play against other humans and against bots with adjusta
 - **MUL-013** (`deferred`): Multi-session play (ideally asynchronous, like play-by-email) is for later, alongside larger maps. **For now, a 2-player game MUST be played in a single session.**
 - **MUL-014** (`decided`): Multiplayer MUST be considered throughout development (architecture ready for it) but MUST NOT be built until much later.
 - **MUL-015** (`decided`, DEC-117): Production battles MUST be built as a deterministic, command-driven simulation: one game clock, fixed steps, a step-numbered command log and a seeded random source, as in Spike 2. The network model on top of it is decided later (Q-MUL-10).
+- **MUL-016** (`decided`, DEC-170): Battle state MUST use fixed-point numbers, not floating point.
+- **MUL-017** (`decided`, DEC-170): A battle state hash MUST be checked across platforms (Mac and Linux CI), as the campaign's is.
 - **MUL-005** (`decided`): Auto-resolve MUST require consent from both players (BIN-004).
 - **MUL-006** (`decided`): The tactical view MUST NOT pause in multiplayer (CMD-003).
 - **MUL-007** (`deferred`): With more than 2 players, there MUST be a solution for players waiting during battles they aren't in. Options: auto-resolve, spectate, control neutral or garrison forces, or simultaneous turns with queued battles.
@@ -41,8 +43,8 @@ The long-term goal is to play against other humans and against bots with adjusta
 - Q-MUL-03 (answered → MUL-012): Private invites only, no matchmaking.
 - Q-MUL-04 (answered → MUL-013): Single session for now; asynchronous play later.
 - Q-MUL-05 (answered → MUL-015): A deterministic, command-driven battle is viable; build production battles that way. The network model is decided later (Q-MUL-10).
-- Q-MUL-06: What number type should battle state use when it is hashed or compared across machines: integers, fixed-point, or floats on one simulating machine (in the spirit of TEC-019)? To answer before production battle work.
+- Q-MUL-06 (answered → MUL-016): Fixed-point.
 - Q-MUL-07 (answered → CMP-014): A save is the game definition plus the command log, rebuilt by replaying it. The log header holds the seed, the map and the data version.
 - Q-MUL-08: Should the command log carry a per-step (or periodic) state hash, so a silent divergence is found?
-- Q-MUL-09: Should a battle hash be checked across platforms (Mac and Linux CI), as Spike 1 did for the campaign?
+- Q-MUL-09 (answered → MUL-017): Yes.
 - Q-MUL-10: Which network model sits on top of the deterministic battle: a server that runs the simulation while clients send commands, or lockstep? Decided later.

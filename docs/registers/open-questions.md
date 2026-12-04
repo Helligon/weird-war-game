@@ -224,10 +224,10 @@ Generated from the **Open questions** sections of every feature note. The note i
 | Q-MUL-03 | [[multiplayer]] | Private invites only, no matchmaking. | answered → MUL-012 |
 | Q-MUL-04 | [[multiplayer]] | Single session for now; asynchronous play later. | answered → MUL-013 |
 | Q-MUL-05 | [[multiplayer]] | A deterministic, command-driven battle is viable; build production battles that way. The network model is decided later (Q-MUL-10). | answered → MUL-015 |
-| Q-MUL-06 | [[multiplayer]] | What number type should battle state use when it is hashed or compared across machines: integers, fixed-point, or floats on one simulating machine (in the spirit of TEC-019)? To answer before production battle work. | open |
+| Q-MUL-06 | [[multiplayer]] | Fixed-point. | answered → MUL-016 |
 | Q-MUL-07 | [[multiplayer]] | A save is the game definition plus the command log, rebuilt by replaying it. The log header holds the seed, the map and the data version. | answered → CMP-014 |
 | Q-MUL-08 | [[multiplayer]] | Should the command log carry a per-step (or periodic) state hash, so a silent divergence is found? | open |
-| Q-MUL-09 | [[multiplayer]] | Should a battle hash be checked across platforms (Mac and Linux CI), as Spike 1 did for the campaign? | open |
+| Q-MUL-09 | [[multiplayer]] | Yes. | answered → MUL-017 |
 | Q-MUL-10 | [[multiplayer]] | Which network model sits on top of the deterministic battle: a server that runs the simulation while clients send commands, or lockstep? Decided later. | open |
 | Q-VEH-01 | [[vehicles]] | Vehicle types, classes, and whether they are Heavy or their own class. | open |
 | Q-VEH-02 | [[vehicles]] | Can the player character drive or crew vehicles in third person? | open |
