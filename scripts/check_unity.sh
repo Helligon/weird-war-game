@@ -52,6 +52,10 @@ step "Screenshot from the built app"
 "$root/scripts/screenshot.sh" "$out/selected-five.png" start -click 3,5
 # Select, then click an outlined hex: the move is made and the Brigade stays selected.
 "$root/scripts/screenshot.sh" "$out/moved.png" start -click 4,6 -click 6,5
+# Bombard targeting from the HQ, and a gun Brigade with nothing to shell.
+"$root/scripts/screenshot.sh" "$out/targeting.png" spotted -click 2,6 -press bombard
+"$root/scripts/screenshot.sh" "$out/gun-targeting.png" gun-target -click 2,5 -press bombard
+"$root/scripts/screenshot.sh" "$out/no-target.png" start -click 2,5 -press bombard
 "$root/scripts/screenshot.sh" "$out/few-turns.png" few-turns
 "$root/scripts/screenshot.sh" "$out/desertion.png" desertion
 # Real button presses with the mouse; the app fails if one does nothing.
@@ -62,4 +66,4 @@ step "Screenshot from the built app"
 "$root/scripts/screenshot.sh" "$out/letterbox-wide.png" few-turns -window 1500x720 -press card-8 -press end-turn
 
 echo
-echo "All Unity checks passed. Screenshots: $out/start.png (east), $out/west.png (west), contact.png, spotted.png, revealed.png, selected.png, selected-five.png, moved.png, few-turns.png, desertion.png, ended.png, discarded.png, letterbox-tall.png, letterbox-wide.png"
+echo "All Unity checks passed. Screenshots: $out/start.png (east), $out/west.png (west), contact.png, spotted.png, revealed.png, selected.png, selected-five.png, moved.png, targeting.png, gun-targeting.png, no-target.png, few-turns.png, desertion.png, ended.png, discarded.png, letterbox-tall.png, letterbox-wide.png"

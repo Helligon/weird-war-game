@@ -28,6 +28,8 @@ namespace WeirdWar.Unity
         public const string SidePanelName = "side-panel";
         public const string SelectionName = "selection";
         public const string ActionsName = "actions";
+        public const string BombardName = "bombard";
+        public const string HqTitleName = "hq-title";
         public const string HandName = "hand";
         public const string BottomBarName = "bottom-bar";
         public const string BottomLineName = "bottom-line";
@@ -98,6 +100,8 @@ namespace WeirdWar.Unity
                     session.ToggleReveal();
                     redraw = true;
                 }
+                // SCR-005: a second way out of targeting, besides the button.
+                if (keys.escapeKey.wasPressedThisFrame) session.CancelBombard();
                 // SCR-016
                 session.Arrows(Axis(keys.leftArrowKey, keys.rightArrowKey), Axis(keys.upArrowKey, keys.downArrowKey),
                     Time.unscaledDeltaTime);
@@ -208,12 +212,17 @@ namespace WeirdWar.Unity
             map.style.overflow = Overflow.Hidden;
             DrawMap(map, session);
 
-            // The action buttons' place is for a later Story.
             var side = Frame(root, SidePanelName, ScreenLayout.PanelX, ScreenLayout.PanelY,
                 ScreenLayout.PanelWidth, ScreenLayout.PanelHeight);
             var selection = Place(side, SelectionName, 14, 12, PanelContentWidth, PanelLayout.SelectionHeight);
             if (session.Panel is BrigadePanel brigade) DrawBrigade(selection, brigade);
-            Place(side, ActionsName, 14, 240, 284, 24);
+            else if (session.HqSelected) Write(selection, HqTitleName, "HQ", 0, 1, PixelStyle.Selection);
+            var actions = Place(side, ActionsName, 14, 240, PanelContentWidth, 24);
+            if (session.CanBombard)
+            {
+                var bombard = ButtonBox(actions, BombardName, 0, 0, 120, 24, PixelStyle.ButtonFill, session.Bombard);
+                Write(bombard, null, session.Targeting ? "CANCEL" : "BOMBARD", 7, TextTop, PixelStyle.Text);
+            }
             DrawHandAndLog(side, session);
 
             var height = session.BottomBarHeight;
@@ -333,7 +342,7 @@ namespace WeirdWar.Unity
         private static void DrawMap(VisualElement map, CampaignSession session)
         {
             var model = session.Map();
-            var image = MapPainter.Paint(model, session.SelectedHex, session.MoveHexes);
+            var image = MapPainter.Paint(model, session.SelectedHex, session.MoveHexes, session.TargetHexes);
             // Only one map is on screen, so the last picture is finished with.
             if (mapTexture != null) DestroyImmediate(mapTexture);
             mapTexture = ToTexture(image);

@@ -28,3 +28,6 @@ Looks and feel are signed off by Alex only. Build first with `scripts/check_unit
 - [ ] The hand reads well with 5 and with 9 Cards (`--args -situation few-turns`).
 - [ ] The log reads plainly and never mentions anything you could not see.
 - [ ] A Brigade about to desert is obvious next to the upkeep figure (`--args -situation desertion`).
+- [ ] Select a gun Brigade, press Bombard: targets are obvious and there is a way to back out (CANCEL or Esc) (`--args -situation gun-target`).
+- [ ] Shell a spotted enemy: the log reports it (`--args -situation spotted`).
+- [ ] Select your HQ: Bombard is offered.
