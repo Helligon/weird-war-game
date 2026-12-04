@@ -27,6 +27,10 @@ namespace WeirdWar.Screen
             LogHeadingTop = CardsTop + cards * step + 8;
         }
 
+        /// <summary>The hand's heading: how many Cards are held out of the limit (SCR-024).</summary>
+        public static string Heading(int cards, int limit, bool discard) =>
+            "CARDS " + cards + "/" + limit + (discard ? ": DISCARD ONE" : "");
+
         /// <summary>From one Card to the next; a Card is 2 less high.</summary>
         public int Step { get; }
         public int LogHeadingTop { get; }

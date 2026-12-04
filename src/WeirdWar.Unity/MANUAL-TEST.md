@@ -141,7 +141,13 @@ The steps below cover every Card. Where no situation is named and the Card is no
 - [ ] The bottom bar still explains the outline.
 - [ ] With an enemy in reach (`-situation contact`), the red target hexes still stand out beside the gold line.
 
-## 13. Notes and Feedback
+## 13. Hand limit and SP breakdown (SCR-024, SCR-025)
+- [ ] The hand heading reads CARDS n/8; with too many Cards (`-situation few-turns`) it also says DISCARD ONE and fits the panel.
+- [ ] Hovering the upkeep figure shows income by source, upkeep by Brigade, the net change and the note about Brigades' own SP.
+- [ ] Moving the pointer off the figure removes the panel; it also works after an action redraws the screen.
+- [ ] The panel is readable, fits on screen and covers nothing once gone.
+
+## 14. Notes and Feedback
 - resolution too small still - fonts aren't showing well. I am thinking a map zoom function would be good.
 - hex highlighting for movement is too much - it should be more muted.
 - the number of cards you're allowed in your hand is not visible anywhere - can we add "5/8" after where it says "CARDS"

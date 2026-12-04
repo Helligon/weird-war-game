@@ -92,7 +92,10 @@ namespace WeirdWar.Screen
 
         /// <summary>A location as a sentence names it; the map's short names are for flags only.</summary>
         private static string Place(string? locationId, FactionView view) =>
-            view.Locations.FirstOrDefault(l => l.Id == locationId)?.Type switch
+            PlaceOf(view.Locations.FirstOrDefault(l => l.Id == locationId)?.Type);
+
+        internal static string PlaceOf(LocationType? type) =>
+            type switch
             {
                 null => "LOCATION",
                 LocationType.Hq => "HQ",
@@ -100,7 +103,7 @@ namespace WeirdWar.Screen
                 LocationType.Supply => "SUPPLY TERRITORY",
                 LocationType.Command => "COMMAND TERRITORY",
                 LocationType.Major => "MAJOR TERRITORY",
-                _ => throw new System.ArgumentOutOfRangeException(nameof(locationId)),
+                _ => throw new System.ArgumentOutOfRangeException(nameof(type)),
             };
 
         // "AN HQ" and "AN FOB", as the letters are said.
