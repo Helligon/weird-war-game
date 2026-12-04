@@ -126,25 +126,26 @@ namespace WeirdWar.Screen
                 {
                     battle.AttackerFaction.ToUpperInvariant() + " ATTACKS " + battle.DefenderFaction.ToUpperInvariant(),
                 };
-                // FOW-016 (DEC-143, DEC-145): what each side is told of the other. An offer is not shown (SCR-007).
+                // FOW-016 (DEC-143, DEC-145): what each side is told of the other. No outcome is predicted (BIN-023).
                 if (battle.DefenderChoice == DefenderChoice.Fight)
                     lines.Add(battle.DefenderFaction.ToUpperInvariant() + " CHOSE TO FIGHT");
+                if (battle.DefenderChoice == DefenderChoice.OfferAutoResolve)
+                    lines.Add(battle.DefenderFaction.ToUpperInvariant() + " OFFERED AUTO-RESOLVE");
+                if (battle.AttackerAccepted is bool accepted)
+                    lines.Add(battle.AttackerFaction.ToUpperInvariant() + (accepted ? " ACCEPTED" : " INSISTS ON FIGHTING"));
                 if (battle.EnemyReinforcementPosition != null) lines.Add("AN ENEMY BRIGADE JOINED");
                 // The result is typed into <see cref="ResultForm"/>, which covers this panel.
                 if (choice.Faction == null)
-                    return new BattlePanel(lines, null, null, Array.Empty<string>(), restart: false);
-                // The screen never makes an offer, so it has no answer to one.
-                if (choice.Step == BattleStep.AnswerOffer)
-                {
-                    lines.Add("ITS RESULT CANNOT BE ENTERED YET.");
-                    return new BattlePanel(lines, null, null, Array.Empty<string>(), restart: true);
-                }
+                    return new BattlePanel(lines, null, null, Array.Empty<string>());
                 lines.Add("YOUR BRIGADE: " + Title(battle.OwnBrigadeId));
+                if (choice.Step == BattleStep.AnswerOffer)
+                    return new BattlePanel(lines, null, null, Array.Empty<string>(),
+                        accept: "ACCEPT AUTO-RESOLVE", insist: "INSIST ON FIGHTING");
                 if (choice.Step != BattleStep.DefenderChoice)
                 {
                     lines.Add("NAME A REINFORCING BRIGADE?");
                     return new BattlePanel(lines, null, null,
-                        choice.Reinforcements.Select(r => Title(r.BrigadeId)).Append("NO REINFORCEMENT").ToList(), restart: false);
+                        choice.Reinforcements.Select(r => Title(r.BrigadeId)).Append("NO REINFORCEMENT").ToList());
                 }
                 var rules = State.BattleRules!;
                 if (choice.Retreats.Count > 0)
@@ -156,7 +157,7 @@ namespace WeirdWar.Screen
                 }
                 return new BattlePanel(lines, "FIGHT",
                     choice.Retreats.Count == 0 ? null : _aim == Aim.Retreat ? "CANCEL" : "RETREAT",
-                    Array.Empty<string>(), restart: false);
+                    Array.Empty<string>(), offer: "OFFER AUTO-RESOLVE");
             }
         }
 
@@ -223,6 +224,13 @@ namespace WeirdWar.Screen
 
         /// <summary>The defender picks Fight (BIN-005). True if accepted.</summary>
         public bool Fight() => Choice()?.Fight is ChooseBattleCommand fight && Send(fight);
+
+        /// <summary>The defender picks Offer auto-resolve (BIN-005). True if accepted.</summary>
+        public bool OfferAutoResolve() => Choice()?.OfferAutoResolve is ChooseBattleCommand offer && Send(offer);
+
+        /// <summary>The attacker accepts the offer, or insists on fighting (BIN-004). True if accepted.</summary>
+        public bool AnswerOffer(bool accept) =>
+            (accept ? Choice()?.Accept : Choice()?.Insist) is AnswerAutoResolveCommand answer && Send(answer);
 
         /// <summary>The Retreat button: starts picking the hex, or backs out of it (BIN-005, TRN-019).</summary>
         public void PickRetreat()
@@ -820,13 +828,16 @@ namespace WeirdWar.Screen
                     {
                         BattleStep.DefenderChoice => _aim == Aim.Retreat
                             ? "CLICK A RED HEX TO RETREAT THERE, OR PRESS CANCEL"
-                            : battle.Retreats.Count > 0 ? "YOU ARE ATTACKED: PRESS FIGHT OR RETREAT" : "YOU ARE ATTACKED: PRESS FIGHT",
+                            : battle.Retreats.Count > 0 ? "YOU ARE ATTACKED: FIGHT, RETREAT OR OFFER AUTO-RESOLVE"
+                            : "YOU ARE ATTACKED: FIGHT OR OFFER AUTO-RESOLVE",
+                        BattleStep.AnswerOffer => "ACCEPT AUTO-RESOLVE, OR INSIST ON FIGHTING",
                         BattleStep.DefenderReinforcement or BattleStep.AttackerReinforcement =>
                             "PICK A REINFORCEMENT IN THE SIDE PANEL, OR NONE",
                         BattleStep.AwaitingResult => _outcome == null
                             ? "BOTH PLAYERS: SET THE LOSSES AND PICK WHO WON"
                             : "BOTH PLAYERS: CHECK THE LOSSES AND PRESS CONFIRM",
-                        _ => "THE RESULT CANNOT BE ENTERED YET: PRESS RESTART",
+                        // Settled as soon as it is agreed (<see cref="Send"/>), so only a refusal is seen here.
+                        _ => "AUTO-RESOLVE IS AGREED",
                     };
                 if (Targeting) return "CLICK A RED HEX TO SHELL IT, OR PRESS CANCEL";
                 if (Attacking) return "CLICK A RED HEX TO ATTACK IT, OR PRESS CANCEL";
@@ -896,6 +907,8 @@ namespace WeirdWar.Screen
             }
             // The finished map is left with nothing selected and nothing to do on it (SCR-009).
             if (GameOver != null) (_selected, _base) = (null, null);
+            // BIN-004, BIN-005: the last choice of an agreed battle settles it.
+            if (result.Accepted && Choice()?.Resolve is AutoResolveCommand resolve) Send(resolve);
             return result.Accepted;
         }
 

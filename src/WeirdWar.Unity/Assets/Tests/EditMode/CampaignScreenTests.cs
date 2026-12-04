@@ -45,7 +45,25 @@ namespace WeirdWar.Unity.Tests
             Assert.IsNotNull(root.Q(CampaignScreen.BannerName));
             Assert.IsNotNull(root.Q<Button>(CampaignScreen.FightName));
             Assert.IsNotNull(root.Q<Button>(CampaignScreen.RetreatName));
-            Assert.IsEmpty(root.Query<Label>().ToList().Where(l => l.text.Contains("AUTO")).ToList());
+            Assert.IsNotNull(root.Q<Button>(CampaignScreen.OfferName));
+        }
+
+        [Test]
+        public void BIN_004_SCR_007_an_offered_battle_shows_the_attacker_accept_and_insist()
+        {
+            var session = new CampaignSession(Situations.Build("contact"));
+            var attacker = session.State.Brigades.First(b => b.Faction == "east" && Reach.Of(session.State, "east", b.Id).Attacks.Count > 0);
+            var path = Reach.Of(session.State, "east", attacker.Id).Attacks[0].Path;
+            Assert.IsTrue(session.Send(new MoveBrigadeCommand("east", attacker.Id, path)));
+            Assert.IsTrue(session.OfferAutoResolve());
+            Assert.IsTrue(session.Reinforce(session.Battle.Reinforcements.Count - 1));
+            var root = new VisualElement();
+
+            CampaignScreen.Show(root, session);
+
+            Assert.IsNotNull(root.Q<Button>(CampaignScreen.AcceptName));
+            Assert.IsNotNull(root.Q<Button>(CampaignScreen.InsistName));
+            Assert.IsNull(root.Q<Button>(CampaignScreen.OfferName));
         }
 
         [Test]
