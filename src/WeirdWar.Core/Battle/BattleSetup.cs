@@ -1,0 +1,83 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using WeirdWar.Core.Maps;
+
+namespace WeirdWar.Core.Battle
+{
+    /// <summary>
+    /// What a battle starts from, as immutable plain data: two sides and their Brigades. The same setup, seed and log
+    /// replay the same battle (MUL-015).
+    /// </summary>
+    public sealed class BattleSetup
+    {
+        public BattleSetup(SideSetup first, SideSetup second)
+        {
+            Sides = Array.AsReadOnly(new[]
+            {
+                first ?? throw new ArgumentNullException(nameof(first)),
+                second ?? throw new ArgumentNullException(nameof(second)),
+            });
+        }
+
+        public IReadOnlyList<SideSetup> Sides { get; }
+
+        internal static string Id(string id, string name) =>
+            id != null && MapIds.IsValid(id) ? id : throw new ArgumentException("Ids may only use letters, digits, - and _", name);
+    }
+
+    public sealed class SideSetup
+    {
+        public SideSetup(string factionId, IEnumerable<BrigadeSetup> brigades)
+        {
+            FactionId = BattleSetup.Id(factionId, nameof(factionId));
+            Brigades = Array.AsReadOnly(brigades.ToArray());
+        }
+
+        public string FactionId { get; }
+        public IReadOnlyList<BrigadeSetup> Brigades { get; }
+    }
+
+    /// <summary>A Brigade as it enters battle. It may have fewer Sections than it was formed with (HIE-005).</summary>
+    public sealed class BrigadeSetup
+    {
+        public BrigadeSetup(IEnumerable<SectionSetup> sections, BattleOfficerSetup officer)
+        {
+            Sections = Array.AsReadOnly(sections.ToArray());
+            Officer = officer ?? throw new ArgumentNullException(nameof(officer));
+        }
+
+        public IReadOnlyList<SectionSetup> Sections { get; }
+        public BattleOfficerSetup Officer { get; }
+    }
+
+    public sealed class SectionSetup
+    {
+        public SectionSetup(string typeId, int health, FixedVector2 position, FixedAngle facing)
+        {
+            TypeId = BattleSetup.Id(typeId, nameof(typeId));
+            Health = health;
+            Position = position;
+            Facing = facing;
+        }
+
+        public string TypeId { get; }
+        public int Health { get; }
+        public FixedVector2 Position { get; }
+        public FixedAngle Facing { get; }
+    }
+
+    public sealed class BattleOfficerSetup
+    {
+        public BattleOfficerSetup(string officerId, FixedVector2 position, FixedAngle facing)
+        {
+            OfficerId = BattleSetup.Id(officerId, nameof(officerId));
+            Position = position;
+            Facing = facing;
+        }
+
+        public string OfficerId { get; }
+        public FixedVector2 Position { get; }
+        public FixedAngle Facing { get; }
+    }
+}

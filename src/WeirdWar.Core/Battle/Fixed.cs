@@ -5,6 +5,10 @@ namespace WeirdWar.Core.Battle
     /// <summary>
     /// The number type of battle state (MUL-016): a signed 64-bit count of 1/65536ths. Integer arithmetic only, so
     /// every platform gets the same result. Multiplying and dividing round toward zero. Overflow throws.
+    /// <para>The usable range is smaller than the 64 bits suggest. <c>a * b</c> throws once the size of the product
+    /// reaches 2^31 (about 2.1 billion), and <c>a / b</c> once the size of <c>a</c> reaches 2^31. So squaring, as in
+    /// <see cref="FixedVector2.LengthSquared"/> and <see cref="FixedVector2.Length"/>, throws for a vector component
+    /// of 46,341 or more.</para>
     /// </summary>
     public readonly struct Fixed : IEquatable<Fixed>, IComparable<Fixed>
     {
