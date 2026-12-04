@@ -37,6 +37,8 @@ namespace WeirdWar.Core.Commands
             r.Register(RerollBrigadeCommand.TypeName, RerollBrigadeCommand.FromJson);
             r.Register(ConfirmBrigadeCommand.TypeName, ConfirmBrigadeCommand.FromJson);
             r.Register(PickOfficerCommand.TypeName, PickOfficerCommand.FromJson);
+            r.Register(PlaceBrigadeCommand.TypeName, PlaceBrigadeCommand.FromJson);
+            r.Register(EndPlacementCommand.TypeName, EndPlacementCommand.FromJson);
             r.Register(ChooseBattleCommand.TypeName, ChooseBattleCommand.FromJson);
             r.Register(RetreatCommand.TypeName, RetreatCommand.FromJson);
             r.Register(AnswerAutoResolveCommand.TypeName, AnswerAutoResolveCommand.FromJson);
@@ -94,7 +96,7 @@ namespace WeirdWar.Core.Commands
             if (state.OfficerSetup != null)
                 foreach (var kv in state.OfficerSetup.Unlocked)
                     unlocked[kv.Key] = new List<object?>(kv.Value);
-            return Json.Write(new Dictionary<string, object?>
+            var save = new Dictionary<string, object?>
             {
                 ["format"] = SaveFormat,
                 ["seed"] = state.Seed.ToString(CultureInfo.InvariantCulture),
@@ -104,7 +106,10 @@ namespace WeirdWar.Core.Commands
                 ["stateHash"] = state.ComputeHash(),
                 ["unlockedOfficers"] = unlocked,
                 ["entries"] = entries,
-            });
+            };
+            // Written only for a scenario game (DEM-007), so other saves are unchanged.
+            if (state.FromScenario) save["scenario"] = true;
+            return Json.Write(save);
         }
 
         /// <summary>Reads the seed and the entries of a log or a save. It does not read or check a save's map reference, data version or unlocked officers: <see cref="LoadSave"/> does.</summary>
