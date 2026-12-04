@@ -63,3 +63,6 @@ P-MOR-03 = 5    # Rout chance slope: chance = 100 - slope x morale, percent (dec
 P-BIN-06 = 10   # placeholder (open): morale each friendly Section loses when one is destroyed (BIN-026)
 P-ROS-02 = 1    # placeholder (open): health a Medic gives back per round (BIN-027)
 P-VIC-01 = 0.25   # placeholder (open): most health an escaped routed Section keeps, fraction of full health (VIC-003)
+P-SUP-05 = 10   # placeholder (open): morale points a Well Supplied Brigade adds in auto-resolve (SUP-003)
+P-SUP-07 = -10   # placeholder (open): morale points an Overextended Brigade adds in auto-resolve (SUP-003)
+P-BIN-07 = 2   # placeholder (open): auto-resolve round in which reinforcements join (BIN-022)

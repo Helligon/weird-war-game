@@ -172,12 +172,12 @@ public class TurnTests
     [Fact]
     public void TRN_002_only_the_core_framework_commands_exist_in_cc1()
     {
-        // The form-Brigade roll, re-roll (FR1-123) and confirm (FR1-122), play-Card (CD1-141), discard (CD1-145), move (CC1-72), distribute (CC1-74) transfer (FR1-115) upgradeFob (FR1-116) pickOfficer (FR1-201) bombard (BB1-282) battle result (BT1-279) Forced march continuation (BT1-330) and scenario placement (DM1-414) commands are here.
+        // The form-Brigade roll, re-roll (FR1-123) and confirm (FR1-122), play-Card (CD1-141), discard (CD1-145), move (CC1-72), distribute (CC1-74) transfer (FR1-115) upgradeFob (FR1-116) pickOfficer (FR1-201) bombard (BB1-282) battle result (BT1-279) Forced march continuation (BT1-330) and scenario placement (DM1-414) and auto-resolve (AX1-507) commands are here.
         var names = typeof(ICommand).Assembly.GetTypes()
             .Where(t => typeof(ICommand).IsAssignableFrom(t) && !t.IsAbstract && !t.IsInterface)
             .Select(t => t.Name).OrderBy(n => n).ToArray();
 
-        Assert.Equal(new[] { "AddToTallyCommand", "AnswerAutoResolveCommand", "BaseAttackCommand", "BattleResultCommand", "BombardCommand", "ChooseBattleCommand", "ConfirmBrigadeCommand", "DiscardCommand", "DistributeSpCommand", "EndPlacementCommand", "EndTurnCommand", "ForcedMarchContinueCommand", "MoveBrigadeCommand", "PickOfficerCommand", "PlaceBrigadeCommand", "PlayCardCommand", "ReinforceCommand", "RerollBrigadeCommand", "RetreatCommand", "RollBrigadeCommand", "RollIntoTallyCommand", "TransferSectionCommand", "UpgradeFobCommand" }, names);
+        Assert.Equal(new[] { "AddToTallyCommand", "AnswerAutoResolveCommand", "AutoResolveCommand", "BaseAttackCommand", "BattleResultCommand", "BombardCommand", "ChooseBattleCommand", "ConfirmBrigadeCommand", "DiscardCommand", "DistributeSpCommand", "EndPlacementCommand", "EndTurnCommand", "ForcedMarchContinueCommand", "MoveBrigadeCommand", "PickOfficerCommand", "PlaceBrigadeCommand", "PlayCardCommand", "ReinforceCommand", "RerollBrigadeCommand", "RetreatCommand", "RollBrigadeCommand", "RollIntoTallyCommand", "TransferSectionCommand", "UpgradeFobCommand" }, names);
     }
 
     [Fact]
