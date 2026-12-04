@@ -5,7 +5,7 @@ status: decided
 phase: unassigned
 tags: [campaign, ui]
 related: ["[[demo-scenario]]", "[[fog-of-war]]", "[[bombardment]]", "[[platform-and-tech]]"]
-updated: 2026-12-03
+updated: 2026-12-04
 ---
 
 # Campaign screen
@@ -40,12 +40,12 @@ The first playable campaign screen in Unity. One person plays whichever side's t
 
 ### Look
 - **SCR-017** (`decided`, DEC-151): The screen MUST use the retro pixel style and dark muted palette of the mockup, laid out at 1280x720 (16:9), letterboxed, with hard-edged (unsmoothed) scaling. The font MUST be Silkscreen (Open Font Licence).
-- **SCR-018** (`decided`, DEC-151): Hexes MUST be flat-topped, drawn in 2-pixel blocks, with blocky mountain and wave symbols and a distinct bridge symbol. HQs, FOBs and Strategic Territories MUST be shown as flags with short names.
+- **SCR-018** (`decided`, DEC-151): Hexes MUST be flat-topped, drawn in 2-pixel blocks, with blocky mountain and wave symbols and a distinct bridge symbol. HQs, FOBs and Strategic Territories MUST be shown as flags with short names. (DEC-157) A flag MUST be in its owner's Faction colour, and gold when neutral. A Major Strategic Territory's flag is named "MAJOR".
 - **SCR-019** (`decided`, DEC-151): Every Brigade MUST be the same meeple-style figure in its Faction's colour. Its type is shown only by the label and side panel.
 
 ### Labels
 - **SCR-020** (`decided`, DEC-151): An own Brigade's label MUST be an ordinal plus a short title ("1ST INF", "2ND ART", "3RD HVY", "1ST COMB"; "SUP" for Support, "STR" for Strange). The number MUST stay with the Brigade and MUST NOT change when another is lost. (DEC-152) There is one count per side across all titles, and a number is never reused.
-- **SCR-021** (`decided`, DEC-151): Enemy labels MUST show only what fog allows: a spotted Brigade its Faction name and number (FOW-012), an identified one its normal name marked as an enemy (FOW-017). The mockup's blue "1ST COMB" does not follow this and is not to be copied. (DEC-154) An identified enemy's name includes its number, like an own Brigade's.
+- **SCR-021** (`decided`, DEC-151): Enemy labels MUST show only what fog allows: a spotted Brigade its Faction name and number (FOW-012), an identified one its normal name marked as an enemy (FOW-017). The mockup's blue "1ST COMB" does not follow this and is not to be copied. (DEC-154) An identified enemy's name includes its number, like an own Brigade's. (DEC-157) An enemy shown at its last known hex MUST be faded with an eye symbol over it. The mark for an identified enemy is the builder's choice.
 - **SCR-022** (`decided`, DEC-151): A label MUST be about 0.75 of the side panel's text size and stay within the hex width. A label too long for a hex MUST be shortened on the map and shown in full in the side panel.
 
 ## Parameters
