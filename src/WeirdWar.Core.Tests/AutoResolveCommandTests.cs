@@ -22,7 +22,7 @@ public class AutoResolveCommandTests
         "\"setup\":{\"east\":{\"brigade\":{\"sections\":[\"infantry\",\"infantry\",\"infantry\"]}},\"west\":{\"brigade\":{\"sections\":[\"infantry\",\"infantry\",\"infantry\"]}}}}";
 
     private const string Shipped = "P-BRG-01 = min=3 max=5\nP-BRG-06 = 1\nP-BRG-07 = 7\nP-BRG-03 = base=1 step=1\nP-BRG-05 = 3\nP-BRG-09 = 90\nP-RES-05 = 50\nP-RES-06 = 0\nP-RES-01 = 5\nP-RES-02 = 2\nP-RES-04 = 1\nP-FOW-03 = hq=3 fob=2 major=2 command=1 supply=1\nP-MAP-02 = minus=1 min=1\nP-SUP-01 = 0.75\nP-SUP-02 = 0.25\nP-SUP-08 = 1\nP-SUP-10 = 2\nP-TRN-02 = 1\nP-MAP-09 = hq=40 fob=20\nP-MAP-11 = 0.10\nP-MAP-12 = 0.10\nP-MAP-01 = 0.5\nP-BOM-01 = fieldgun=5\nP-BOM-03 = hq=2 fieldgun=2\nP-BOM-02 = damage=6 morale=10 fieldgun=4\nP-BOM-05 = 0.25\nP-MAP-07 = 0.25\nP-BOM-04 = 1\nP-BOM-06 = 4\nP-MAP-03 = sp=5 cp=1 cpStep=1\nP-MAP-14 = 1\nP-TAG-01 = 4\nP-UPK-01 = 0\nP-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2\nP-UPK-03 = min=0.10 max=0.20\nP-OFF-04 = 3\nP-DEP-02 = 2\nP-BIN-01 = 1\nP-MOR-01 = 50\nP-MOR-07 = 10\n"
-        + "P-HIE-03 = 0.25\nP-BIN-04 = 0\nP-BIN-05 = 6\nP-BIN-06 = 10\nP-BIN-07 = 2\nP-MOR-02 = 20\nP-MOR-03 = 5\nP-ROS-02 = 1\nP-VIC-01 = 0.25\nP-MAP-08 = morale=10 defence=10\nP-SUP-05 = 10\nP-SUP-07 = -10";
+        + "P-HIE-03 = 0.25\nP-BIN-04 = 0\nP-BIN-05 = 6\nP-BIN-06 = 10\nP-BIN-07 = 2\nP-MOR-02 = 20\nP-MOR-03 = 5\nP-ROS-02 = 1\nP-VIC-01 = 0.25\nP-VIC-03 = 2\nP-MAP-08 = morale=10 defence=10\nP-SUP-05 = 10\nP-SUP-07 = -10";
 
     private const int Defender = 1, Attacker = 2, WestFriend = 3, EastFriend = 4;
 
@@ -33,9 +33,9 @@ public class AutoResolveCommandTests
         => ((List<Brigade>)game.Brigades).Add(new Brigade(id, faction, sp, at,
             new List<Section> { new("infantry", 100), new("infantry", 100), new("infantry", 100) }));
 
-    private static GameState Contact(ulong seed = 7, int attackerSp = 90, string? types = null)
+    private static GameState Contact(ulong seed = 7, int attackerSp = 90, string? types = null, string parameters = Shipped)
     {
-        var game = StartedGame.New(seed, MapImporter.Parse(MapJson), SectionTypeTable.Parse(types ?? TypesJson), ParameterTable.Parse(Shipped));
+        var game = StartedGame.New(seed, MapImporter.Parse(MapJson), SectionTypeTable.Parse(types ?? TypesJson), ParameterTable.Parse(parameters));
         Get(game, Defender).Position = At(0, 1);
         Get(game, Attacker).SP = attackerSp;
         Place(game, WestFriend, "west", At(1, 0), 90);
@@ -44,9 +44,9 @@ public class AutoResolveCommandTests
         return game;
     }
 
-    private static GameState Agreed(ulong seed = 7, int? eastJoins = null, int? westJoins = null, Action<GameState>? before = null, string? types = null)
+    private static GameState Agreed(ulong seed = 7, int? eastJoins = null, int? westJoins = null, Action<GameState>? before = null, string? types = null, string parameters = Shipped)
     {
-        var game = Contact(seed, types: types);
+        var game = Contact(seed, types: types, parameters: parameters);
         before?.Invoke(game);
         Accept(game, new ChooseBattleCommand("east", Attacker, DefenderChoice.OfferAutoResolve));
         Accept(game, new ReinforceCommand("east", Attacker, eastJoins));
@@ -306,11 +306,74 @@ public class AutoResolveCommandTests
         Assert.Equal(first.ComputeHash(), second.ComputeHash());
     }
 
+    // Any damaged Section routs, and attack 1 destroys nobody.
+    private static readonly string RoutingParameters = Shipped.Replace("P-MOR-02 = 20\nP-MOR-03 = 5", "P-MOR-02 = 100\nP-MOR-03 = 0");
+
+    // Moves the random stream on, so each try rolls differently.
+    private static Action<GameState> Skip(int draws) => g => { for (var i = 0; i < draws; i++) g.Random.NextInt(100); };
+
+    // Settles a battle and checks each Brigade's base morale: the win or loss change, then 2 less per routed Section.
+    private static AutoResolveSummary CheckMorale(GameState game, int baseMorale)
+    {
+        foreach (var b in game.Brigades) game.ChangeMorale(b, baseMorale - game.MoraleOf(b));
+        var summary = Resolve(game);
+        foreach (var b in summary.Brigades)
+        {
+            var change = summary.Outcome == BattleOutcome.Draw ? 0
+                : b.Attacking == (summary.Outcome == BattleOutcome.AttackerWins) ? 10 : -10;
+            var expected = Math.Clamp(Math.Clamp(baseMorale + change, 0, 100) - 2 * b.Sections.Count(s => s.Routed), 0, 100);
+            Assert.Equal(expected, game.MoraleOf(Get(game, b.BrigadeId)));
+        }
+        return summary;
+    }
+
+    [Theory]
+    [InlineData(50)]
+    [InlineData(1)] // not below 0
+    public void VIC_009_each_escaped_routed_Section_lowers_base_morale_in_a_draw(int baseMorale)
+    {
+        var drawRouted = false;
+        for (var draws = 0; draws < 200 && !drawRouted; draws++)
+        {
+            var game = Agreed(before: Skip(draws), types: WeakTypesJson, parameters: RoutingParameters);
+            var summary = CheckMorale(game, baseMorale);
+            drawRouted = summary.Outcome == BattleOutcome.Draw && summary.Brigades.Any(b => b.Sections.Count(s => s.Routed) > 1);
+        }
+
+        Assert.True(drawRouted);
+    }
+
+    [Theory]
+    [InlineData(50)]
+    [InlineData(99)] // the win stops at 100 before the penalty
+    public void VIC_009_MOR_015_it_applies_on_top_of_a_win_or_loss_to_the_winner_too(int baseMorale)
+    {
+        var winnerRouted = false;
+        for (var draws = 0; draws < 200 && !winnerRouted; draws++)
+        {
+            var game = Agreed(westJoins: WestFriend, before: Skip(draws), types: WeakTypesJson, parameters: RoutingParameters);
+            var summary = CheckMorale(game, baseMorale);
+            winnerRouted = summary.Outcome != BattleOutcome.Draw && summary.Brigades.Any(b =>
+                b.Attacking == (summary.Outcome == BattleOutcome.AttackerWins) && b.Sections.Count(s => s.Routed) > 1);
+        }
+
+        Assert.True(winnerRouted);
+    }
+
+    [Fact]
+    public void VIC_009_a_typed_result_changes_nothing_extra()
+    {
+        var game = Agreed(parameters: RoutingParameters);
+        Accept(game, new BattleResultCommand("west", Attacker, BattleOutcome.Draw, new[] { new SectionLoss(Attacker, 0, 90) }));
+
+        Assert.All(game.Brigades, b => Assert.Equal(50, game.MoraleOf(b)));
+    }
+
     [Fact]
     public void DLV_014_the_shipped_values_are_placeholders()
     {
         var shipped = ParameterTable.LoadShipped();
-        Assert.Equal((10, -10, 2), (shipped.GetInt("P-SUP-05"), shipped.GetInt("P-SUP-07"), shipped.GetInt("P-BIN-07")));
-        Assert.All(new[] { "P-SUP-05", "P-SUP-07", "P-BIN-07" }, id => Assert.True(shipped.IsPlaceholder(id)));
+        Assert.Equal((10, -10, 2, 2), (shipped.GetInt("P-SUP-05"), shipped.GetInt("P-SUP-07"), shipped.GetInt("P-BIN-07"), shipped.GetInt("P-VIC-03")));
+        Assert.All(new[] { "P-SUP-05", "P-SUP-07", "P-BIN-07", "P-VIC-03" }, id => Assert.True(shipped.IsPlaceholder(id)));
     }
 }

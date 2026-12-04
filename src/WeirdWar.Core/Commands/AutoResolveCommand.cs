@@ -78,6 +78,13 @@ namespace WeirdWar.Core.Commands
             Report(defenders, false, result.SecondHealth, result.SecondRouted);
 
             new BattleResultCommand(Issuer, AttackerBrigadeId, outcome, losses).Apply(state);
+            // VIC-009: on top of the win or loss change (MOR-015). A routed Section destroyed later did not escape.
+            foreach (var reported in summary)
+            {
+                var brigade = state.Brigades.SingleOrDefault(b => b.Id == reported.BrigadeId);
+                var escaped = reported.Sections.Count(s => s.Routed && !s.Destroyed);
+                if (brigade != null) state.ChangeMorale(brigade, -escaped * inputs.RoutedMoraleLoss);
+            }
             // Set after the result, which ends the battle and so clears any earlier summary.
             state.LastAutoResolve = new AutoResolveSummary(AttackerBrigadeId, outcome, result.Rounds, summary);
         }
