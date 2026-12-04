@@ -5,7 +5,7 @@ status: decided
 phase: unassigned
 tags: [battle, campaign]
 related: ["[[battle-initiation]]", "[[map-and-locations]]", "[[vehicles]]", "[[brigades]]", "[[fog-of-war]]", "[[morale]]"]
-updated: 2026-12-03
+updated: 2026-12-04
 ---
 
 # Bombardment
@@ -51,6 +51,7 @@ A second type of combat besides the standard battle. A bombardment is **one-side
 - **BOM-024** (`decided`): Every bombardment, including the second shot, MUST cost SP (BOM-010).
 - **BOM-033** (`decided`, DEC-153): A Brigade that has already fought a battle this turn MUST NOT bombard.
 - **BOM-034** (`decided`, DEC-154): A Section that has fired or fought this turn MUST NOT fire again from another Brigade, for example after a transfer.
+- **BOM-035** (`decided`, DEC-156): Playing Continuous Shelling on a Brigade that has no gun able to fire (its Artillery Sections have all fired or fought from another Brigade, BOM-034) MUST be rejected, and no CP is spent.
 - **BOM-020** (`decided`): Bombardment MUST NOT count as feeding for undead (SUP-023); only real battles do.
 - ~~BOM-018~~: withdrawn. STs are not bombardment targets (BOM-013).
 
