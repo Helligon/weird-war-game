@@ -3,7 +3,7 @@ id: REG-D
 title: Decision log
 status: decided
 tags: [register]
-updated: 2026-12-03
+updated: 2026-12-04
 ---
 
 # Decision log
@@ -170,3 +170,4 @@ Significant design decisions, recorded in a lightweight version of the ADR (Arch
 | DEC-156 | 2026-12-04 | Alex's answers (development questions file). Continuous Shelling is refused when the Brigade has no gun able to fire (BOM-035). Demo FOB health is 8 (P-DEM-03), HQ 12. Scenario Brigades start at full health with the usual starting SP and Generic Officers, only a scenario may place them, and 1 to 5 Sections are allowed (DEM-007). Kept as built: a refusal about a visible enemy says "that Brigade", and the log shows the damage of each shot. This changes what is built. | Gaps found by Stories and reviews. | [[bombardment]], [[demo-scenario]] |
 | DEC-157 | 2026-12-04 | Alex's answers (development questions file). Each demo gun Brigade has one field gun Section (DEM-003). Flags are in the owner's Faction colour, gold for neutral, and a Major ST is "MAJOR" (SCR-018). A last-known enemy is faded with an eye symbol (SCR-021). Discard moves into the first screen Feature, which has no attacking and only enough HQ selection for Bombard. This changes what is built. | The demo could end on turn 3; the mockup did not tell owners apart. | [[demo-scenario]], [[campaign-screen]] |
 | DEC-158 | 2026-12-04 | Alex's answer (development questions file). The demo limits each Brigade to P-DEM-04 (6) hexes a turn and leaves SP at 90 (DEM-008). Starting SP could not do this, as SP is a total supply. The game's own rules are unchanged. This changes what is built. | Without a per-turn limit a demo Brigade could cross most of the map in one turn. | [[demo-scenario]] |
+| DEC-159 | 2026-12-04 | Alex's answers (development questions file). The battle result form is a neutral screen listing every Section on both sides (SCR-007, exception to FOW-016). Retreat hexes are marked from what the side can see, and a blocked pick is refused (SCR-023). Each demo side has about 30 reserve SP on its first turn (DEM-009, P-DEM-05). This changes what is built. | The result form would show unidentified Sections; the retreat marks could reveal a hidden enemy; a guest could not form a Brigade early. | [[campaign-screen]], [[fog-of-war]], [[demo-scenario]] |
