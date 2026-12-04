@@ -22,3 +22,9 @@ Looks and feel are signed off by Alex only. Build first with `scripts/check_unit
 - [ ] Select a Brigade: outlines are obvious and the bottom bar explains them.
 - [ ] Click an outlined hex: it moves there and the fog updates.
 - [ ] Click somewhere it cannot go: nothing breaks and the next step is clear.
+- [ ] Play 5 turns each: End turn always works, discarding when asked.
+- [ ] End turn and the Cards respond under the pointer, full screen with letterbox bars.
+- [ ] The view and jump go to the side whose turn it is.
+- [ ] The hand reads well with 5 and with 9 Cards (`--args -situation few-turns`).
+- [ ] The log reads plainly and never mentions anything you could not see.
+- [ ] A Brigade about to desert is obvious next to the upkeep figure (`--args -situation desertion`).

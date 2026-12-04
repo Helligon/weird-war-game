@@ -52,6 +52,33 @@ namespace WeirdWar.Screen
 
         public (int Column, int Row)? SelectedHex => Selected()?.Position.ToOffset();
 
+        /// <summary>The side's hand (SCR-011).</summary>
+        public IReadOnlyList<ViewCard> Hand => View().Hand;
+
+        /// <summary>True while the core lets a Card be discarded, which is when the hand is over the limit (CRD-020).</summary>
+        public bool MustDiscard => Hand.Any(c => new DiscardCommand(State.ActiveFaction, c.Id).Validate(State) == null);
+
+        /// <summary>Discards a Card from the hand (SCR-006).</summary>
+        public bool Discard(string cardId) => Send(new DiscardCommand(State.ActiveFaction, cardId));
+
+        /// <summary>Ends the turn; once the core accepts, the screen is the next side's (SCR-006, SCR-014).</summary>
+        public bool EndTurn()
+        {
+            var accepted = Send(new EndTurnCommand(State.ActiveFaction));
+            Sync();
+            return accepted;
+        }
+
+        /// <summary>The side's log, newest first, wrapped to a width (SCR-013).</summary>
+        public IReadOnlyList<string> Log(int maxWidth) =>
+            LogText.Lines(View(), maxWidth, HandLayout.LogTextSize);
+
+        /// <summary>The bottom bar's line broken to the width of the bar, which grows to hold it (SCR-012).</summary>
+        public IReadOnlyList<string> BottomLines =>
+            TextWrap.Lines(BottomLine, ScreenLayout.Width - 16, ScreenLayout.PanelTextSize);
+
+        public int BottomBarHeight => ScreenLayout.BarHeight + (BottomLines.Count - 1) * ScreenLayout.BottomLineStep;
+
         public BrigadePanel? Panel =>
             Selected() is ViewOwnBrigade own ? BrigadePanel.For(own, State.SectionTypes!, State.BrigadeTitles!) : null;
 
@@ -59,7 +86,8 @@ namespace WeirdWar.Screen
         public int Revision { get; private set; }
 
         private IReadOnlyList<ReachedHex> Moves() =>
-            Selected() is ViewOwnBrigade own
+            // While over the hand limit the core refuses a move, so none is offered (CRD-020).
+            Selected() is ViewOwnBrigade own && !MustDiscard
                 // An out-and-back order ends on the own hex, which is not a move (SCR-015).
                 ? Reach.Of(State, State.ActiveFaction!, own.Id).Moves.Where(m => m.Hex != own.Position).ToList()
                 : (IReadOnlyList<ReachedHex>)Array.Empty<ReachedHex>();
@@ -73,6 +101,7 @@ namespace WeirdWar.Screen
             get
             {
                 if (_refusal != null) return _refusal;
+                if (MustDiscard) return "TOO MANY CARDS: CLICK A CARD TO DISCARD IT";
                 if (!(Panel is BrigadePanel panel)) return "CLICK ONE OF YOUR BRIGADES TO SELECT IT";
                 return Moves().Count > 0
                     ? "GOLD OUTLINE: WHERE " + panel.Title + " CAN MOVE"
@@ -135,8 +164,10 @@ namespace WeirdWar.Screen
         /// <summary>Held arrow keys: dx and dy are -1, 0 or 1, y downwards.</summary>
         public void Arrows(int dx, int dy, float seconds) => Scroll.By(dx * ArrowSpeed * seconds, dy * ArrowSpeed * seconds);
 
-        private static bool OnMap(float x, float y) =>
-            x >= 0 && x < ScreenLayout.MapWidth && y >= ScreenLayout.PanelY && y < ScreenLayout.PanelY + ScreenLayout.PanelHeight;
+        // A bottom bar grown to two lines covers the foot of the map.
+        private bool OnMap(float x, float y) =>
+            x >= 0 && x < ScreenLayout.MapWidth && y >= ScreenLayout.PanelY
+            && y < Math.Min(ScreenLayout.PanelY + ScreenLayout.PanelHeight, ScreenLayout.Height - BottomBarHeight);
 
         /// <summary>
         /// Moves the selected Brigade to an outlined hex (SCR-006); otherwise selects the own Brigade under the point

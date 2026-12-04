@@ -4,6 +4,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.UIElements;
+using WeirdWar.Core.Commands;
 using WeirdWar.Core.Simulation;
 using WeirdWar.Screen;
 using WeirdWar.Unity.Editor;
@@ -202,6 +203,84 @@ namespace WeirdWar.Unity.Tests
             Assert.AreEqual(-session.Scroll.Y, picture.style.top.value.value);
             Assert.AreEqual(0f, root.Q(CampaignScreen.MapName).style.left.value.value);
             Assert.AreEqual((float)ScreenLayout.PanelX, root.Q(CampaignScreen.SidePanelName).style.left.value.value);
+        }
+
+        [Test]
+        public void SCR_011_SCR_013_the_hand_shows_each_card_with_its_cost_and_the_log_is_under_it()
+        {
+            var session = new CampaignSession(Situations.Build("few-turns"));
+            var root = new VisualElement();
+
+            CampaignScreen.Show(root, session);
+
+            var cards = root.Q(CampaignScreen.HandName).Query(className: CampaignScreen.CardClass).ToList();
+            Assert.AreEqual(session.Hand.Count, cards.Count);
+            for (var i = 0; i < cards.Count; i++)
+            {
+                var words = cards[i].Query<Label>().ToList().Select(l => l.text).ToList();
+                CollectionAssert.Contains(words, session.Hand[i].Name.ToUpperInvariant());
+                CollectionAssert.Contains(words, session.Hand[i].CpCost + " CP");
+            }
+            var lines = root.Q(CampaignScreen.LogName).Query<Label>(className: CampaignScreen.LogLineClass).ToList();
+            Assert.IsNotEmpty(lines);
+            CollectionAssert.AreEqual(session.Log(284).Take(lines.Count).ToList(), lines.Select(l => l.text).ToList());
+        }
+
+        [Test]
+        public void SCR_006_cards_are_buttons_only_while_one_must_be_discarded()
+        {
+            var root = new VisualElement();
+
+            CampaignScreen.Show(root, new CampaignSession(DemoGame.Start()));
+            Assert.IsEmpty(root.Q(CampaignScreen.HandName).Query<Button>().ToList());
+
+            var over = new CampaignSession(Situations.Build("few-turns"));
+            CampaignScreen.Show(root, over);
+            Assert.AreEqual(over.Hand.Count, root.Q(CampaignScreen.HandName).Query<Button>().ToList().Count);
+            Assert.NotNull(root.Q<Button>(CampaignScreen.EndTurnName));
+        }
+
+        [Test]
+        public void SCR_010_UPK_012_deserting_brigades_are_named_beside_the_upkeep_figure()
+        {
+            var state = Situations.Build("desertion");
+            var root = new VisualElement();
+
+            CampaignScreen.Show(root, new CampaignSession(state));
+
+            var view = state.FogOfWar.ViewFor(state, state.ActiveFaction);
+            Assert.AreEqual(TopBarText.Desertion(view, state.BrigadeTitles),
+                root.Q(CampaignScreen.TopBarName).Q<Label>(CampaignScreen.DesertionName).text);
+        }
+
+        // A command the core refuses with a reason too long for one line.
+        private sealed class LongRefusal : ICommand
+        {
+            public string Type => "longRefusal";
+            public string Issuer => "east";
+            public TurnPhase? RequiredPhase => null;
+            public string Validate(GameState state) => string.Join(" ", Enumerable.Repeat("WORDS", 60));
+            public void Apply(GameState state) { }
+            public System.Collections.Generic.Dictionary<string, object> ToJson() =>
+                new System.Collections.Generic.Dictionary<string, object>();
+        }
+
+        [Test]
+        public void SCR_012_a_long_refusal_is_drawn_on_two_lines_above_which_the_log_ends()
+        {
+            var session = new CampaignSession(DemoGame.Start());
+            var root = new VisualElement();
+            session.Send(new LongRefusal());
+
+            CampaignScreen.Show(root, session);
+
+            var bar = root.Q(CampaignScreen.BottomBarName);
+            Assert.AreEqual((float)session.BottomBarHeight, bar.style.height.value.value);
+            Assert.AreEqual((float)(ScreenLayout.Height - session.BottomBarHeight), bar.style.top.value.value);
+            StringAssert.Contains("\n", bar.Q<Label>(CampaignScreen.BottomLineName).text);
+            var log = root.Q(CampaignScreen.LogName);
+            Assert.LessOrEqual(ScreenLayout.PanelY + 2 + log.style.top.value.value + log.style.height.value.value,
+                bar.style.top.value.value);
         }
 
         private static void Select(CampaignSession session, int column, int row)

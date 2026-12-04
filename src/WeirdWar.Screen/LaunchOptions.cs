@@ -6,8 +6,11 @@ namespace WeirdWar.Screen
     /// <summary>The app's own command-line arguments. Others (Unity's) are ignored.</summary>
     public sealed class LaunchOptions
     {
-        private LaunchOptions(string? screenshotPath, string situation, bool reveal, IReadOnlyList<(int Column, int Row)> clicks)
+        private LaunchOptions(string? screenshotPath, string situation, bool reveal, IReadOnlyList<(int Column, int Row)> clicks,
+            IReadOnlyList<string> presses, (int Width, int Height) window)
         {
+            Presses = presses;
+            Window = window;
             Clicks = clicks;
             Reveal = reveal;
             ScreenshotPath = screenshotPath;
@@ -26,20 +29,38 @@ namespace WeirdWar.Screen
         /// <summary>"-click column,row", repeatable: in a screenshot run, click those hexes with the mouse first, in order.</summary>
         public IReadOnlyList<(int Column, int Row)> Clicks { get; }
 
+        /// <summary>"-press name", repeatable: in a screenshot run, after any clicks, press those buttons with the mouse.</summary>
+        public IReadOnlyList<string> Presses { get; }
+
+        /// <summary>"-window widthxheight": a screenshot run's window, to try letterboxing. 1280x720 if not given.</summary>
+        public (int Width, int Height) Window { get; }
+
         public static LaunchOptions Parse(string[] args)
         {
             string? screenshot = null;
             var situation = Situations.Start;
             var reveal = false;
             var clicks = new List<(int, int)>();
+            var presses = new List<string>();
+            var window = (ScreenLayout.Width, ScreenLayout.Height);
             for (var i = 0; i < args.Length; i++)
             {
                 if (args[i] == "-screenshot") screenshot = Value(args, ref i);
                 else if (args[i] == "-situation") situation = Value(args, ref i);
                 else if (args[i] == "-reveal") reveal = true;
                 else if (args[i] == "-click") clicks.Add(Hex(Value(args, ref i)));
+                else if (args[i] == "-press") presses.Add(Value(args, ref i));
+                else if (args[i] == "-window") window = Size(Value(args, ref i));
             }
-            return new LaunchOptions(screenshot, situation, reveal, clicks);
+            return new LaunchOptions(screenshot, situation, reveal, clicks, presses, window);
+        }
+
+        private static (int, int) Size(string value)
+        {
+            var parts = value.Split('x');
+            if (parts.Length != 2 || !int.TryParse(parts[0], out var width) || !int.TryParse(parts[1], out var height))
+                throw new ArgumentException("-window needs widthxheight: " + value);
+            return (width, height);
         }
 
         private static (int, int) Hex(string value)

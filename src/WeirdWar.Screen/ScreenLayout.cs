@@ -13,6 +13,8 @@ namespace WeirdWar.Screen
 
         /// <summary>Height of the top and bottom bars.</summary>
         public const int BarHeight = 24;
+        /// <summary>What each further line adds to the bottom bar.</summary>
+        public const int BottomLineStep = 18;
         public const int PanelWidth = 316;
         public const int PanelX = Width - PanelWidth;
         public const int PanelY = BarHeight + 2;
