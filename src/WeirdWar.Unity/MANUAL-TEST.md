@@ -6,3 +6,6 @@ Looks and feel are signed off by Alex only. Build first with `scripts/check_unit
 - [ ] Cmd+Q closes it.
 - [ ] Compare with the mockup (`docs/02-campaign/campaign-screen-mockup.png`): top bar, side panel, bottom bar, colours, font.
 - [ ] On the laptop screen (not 16:9) there are letterbox bars and text edges are hard, not blurred.
+- [ ] Hex shape, size and symbols match the mockup; the bridge is clearly a bridge and the two kinds of water read as water.
+- [ ] Fog is obviously darker and dithered.
+- [ ] No unseen enemy HQ or territory flag shows.

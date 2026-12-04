@@ -19,6 +19,8 @@ namespace WeirdWar.Unity
         public const string CpLabelName = "cp";
         public const string EndTurnName = "end-turn";
         public const string MapName = "map";
+        public const string MapPictureName = "map-picture";
+        public const string FlagLabelClass = "flag-name";
         public const string SidePanelName = "side-panel";
         public const string SelectionName = "selection";
         public const string ActionsName = "actions";
@@ -123,6 +125,7 @@ namespace WeirdWar.Unity
 
             var map = Place(root, MapName, 0, ScreenLayout.PanelY, ScreenLayout.MapWidth, ScreenLayout.PanelHeight);
             map.style.overflow = Overflow.Hidden;
+            DrawMap(map, MapModel.For(state));
 
             // Empty places for later Stories, at the mockup's heights.
             var side = Frame(root, SidePanelName, ScreenLayout.PanelX, ScreenLayout.PanelY,
@@ -137,6 +140,59 @@ namespace WeirdWar.Unity
         }
 
         private const int TextTop = -2;
+        private const int FlagTextSize = 12;
+        private static Texture2D mapTexture;
+
+        /// <summary>
+        /// The painted map (SCR-018) with the flag names over it. The picture is the whole map; what does not fit
+        /// is cut off until the map scrolls.
+        /// </summary>
+        private static void DrawMap(VisualElement map, MapModel model)
+        {
+            var image = MapPainter.Paint(model);
+            // Only one map is on screen, so the last picture is finished with.
+            if (mapTexture != null) DestroyImmediate(mapTexture);
+            mapTexture = ToTexture(image);
+            var picture = Place(map, MapPictureName, 0, 0, image.Width, image.Height);
+            picture.style.backgroundImage = new StyleBackground(mapTexture);
+
+            foreach (var flag in model.Flags)
+            {
+                var (x, y) = HexLayout.Centre(flag.Column, flag.Row);
+                var colour = (Color)ToColour(MapPainter.FlagColour(flag.Owner));
+                FlagName(picture, flag.Name, x + 1, y + 11, Color.black);
+                FlagName(picture, flag.Name, x, y + 10, colour).AddToClassList(FlagLabelClass);
+            }
+        }
+
+        private static Label FlagName(VisualElement parent, string text, int centreX, int top, Color colour)
+        {
+            var label = Text(null, text, centreX - HexLayout.Width / 2, top, colour);
+            label.style.width = HexLayout.Width;
+            label.style.fontSize = FlagTextSize;
+            label.style.unityTextAlign = TextAnchor.UpperCenter;
+            parent.Add(label);
+            return label;
+        }
+
+        private static Texture2D ToTexture(PixelImage image)
+        {
+            var pixels = new Color32[image.Pixels.Length];
+            // Texture rows count from the bottom, the picture's from the top.
+            for (var y = 0; y < image.Height; y++)
+                for (var x = 0; x < image.Width; x++)
+                    pixels[(image.Height - 1 - y) * image.Width + x] = ToColour(image.At(x, y));
+            var texture = new Texture2D(image.Width, image.Height, TextureFormat.RGBA32, false)
+            {
+                filterMode = FilterMode.Point,
+                wrapMode = TextureWrapMode.Clamp,
+            };
+            texture.SetPixels32(pixels);
+            texture.Apply();
+            return texture;
+        }
+
+        private static Color32 ToColour(int rgb) => new Color32((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, 0xff);
 
         private static VisualElement Place(VisualElement parent, string name, int x, int y, int width, int height)
         {

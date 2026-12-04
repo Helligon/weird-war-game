@@ -43,6 +43,7 @@ codesign --verify --deep --strict "$app"
 
 step "Screenshot from the built app"
 "$root/scripts/screenshot.sh" "$out/start.png"
+"$root/scripts/screenshot.sh" "$out/west.png" second-turn
 
 echo
-echo "All Unity checks passed. Screenshot: $out/start.png"
+echo "All Unity checks passed. Screenshots: $out/start.png (east), $out/west.png (west)"

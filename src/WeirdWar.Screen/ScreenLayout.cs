@@ -14,7 +14,8 @@ namespace WeirdWar.Screen
         public const int PanelX = Width - PanelWidth;
         public const int PanelY = BarHeight + 2;
         public const int PanelHeight = Height - 2 * PanelY;
-        public const int MapWidth = PanelX;
+        /// <summary>The map stops just short of the panel, leaving a strip of background.</summary>
+        public const int MapWidth = PanelX - 4;
 
         /// <summary>Where the layout goes in a window: as big as fits at 16:9, centred (SCR-017).</summary>
         public static Letterbox Fit(int windowWidth, int windowHeight)
