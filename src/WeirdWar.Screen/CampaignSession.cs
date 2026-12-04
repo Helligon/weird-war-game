@@ -27,6 +27,11 @@ namespace WeirdWar.Screen
         private (float X, float Y) _last;
         private bool _dragged;
         private string? _refusal;
+        // The form for a new Brigade (SCR-006): what is picked in it. The roll itself is the core's.
+        private bool _form;
+        private int _count;
+        private readonly HashSet<int> _held = new HashSet<int>();
+        private int _officer;
 
         /// <summary>Which action's target is awaited.</summary>
         private enum Aim { None, Bombard, Attack }
@@ -157,6 +162,115 @@ namespace WeirdWar.Screen
             Revision++;
         }
 
+        private RolledBrigade? Rolled() => Forming.Pending(State, State.ActiveFaction!);
+
+        // The Section counts the core takes a roll for at the selected base; none for another side's.
+        private IReadOnlyList<int> FormCounts() => SelectedBase() is ViewLocation l && IsOwn(l)
+            ? Forming.Counts(State, State.ActiveFaction!, l.Id)
+            : (IReadOnlyList<int>)Array.Empty<int>();
+
+        /// <summary>
+        /// The words of the button that opens the form, or null when there is none: "FORMING" goes back to a waiting roll
+        /// from anywhere, "FORM" starts one at the selected HQ or FOB (SCR-006).
+        /// </summary>
+        public string? FormButton =>
+            GameOver != null || Form != null || MustDiscard ? null
+            : Rolled() != null ? "FORMING"
+            : FormCounts().Count > 0 ? "FORM" : null;
+
+        /// <summary>The open form, otherwise null (SCR-006).</summary>
+        public FormPanel? Form
+        {
+            get
+            {
+                // A hand over the limit must be seen to be discarded.
+                if (!_form || MustDiscard || !(SelectedBase() is ViewLocation l) || !IsOwn(l)) return null;
+                var place = MapModel.ShortName(l.Type);
+                if (Rolled() is RolledBrigade roll)
+                    return roll.LocationId == l.Id
+                        ? FormPanel.After(place, roll, _held, roll.Officers[_officer % roll.Officers.Count])
+                        : null;
+                var counts = FormCounts();
+                return counts.Count > 0 ? FormPanel.Before(place, counts, counts.Contains(_count) ? _count : counts[0]) : null;
+            }
+        }
+
+        /// <summary>Opens the form, going to the waiting roll's HQ or FOB if there is one (SCR-006).</summary>
+        public void OpenForm()
+        {
+            if (FormButton == null) return;
+            if (Rolled() is RolledBrigade roll)
+            {
+                (_selected, _base) = (null, roll.LocationId);
+                if (SelectedBase() is ViewLocation at) JumpTo(at.Position);
+            }
+            _form = true;
+            _aim = Aim.None;
+            _refusal = null;
+            Revision++;
+        }
+
+        /// <summary>Puts the form away. A roll stays waiting: there is no cancel (BRG-039).</summary>
+        public void CloseForm()
+        {
+            if (!_form) return;
+            _form = false;
+            _refusal = null;
+            Revision++;
+        }
+
+        public void PickCount(int count)
+        {
+            _count = count;
+            _refusal = null;
+            Revision++;
+        }
+
+        /// <summary>Rolls the picked number of Sections at the selected HQ or FOB (BRG-035, BRG-037).</summary>
+        public bool Roll()
+        {
+            if (!(Form is FormPanel form) || form.Rolled) return false;
+            _held.Clear();
+            _officer = 0;
+            return Send(new RollBrigadeCommand(State.ActiveFaction, _base!, form.Count));
+        }
+
+        /// <summary>Holds a rolled Section through a re-roll, or lets it go (BRG-037).</summary>
+        public void ToggleHold(int index)
+        {
+            if (!_held.Remove(index)) _held.Add(index);
+            _refusal = null;
+            Revision++;
+        }
+
+        /// <summary>Re-rolls the Sections not held (BRG-003, BRG-037).</summary>
+        public bool Reroll() => Send(new RerollBrigadeCommand(State.ActiveFaction, _held));
+
+        /// <summary>Goes to the next officer who can be picked (BRG-007).</summary>
+        public void NextOfficer()
+        {
+            _officer++;
+            _refusal = null;
+            Revision++;
+        }
+
+        /// <summary>Makes the rolled Brigade with the picked officer and closes the form (BRG-037).</summary>
+        public bool Confirm()
+        {
+            if (!(Rolled() is RolledBrigade roll)) return false;
+            var accepted = Send(new ConfirmBrigadeCommand(State.ActiveFaction, roll.Officers[_officer % roll.Officers.Count]));
+            if (accepted) ResetForm();
+            return accepted;
+        }
+
+        private void ResetForm()
+        {
+            _form = false;
+            _held.Clear();
+            _count = 0;
+            _officer = 0;
+        }
+
         /// <summary>The side's hand (SCR-011).</summary>
         public IReadOnlyList<ViewCard> Hand => View().Hand;
 
@@ -210,6 +324,11 @@ namespace WeirdWar.Screen
                 if (Targeting) return "CLICK A RED HEX TO SHELL IT, OR PRESS CANCEL";
                 if (Attacking) return "CLICK A RED HEX TO ATTACK IT, OR PRESS CANCEL";
                 if (MustDiscard) return "TOO MANY CARDS: CLICK A CARD TO DISCARD IT";
+                if (Form is FormPanel form) return form.Rolled
+                    ? "CLICK A SECTION TO HOLD IT, THEN RE-ROLL, OR CONFIRM"
+                    : "PICK HOW MANY SECTIONS AND PRESS ROLL, OR CLOSE";
+                if (_selected == null && Rolled() != null)
+                    return "A ROLLED BRIGADE IS WAITING: PRESS FORMING TO CONFIRM IT";
                 if (HqSelected) return CanAttack
                     ? "YOUR HQ: PRESS BOMBARD OR ATTACK, OR CLICK A BRIGADE"
                     : "YOUR HQ: PRESS BOMBARD, OR CLICK A BRIGADE";
@@ -246,6 +365,7 @@ namespace WeirdWar.Screen
             _aim = Aim.None;
             _press = null;
             _refusal = null;
+            ResetForm();
             // The side's HQ, or its first Brigade should it have none in view.
             var view = View();
             var at = view.Locations.Where(l => l.Type == LocationType.Hq && l.Owner == _faction).Select(l => (HexCoord?)l.Position).FirstOrDefault()
@@ -298,6 +418,12 @@ namespace WeirdWar.Screen
         {
             var hex = HexLayout.Pick(x + Scroll.X, y - ScreenLayout.PanelY + Scroll.Y, State.Map!.Width, State.Map.Height);
             _refusal = null;
+            // A click on the map puts the form away; a waiting roll stays (BRG-039).
+            if (_form)
+            {
+                _form = false;
+                Revision++;
+            }
             if (Targeting)
             {
                 var targets = Bombardable().Where(h => hex == h.ToOffset()).ToList();

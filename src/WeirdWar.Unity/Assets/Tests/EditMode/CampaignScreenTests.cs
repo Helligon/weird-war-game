@@ -357,6 +357,38 @@ namespace WeirdWar.Unity.Tests
         }
 
         [Test]
+        public void SCR_006_the_form_shows_the_rolled_sections_their_costs_and_its_buttons()
+        {
+            var session = new CampaignSession(DemoGame.Start());
+            var root = new VisualElement();
+            Select(session, 2, 6);
+            CampaignScreen.Show(root, session);
+            Assert.NotNull(root.Q<Button>(CampaignScreen.FormButtonName));
+
+            session.OpenForm();
+            CampaignScreen.Show(root, session);
+
+            Assert.NotNull(root.Q<Button>(CampaignScreen.FormCountName + "-3"));
+            Assert.NotNull(root.Q<Button>(CampaignScreen.FormRollName));
+            Assert.IsNull(root.Q(CampaignScreen.HandName));
+
+            session.Roll();
+            CampaignScreen.Show(root, session);
+
+            Assert.NotNull(root.Q<Button>(CampaignScreen.FormHoldName + "-2"));
+            Assert.AreEqual(session.Form.CostText, root.Q<Label>(CampaignScreen.FormCostName).text);
+            Assert.NotNull(root.Q<Button>(CampaignScreen.FormRerollName));
+            Assert.NotNull(root.Q<Button>(CampaignScreen.FormOfficerName));
+            Assert.NotNull(root.Q<Button>(CampaignScreen.FormConfirmName));
+
+            session.CloseForm();
+            CampaignScreen.Show(root, session);
+
+            Assert.IsNull(root.Q(CampaignScreen.FormName));
+            Assert.AreEqual("FORMING", root.Q(CampaignScreen.FormButtonName).Query<Label>().Last().text);
+        }
+
+        [Test]
         public void SCR_009_a_finished_game_shows_who_won_and_offers_restart()
         {
             var session = new CampaignSession(Situations.Build("won"));

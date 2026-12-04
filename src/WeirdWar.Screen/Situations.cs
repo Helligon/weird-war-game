@@ -104,6 +104,8 @@ namespace WeirdWar.Screen
                     Move(2, (8, 3), (9, 3), (10, 4), (11, 4), (12, 4), (13, 3)),
                     End, DiscardIfOver, End, DiscardIfOver,
                 },
+                // Ten turns on: east is to move with the SP to form a Brigade.
+                ["saved"] = Turns(10),
                 // East's 1st Brigade has marched far outside its territory and back and forth until its SP is spent.
                 ["desertion"] = Marched(),
                 // East's 2nd Brigade gives all its Sections away and is disbanded.
@@ -131,6 +133,10 @@ namespace WeirdWar.Screen
             var command = new DiscardCommand(s.ActiveFaction, s.FogOfWar!.ViewFor(s, s.ActiveFaction!).Hand[0].Id);
             return command.Validate(s) == null ? command : null;
         }
+
+        // Both sides pass this many turns.
+        private static Func<GameState, ICommand?>[] Turns(int turns) => Enumerable.Range(0, turns)
+            .SelectMany(_ => new Func<GameState, ICommand?>[] { End, DiscardIfOver, End, DiscardIfOver }).ToArray();
 
         private static Func<GameState, ICommand?>[] Marched()
         {
