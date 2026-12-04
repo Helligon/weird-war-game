@@ -95,10 +95,13 @@ namespace WeirdWar.Unity.Tests
             var texture = root.Q(CampaignScreen.MapPictureName).style.backgroundImage.value.texture;
             Assert.AreEqual(new Vector2Int(image.Width, image.Height), new Vector2Int(texture.width, texture.height));
             Assert.AreEqual(FilterMode.Point, texture.filterMode);
-            var (x, y) = HexLayout.Centre(2, 6);
+            // A point whose mirrored row differs, so that an upside-down picture fails.
+            var (x, y) = Enumerable.Range(0, image.Width * image.Height)
+                .Select(i => (X: i % image.Width, Y: i / image.Width))
+                .First(p => image.At(p.X, p.Y) != image.At(p.X, image.Height - 1 - p.Y));
             // Texture rows count from the bottom.
-            Color32 seen = texture.GetPixel(x - 15, texture.height - 1 - (y - 29));
-            var expected = image.At(x - 15, y - 29);
+            Color32 seen = texture.GetPixel(x, texture.height - 1 - y);
+            var expected = image.At(x, y);
             Assert.AreEqual(expected, (seen.r << 16) | (seen.g << 8) | seen.b);
         }
 
@@ -114,6 +117,45 @@ namespace WeirdWar.Unity.Tests
             var names = root.Q(CampaignScreen.MapName).Query<Label>(className: CampaignScreen.FlagLabelClass).ToList();
             CollectionAssert.AreEqual(model.Flags.Select(f => f.Name).ToList(), names.Select(l => l.text).ToList());
         }
+
+        [Test]
+        public void SCR_020_each_brigade_in_the_view_has_its_label_on_the_map()
+        {
+            var state = Situations.Build("contact");
+            var root = new VisualElement();
+
+            CampaignScreen.Show(root, state);
+
+            CollectionAssert.AreEqual(MapModel.For(state).Brigades.Select(b => b.Label).ToList(), BrigadeLabels(root));
+        }
+
+        [Test]
+        public void SCR_014_the_revealed_screen_labels_every_brigade_and_hiding_it_restores_the_view()
+        {
+            var state = DemoGame.Start();
+            var root = new VisualElement();
+
+            CampaignScreen.Show(root, state, true);
+            Assert.AreEqual(MapModel.For(state, true).Brigades.Count, BrigadeLabels(root).Count);
+
+            CampaignScreen.Show(root, state, false);
+            Assert.AreEqual(MapModel.For(state).Brigades.Count, BrigadeLabels(root).Count);
+        }
+
+        [Test]
+        public void SCR_022_the_label_widths_are_those_of_the_font()
+        {
+            const string characters = " .-0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+            var font = PixelStyle.Font;
+            font.TryAddCharacters(characters);
+
+            foreach (var c in characters)
+                Assert.AreEqual(MapLabels.Advance(c) * PixelStyle.FontSize / 1000f,
+                    font.characterLookupTable[c].glyph.metrics.horizontalAdvance, 0.01f, "'" + c + "'");
+        }
+
+        private static System.Collections.Generic.List<string> BrigadeLabels(VisualElement root) =>
+            root.Query<Label>(className: CampaignScreen.BrigadeLabelClass).ToList().Select(l => l.text).ToList();
 
         [Test]
         public void SCR_001_the_built_scene_holds_the_screen_with_a_ui_toolkit_panel()

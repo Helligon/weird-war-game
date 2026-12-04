@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.IO;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 using WeirdWar.Core.Simulation;
 using WeirdWar.Screen;
@@ -21,6 +22,7 @@ namespace WeirdWar.Unity
         public const string MapName = "map";
         public const string MapPictureName = "map-picture";
         public const string FlagLabelClass = "flag-name";
+        public const string BrigadeLabelClass = "brigade-name";
         public const string SidePanelName = "side-panel";
         public const string SelectionName = "selection";
         public const string ActionsName = "actions";
@@ -29,6 +31,8 @@ namespace WeirdWar.Unity
 
         private RenderTexture frame;
         private PanelSettings panel;
+        private GameState game;
+        private bool reveal;
 
         private IEnumerator Start()
         {
@@ -39,7 +43,9 @@ namespace WeirdWar.Unity
                 options = LaunchOptions.Parse(Environment.GetCommandLineArgs());
                 state = Situations.Build(options.Situation);
                 DrawIntoFrame(GetComponent<UIDocument>().panelSettings);
-                Show(GetComponent<UIDocument>().rootVisualElement, state);
+                reveal = options.Reveal;
+                Show(GetComponent<UIDocument>().rootVisualElement, state, reveal);
+                game = state;
             }
             catch (Exception e)
             {
@@ -60,6 +66,14 @@ namespace WeirdWar.Unity
             }
 
             yield return Capture(options.ScreenshotPath);
+        }
+
+        private void Update()
+        {
+            // SCR-014: R shows the whole map, and R again the side's own view.
+            if (game == null || Keyboard.current == null || !Keyboard.current.rKey.wasPressedThisFrame) return;
+            reveal = !reveal;
+            Show(GetComponent<UIDocument>().rootVisualElement, game, reveal);
         }
 
         /// <summary>
@@ -97,7 +111,7 @@ namespace WeirdWar.Unity
         }
 
         /// <summary>The bars, the map's place and the side panel (SCR-010, SCR-011), laid out as in the mockup.</summary>
-        public static void Show(VisualElement root, GameState state)
+        public static void Show(VisualElement root, GameState state, bool reveal = false)
         {
             var view = state.FogOfWar.ViewFor(state, state.ActiveFaction);
             var text = TopBarText.For(view);
@@ -125,7 +139,7 @@ namespace WeirdWar.Unity
 
             var map = Place(root, MapName, 0, ScreenLayout.PanelY, ScreenLayout.MapWidth, ScreenLayout.PanelHeight);
             map.style.overflow = Overflow.Hidden;
-            DrawMap(map, MapModel.For(state));
+            DrawMap(map, MapModel.For(state, reveal));
 
             // Empty places for later Stories, at the mockup's heights.
             var side = Frame(root, SidePanelName, ScreenLayout.PanelX, ScreenLayout.PanelY,
@@ -140,11 +154,10 @@ namespace WeirdWar.Unity
         }
 
         private const int TextTop = -2;
-        private const int FlagTextSize = 12;
         private static Texture2D mapTexture;
 
         /// <summary>
-        /// The painted map (SCR-018) with the flag names over it. The picture is the whole map; what does not fit
+        /// The painted map (SCR-018) with the flag names and Brigade labels over it. The picture is the whole map; what does not fit
         /// is cut off until the map scrolls.
         /// </summary>
         private static void DrawMap(VisualElement map, MapModel model)
@@ -160,16 +173,30 @@ namespace WeirdWar.Unity
             {
                 var (x, y) = HexLayout.Centre(flag.Column, flag.Row);
                 var colour = (Color)ToColour(MapPainter.FlagColour(flag.Owner));
-                FlagName(picture, flag.Name, x + 1, y + 11, Color.black);
-                FlagName(picture, flag.Name, x, y + 10, colour).AddToClassList(FlagLabelClass);
+                var top = y + (model.Occupied(flag.Column, flag.Row) ? MapPainter.OccupiedFlagNameTop : MapPainter.FlagNameTop);
+                WriteOnMap(picture, flag.Name, x, top, colour, FlagLabelClass);
+            }
+
+            foreach (var brigade in model.Brigades)
+            {
+                var (x, y) = HexLayout.Centre(brigade.Column, brigade.Row);
+                WriteOnMap(picture, brigade.Label, x, y + MapPainter.BrigadeLabelTop,
+                    brigade.Remembered ? PixelStyle.MutedText : PixelStyle.Text, BrigadeLabelClass);
             }
         }
 
-        private static Label FlagName(VisualElement parent, string text, int centreX, int top, Color colour)
+        /// <summary>A name centred under a point of the map, with its drop shadow.</summary>
+        private static void WriteOnMap(VisualElement parent, string text, int centreX, int top, Color colour, string className)
+        {
+            CentredText(parent, text, centreX + 1, top + 1, Color.black);
+            CentredText(parent, text, centreX, top, colour).AddToClassList(className);
+        }
+
+        private static Label CentredText(VisualElement parent, string text, int centreX, int top, Color colour)
         {
             var label = Text(null, text, centreX - HexLayout.Width / 2, top, colour);
             label.style.width = HexLayout.Width;
-            label.style.fontSize = FlagTextSize;
+            label.style.fontSize = MapLabels.TextSize;
             label.style.unityTextAlign = TextAnchor.UpperCenter;
             parent.Add(label);
             return label;

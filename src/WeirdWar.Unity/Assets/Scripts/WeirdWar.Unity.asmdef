@@ -1,6 +1,6 @@
 {
     "name": "WeirdWar.Unity",
     "rootNamespace": "WeirdWar.Unity",
-    "references": [],
+    "references": ["Unity.InputSystem"],
     "autoReferenced": true
 }

@@ -9,7 +9,7 @@ namespace WeirdWar.Unity
     public static class PixelStyle
     {
         /// <summary>Silkscreen is drawn on a pixel grid: this size keeps its pixels whole.</summary>
-        public const int FontSize = 16;
+        public const int FontSize = ScreenLayout.PanelTextSize;
 
         public static readonly Color32 Background = Rgb(0x121218);
         public static readonly Color32 PanelFill = Rgb(0x1e1e28);
@@ -18,8 +18,8 @@ namespace WeirdWar.Unity
         public static readonly Color32 ButtonFill = Rgb(0x4a3422);
         public static readonly Color32 Text = Rgb(0xd6ceb0);
         public static readonly Color32 MutedText = Rgb(0x827c6e);
-        public static readonly Color32 East = Rgb(0xdc6050);
-        public static readonly Color32 West = Rgb(0x6890d8);
+        public static readonly Color32 East = Rgb(MapPainter.East);
+        public static readonly Color32 West = Rgb(MapPainter.West);
 
         private static FontAsset font;
 

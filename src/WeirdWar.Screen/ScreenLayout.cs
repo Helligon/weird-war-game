@@ -8,6 +8,9 @@ namespace WeirdWar.Screen
         public const int Width = 1280;
         public const int Height = 720;
 
+        /// <summary>The side panel's text size, which map labels are sized against (SCR-022).</summary>
+        public const int PanelTextSize = 16;
+
         /// <summary>Height of the top and bottom bars.</summary>
         public const int BarHeight = 24;
         public const int PanelWidth = 316;

@@ -9,3 +9,8 @@ Looks and feel are signed off by Alex only. Build first with `scripts/check_unit
 - [ ] Hex shape, size and symbols match the mockup; the bridge is clearly a bridge and the two kinds of water read as water.
 - [ ] Fog is obviously darker and dithered.
 - [ ] No unseen enemy HQ or territory flag shows.
+- [ ] Figures match the mockup and the two sides' colours differ clearly.
+- [ ] Labels are readable and none spills past its hex.
+- [ ] An identified enemy is clearly an enemy.
+- [ ] An enemy at its last known hex is faded with an eye over it (`open src/WeirdWar.Unity/Builds/WeirdWar.app --args -situation contact`).
+- [ ] The reveal key (R) shows everything and toggles back.
