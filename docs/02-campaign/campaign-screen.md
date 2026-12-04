@@ -37,18 +37,21 @@ The first playable campaign screen in Unity. One person plays whichever side's t
 - **SCR-012** (`decided`, DEC-151): A bottom bar MUST show one plain line saying what to do now, or why a command was refused: the core's reason with rule IDs removed. (DEC-154) A reason MUST name Brigades as the screen does ("1ST INF"), not by internal id. Parameter IDs need not be removed.
 - **SCR-013** (`decided`, DEC-151): A short log of recent events MUST show only the current side's own actions and results, so it cannot leak through fog (FOW-001). (DEC-154) It MUST also show what the enemy did to that side, such as shelling, a base attack or sabotage, without revealing anything fog hides.
 - **SCR-014** (`decided`, DEC-151): The view MUST be that of the side whose turn it is (FOW-001), except as in SCR-008. A key MUST toggle revealing the whole map. There is no hand-over screen.
-- **SCR-015** (`decided`, DEC-151): The selected Brigade MUST have corner brackets. Hexes it can reach MUST have a solid gold outline and light tint, explained in the bottom bar. Fog MUST be darkened and dithered.
-- **SCR-016** (`decided`, DEC-151): Hexes MUST stay one size. A map bigger than the screen MUST scroll by drag and arrow keys, with no zoom. The view MUST jump to the selected Brigade and to the side whose turn it is. The bars and side panel MUST stay put.
+- **SCR-015** (`decided`, DEC-151): The selected Brigade MUST have corner brackets. (DEC-161) The area it can reach MUST have a thin, dim gold outline round its outer edge only, and a very faint tint, explained in the bottom bar. Fog MUST be darkened and dithered.
+- **SCR-016** (`decided`, DEC-151): (DEC-161) The map MUST zoom between two or three fixed steps; the control and the steps are the builder's choice. A map bigger than the screen MUST scroll by drag and arrow keys. The view MUST jump to the selected Brigade and to the side whose turn it is. The bars and side panel MUST stay put.
+
+- **SCR-024** (`decided`, DEC-161): The hand heading MUST show how many Cards are held out of the hand limit (P-CRD-03), such as "CARDS 5/8".
+- **SCR-025** (`decided`, DEC-161): Hovering on the upkeep figure MUST show the side's SP picture: income by source, then upkeep by Brigade, then the net change. It MUST say that upkeep comes out of each Brigade's own SP, not the reserve (UPK-007).
 
 ### Look
-- **SCR-017** (`decided`, DEC-151): The screen MUST use the retro pixel style and dark muted palette of the mockup, laid out at 1280x720 (16:9), letterboxed, with hard-edged (unsmoothed) scaling. The font MUST be Silkscreen (Open Font Licence).
+- **SCR-017** (`decided`, DEC-151): The screen MUST use the retro pixel style and dark muted palette of the mockup, laid out at 1280x720 (16:9), letterboxed, with hard-edged (unsmoothed) scaling. (DEC-161) The picture MUST be scaled by a whole number where the screen is at least 1280x720, and text MUST be drawn at a size the pixel font is sharp at. The font MUST be Silkscreen (Open Font Licence).
 - **SCR-018** (`decided`, DEC-151): Hexes MUST be flat-topped, drawn in 2-pixel blocks, with blocky mountain and wave symbols and a distinct bridge symbol. HQs, FOBs and Strategic Territories MUST be shown as flags with short names. (DEC-157) A flag MUST be in its owner's Faction colour, and gold when neutral. A Major Strategic Territory's flag is named "MAJOR".
 - **SCR-019** (`decided`, DEC-151): Every Brigade MUST be the same meeple-style figure in its Faction's colour. Its type is shown only by the label and side panel.
 
 ### Labels
 - **SCR-020** (`decided`, DEC-151): An own Brigade's label MUST be an ordinal plus a short title ("1ST INF", "2ND ART", "3RD HVY", "1ST COMB"; "SUP" for Support, "STR" for Strange). The number MUST stay with the Brigade and MUST NOT change when another is lost. (DEC-152) There is one count per side across all titles, and a number is never reused.
 - **SCR-021** (`decided`, DEC-151): Enemy labels MUST show only what fog allows: a spotted Brigade its Faction name and number (FOW-012), an identified one its normal name marked as an enemy (FOW-017). The mockup's blue "1ST COMB" does not follow this and is not to be copied. (DEC-154) An identified enemy's name includes its number, like an own Brigade's. (DEC-157) An enemy shown at its last known hex MUST be faded with an eye symbol over it. The mark for an identified enemy is the builder's choice.
-- **SCR-022** (`decided`, DEC-151): A label MUST be about 0.75 of the side panel's text size and stay within the hex width. A label too long for a hex MUST be shortened on the map and shown in full in the side panel.
+- **SCR-022** (`decided`, DEC-151): (DEC-161) A label MUST be the side panel's text size and stay within the hex width. A label too long for a hex MUST be shortened on the map and shown in full in the side panel.
 
 ## Parameters
 None.
@@ -64,4 +67,4 @@ None.
 None.
 
 ## Out of scope
-- AI opponent, sound, animation, zoom, Brigade assault on a base (MAP-035), menus, save and load buttons, Windows or web builds, real-time battles, auto-resolve, setup screens, transferring Sections, upgrading FOBs.
+- AI opponent, sound, animation, Brigade assault on a base (MAP-035), menus, save and load buttons, Windows or web builds, real-time battles, auto-resolve, setup screens, transferring Sections, upgrading FOBs.

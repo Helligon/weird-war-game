@@ -81,6 +81,7 @@ flowchart LR
 ## Edge cases
 - A path whose last hex holds a friendly Brigade is accepted when the Brigade runs out of SP (SUP-006) before reaching it and stops earlier on an empty hex. Only a move that would actually end on the occupied hex is rejected (TRN-020, DEC-113). An attack from a hex held by a friendly Brigade is still rejected (TRN-008).
 - (DEC-145) The TRN-041 case of a friendly Brigade on the hex before an unseen enemy cannot happen: every Section has a sight of at least 1 (FOW-004), so an adjacent friendly Brigade always sees that enemy.
+- (DEC-161) A Brigade MAY move onto an enemy HQ hex. Standing there blocks resupply from it (SUP-027); it does not capture it (TRN-009).
 - (DEC-160) A hidden enemy cannot block a retreat: every hex a retreat line checks is next to the retreating Brigade or a friendly one it passes through, so it is always seen (FOW-004). This corrects the DEC-145 note that a rejected pick may reveal an unseen enemy. SCR-023 stays as a safeguard.
 
 ## Open questions
