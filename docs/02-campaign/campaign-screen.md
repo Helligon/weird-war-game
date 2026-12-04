@@ -25,9 +25,11 @@ The first playable campaign screen in Unity. One person plays whichever side's t
 - **SCR-004** (`decided`, DEC-151): An own HQ or FOB MUST be selectable, with its own panel, including its attack on an adjacent Brigade (MAP-043). (DEC-154) The panel MUST show the base's health. A seen enemy base's health MUST be shown too.
 - **SCR-005** (`decided`, DEC-151): The Bombard button MUST show only for an HQ (BOM-003) or a Brigade with an Artillery Section (BOM-008).
 - **SCR-006** (`decided`, DEC-151): The player MUST be able to move, form a Brigade (roll, re-roll with holds, confirm), reinforce, resupply, play and discard Cards, and end the turn. Cards include any Card that can be dealt, with its targets and any follow-up (CRD-031).
-- **SCR-007** (`decided`, DEC-151): In a battle, each side's choices MUST be asked on screen and the result typed into a form. The auto-resolve offer MUST NOT be shown, as there is no resolver.
+- **SCR-007** (`decided`, DEC-151): In a battle, each side's choices MUST be asked on screen and the result typed into a form. The auto-resolve offer MUST NOT be shown, as there is no resolver. (DEC-159) The result form MUST be a neutral screen that both players look at together, listing every Section of every Brigade in the battle, both sides. This is an exception to FOW-016 and SCR-014.
 - **SCR-008** (`decided`, DEC-151): When the other side must choose, the view MUST switch to that side with a clear banner, and switch back afterwards.
 - **SCR-009** (`decided`, DEC-151): The screen MUST show the winner when the game ends, and offer a restart. Restart MUST make the game ready for the next person.
+
+- **SCR-023** (`decided`, DEC-159): When a side picks where to retreat, the screen MUST mark every hex that looks possible from what that side can see, so the marks do not give away a hidden enemy. Picking a marked hex that is really blocked MUST be refused with a line (SCR-012).
 
 ### Layout and feedback
 - **SCR-010** (`decided`, DEC-151): A top bar MUST show whose turn it is, SP, the upkeep projection next to SP with Brigades about to suffer desertion highlighted (UPK-012), CP and End turn.
