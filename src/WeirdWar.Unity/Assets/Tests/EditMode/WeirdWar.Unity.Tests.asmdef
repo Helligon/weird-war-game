@@ -1,0 +1,23 @@
+{
+    "name": "WeirdWar.Unity.Tests",
+    "rootNamespace": "WeirdWar.Unity.Tests",
+    "references": [
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner",
+        "WeirdWar.Unity",
+        "WeirdWar.Unity.Editor"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll",
+        "WeirdWar.Core.dll",
+        "WeirdWar.Screen.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ]
+}
