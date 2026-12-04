@@ -73,6 +73,9 @@ namespace WeirdWar.Core.Simulation
             var f = state.Factions.Single(x => x.Id == faction);
             f.Reserve += income.Sp;
             f.Cp += income.Cp;
+            // DEM-009: demo only. Each Faction's first turn (one of the game's first turns, one per Faction) starts on P-DEM-05 SP,
+            // in place of its starting reserve plus income. It runs inside the logged command that begins the turn (DLV-013).
+            if (state.TurnNumber <= state.Factions.Count && state.IncomeRules.FirstTurnReserve is int reserve) f.Reserve = reserve;
             // CRD-024: Sabotage lasts until its owner's next Income phase, so this phase was the last one it skipped.
             foreach (var l in state.Locations)
                 if (l.Owner == faction) l.IncomePaused = false;

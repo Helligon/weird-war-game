@@ -74,10 +74,11 @@ public class DemoValuesTests
         Assert.Equal("hq=40 fob=20", game.Get("P-MAP-09"));
         Assert.Equal("0.10", game.Get("P-MAP-11"));
         Assert.DoesNotContain("P-DEM-04", game.Ids); // DEM-008
-        Assert.Equal(game.Ids.Append("P-DEM-04").OrderBy(i => i), demo.Ids.OrderBy(i => i));
+        Assert.DoesNotContain("P-DEM-05", game.Ids); // DEM-009
+        Assert.Equal(game.Ids.Append("P-DEM-04").Append("P-DEM-05").OrderBy(i => i), demo.Ids.OrderBy(i => i));
         foreach (var id in game.Ids.Except(new[] { "P-MAP-09", "P-MAP-11" }))
             Assert.Equal(game.Get(id), demo.Get(id));
-        foreach (var id in new[] { "P-MAP-09", "P-MAP-11", "P-BOM-06", "P-DEM-04" })
+        foreach (var id in new[] { "P-MAP-09", "P-MAP-11", "P-BOM-06", "P-DEM-04", "P-DEM-05" })
             Assert.True(demo.IsPlaceholder(id));
     }
 
@@ -88,6 +89,7 @@ public class DemoValuesTests
     [InlineData("P-MAP-11")]
     [InlineData("P-BOM-06")]
     [InlineData("P-DEM-04")]
+    [InlineData("P-DEM-05")]
     public void DEM_004_DLV_014_a_missing_demo_value_is_an_error_not_the_games_value(string id)
     {
         var demo = string.Join("\n", DemoText().Split('\n').Where(l => !l.StartsWith(id)));
