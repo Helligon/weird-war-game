@@ -8,7 +8,7 @@ namespace WeirdWar.Screen
         public const int Width = 1280;
         public const int Height = 720;
 
-        /// <summary>The side panel's text size, which map labels are sized against (SCR-022).</summary>
+        /// <summary>The side panel's text size, also used on the map (SCR-022). Sharp only in steps of 8 (SCR-017).</summary>
         public const int PanelTextSize = 16;
 
         /// <summary>Height of the top and bottom bars.</summary>
@@ -22,10 +22,14 @@ namespace WeirdWar.Screen
         /// <summary>The map stops just short of the panel, leaving a strip of background.</summary>
         public const int MapWidth = PanelX - 4;
 
-        /// <summary>Where the layout goes in a window: as big as fits at 16:9, centred (SCR-017).</summary>
+        /// <summary>
+        /// Where the layout goes in a window: as many whole times its size as fits, centred, so every pixel stays
+        /// square. A window smaller than the layout shrinks it to fit (SCR-017).
+        /// </summary>
         public static Letterbox Fit(int windowWidth, int windowHeight)
         {
             var scale = Math.Min(windowWidth / (float)Width, windowHeight / (float)Height);
+            if (scale >= 1) scale = (float)Math.Floor(scale);
             var width = (int)Math.Round(Width * scale);
             var height = (int)Math.Round(Height * scale);
             return new Letterbox(scale, (windowWidth - width) / 2, (windowHeight - height) / 2, width, height);

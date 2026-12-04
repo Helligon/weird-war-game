@@ -127,7 +127,15 @@ The steps below cover every Card. Where no situation is named and the Card is no
 - [ ] On the winner screen the arrow keys, dragging and R do nothing, and END TURN looks dead.
 - [ ] Scroll, select something or press R during a game, win it, then press RESTART: it looks exactly like a first launch.
 
-## 11. Notes and Feedback
+## 11. Sharp text and pixels (SCR-017, SCR-022)
+- [ ] Full screen on the laptop: the picture is exactly twice the layout, centred, with bars on all four sides. Judge whether the size is acceptable.
+- [ ] Text in the bars, side panel, log and map has even, hard-edged letters, also after dragging the map.
+- [ ] Clicking near the edge of a hex, near the top and bottom of the map, selects the hex under the pointer.
+- [ ] Map labels are the side panel's text size and readable (`-situation contact`, and `start` with a Brigade selected). Judge wide names such as 4TH COMB, which reach the hex's slanted edges.
+- [ ] A Brigade on a Territory: its label and the flag name below do not run together.
+- [ ] The log, now larger and showing fewer lines, reads well with 6 and with 9 Cards (`-situation few-turns`).
+
+## 12. Notes and Feedback
 - resolution too small still - fonts aren't showing well. I am thinking a map zoom function would be good.
 - hex highlighting for movement is too much - it should be more muted.
 - the number of cards you're allowed in your hand is not visible anywhere - can we add "5/8" after where it says "CARDS"

@@ -14,7 +14,7 @@ namespace WeirdWar.Screen
         private const int LogBottom = 660;
         /// <summary>Where the side panel's inside starts on the screen, plus a gap above the bottom bar.</summary>
         private const int AboveBar = ScreenLayout.PanelY + 4;
-        public const int LogLineHeight = 14;
+        public const int LogLineHeight = 18;
         public const int LogTextSize = MapLabels.TextSize;
 
         private readonly int _logBottom;

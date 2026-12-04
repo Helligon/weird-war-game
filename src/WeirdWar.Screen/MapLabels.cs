@@ -5,7 +5,7 @@ namespace WeirdWar.Screen
     /// <summary>The size of a Brigade's label on the map and how a long one is shortened (SCR-022).</summary>
     public static class MapLabels
     {
-        public const int TextSize = ScreenLayout.PanelTextSize * 3 / 4;
+        public const int TextSize = ScreenLayout.PanelTextSize;
 
         /// <summary>The hex width, less the label's drop shadow.</summary>
         public const int MaxWidth = HexLayout.Width - 2;

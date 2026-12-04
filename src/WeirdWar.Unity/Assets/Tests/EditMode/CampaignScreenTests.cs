@@ -381,6 +381,24 @@ namespace WeirdWar.Unity.Tests
                     font.characterLookupTable[c].glyph.metrics.horizontalAdvance, 0.01f, "'" + c + "'");
         }
 
+        [Test]
+        public void SCR_017_SCR_022_all_text_on_screen_is_at_a_size_the_font_is_sharp_at()
+        {
+            var session = new CampaignSession(Situations.Build("contact"));
+            var root = new VisualElement();
+            Select(session, 2, 5);
+            CampaignScreen.Show(root, session);
+            var labels = root.Query<Label>().ToList();
+
+            Assert.IsNotEmpty(root.Query<Label>(className: CampaignScreen.BrigadeLabelClass).ToList());
+            Assert.IsNotEmpty(root.Query<Label>(className: CampaignScreen.LogLineClass).ToList());
+            // A label with no size of its own takes the root's.
+            Assert.AreEqual(ScreenLayout.PanelTextSize, root.style.fontSize.value.value);
+            foreach (var label in labels)
+                if (label.style.fontSize.keyword != StyleKeyword.Null)
+                    Assert.AreEqual(ScreenLayout.PanelTextSize, label.style.fontSize.value.value, label.text);
+        }
+
         private static System.Collections.Generic.List<string> BrigadeLabels(VisualElement root) =>
             root.Query<Label>(className: CampaignScreen.BrigadeLabelClass).ToList().Select(l => l.text).ToList();
 
