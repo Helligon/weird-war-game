@@ -12,7 +12,21 @@ namespace WeirdWar.Unity
     [RequireComponent(typeof(UIDocument))]
     public sealed class CampaignScreen : MonoBehaviour
     {
+        public const string TopBarName = "top-bar";
         public const string TurnLabelName = "turn";
+        public const string SpLabelName = "sp";
+        public const string UpkeepLabelName = "upkeep";
+        public const string CpLabelName = "cp";
+        public const string EndTurnName = "end-turn";
+        public const string MapName = "map";
+        public const string SidePanelName = "side-panel";
+        public const string SelectionName = "selection";
+        public const string ActionsName = "actions";
+        public const string HandName = "hand";
+        public const string BottomBarName = "bottom-bar";
+
+        private RenderTexture frame;
+        private PanelSettings panel;
 
         private IEnumerator Start()
         {
@@ -22,6 +36,7 @@ namespace WeirdWar.Unity
             {
                 options = LaunchOptions.Parse(Environment.GetCommandLineArgs());
                 state = Situations.Build(options.Situation);
+                DrawIntoFrame(GetComponent<UIDocument>().panelSettings);
                 Show(GetComponent<UIDocument>().rootVisualElement, state);
             }
             catch (Exception e)
@@ -45,16 +60,139 @@ namespace WeirdWar.Unity
             yield return Capture(options.ScreenshotPath);
         }
 
+        /// <summary>
+        /// The panel is drawn at 1280x720 into a texture, which is then scaled to the window as a whole,
+        /// so everything on it keeps hard edges (SCR-017).
+        /// </summary>
+        private void DrawIntoFrame(PanelSettings settings)
+        {
+            panel = settings;
+            frame = PixelStyle.CreateFrameTexture();
+            panel.targetTexture = frame;
+            panel.SetScreenToPanelSpaceFunction(point =>
+            {
+                var (x, y) = WindowBox().ToLayout(point.x, point.y);
+                return new Vector2(x, y);
+            });
+        }
+
+        private static Letterbox WindowBox() => ScreenLayout.Fit(UnityEngine.Screen.width, UnityEngine.Screen.height);
+
+        private void OnGUI()
+        {
+            if (frame == null || Event.current.type != EventType.Repaint) return;
+            var box = WindowBox();
+            GL.Clear(true, true, Color.black);
+            Graphics.DrawTexture(new Rect(box.X, box.Y, box.Width, box.Height), frame);
+        }
+
+        private void OnDestroy()
+        {
+            if (frame == null) return;
+            panel.targetTexture = null;
+            panel.SetScreenToPanelSpaceFunction(null);
+            frame.Release();
+        }
+
+        /// <summary>The bars, the map's place and the side panel (SCR-010, SCR-011), laid out as in the mockup.</summary>
         public static void Show(VisualElement root, GameState state)
         {
+            var view = state.FogOfWar.ViewFor(state, state.ActiveFaction);
+            var text = TopBarText.For(view);
+
             root.Clear();
-            root.style.flexGrow = 1;
-            root.style.backgroundColor = (Color)new Color32(0x14, 0x13, 0x19, 0xff);
-            var turn = new Label(TurnText.For(state)) { name = TurnLabelName };
-            turn.style.color = (Color)new Color32(0xdd, 0xd5, 0xb8, 0xff);
-            turn.style.fontSize = 24;
-            turn.style.marginLeft = 6;
-            root.Add(turn);
+            root.style.width = ScreenLayout.Width;
+            root.style.height = ScreenLayout.Height;
+            root.style.backgroundColor = (Color)PixelStyle.Background;
+            root.style.unityFontDefinition = FontDefinition.FromSDFFont(PixelStyle.Font);
+            root.style.fontSize = PixelStyle.FontSize;
+            root.style.color = (Color)PixelStyle.Text;
+
+            var top = Frame(root, TopBarName, 0, 0, ScreenLayout.Width, ScreenLayout.BarHeight);
+            var turnColour = view.Faction == "west" ? PixelStyle.West : PixelStyle.East;
+            // Positions inside a frame are measured from inside its 2px border.
+            Write(top, TurnLabelName, text.Turn, 4, TextTop, turnColour);
+            Write(top, SpLabelName, text.Sp, 194, TextTop, PixelStyle.Text);
+            Write(top, UpkeepLabelName, text.Upkeep, 290, TextTop, PixelStyle.Text);
+            Write(top, CpLabelName, text.Cp, 446, TextTop, PixelStyle.Text);
+
+            // Wired to its command in a later Story.
+            var endTurn = Frame(root, EndTurnName, 1162, 0, ScreenLayout.Width - 1162, ScreenLayout.BarHeight);
+            endTurn.style.backgroundColor = (Color)PixelStyle.ButtonFill;
+            Write(endTurn, null, "END TURN", 9, TextTop, PixelStyle.Text);
+
+            var map = Place(root, MapName, 0, ScreenLayout.PanelY, ScreenLayout.MapWidth, ScreenLayout.PanelHeight);
+            map.style.overflow = Overflow.Hidden;
+
+            // Empty places for later Stories, at the mockup's heights.
+            var side = Frame(root, SidePanelName, ScreenLayout.PanelX, ScreenLayout.PanelY,
+                ScreenLayout.PanelWidth, ScreenLayout.PanelHeight);
+            Place(side, SelectionName, 14, 12, 284, 224);
+            Place(side, ActionsName, 14, 240, 284, 24);
+            Write(side, null, "CARDS", 14, 301, PixelStyle.MutedText);
+            Place(side, HandName, 14, 332, 284, 322);
+
+            Frame(root, BottomBarName, 0, ScreenLayout.Height - ScreenLayout.BarHeight,
+                ScreenLayout.Width, ScreenLayout.BarHeight);
+        }
+
+        private const int TextTop = -2;
+
+        private static VisualElement Place(VisualElement parent, string name, int x, int y, int width, int height)
+        {
+            var element = new VisualElement { name = name };
+            element.style.position = Position.Absolute;
+            element.style.left = x;
+            element.style.top = y;
+            element.style.width = width;
+            element.style.height = height;
+            parent.Add(element);
+            return element;
+        }
+
+        /// <summary>The mockup's framed box: 2px of gold, 1px of dark, then the fill.</summary>
+        private static VisualElement Frame(VisualElement parent, string name, int x, int y, int width, int height)
+        {
+            var outer = Place(parent, name, x, y, width, height);
+            outer.style.backgroundColor = (Color)PixelStyle.PanelFill;
+            Border(outer, 2, PixelStyle.Frame);
+            var inner = new VisualElement { pickingMode = PickingMode.Ignore };
+            inner.style.position = Position.Absolute;
+            inner.style.left = inner.style.top = inner.style.right = inner.style.bottom = 0;
+            Border(inner, 1, PixelStyle.FrameInner);
+            outer.Add(inner);
+            return outer;
+        }
+
+        private static void Border(VisualElement element, int width, Color colour)
+        {
+            var style = element.style;
+            style.borderTopWidth = style.borderBottomWidth = style.borderLeftWidth = style.borderRightWidth = width;
+            style.borderTopColor = style.borderBottomColor = style.borderLeftColor = style.borderRightColor = colour;
+        }
+
+        /// <summary>
+        /// Text with the mockup's hard drop shadow. The shadow is a second label, because a rastered font
+        /// draws no text-shadow style.
+        /// </summary>
+        private static void Write(VisualElement parent, string name, string text, int x, int y, Color colour)
+        {
+            parent.Add(Text(null, text, x + 2, y + 2, Color.black));
+            parent.Add(Text(name, text, x, y, colour));
+        }
+
+        private static Label Text(string name, string text, int x, int y, Color colour)
+        {
+            var label = new Label(text) { name = name };
+            var style = label.style;
+            style.position = Position.Absolute;
+            style.left = x;
+            style.top = y;
+            style.marginTop = style.marginBottom = style.marginLeft = style.marginRight = 0;
+            style.paddingTop = style.paddingBottom = style.paddingLeft = style.paddingRight = 0;
+            style.color = colour;
+            style.whiteSpace = WhiteSpace.NoWrap;
+            return label;
         }
 
         private static IEnumerator Capture(string path)
