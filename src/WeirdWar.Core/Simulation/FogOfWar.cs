@@ -165,7 +165,8 @@ namespace WeirdWar.Core.Simulation
             }).ToList();
 
             return new FactionView(faction, terrain, locations, own, enemy, self.Reserve, self.Cp, state.Winner, state.IsDraw, battles, trenches,
-                state.UpkeepRules!.Project(state, faction), hand, bridges, state.EventsFor(faction));
+                state.UpkeepRules!.Project(state, faction), hand, bridges, state.EventsFor(faction),
+                state.IncomeRules!.SpSources(state, faction), state.HandLimit);
         }
 
         /// <summary>The whole map with no fog, for the reveal key (SCR-014). A read-only query: no state change and no random draw.</summary>

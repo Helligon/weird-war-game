@@ -163,8 +163,9 @@ namespace WeirdWar.Core.Simulation
         internal FactionView(string faction, IReadOnlyList<ViewHex> terrain, IReadOnlyList<ViewLocation> locations,
             IReadOnlyList<ViewOwnBrigade> ownBrigades, IReadOnlyList<ViewEnemyBrigade> enemyBrigades, int reserve, int cp, string? winner, bool isDraw, IReadOnlyList<ViewBattle> battles, IReadOnlyList<HexCoord> trenches,
             UpkeepProjection upkeep, IReadOnlyList<ViewCard> hand, IReadOnlyList<ViewBridge> bridges,
-            IReadOnlyList<EventEntry> events)
+            IReadOnlyList<EventEntry> events, IReadOnlyList<IncomeSource> income, int handLimit)
         {
+            Income = income; HandLimit = handLimit;
             Bridges = bridges;
             Events = events;
             Upkeep = upkeep; Hand = hand;
@@ -197,6 +198,10 @@ namespace WeirdWar.Core.Simulation
         public UpkeepProjection Upkeep { get; }
         /// <summary>The Faction's own hand, in hand order; empty in a game without Cards (SCR-011). No other hand and no deck is in the view.</summary>
         public IReadOnlyList<ViewCard> Hand { get; }
+        /// <summary>The most Cards a hand may hold (P-CRD-03, SCR-024).</summary>
+        public int HandLimit { get; }
+        /// <summary>The Faction's own SP income by source, as things stand (SCR-025, FOW-001).</summary>
+        public IReadOnlyList<IncomeSource> Income { get; }
         /// <summary>The Faction that won, or null while the game is on. Both Factions see the end (MUL-014, MAP-004).</summary>
         public string? Winner { get; }
         /// <summary>True when the game ended in a draw: neutral damage took both HQs to 0 in one action (CMP-008, DEC-136). Winner is null then.</summary>

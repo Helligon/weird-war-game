@@ -147,21 +147,28 @@ public class BrigadeTests
     }
 
     [Fact]
-    public void SCR_022_label_text_is_three_quarters_of_the_side_panels()
+    public void SCR_022_label_text_is_the_side_panels_size()
     {
-        Assert.Equal(ScreenLayout.PanelTextSize * 3 / 4, MapLabels.TextSize);
+        Assert.Equal(ScreenLayout.PanelTextSize, MapLabels.TextSize);
+    }
+
+    [Fact]
+    public void SCR_017_every_text_size_is_one_the_font_is_sharp_at()
+    {
+        Assert.All(new[] { ScreenLayout.PanelTextSize, MapLabels.TextSize, HandLayout.LogTextSize },
+            size => Assert.Equal(0, size % ScreenLayout.FontGrid));
     }
 
     [Fact]
     public void SCR_022_widths_are_those_of_silkscreen()
     {
         // Advances in the font, in thousandths: 1=625, S=750, T=625, space=500, I=375, N=875, F=625.
-        Assert.Equal((625 + 750 + 625 + 500 + 375 + 875 + 625) * 12 / 1000f, MapLabels.WidthOf("1ST INF"));
+        Assert.Equal((625 + 750 + 625 + 500 + 375 + 875 + 625) * 16 / 1000f, MapLabels.WidthOf("1ST INF"));
     }
 
     [Theory]
     [InlineData("1ST COMB")]
-    [InlineData("12TH COMB")]
+    [InlineData("12TH HVY")]
     [InlineData("WEST 12")]
     public void SCR_022_a_label_that_fits_the_hex_is_left_alone(string label)
     {

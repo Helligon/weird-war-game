@@ -48,8 +48,10 @@ namespace WeirdWar.Screen
     /// <summary>A Brigade's figure and label (SCR-019 to SCR-022).</summary>
     public sealed class MapBrigade
     {
-        public MapBrigade(int column, int row, string faction, string name, bool enemyMark, bool remembered)
+        public MapBrigade(int column, int row, string faction, string name, bool enemyMark, bool remembered,
+            string? fullName = null)
         {
+            FullName = fullName ?? name;
             Column = column;
             Row = row;
             Faction = faction;
@@ -64,6 +66,8 @@ namespace WeirdWar.Screen
         public string Faction { get; }
         /// <summary>The label in full.</summary>
         public string Name { get; }
+        /// <summary>The name with its title spelled out, as hovering shows it (SCR-022).</summary>
+        public string FullName { get; }
         /// <summary>The label as the map shows it, shortened if need be (SCR-022).</summary>
         public string Label { get; }
         /// <summary>An identified enemy (SCR-021, FOW-017).</summary>
@@ -111,15 +115,15 @@ namespace WeirdWar.Screen
             var view = state.FogOfWar!.ViewFor(state, faction);
             var seen = new HashSet<HexCoord>(state.FogOfWar.VisibleHexes(state, faction));
 
-            var brigades = view.OwnBrigades.Select(b => Brigade(b.Position, faction,
-                ScreenText.Label(b.Number, state.BrigadeTitles!.TitleOf(b.Sections.Select(s => s.TypeId).ToList())))).ToList();
+            var brigades = view.OwnBrigades.Select(b => Titled(b.Position, faction, b.Number,
+                state.BrigadeTitles!.TitleOf(b.Sections.Select(s => s.TypeId).ToList()))).ToList();
             // FOW-020: one with no hex is not drawn.
             foreach (var enemy in view.EnemyBrigades)
                 if (enemy.Position is HexCoord at)
-                    brigades.Add(Brigade(at, enemy.Faction,
-                        // SCR-021: a spotted one has its Faction name and number only (FOW-012).
-                        enemy.IsEnemy ? ScreenText.Label(enemy.Number!.Value, enemy.Title!.Value) : enemy.Label.ToUpperInvariant(),
-                        enemy.IsEnemy, !seen.Contains(at)));
+                    // SCR-021: a spotted one has its Faction name and number only (FOW-012).
+                    brigades.Add(enemy.IsEnemy
+                        ? Titled(at, enemy.Faction, enemy.Number!.Value, enemy.Title!.Value, true, !seen.Contains(at))
+                        : Brigade(at, enemy.Faction, enemy.Label.ToUpperInvariant(), false, !seen.Contains(at)));
 
             return Build(view.Terrain, view.Bridges.Select(b => b.Position), seen.Contains, view.Locations, brigades);
         }
@@ -128,14 +132,24 @@ namespace WeirdWar.Screen
         private static MapModel Revealed(GameState state)
         {
             var all = state.FogOfWar!.UnfoggedViewOf(state);
-            var brigades = all.Brigades.Select(b => Brigade(b.Position, b.Faction, ScreenText.Label(b.Number, b.Title))).ToList();
+            var brigades = all.Brigades.Select(b => Titled(b.Position, b.Faction, b.Number, b.Title)).ToList();
             return Build(all.Terrain, all.Bridges, _ => true, all.Locations, brigades);
         }
 
-        private static MapBrigade Brigade(HexCoord at, string faction, string name, bool enemyMark = false, bool remembered = false)
+        // A Brigade with no Sections has no title to spell out (BRG-030).
+        private static MapBrigade Titled(HexCoord at, string faction, int number, BrigadeTitle title,
+            bool enemyMark = false, bool remembered = false)
+        {
+            var name = ScreenText.Label(number, title);
+            return Brigade(at, faction, name, enemyMark, remembered,
+                title == BrigadeTitle.None ? name : BrigadePanel.TitleFor(number, title));
+        }
+
+        private static MapBrigade Brigade(HexCoord at, string faction, string name, bool enemyMark = false, bool remembered = false,
+            string? fullName = null)
         {
             var (column, row) = at.ToOffset();
-            return new MapBrigade(column, row, faction, name, enemyMark, remembered);
+            return new MapBrigade(column, row, faction, name, enemyMark, remembered, fullName);
         }
 
         private static MapModel Build(IReadOnlyList<ViewHex> terrain, IEnumerable<HexCoord> bridgeHexes, Func<HexCoord, bool> visible,
