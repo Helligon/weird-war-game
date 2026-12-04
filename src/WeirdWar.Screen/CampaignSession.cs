@@ -988,7 +988,7 @@ namespace WeirdWar.Screen
             var brigade = Map().Brigades.LastOrDefault(b => hex == (b.Column, b.Row));
             if (brigade == null) return null;
             var (cx, cy) = HexLayout.Centre(brigade.Column, brigade.Row);
-            return NameHover.Over(brigade.Name, cx * Scroll.Zoom - Scroll.X,
+            return NameHover.Over(brigade.FullName, cx * Scroll.Zoom - Scroll.X,
                 ScreenLayout.PanelY + cy * Scroll.Zoom - Scroll.Y, Scroll.Zoom, Size);
         }
 
