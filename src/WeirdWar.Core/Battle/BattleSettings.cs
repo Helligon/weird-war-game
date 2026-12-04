@@ -17,7 +17,7 @@ namespace WeirdWar.Core.Battle
         private readonly SortedDictionary<string, Weapon> _weapons;
 
         private BattleSettings(int officerHealth, SortedDictionary<string, Weapon> weapons, int movingSpread, Fixed targetRadius,
-            Fixed unitSpacing, int stepsPerSecond, int maxWaypoints, int coverDistance,
+            Fixed unitSpacing, Fixed protectDistance, int stepsPerSecond, int maxWaypoints, int coverDistance,
             SortedDictionary<string, int> walkSpeeds, SortedDictionary<string, int> sprintSpeeds)
         {
             OfficerHealth = officerHealth;
@@ -25,6 +25,7 @@ namespace WeirdWar.Core.Battle
             MovingSpread = movingSpread;
             TargetRadius = targetRadius;
             UnitSpacing = unitSpacing;
+            ProtectDistance = protectDistance;
             CoverDistance = coverDistance;
             _sprintSpeeds = sprintSpeeds;
             StepsPerSecond = stepsPerSecond;
@@ -56,6 +57,9 @@ namespace WeirdWar.Core.Battle
         /// <summary>The gap between neighbouring Units of a Section, in metres (P-CMD-14).</summary>
         public Fixed UnitSpacing { get; }
 
+        /// <summary>How near a protecting Section keeps to the Section it guards, in metres (CMD-010, P-CMD-15).</summary>
+        public Fixed ProtectDistance { get; }
+
         /// <summary>The weapon a Section type's Units carry.</summary>
         public Weapon Weapon(string typeId) =>
             _weapons.TryGetValue(typeId, out var weapon)
@@ -83,7 +87,7 @@ namespace WeirdWar.Core.Battle
             var walkSpeeds = Speeds(values, "P-CMD-10", stepsPerSecond);
             var sprintSpeeds = Speeds(values, "P-CMD-09", stepsPerSecond);
             return new BattleSettings(Positive(Group(values, "P-HIE-02"), OfficerKey, MaxHealth), Weapons(values), Number(values, "P-CMD-08", 0, MaxSpread),
-                Metres(values, "P-CMD-12"), Metres(values, "P-CMD-14"), stepsPerSecond, maxWaypoints, coverDistance,
+                Metres(values, "P-CMD-12"), Metres(values, "P-CMD-14"), Metres(values, "P-CMD-15"), stepsPerSecond, maxWaypoints, coverDistance,
                 walkSpeeds, sprintSpeeds);
         }
 

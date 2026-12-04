@@ -67,17 +67,25 @@ namespace WeirdWar.Core.Battle
 
         internal void Record(BattleShot shot) => _shots.Add(shot);
 
-        /// <summary>Takes one fixed step, in which Sections (CMD-005) and Officers walk. Nothing else moves the clock.</summary>
+        /// <summary>Takes one fixed step, in which Sections (CMD-005) and Officers walk, protectors keep up
+        /// (CMD-010) and Sections with an engagement order fire when they can. Nothing else moves the clock.</summary>
         public void Advance()
         {
             Step = checked(Step + 1);
             _shots.Clear();
-            foreach (var section in Sections) section.Walk();
+            // A Section that walked its own orders this step takes no follow step as well.
+            var walked = Sections.Where(section => section.Walk()).ToList();
             foreach (var officer in Officers) officer.Walk();
+            // After all walking, so a protector sees where its ward now is whatever their order.
+            foreach (var section in Sections.Except(walked)) section.Follow(Settings.ProtectDistance);
+            foreach (var section in Sections) Engagement.Fire(this, section);
         }
 
         internal IEnumerable<BattleSection> Sections =>
             Sides.SelectMany(side => side.Brigades).SelectMany(brigade => brigade.Sections);
+
+        internal BattleSide SideOf(BattleSection section) =>
+            Sides.First(side => side.Brigades.Any(brigade => brigade.Sections.Contains(section)));
 
         internal IEnumerable<BattleOfficer> Officers =>
             Sides.SelectMany(side => side.Brigades).Select(brigade => brigade.Officer);
@@ -124,8 +132,8 @@ namespace WeirdWar.Core.Battle
                 Settings.StepsPerSecond, Seed, Step, Random.Position, _log.Count, _logDigest, Settings.MaxWaypoints));
             text.Append(string.Format(CultureInfo.InvariantCulture, "coverdistance={0}\nmap={1},{2} {3},{4} edges={5},{6}\n",
                 Settings.CoverDistance, Map.Min.X.Raw, Map.Min.Y.Raw, Map.Max.X.Raw, Map.Max.Y.Raw, Map.SideEdges[0], Map.SideEdges[1]));
-            text.Append(string.Format(CultureInfo.InvariantCulture, "movingspread={0} radius={1} spacing={2}\n",
-                Settings.MovingSpread, Settings.TargetRadius.Raw, Settings.UnitSpacing.Raw));
+            text.Append(string.Format(CultureInfo.InvariantCulture, "movingspread={0} radius={1} spacing={2} protect={3}\n",
+                Settings.MovingSpread, Settings.TargetRadius.Raw, Settings.UnitSpacing.Raw, Settings.ProtectDistance.Raw));
             text.Append("armourshare=").Append(Hits.ArmourShare.Raw).Append('\n');
             foreach (var c in Map.Cover)
                 text.Append(string.Format(CultureInfo.InvariantCulture, "cover={0},{1} {2},{3}\n",
@@ -162,6 +170,8 @@ namespace WeirdWar.Core.Battle
                             text.Append(string.Format(CultureInfo.InvariantCulture, " {0},{1},{2}",
                                 s.Waypoints[i].X.Raw, s.Waypoints[i].Y.Raw, s.Sprints[i] ? 1 : 0));
                         text.Append('\n');
+                        text.Append(string.Format(CultureInfo.InvariantCulture, "attack={0} ground={1} protect={2} following={3}\n",
+                            s.Target?.Id ?? -1, s.GroundTarget?.Canonical ?? "-", s.Protected?.Id ?? -1, s.IsFollowing ? 1 : 0));
                         text.Append(string.Format(CultureInfo.InvariantCulture, "target={0} weaponkind={1} defence={2}\n",
                             s.Type.Target, s.Type.Weapon, s.Defence.Raw));
                         text.Append(string.Format(CultureInfo.InvariantCulture,

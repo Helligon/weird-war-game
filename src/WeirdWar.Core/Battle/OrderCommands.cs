@@ -106,6 +106,73 @@ namespace WeirdWar.Core.Battle
         private protected override void Apply(BattleSection section) => section.ClearWaypoints();
     }
 
+    /// <summary>Target (CMD-008): attack an enemy Section, firing whenever able.</summary>
+    public sealed class TargetCommand : SectionCommand
+    {
+        public TargetCommand(int sectionId, int targetSectionId) : base(sectionId) { TargetSectionId = targetSectionId; }
+
+        public int TargetSectionId { get; }
+
+        public override string Canonical => Name("target") + " " + TargetSectionId.ToString(CultureInfo.InvariantCulture);
+
+        private protected override string? Validate(BattleState state, BattleSection section)
+        {
+            var target = state.Sections.FirstOrDefault(s => s.Id == TargetSectionId);
+            if (target == null) return "There is no Section " + TargetSectionId.ToString(CultureInfo.InvariantCulture) + ".";
+            if (target.IsDestroyed) return "That Section has been destroyed.";
+            return state.SideOf(target) == state.SideOf(section) ? "Only an enemy Section can be targeted." : null;
+        }
+
+        private protected override void Apply(BattleState state, BattleSection section) =>
+            section.Engage(state.Sections.First(s => s.Id == TargetSectionId), null, null);
+    }
+
+    /// <summary>Target ground (CMD-009): fire into an area, for any Section.</summary>
+    public sealed class TargetGroundCommand : SectionCommand
+    {
+        public TargetGroundCommand(int sectionId, FixedVector2 centre, Fixed radius) : base(sectionId)
+        {
+            Area = new GroundArea(centre, radius);
+        }
+
+        public GroundArea Area { get; }
+
+        public override string Canonical => Name("targetground") + " " + Area.Canonical;
+
+        private protected override string? Validate(BattleState state, BattleSection section)
+        {
+            if (!state.Map.Contains(Area.Centre)) return "That is off the battlefield.";
+            // The upper limit also keeps every aim point within Fixed.
+            return Area.Radius < Fixed.Zero || Area.Radius > Fixed.FromInt(section.Weapon.Range)
+                ? "The area's radius must be from 0 to the weapon's range."
+                : null;
+        }
+
+        private protected override void Apply(BattleSection section) => section.Engage(null, Area, null);
+    }
+
+    /// <summary>Protect (CMD-010): stay with an allied Section and engage enemies in reach of there.</summary>
+    public sealed class ProtectCommand : SectionCommand
+    {
+        public ProtectCommand(int sectionId, int allySectionId) : base(sectionId) { AllySectionId = allySectionId; }
+
+        public int AllySectionId { get; }
+
+        public override string Canonical => Name("protect") + " " + AllySectionId.ToString(CultureInfo.InvariantCulture);
+
+        private protected override string? Validate(BattleState state, BattleSection section)
+        {
+            var ally = state.Sections.FirstOrDefault(s => s.Id == AllySectionId);
+            if (ally == null) return "There is no Section " + AllySectionId.ToString(CultureInfo.InvariantCulture) + ".";
+            if (ally.IsDestroyed) return "That Section has been destroyed.";
+            if (ally == section) return "A Section cannot protect itself.";
+            return state.SideOf(ally) != state.SideOf(section) ? "Only an allied Section can be protected." : null;
+        }
+
+        private protected override void Apply(BattleState state, BattleSection section) =>
+            section.Protect(state.Sections.First(s => s.Id == AllySectionId));
+    }
+
     /// <summary>Fall back (CMD-011): drop the waypoints, go to the own side's edge and hold. Not a rout.</summary>
     public sealed class FallBackCommand : SectionCommand
     {
