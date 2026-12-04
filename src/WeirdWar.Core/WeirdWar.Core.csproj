@@ -13,6 +13,8 @@
     <Content Include="Data/demo-parameters.txt" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Data/section-types.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Data/cards.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Data/demo-map.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Data/demo-scenario.json" CopyToOutputDirectory="PreserveNewest" />
     <InternalsVisibleTo Include="WeirdWar.Core.Tests" />
   </ItemGroup>
 
