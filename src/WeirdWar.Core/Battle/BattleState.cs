@@ -38,8 +38,11 @@ namespace WeirdWar.Core.Battle
             Settings = settings ?? throw new ArgumentNullException(nameof(settings));
             Sides = BattleForces.Build(setup ?? throw new ArgumentNullException(nameof(setup)),
                 types ?? throw new ArgumentNullException(nameof(types)), settings);
+            Setup = setup;
             Map = setup.Map;
             Seed = seed;
+            DataVersion = Sha256("weirdwar.battledata.v1\n" + settings.CanonicalText() + types.CanonicalText()
+                + "armourshare=" + hits.ArmourShare.Raw.ToString(CultureInfo.InvariantCulture) + "\n");
             Random = new SeededRandom(seed);
             Log = _log.AsReadOnly();
             Shots = _shots.AsReadOnly();
@@ -48,6 +51,12 @@ namespace WeirdWar.Core.Battle
         public BattleSettings Settings { get; }
         public ulong Seed { get; }
         public BattleMap Map { get; }
+
+        /// <summary>What the battle started from, kept for the written log (MUL-015).</summary>
+        internal BattleSetup Setup { get; }
+
+        /// <summary>A digest of the battle values, Section types and P-HIE-03 in use: a log replays only on the same (MUL-015).</summary>
+        internal string DataVersion { get; }
 
         /// <summary>The two sides, in setup order.</summary>
         public IReadOnlyList<BattleSide> Sides { get; }
