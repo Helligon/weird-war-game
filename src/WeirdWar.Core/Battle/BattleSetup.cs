@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using WeirdWar.Core.Maps;
+using WeirdWar.Core.Simulation;
 
 namespace WeirdWar.Core.Battle
 {
@@ -45,14 +46,19 @@ namespace WeirdWar.Core.Battle
     /// <summary>A Brigade as it enters battle. It may have fewer Sections than it was formed with (HIE-005).</summary>
     public sealed class BrigadeSetup
     {
-        public BrigadeSetup(IEnumerable<SectionSetup> sections, BattleOfficerSetup officer)
+        public BrigadeSetup(IEnumerable<SectionSetup> sections, BattleOfficerSetup officer, DefenderBonus defenderBonus = default)
         {
+            if (defenderBonus.DefencePoints < 0) throw new ArgumentOutOfRangeException(nameof(defenderBonus));
+            DefenderBonus = defenderBonus;
             Sections = Array.AsReadOnly(sections.ToArray());
             Officer = officer ?? throw new ArgumentNullException(nameof(officer));
         }
 
         public IReadOnlyList<SectionSetup> Sections { get; }
         public BattleOfficerSetup Officer { get; }
+
+        /// <summary>This Brigade's defender bonus, or none. Who gets it is decided outside the battle (HIE-014, P-MAP-08).</summary>
+        public DefenderBonus DefenderBonus { get; }
     }
 
     public sealed class SectionSetup

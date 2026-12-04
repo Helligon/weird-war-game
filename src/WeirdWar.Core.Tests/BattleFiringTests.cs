@@ -1,4 +1,5 @@
 using WeirdWar.Core.Battle;
+using WeirdWar.Core.Maps;
 using WeirdWar.Core.Simulation;
 
 namespace WeirdWar.Core.Tests;
@@ -8,9 +9,9 @@ public class BattleFiringTests
     // 10 steps a second, so 60 rounds a minute is one firing every 10 steps. No spread unless a test asks for it.
     private static string Json(int rifleSpread = 0, int movingPenalty = 0, int pellets = 6) =>
         "{\"stepsPerSecond\":10,\"P-CMD-01\":2,\"P-CMD-04\":3," +
-        "\"P-CMD-09\":{\"riflemen\":300,\"shotgunners\":300,\"medic\":300,\"heavy-infantry\":200,\"field-gun\":150}," +
-        "\"P-CMD-10\":{\"riflemen\":150,\"shotgunners\":150,\"medic\":150,\"heavy-infantry\":120,\"field-gun\":100}," +
-        "\"weapons\":{\"riflemen\":\"rifle\",\"shotgunners\":\"shotgun\",\"medic\":\"rifle\",\"heavy-infantry\":\"rifle\",\"field-gun\":\"rifle\"}," +
+        "\"P-CMD-09\":{\"riflemen\":300,\"shotgunners\":300,\"sappers\":300,\"medic\":300,\"heavy-infantry\":200,\"field-gun\":150}," +
+        "\"P-CMD-10\":{\"riflemen\":150,\"shotgunners\":150,\"sappers\":150,\"medic\":150,\"heavy-infantry\":120,\"field-gun\":100}," +
+        "\"weapons\":{\"riflemen\":\"rifle\",\"shotgunners\":\"shotgun\",\"sappers\":\"rifle\",\"medic\":\"rifle\",\"heavy-infantry\":\"rifle\",\"field-gun\":\"rifle\"}," +
         "\"P-CMD-05\":{\"rifle\":100,\"shotgun\":30},\"P-CMD-06\":{\"rifle\":60,\"shotgun\":45}," +
         "\"P-CMD-07\":{\"rifle\":" + rifleSpread + ",\"shotgun\":80},\"P-CMD-08\":" + movingPenalty + "," +
         "\"P-CMD-11\":{\"rifle\":1,\"shotgun\":" + pellets + "},\"P-CMD-12\":50,\"P-CMD-13\":{\"rifle\":3,\"shotgun\":1}," +
@@ -30,7 +31,7 @@ public class BattleFiringTests
             new SideSetup("red", new[] { new BrigadeSetup(red, new BattleOfficerSetup("generic", redOfficer ?? At(-400, -400), default)) }),
             new SideSetup("blue", new[] { new BrigadeSetup(blue, new BattleOfficerSetup("generic", blueOfficer ?? At(400, 400), default)) }),
             map);
-        return new BattleState(BattleSettings.Parse(json ?? Json()), seed, setup, SectionTypeTable.LoadShipped());
+        return new BattleState(BattleSettings.Parse(json ?? Json()), seed, setup, SectionTypeTable.LoadShipped(), TestHits.Shipped);
     }
 
     private static SectionSetup[] None => Array.Empty<SectionSetup>();
@@ -57,8 +58,10 @@ public class BattleFiringTests
 
     [Theory]
     [InlineData("riflemen", 100)]
+    [InlineData("medic", 100)] // another type with the same weapon
+    [InlineData("heavy-infantry", 100)]
     [InlineData("shotgunners", 30)]
-    public void CMD_021_a_shots_reach_is_its_weapons_P_CMD_05_whatever_the_officer(string type, int range)
+    public void CMD_021_a_shots_reach_is_its_weapons_P_CMD_05_whatever_the_section_or_officer(string type, int range)
     {
         foreach (var officer in new[] { At(-400, -400), At(0, 1) })
         {
@@ -73,8 +76,8 @@ public class BattleFiringTests
     [Fact]
     public void CMD_021_a_target_just_beyond_range_is_not_hit()
     {
-        var near = Battle(new[] { One("shotgunners", 0, 0) }, new[] { One("riflemen", 30, 0) }, Json().Replace("\"shotgun\":80", "\"shotgun\":0"));
-        var far = Battle(new[] { One("shotgunners", 0, 0) }, new[] { One("riflemen", 31, 0) }, Json().Replace("\"shotgun\":80", "\"shotgun\":0"));
+        var near = Battle(new[] { One("shotgunners", 0, 0) }, new[] { One("heavy-infantry", 30, 0) }, Json().Replace("\"shotgun\":80", "\"shotgun\":0"));
+        var far = Battle(new[] { One("shotgunners", 0, 0) }, new[] { One("heavy-infantry", 31, 0) }, Json().Replace("\"shotgun\":80", "\"shotgun\":0"));
 
         Assert.All(Fire(near, 0, At(30, 0)), s => Assert.Equal(ShotHitKind.Unit, s.Kind));
         Assert.All(Fire(far, 0, At(31, 0)), s => Assert.Equal(ShotHitKind.Nothing, s.Kind));
@@ -274,16 +277,106 @@ public class BattleFiringTests
         Assert.Equal(new[] { Fixed.FromInt(3), Fixed.FromInt(3) }, damage);
     }
 
-    [Fact]
-    public void RB1_534_this_story_reports_hits_without_taking_health()
+    // Fires one shot at a Section 20 m away and returns the health it took off.
+    private static Fixed Taken(string shooter, SectionSetup target, DefenderBonus bonus = default)
     {
-        var state = Battle(new[] { One("riflemen", 0, 0) }, new[] { One("riflemen", 20, 0) });
-        Fire(state, 0, At(20, 0));
-        Assert.Equal(Section(state, 1).MaxHealth - Fixed.FromInt(8), Section(state, 1).Health);
+        var map = new BattleMap(At(-500, -500), At(500, 500), BattleEdge.West, BattleEdge.East);
+        var setup = new BattleSetup(
+            new SideSetup("red", new[] { new BrigadeSetup(new[] { One(shooter, 0, 0) }, new BattleOfficerSetup("generic", At(-400, -400), default)) }),
+            new SideSetup("blue", new[] { new BrigadeSetup(new[] { target }, new BattleOfficerSetup("generic", At(400, 400), default), bonus) }),
+            map);
+        var state = new BattleState(BattleSettings.Parse(Json()), 1, setup, SectionTypeTable.LoadShipped(), TestHits.Shipped);
+        var before = Section(state, 1).Health;
+        Assert.Equal(ShotHitKind.Unit, Assert.Single(Fire(state, 0, At(20, 0))).Kind);
+        return before - Section(state, 1).Health;
+    }
+
+    private static SectionSetup Full(string type) =>
+        new(type, SectionTypeTable.LoadShipped().Get(type).Health, At(20, 0), default);
+
+    // The rifle's damage in these settings is 3. Fixed-point may be out by a few 1/65536ths.
+    private static void AssertRifle(decimal share, Fixed taken)
+    {
+        var expected = (long)(3m * share * Fixed.One.Raw);
+        Assert.InRange(taken.Raw, expected - 4, expected + 4);
+    }
+
+    private static decimal Defence(string type) => SectionTypeTable.LoadShipped().Get(type).Defence;
+
+    [Fact]
+    public void HIE_011_every_section_type_has_a_defence_value_from_data_and_a_missing_one_is_an_error()
+    {
+        Assert.All(SectionTypeTable.LoadShipped().All, t => Assert.InRange(t.Defence, 0m, 1m));
+
+        var without = "{\"version\":1,\"sectionTypes\":{\"squad\":{\"class\":\"Infantry\",\"spCost\":1,\"healthPerUnit\":1," +
+            "\"maxUnits\":1,\"health\":1,\"sight\":1,\"capacityContribution\":1,\"consumptionPerHex\":1,\"attack\":1," +
+            "\"target\":\"soft\",\"weapon\":\"ordinary\"}}}";
+        Assert.Contains("defence", Assert.Throws<SectionTypeFormatException>(() => SectionTypeTable.Parse(without)).Message);
     }
 
     [Fact]
-    public void CMD_005_an_aim_point_off_the_map_or_on_the_section_is_rejected()
+    public void HIE_013_an_ordinary_weapon_does_only_P_HIE_03_to_armour()
+    {
+        var share = ParameterTable.LoadShipped().GetDecimal("P-HIE-03");
+
+        AssertRifle(share * (1 - Defence("heavy-infantry")), Taken("riflemen", Full("heavy-infantry")));
+    }
+
+    [Theory]
+    [InlineData("sappers", "heavy-infantry")]
+    [InlineData("field-gun", "heavy-infantry")]
+    [InlineData("riflemen", "riflemen")]
+    [InlineData("heavy-infantry", "riflemen")]
+    [InlineData("sappers", "riflemen")]
+    public void HIE_013_anti_armour_or_a_soft_target_takes_the_full_damage_before_defence(string shooter, string target)
+    {
+        AssertRifle(1 - Defence(target), Taken(shooter, Full(target)));
+    }
+
+    [Fact]
+    public void HIE_014_the_defence_value_comes_off_as_a_percentage_and_the_defender_bonus_adds_to_it()
+    {
+        var bonus = new DefenderBonusRules(ParameterTable.LoadShipped()).For(LocationType.Major, trenches: false);
+        Assert.Equal(10, bonus.DefencePoints); // P-MAP-08 as shipped
+
+        AssertRifle(1 - Defence("riflemen"), Taken("riflemen", Full("riflemen")));
+        AssertRifle(1 - Defence("riflemen") - 0.10m, Taken("riflemen", Full("riflemen"), bonus));
+    }
+
+    [Fact]
+    public void HIE_015_a_hit_on_any_unit_comes_off_the_shared_health_and_units_follow_it()
+    {
+        // 5 riflemen, 2 health each, 2 m apart across their facing; the shooter hits the one at y=4, then y=-4.
+        foreach (var y in new[] { 4, -4 })
+        {
+            var state = Battle(new[] { One("riflemen", 0, y) }, new[] { new SectionSetup("riflemen", 10, At(20, 0), default) });
+            var target = Section(state, 1);
+            var shot = Assert.Single(Fire(state, 0, At(20, y)));
+
+            Assert.Same(target, shot.Section);
+            AssertRifle(1 - Defence("riflemen"), Fixed.FromInt(10) - target.Health);
+            Assert.Equal(4, target.UnitCount); // 7.3 health is 4 Units, rounded up (HIE-010)
+        }
+    }
+
+    [Fact]
+    public void HIE_015_at_health_0_the_section_is_destroyed_and_stops_no_more_shots()
+    {
+        var state = Battle(new[] { One("shotgunners", 0, 0) }, new[] { One("riflemen", 10, 0), One("riflemen", 20, 0) },
+            Json().Replace("\"shotgun\":80", "\"shotgun\":0"));
+        Do(state, new FireCommand(0, At(10, 0)));
+        var front = Section(state, 1);
+
+        // One Unit's 2 health: the first 3 pellets of 0.9 destroy it, and the rest fly on.
+        Assert.True(front.IsDestroyed);
+        Assert.Equal(0, front.UnitCount);
+        Assert.Equal(3, state.Shots.Count(s => s.Section == front));
+        Assert.Contains(state.Shots, s => s.Section == Section(state, 2));
+        Assert.False(state.ApplyCommand(new StopCommand(1)).Accepted);
+    }
+
+    [Fact]
+    public void TEC_021_a_fire_order_with_a_bad_aim_or_Section_is_rejected_and_not_logged()
     {
         var state = Battle(new[] { One("riflemen", 0, 0) }, None);
         Assert.False(state.ApplyCommand(new FireCommand(0, At(501, 0))).Accepted);
@@ -307,7 +400,7 @@ public class BattleFiringTests
                 new SideSetup("red", new[] { new BrigadeSetup(new[] { One("shotgunners", 0, 0) }, new BattleOfficerSetup("generic", At(-400, -400), default)) }),
                 new SideSetup("blue", new[] { new BrigadeSetup(None, new BattleOfficerSetup("generic", At(400, 400), default)) }),
                 one.Map),
-            SectionTypeTable.LoadShipped(), one.Log, 0);
+            SectionTypeTable.LoadShipped(), TestHits.Shipped, one.Log, 0);
 
         Assert.Equal(one.ComputeHash(), replayed.ComputeHash());
         Assert.Equal(one.Shots.Select(s => s.Direction), replayed.Shots.Select(s => s.Direction));

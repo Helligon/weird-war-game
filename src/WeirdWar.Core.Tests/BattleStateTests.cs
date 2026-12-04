@@ -40,7 +40,7 @@ public class BattleStateTests
     [Fact]
     public void MUL_015_the_clock_reads_the_number_of_steps_taken_and_nothing_else_advances_it()
     {
-        var state = new BattleState(Settings(), 1, NoForces(), Types());
+        var state = new BattleState(Settings(), 1, NoForces(), Types(), TestHits.Shipped);
         Assert.Equal(0, state.Step);
 
         for (var i = 0; i < 90; i++) state.Advance();
@@ -53,7 +53,7 @@ public class BattleStateTests
     [Fact]
     public void MUL_015_an_accepted_command_is_logged_with_its_step()
     {
-        var state = new BattleState(Settings(), 1, NoForces(), Types());
+        var state = new BattleState(Settings(), 1, NoForces(), Types(), TestHits.Shipped);
         var first = new DrawCommand();
         var second = new DrawCommand(2);
         StepTo(state, 7);
@@ -66,7 +66,7 @@ public class BattleStateTests
 
     private static BattleState Play(ulong seed, out DrawCommand a, out DrawCommand b)
     {
-        var state = new BattleState(Settings(), seed, NoForces(), Types());
+        var state = new BattleState(Settings(), seed, NoForces(), Types(), TestHits.Shipped);
         a = new DrawCommand(3);
         b = new DrawCommand(2);
         StepTo(state, 4);
@@ -85,7 +85,7 @@ public class BattleStateTests
         a.Drawn.Clear();
         b.Drawn.Clear();
 
-        var replayed = BattleState.Replay(Settings(), 42, NoForces(), Types(), played.Log, played.Step);
+        var replayed = BattleState.Replay(Settings(), 42, NoForces(), Types(), TestHits.Shipped, played.Log, played.Step);
 
         Assert.Equal(played.ComputeHash(), replayed.ComputeHash());
         Assert.Equal(drawn, a.Drawn.Concat(b.Drawn));
@@ -106,7 +106,7 @@ public class BattleStateTests
     {
         string Hash(int stepsPerSecond, int commandStep, int end)
         {
-            var state = new BattleState(BattleSettings.Parse(SettingsJson(stepsPerSecond)), 1, NoForces(), Types());
+            var state = new BattleState(BattleSettings.Parse(SettingsJson(stepsPerSecond)), 1, NoForces(), Types(), TestHits.Shipped);
             StepTo(state, commandStep);
             state.ApplyCommand(new DrawCommand());
             StepTo(state, end);
@@ -126,15 +126,15 @@ public class BattleStateTests
         var backwards = new[] { new BattleLogEntry(5, new DrawCommand()), new BattleLogEntry(4, new DrawCommand()) };
         var beyondEnd = new[] { new BattleLogEntry(11, new DrawCommand()) };
 
-        Assert.Throws<ReplayDivergenceException>(() => BattleState.Replay(Settings(), 1, NoForces(), Types(), rejected, 10));
-        Assert.Throws<ReplayDivergenceException>(() => BattleState.Replay(Settings(), 1, NoForces(), Types(), backwards, 10));
-        Assert.Throws<ReplayDivergenceException>(() => BattleState.Replay(Settings(), 1, NoForces(), Types(), beyondEnd, 10));
+        Assert.Throws<ReplayDivergenceException>(() => BattleState.Replay(Settings(), 1, NoForces(), Types(), TestHits.Shipped, rejected, 10));
+        Assert.Throws<ReplayDivergenceException>(() => BattleState.Replay(Settings(), 1, NoForces(), Types(), TestHits.Shipped, backwards, 10));
+        Assert.Throws<ReplayDivergenceException>(() => BattleState.Replay(Settings(), 1, NoForces(), Types(), TestHits.Shipped, beyondEnd, 10));
     }
 
     [Fact]
     public void TEC_021_a_rejected_command_changes_nothing_and_is_not_logged()
     {
-        var state = new BattleState(Settings(), 1, NoForces(), Types());
+        var state = new BattleState(Settings(), 1, NoForces(), Types(), TestHits.Shipped);
         state.Advance();
         var before = state.ComputeHash();
 

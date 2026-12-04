@@ -19,8 +19,9 @@ namespace WeirdWar.Core.Battle
 
     public sealed class BattleBrigade
     {
-        internal BattleBrigade(IReadOnlyList<BattleSection> sections, BattleOfficer officer)
+        internal BattleBrigade(IReadOnlyList<BattleSection> sections, BattleOfficer officer, DefenderBonus defenderBonus)
         {
+            DefenderBonus = defenderBonus;
             Sections = sections;
             Officer = officer;
         }
@@ -29,6 +30,8 @@ namespace WeirdWar.Core.Battle
 
         /// <summary>Held by the Brigade, not by a Section (HIE-006).</summary>
         public BattleOfficer Officer { get; }
+
+        public DefenderBonus DefenderBonus { get; }
     }
 
     /// <summary>
@@ -50,6 +53,12 @@ namespace WeirdWar.Core.Battle
 
         internal Weapon Weapon { get; }
 
+        /// <summary>The Section's type data: armour, anti-armour and defence (HIE-011, HIE-013).</summary>
+        internal SectionType Type { get; }
+
+        /// <summary>The share taken off a hit: the defence value plus the Brigade's defender bonus, at most all (HIE-014).</summary>
+        internal Fixed Defence { get; }
+
         /// <summary>Steps from one firing to the next, rounded up so it is never faster than P-CMD-06.</summary>
         internal int FiringInterval { get; }
 
@@ -70,8 +79,12 @@ namespace WeirdWar.Core.Battle
         /// <summary>How far the Section sprints in one step (CMD-024).</summary>
         internal Fixed SprintDistance { get; }
 
-        internal BattleSection(int id, SectionSetup setup, SectionType type, BattleSettings settings, BattleMap map, BattleEdge ownEdge)
+        internal BattleSection(int id, SectionSetup setup, SectionType type, BattleSettings settings, BattleMap map, BattleEdge ownEdge,
+            int defenceBonusPoints)
         {
+            Type = type;
+            var defence = HitRules.ToFixed(type.Defence) + Fixed.FromRatio(defenceBonusPoints, 100);
+            Defence = defence > Fixed.One ? Fixed.One : defence;
             _map = map;
             Weapon = settings.Weapon(type.Id);
             FiringInterval = (60 * settings.StepsPerSecond + Weapon.RoundsPerMinute - 1) / Weapon.RoundsPerMinute;
@@ -144,7 +157,12 @@ namespace WeirdWar.Core.Battle
             var positions = UnitPositions;
             for (var unit = 0; unit < positions.Count; unit++)
                 for (var shot = 0; shot < Weapon.ShotsPerFiring; shot++)
-                    state.Record(Ballistics.Shoot(state, this, unit, positions[unit], aim, spread));
+                {
+                    var fired = Ballistics.Shoot(state, this, unit, positions[unit], aim, spread);
+                    state.Record(fired);
+                    // Each shot lands before the next is resolved, so a Unit it removes no longer stands in the way.
+                    fired.Section?.Hit(state.Hits, fired.Damage, Type.Weapon);
+                }
             NextFiringStep = checked(state.Step + FiringInterval);
         }
 
@@ -210,6 +228,15 @@ namespace WeirdWar.Core.Battle
         private static Fixed Part(Fixed component, Fixed length, Fixed step) =>
             Fixed.FromRaw(checked(component.Raw * step.Raw) / length.Raw);
 
+        /// <summary>
+        /// A hit on any Unit comes off the shared health (HIE-015), after armour (HIE-013) and defence (HIE-014).
+        /// </summary>
+        internal void Hit(HitRules hits, Fixed damage, WeaponKind weapon)
+        {
+            if (weapon == WeaponKind.Ordinary && Type.Target == TargetKind.Armoured) damage *= hits.ArmourShare;
+            Damage(damage * (Fixed.One - Defence));
+        }
+
         internal void Damage(Fixed amount)
         {
             if (amount < Fixed.Zero) throw new ArgumentOutOfRangeException(nameof(amount));
@@ -251,8 +278,8 @@ namespace WeirdWar.Core.Battle
             return Array.AsReadOnly(setup.Sides.Select((side, sideIndex) => new BattleSide(side.FactionId,
                 Array.AsReadOnly(side.Brigades.Select(brigade => new BattleBrigade(
                     Array.AsReadOnly(brigade.Sections.Select(s => new BattleSection(nextId++, s, types.Get(s.TypeId), settings,
-                        setup.Map, setup.Map.SideEdges[sideIndex])).ToArray()),
-                    new BattleOfficer(brigade.Officer))).ToArray()))).ToArray());
+                        setup.Map, setup.Map.SideEdges[sideIndex], brigade.DefenderBonus.DefencePoints)).ToArray()),
+                    new BattleOfficer(brigade.Officer), brigade.DefenderBonus)).ToArray()))).ToArray());
         }
     }
 }

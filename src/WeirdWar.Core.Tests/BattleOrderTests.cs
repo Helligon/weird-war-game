@@ -21,7 +21,7 @@ public class BattleOrderTests
     }
 
     private static BattleState Battle(FixedVector2 start = default) =>
-        new(Settings(), 1, Setup(start), SectionTypeTable.LoadShipped());
+        new(Settings(), 1, Setup(start), SectionTypeTable.LoadShipped(), TestHits.Shipped);
 
     private static BattleSection First(BattleState state) => state.Sides[0].Brigades[0].Sections[0];
 
@@ -235,7 +235,7 @@ public class BattleOrderTests
         Assert.NotEqual(moving, state.ComputeHash());
         Steps(state, 3);
 
-        var replayed = BattleState.Replay(Settings(), 1, Setup(), SectionTypeTable.LoadShipped(), state.Log, state.Step);
+        var replayed = BattleState.Replay(Settings(), 1, Setup(), SectionTypeTable.LoadShipped(), TestHits.Shipped, state.Log, state.Step);
 
         Assert.Equal(state.ComputeHash(), replayed.ComputeHash());
         Assert.NotEqual(new MoveCommand(0, At(1, 0)).Canonical, new MoveCommand(0, At(0, 1)).Canonical);
@@ -250,7 +250,7 @@ public class BattleOrderTests
         Assert.Throws<FormatException>(() => Slowest(1000)); // rounds down to no movement
         Assert.Throws<FormatException>(() => Slowest(400)); // too small to move on a diagonal
 
-        var state = new BattleState(Slowest(300), 1, Setup(), SectionTypeTable.LoadShipped());
+        var state = new BattleState(Slowest(300), 1, Setup(), SectionTypeTable.LoadShipped(), TestHits.Shipped);
         Do(state, new MoveCommand(0, At(5, 5)));
         Steps(state, 1);
         Assert.NotEqual(default, First(state).Position);
