@@ -153,7 +153,9 @@ namespace WeirdWar.Core.Simulation
         private static string? BigGunsRefusal(GameState state, FactionState player)
         {
             var at = state.Locations.Where(l => l.Owner == player.Id && (l.Type == LocationType.Hq || l.Type == LocationType.Fob))
-                .Select(l => l.Id).OrderBy(id => id, StringComparer.Ordinal).FirstOrDefault();
+                // One with a free forming hex first, so that a full one does not hide the real reason (SCR-012).
+                .Select(l => l.Id).OrderBy(id => RollBrigadeCommand.FormingPlace(state, player.Id, id).Reason == null ? 0 : 1)
+                .ThenBy(id => id, StringComparer.Ordinal).FirstOrDefault();
             var cheapest = state.SectionTypes?.All.OrderBy(t => t.SpCost).FirstOrDefault();
             if (at == null || cheapest == null || state.BrigadeRules == null) return null;
             return new PlayCardCommand(player.Id, BigGunsCard.CardId, BigGunsCard.Target(at,

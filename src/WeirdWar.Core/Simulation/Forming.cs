@@ -52,9 +52,10 @@ namespace WeirdWar.Core.Simulation
             var roll = player?.PendingRoll;
             if (roll == null || roll.CardId != null) return null;
             var sections = roll.SectionTypeIds.Select(id => new SectionChoice(id, state.SectionTypes!.Get(id).SpCost)).ToList();
-            return new RolledBrigade(roll.LocationId, sections, sections.Sum(s => s.SpCost),
-                player!.FreeRerolls > 0 ? 0 : state.BrigadeRules!.RerollCp(roll.RerollCount),
-                player.FreeRerolls,
+            // BRG-002, BRG-038: in setup the starting Brigade and its re-rolls are free.
+            return new RolledBrigade(roll.LocationId, sections, state.InSetup ? 0 : sections.Sum(s => s.SpCost),
+                state.InSetup || player!.FreeRerolls > 0 ? 0 : state.BrigadeRules!.RerollCp(roll.RerollCount),
+                player!.FreeRerolls,
                 new[] { Officer.Generic }.Concat(state.Officers.Available(faction)).ToList());
         }
     }

@@ -579,4 +579,19 @@ public class StartSetupTests
         Assert.Equal(c, registry.ReadCommand(registry.WriteCommand(c)));
         Assert.Equal("{\"faction\":\"west\",\"officer\":\"foch\",\"type\":\"pickOfficer\"}", registry.WriteCommand(c));
     }
+
+    [Fact]
+    public void BRG_038_BRG_002_a_pending_roll_in_setup_reports_that_confirm_and_reroll_are_free()
+    {
+        var game = NewGame();
+        Accept(game, PickOfficer("west"));
+        Accept(game, RollAt("west"));
+
+        var roll = Forming.Pending(game, "west")!;
+
+        Assert.Equal(0, roll.SpCost);
+        Assert.Equal(0, roll.RerollCp);
+    }
+
+    private static PickOfficerCommand PickOfficer(string faction) => new PickOfficerCommand(faction, Officer.Generic);
 }
