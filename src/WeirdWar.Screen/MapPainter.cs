@@ -50,7 +50,7 @@ namespace WeirdWar.Screen
         private const int ReachTint = 5;
         private const int TargetTint = 30;
         /// <summary>Outline thickness in blocks.</summary>
-        private const int ReachBorder = 1;
+        private const int ReachBorder = 2;
         private const int TargetBorder = 3;
 
         /// <summary>How far below a hex centre the names start: a Brigade's label, and a flag's with and without a Brigade on it.</summary>
@@ -193,12 +193,15 @@ namespace WeirdWar.Screen
                 if (map.Occupied(flag.Column, flag.Row)) PaintSmallFlag(image, flag);
             if (battle != null)
                 foreach (var hex in battle) PaintBrackets(image, hex.Column, hex.Row, TargetRed);
+            // Over everything on the hex, so that no flag or remembered figure hides a dot (SCR-015).
+            if (reachable != null)
+                foreach (var hex in reachable) PaintDot(image, hex.Column, hex.Row);
             if (selected is (int column, int row)) PaintBrackets(image, column, row, SelectionGold);
             return image;
         }
 
         /// <summary>
-        /// A faint tint on each reachable hex and a thin dim gold line round the outer edge of the area (SCR-015). The
+        /// A faint tint on each reachable hex and a thin dim gold line, two blocks wide (DEC-162), round the outer edge of the area (SCR-015). The
         /// selected Brigade's own hex counts as part of the area, so that no ring is drawn inside it.
         /// </summary>
         private static void PaintReach(PixelImage image, HashSet<(int Column, int Row)> reachable,
@@ -227,6 +230,14 @@ namespace WeirdWar.Screen
                             Set(image, cx, cy, x, y, Mix(TintColour, image.At(cx + x * Block, cy + y * Block), ReachTint));
                     }
             }
+        }
+
+        /// <summary>The gold dot at the centre of a hex the Brigade can move to, a block cross with filled corners cut.</summary>
+        private static void PaintDot(PixelImage image, int column, int row)
+        {
+            var (cx, cy) = HexLayout.Centre(column, row);
+            Fill(image, cx, cy, -1, -2, 2, 4, ReachGold);
+            Fill(image, cx, cy, -2, -1, 4, 2, ReachGold);
         }
 
         /// <summary>A solid red outline just inside the hex and a tint within it (SCR-005).</summary>

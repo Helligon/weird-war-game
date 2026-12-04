@@ -249,8 +249,10 @@ public class MoveTests
                 Assert.NotEqual(MapPainter.ReachEdge, painted.At(edge.X, edge.Y));
                 if (area.Contains((c, r))) between++;
             }
-            // Thin: one block, then the hex's own fill.
-            Assert.NotEqual(MapPainter.ReachEdge, painted.At(cx, cy - halfHeight + block));
+            // DEC-162: two blocks where the line runs, then the hex's own fill.
+            if (area.Contains((c, r)) && !area.Contains((c, r - 1)))
+                Assert.Equal(MapPainter.ReachEdge, painted.At(cx, cy - halfHeight + block));
+            Assert.NotEqual(MapPainter.ReachEdge, painted.At(cx, cy - halfHeight + 2 * block));
             var inner = (X: cx - side + 3 * block, Y: cy);
             var lift = Brightness(painted.At(inner.X, inner.Y)) - Brightness(plain.At(inner.X, inner.Y));
             if (reachable.Contains((c, r))) Assert.InRange(lift, 1, 30);
@@ -261,5 +263,25 @@ public class MoveTests
         Assert.True(Brightness(MapPainter.ReachEdge) < Brightness(MapPainter.ReachGold));
 
         static int Brightness(int rgb) => (rgb >> 16) + ((rgb >> 8) & 255) + (rgb & 255);
+    }
+
+    [Theory]
+    [InlineData("start", 1)]
+    [InlineData("contact", 1)]
+    public void SCR_015_each_hex_the_brigade_can_move_to_has_a_gold_centre_dot_and_no_other(string situation, int number)
+    {
+        var s = new CampaignSession(Situations.Build(situation));
+        Select(s, number);
+        var reachable = s.MoveHexes.ToHashSet();
+        Assert.NotEmpty(reachable);
+
+        var painted = MapPainter.Paint(s.Map(), s.SelectedHex, s.MoveHexes, s.TargetHexes);
+
+        foreach (var hex in s.Map().Hexes)
+        {
+            var (cx, cy) = HexLayout.Centre(hex.Column, hex.Row);
+            var dot = painted.At(cx, cy) == MapPainter.ReachGold;
+            Assert.Equal(reachable.Contains((hex.Column, hex.Row)), dot);
+        }
     }
 }
