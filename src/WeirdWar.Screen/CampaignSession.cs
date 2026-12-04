@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
+using WeirdWar.Core.Commands;
 using WeirdWar.Core.Maps;
 using WeirdWar.Core.Simulation;
 
@@ -7,7 +9,7 @@ namespace WeirdWar.Screen
 {
     /// <summary>
     /// What the person at the screen has chosen: the selection, the scroll and the reveal key. It reads the game and
-    /// never changes it (SCR-001, DLV-013). Pointer positions are layout points (<see cref="Letterbox.FromPointer"/>).
+    /// changes it only by sending commands (SCR-001, DLV-013). Pointer positions are layout points (<see cref="Letterbox.FromPointer"/>).
     /// </summary>
     public sealed class CampaignSession
     {
@@ -22,6 +24,7 @@ namespace WeirdWar.Screen
         private (float X, float Y)? _press;
         private (float X, float Y) _last;
         private bool _dragged;
+        private string? _refusal;
 
         public CampaignSession(GameState state, bool reveal = false)
         {
@@ -52,6 +55,40 @@ namespace WeirdWar.Screen
         public BrigadePanel? Panel =>
             Selected() is ViewOwnBrigade own ? BrigadePanel.For(own, State.SectionTypes!, State.BrigadeTitles!) : null;
 
+        /// <summary>Goes up with every command sent, so that the screen knows to redraw.</summary>
+        public int Revision { get; private set; }
+
+        private IReadOnlyList<ReachedHex> Moves() =>
+            Selected() is ViewOwnBrigade own
+                // An out-and-back order ends on the own hex, which is not a move (SCR-015).
+                ? Reach.Of(State, State.ActiveFaction!, own.Id).Moves.Where(m => m.Hex != own.Position).ToList()
+                : (IReadOnlyList<ReachedHex>)Array.Empty<ReachedHex>();
+
+        /// <summary>The hexes to outline: where the core says the selected Brigade can move (SCR-015, SCR-001).</summary>
+        public IReadOnlyList<(int Column, int Row)> MoveHexes => Moves().Select(m => m.Hex.ToOffset()).ToList();
+
+        /// <summary>The bottom bar's one line: why a command was refused, or what to do now (SCR-012).</summary>
+        public string BottomLine
+        {
+            get
+            {
+                if (_refusal != null) return _refusal;
+                if (!(Panel is BrigadePanel panel)) return "CLICK ONE OF YOUR BRIGADES TO SELECT IT";
+                return Moves().Count > 0
+                    ? "GOLD OUTLINE: WHERE " + panel.Title + " CAN MOVE"
+                    : panel.Title + " CANNOT MOVE NOW. CLICK ANOTHER BRIGADE";
+            }
+        }
+
+        /// <summary>Sends a command to the core. A refusal goes to the bottom bar (SCR-012). True if accepted.</summary>
+        public bool Send(ICommand command)
+        {
+            var result = State.ApplyCommand(command);
+            _refusal = result.Accepted ? null : ScreenText.Refusal(State, State.ActiveFaction!, result.Reason!);
+            Revision++;
+            return result.Accepted;
+        }
+
         /// <summary>When the turn has passed, drops the selection and jumps to the new side (SCR-016). True if it did.</summary>
         public bool Sync()
         {
@@ -59,6 +96,7 @@ namespace WeirdWar.Screen
             _faction = State.ActiveFaction!;
             _selected = null;
             _press = null;
+            _refusal = null;
             // The side's HQ, or its first Brigade should it have none in view.
             var view = View();
             var at = view.Locations.Where(l => l.Type == LocationType.Hq && l.Owner == _faction).Select(l => (HexCoord?)l.Position).FirstOrDefault()
@@ -100,10 +138,20 @@ namespace WeirdWar.Screen
         private static bool OnMap(float x, float y) =>
             x >= 0 && x < ScreenLayout.MapWidth && y >= ScreenLayout.PanelY && y < ScreenLayout.PanelY + ScreenLayout.PanelHeight;
 
-        /// <summary>Selects the own Brigade under the point (SCR-003), or nothing.</summary>
+        /// <summary>
+        /// Moves the selected Brigade to an outlined hex (SCR-006); otherwise selects the own Brigade under the point
+        /// (SCR-003), or nothing. Attacks are never sent in CS1.
+        /// </summary>
         private void Click(float x, float y)
         {
             var hex = HexLayout.Pick(x + Scroll.X, y - ScreenLayout.PanelY + Scroll.Y, State.Map!.Width, State.Map.Height);
+            _refusal = null;
+            var move = Moves().FirstOrDefault(m => hex == m.Hex.ToOffset());
+            if (move != null)
+            {
+                Send(new MoveBrigadeCommand(State.ActiveFaction, _selected!.Value, move.Path));
+                return;
+            }
             var own = View().OwnBrigades.FirstOrDefault(b => hex == b.Position.ToOffset());
             _selected = own?.Id;
             if (own != null) JumpTo(own.Position);
