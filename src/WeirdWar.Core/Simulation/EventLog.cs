@@ -199,13 +199,16 @@ namespace WeirdWar.Core.Simulation
             foreach (var battle in _state.Battles.Where(a => _battles.All(b => b.AttackerId != a.AttackerId)))
                 foreach (var b in _state.Brigades.Where(b => b.Faction == side.Faction && (b.Id == battle.AttackerId || b.Id == battle.DefenderId)))
                     Add(EventResultKind.BattleStarted, Name(b));
-            if (command is BattleResultCommand result)
-                foreach (var battle in _battles.Where(b => b.AttackerId == result.AttackerBrigadeId))
+            var settled = command is BattleResultCommand result ? (result.AttackerBrigadeId, result.Outcome)
+                : command is AutoResolveCommand ? (_state.LastAutoResolve!.AttackerBrigadeId, _state.LastAutoResolve.Outcome)
+                : ((int AttackerId, BattleOutcome Outcome)?)null;
+            if (settled is { } end)
+                foreach (var battle in _battles.Where(b => b.AttackerId == end.Item1))
                     foreach (var b in side.Brigades.Where(b => battle.Involves(b.Name.Id)))
                     {
                         var attacking = b.Name.Id == battle.AttackerId || b.Name.Id == battle.AttackerReinforcementId;
-                        Add(result.Outcome == BattleOutcome.Draw ? EventResultKind.BattleDrawn
-                            : attacking == (result.Outcome == BattleOutcome.AttackerWins) ? EventResultKind.BattleWon : EventResultKind.BattleLost, b.Name);
+                        Add(end.Item2 == BattleOutcome.Draw ? EventResultKind.BattleDrawn
+                            : attacking == (end.Item2 == BattleOutcome.AttackerWins) ? EventResultKind.BattleWon : EventResultKind.BattleLost, b.Name);
                     }
 
             // A retreat ends the battle with no result command, so it is said here (BIN-005, BIN-016).
