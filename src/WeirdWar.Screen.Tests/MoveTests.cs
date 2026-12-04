@@ -207,28 +207,54 @@ public class MoveTests
     }
 
     [Fact]
-    public void SCR_015_each_outlined_hex_has_a_gold_outline_and_a_light_tint()
+    public void SCR_015_the_reach_is_outlined_round_its_outer_edge_only_with_a_faint_tint()
     {
         var s = Start();
-        var plain = MapPainter.Paint(s.Map());
         Select(s, 1);
+        var own = s.SelectedHex!.Value;
+        var plain = MapPainter.Paint(s.Map(), own);
 
-        var painted = MapPainter.Paint(s.Map(), null, s.MoveHexes);
+        var painted = MapPainter.Paint(s.Map(), s.SelectedHex, s.MoveHexes);
 
         var reachable = s.MoveHexes.ToHashSet();
+        var area = reachable.Append(own).ToHashSet();
+        var (outer, between) = (0, 0);
         foreach (var hex in s.Map().Hexes)
         {
-            var (cx, cy) = HexLayout.Centre(hex.Column, hex.Row);
-            var edge = (X: cx, Y: cy - HexLayout.Height / 2);
-            var inner = (X: cx - 36, Y: cy);
-            if (!reachable.Contains((hex.Column, hex.Row)))
+            var (c, r) = (hex.Column, hex.Row);
+            var (cx, cy) = HexLayout.Centre(c, r);
+            var up = r - 1 + (c & 1);
+            // A point on each of the six edges, and the hex across it.
+            var edges = new[]
             {
-                Assert.Equal(plain.At(edge.X, edge.Y), painted.At(edge.X, edge.Y));
-                continue;
+                (X: cx, Y: cy - 42, Next: (c, r - 1)),
+                (X: cx, Y: cy + 40, Next: (c, r + 1)),
+                (X: cx - 36, Y: cy - 22, Next: (c - 1, up)),
+                (X: cx + 34, Y: cy - 22, Next: (c + 1, up)),
+                (X: cx - 36, Y: cy + 20, Next: (c - 1, up + 1)),
+                (X: cx + 34, Y: cy + 20, Next: (c + 1, up + 1)),
+            };
+            foreach (var edge in edges)
+            {
+                if (area.Contains((c, r)) && !area.Contains(edge.Next))
+                {
+                    Assert.Equal(MapPainter.ReachEdge, painted.At(edge.X, edge.Y));
+                    outer++;
+                    continue;
+                }
+                Assert.NotEqual(MapPainter.ReachEdge, painted.At(edge.X, edge.Y));
+                if (area.Contains((c, r))) between++;
             }
-            Assert.Equal(MapPainter.ReachGold, painted.At(edge.X, edge.Y));
-            Assert.True(Brightness(painted.At(inner.X, inner.Y)) > Brightness(plain.At(inner.X, inner.Y)));
+            // Thin: one block, then the hex's own fill.
+            Assert.NotEqual(MapPainter.ReachEdge, painted.At(cx, cy - 40));
+            var inner = (X: cx - 30, Y: cy);
+            var lift = Brightness(painted.At(inner.X, inner.Y)) - Brightness(plain.At(inner.X, inner.Y));
+            if (reachable.Contains((c, r))) Assert.InRange(lift, 1, 30);
+            else Assert.Equal(0, lift);
         }
+
+        Assert.True(outer > 0 && between > 0);
+        Assert.True(Brightness(MapPainter.ReachEdge) < Brightness(MapPainter.ReachGold));
 
         static int Brightness(int rgb) => (rgb >> 16) + ((rgb >> 8) & 255) + (rgb & 255);
     }
