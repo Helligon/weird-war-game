@@ -96,8 +96,6 @@ namespace WeirdWar.Unity
         public const string HealthSegmentClass = "health-segment";
         public const string MissingSegmentClass = "health-missing";
 
-        private RenderTexture frame;
-        private PanelSettings panel;
         private CampaignSession session;
         private int drawn;
         private (float, float, int, int, int) hovered;
@@ -110,26 +108,40 @@ namespace WeirdWar.Unity
             {
                 options = LaunchOptions.Parse(Environment.GetCommandLineArgs());
                 state = Situations.Build(options.Situation);
-                DrawIntoFrame(GetComponent<UIDocument>().panelSettings);
-                var started = new CampaignSession(state, options.Reveal);
+            }
+            catch (Exception e)
+            {
+                Fail(e);
+                yield break;
+            }
+
+            // The window takes its size before the screen is laid out, so the first jump is made for it (SCR-016,
+            // SCR-017). It changes at the end of a frame, so give it and the panel a few to settle.
+            if (options.ScreenshotPath == null)
+            {
+                // Set every time: Unity remembers the last window mode, including a screenshot run's (SCR-002).
+                var display = Display.main;
+                UnityEngine.Screen.SetResolution(display.systemWidth, display.systemHeight, FullScreenMode.FullScreenWindow);
+            }
+            else UnityEngine.Screen.SetResolution(options.Window.Width, options.Window.Height, FullScreenMode.Windowed);
+            for (var i = 0; i < 10; i++) yield return null;
+
+            try
+            {
+                var started = new CampaignSession(state, options.Reveal,
+                    ScreenLayout.Fit(UnityEngine.Screen.width, UnityEngine.Screen.height));
                 if (options.Zoom) started.ZoomTo(MapScroll.MaxZoom);
                 Show(GetComponent<UIDocument>().rootVisualElement, started, Replace);
                 session = started;
             }
             catch (Exception e)
             {
-                Debug.LogException(e);
-                // A scripted run must fail loudly, not sit on an empty screen.
-                if (Array.IndexOf(Environment.GetCommandLineArgs(), "-screenshot") >= 0)
-                    Application.Quit(1);
+                Fail(e);
                 yield break;
             }
 
             if (options.ScreenshotPath == null)
             {
-                // Set every time: Unity remembers the last window mode, including a screenshot run's (SCR-002).
-                var display = Display.main;
-                UnityEngine.Screen.SetResolution(display.systemWidth, display.systemHeight, FullScreenMode.FullScreenWindow);
                 Debug.Log("Campaign screen started: " + TurnText.For(state));
                 yield break;
             }
@@ -137,10 +149,19 @@ namespace WeirdWar.Unity
             yield return Capture(options);
         }
 
+        private static void Fail(Exception e)
+        {
+            Debug.LogException(e);
+            // A scripted run must fail loudly, not sit on an empty screen.
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-screenshot") >= 0)
+                Application.Quit(1);
+        }
+
         private void Update()
         {
             if (session == null) return;
             var redraw = session.Sync();
+            redraw |= session.Resize(UnityEngine.Screen.width, UnityEngine.Screen.height);
 
             var keys = Keyboard.current;
             if (keys != null)
@@ -165,7 +186,7 @@ namespace WeirdWar.Unity
             if (mouse != null)
             {
                 var pointer = mouse.position.ReadValue();
-                var (x, y) = WindowBox().FromPointer(pointer.x, pointer.y, UnityEngine.Screen.height);
+                var (x, y) = session.Size.FromPointer(pointer.x, pointer.y, UnityEngine.Screen.height);
                 // SCR-016: and the wheel steps in and out.
                 var wheel = mouse.scroll.ReadValue().y;
                 if (wheel != 0) session.ZoomTo(session.Scroll.Zoom + Math.Sign(wheel));
@@ -189,7 +210,7 @@ namespace WeirdWar.Unity
             var now = (at.x, at.y, session.Scroll.X, session.Scroll.Y, session.Revision);
             if (!redraw && now == hovered) return;
             hovered = now;
-            var (px, py) = WindowBox().FromPointer(at.x, at.y, UnityEngine.Screen.height);
+            var (px, py) = session.Size.FromPointer(at.x, at.y, UnityEngine.Screen.height);
             ShowNameHover(root, session, px, py);
         }
 
@@ -206,60 +227,27 @@ namespace WeirdWar.Unity
         /// <summary>Only the picture and what is on it moves; the bars and side panel stay put (SCR-016).</summary>
         public static void Scroll(VisualElement picture, CampaignSession session)
         {
-            picture.style.left = -session.Scroll.X;
-            picture.style.top = -session.Scroll.Y;
-        }
-
-        /// <summary>
-        /// The panel is drawn at 1280x720 into a texture, which is then scaled to the window as a whole,
-        /// so everything on it keeps hard edges (SCR-017).
-        /// </summary>
-        private void DrawIntoFrame(PanelSettings settings)
-        {
-            panel = settings;
-            frame = PixelStyle.CreateFrameTexture();
-            panel.targetTexture = frame;
-            panel.SetScreenToPanelSpaceFunction(point =>
-            {
-                var (x, y) = WindowBox().ToLayout(point.x, point.y);
-                return new Vector2(x, y);
-            });
-        }
-
-        private static Letterbox WindowBox() => ScreenLayout.Fit(UnityEngine.Screen.width, UnityEngine.Screen.height);
-
-        private void OnGUI()
-        {
-            if (frame == null || Event.current.type != EventType.Repaint) return;
-            var box = WindowBox();
-            GL.Clear(true, true, Color.black);
-            Graphics.DrawTexture(new Rect(box.X, box.Y, box.Width, box.Height), frame);
-        }
-
-        private void OnDestroy()
-        {
-            if (frame == null) return;
-            panel.targetTexture = null;
-            panel.SetScreenToPanelSpaceFunction(null);
-            frame.Release();
+            picture.style.left = -session.Size.PixelX(session.Scroll.X);
+            picture.style.top = -session.Size.PixelY(session.Scroll.Y);
         }
 
         /// <summary>The bars, the map's place and the side panel (SCR-010, SCR-011), laid out as in the mockup.</summary>
         public static void Show(VisualElement root, CampaignSession session, Action<CampaignSession> restarted = null)
         {
             var state = session.State;
+            var size = session.Size;
             var view = state.FogOfWar.ViewFor(state, session.Viewer);
             var text = TopBarText.For(view);
 
             root.Clear();
-            root.style.width = ScreenLayout.Width;
-            root.style.height = ScreenLayout.Height;
+            root.style.width = size.Width;
+            root.style.height = size.Height;
             root.style.backgroundColor = (Color)PixelStyle.Background;
             root.style.unityFontDefinition = FontDefinition.FromSDFFont(PixelStyle.Font);
             root.style.fontSize = PixelStyle.FontSize;
             root.style.color = (Color)PixelStyle.Text;
 
-            var top = Frame(root, TopBarName, 0, 0, ScreenLayout.Width, ScreenLayout.BarHeight);
+            var top = Frame(root, TopBarName, 0, 0, size.Width, ScreenLayout.BarHeight);
             var turnColour = view.Faction == "west" ? PixelStyle.West : PixelStyle.East;
             // Positions inside a frame are measured from inside its 2px border.
             // SCR-008: a side choosing out of turn is not told it is its turn.
@@ -283,19 +271,19 @@ namespace WeirdWar.Unity
             }
             Write(top, CpLabelName, text.Cp, cpX, TextTop, PixelStyle.Text);
 
-            var endTurn = ButtonBox(root, EndTurnName, 1162, 0, ScreenLayout.Width - 1162, ScreenLayout.BarHeight,
+            var endTurn = ButtonBox(root, EndTurnName, size.Width - EndTurnWidth, 0, EndTurnWidth, ScreenLayout.BarHeight,
                 PixelStyle.ButtonFill, () => session.EndTurn());
             // SCR-012: once the game is won it is not live, and does not look it.
             var live = session.GameOver == null;
             if (!live) Border(endTurn, 2, PixelStyle.FrameInner);
             Write(endTurn, EndTurnTextName, "END TURN", 7, TextTop - 2, live ? PixelStyle.Text : PixelStyle.MutedText);
 
-            var map = Place(root, MapName, 0, ScreenLayout.PanelY, ScreenLayout.MapWidth, ScreenLayout.PanelHeight);
+            var map = Place(root, MapName, 0, ScreenLayout.PanelY, size.MapWidth, size.PanelHeight);
             map.style.overflow = Overflow.Hidden;
             DrawMap(map, session);
 
-            var side = Frame(root, SidePanelName, ScreenLayout.PanelX, ScreenLayout.PanelY,
-                ScreenLayout.PanelWidth, ScreenLayout.PanelHeight);
+            var side = Frame(root, SidePanelName, size.PanelX, ScreenLayout.PanelY,
+                ScreenLayout.PanelWidth, size.PanelHeight);
             // The form takes the whole side panel while it is open (SCR-006).
             if (session.Battle is BattlePanel battle) DrawBattle(side, session, battle, restarted);
             else if (session.Form is FormPanel form) DrawForm(side, session, form);
@@ -304,19 +292,70 @@ namespace WeirdWar.Unity
             else DrawSelection(side, session);
 
             var height = session.BottomBarHeight;
-            var bottom = Frame(root, BottomBarName, 0, ScreenLayout.Height - height, ScreenLayout.Width, height);
+            var bottom = Frame(root, BottomBarName, 0, size.Height - height, size.Width, height);
             Write(bottom, BottomLineName, string.Join("\n", session.BottomLines), 4, TextTop,
                 (Color)ToColour(MapPainter.ReachGold));
 
-            if (session.Banner is string banner) DrawBanner(map, banner, turnColour);
+            if (session.Banner is string banner) DrawBanner(map, banner, turnColour, size);
             DrawSpPicture(root, SpPictureText.Lines(view, state.BrigadeTitles));
             DrawNameHover(root);
             // Over everything but the bottom bar, so that neither side's own things show to both players (SCR-007).
-            if (session.ResultForm is ResultPanel result) DrawResult(root, session, result, ScreenLayout.Height - height);
+            if (session.ResultForm is ResultPanel result) DrawResult(root, session, result, size.Height - height);
 
-            if (!(session.GameOver is string over)) return;
-            var winner = view.Winner == "east" ? PixelStyle.East : view.Winner == "west" ? PixelStyle.West : PixelStyle.Text;
-            DrawGameOver(map, over, winner, () => restarted?.Invoke(session.Restart()));
+            if (session.GameOver is string over)
+            {
+                var winner = view.Winner == "east" ? PixelStyle.East : view.Winner == "west" ? PixelStyle.West : PixelStyle.Text;
+                DrawGameOver(map, over, winner, size, () => restarted?.Invoke(session.Restart()));
+            }
+
+            ToPixels(root, size, 0, 0);
+            Scroll(root.Q(MapPictureName), session);
+        }
+
+        /// <summary>
+        /// Turns the tree, laid out in layout pixels, into window pixels (SCR-017). Boxes, lines and the picture are
+        /// scaled with their edges on whole pixels. Text is not stretched: it takes its own sharp size, centred in the
+        /// height the layout gave it, with its start on a whole pixel.
+        /// </summary>
+        private static void ToPixels(VisualElement element, ScreenSize size, float originX, float originY)
+        {
+            var style = element.style;
+            var set = StyleKeyword.Undefined;
+            var x = originX;
+            var y = originY;
+            var shadow = element.userData as int? ?? 0;
+            if (style.left.keyword == set) x += style.left.value.value - shadow;
+            if (style.top.keyword == set) y += style.top.value.value - shadow;
+            var width = style.width.keyword == set ? style.width.value.value : (float?)null;
+            var height = style.height.keyword == set ? style.height.value.value : (float?)null;
+
+            if (style.left.keyword == set) style.left = size.PixelX(x) - size.PixelX(originX);
+            if (style.top.keyword == set) style.top = size.PixelY(y) - size.PixelY(originY);
+            if (width is float w) style.width = size.PixelX(x + w) - size.PixelX(x);
+            if (height is float h) style.height = size.PixelY(y + h) - size.PixelY(y);
+            if (style.borderTopWidth.keyword == set)
+                style.borderTopWidth = style.borderBottomWidth = style.borderLeftWidth = style.borderRightWidth =
+                    Math.Max(1, Mathf.RoundToInt(style.borderTopWidth.value * size.Scale));
+            if (style.fontSize.keyword == set) style.fontSize = size.TextPixels;
+
+            // Labels only: a Button is a TextElement too, but it is a box.
+            if (element is Label text)
+            {
+                var below = Mathf.RoundToInt((PixelStyle.FontSize * size.Scale - size.TextPixels) / 2);
+                var drop = Mathf.RoundToInt(shadow * size.TextPixels / (float)PixelStyle.FontSize);
+                style.top = style.top.value.value + below + drop;
+                style.left = style.left.value.value + drop;
+                if (width != null && style.unityTextAlign.value == TextAnchor.UpperCenter) CentreEvenly(text, size);
+            }
+
+            foreach (var child in element.Children()) ToPixels(child, size, x, y);
+        }
+
+        // Half a pixel to the side would make the letters uneven, so the space left of the text is made whole.
+        private static void CentreEvenly(Label text, ScreenSize size)
+        {
+            var spare = (int)text.style.width.value.value - Mathf.RoundToInt(TextWrap.WidthOf(text.text, size.TextPixels));
+            if ((spare & 1) != 0) text.style.width = text.style.width.value.value + 1;
         }
 
         /// <summary>The side's SP picture, hidden until asked for (SCR-025). It never takes the pointer.</summary>
@@ -353,10 +392,17 @@ namespace WeirdWar.Unity
             var hover = session.HoverAt(x, y);
             box.style.display = hover == null ? DisplayStyle.None : DisplayStyle.Flex;
             if (hover == null) return;
-            box.style.left = hover.X;
-            box.style.top = hover.Y;
-            box.style.width = hover.Width;
-            box.Q<Label>().text = hover.Name;
+            var size = session.Size;
+            box.style.left = size.PixelX(hover.X);
+            box.style.top = size.PixelY(hover.Y);
+            box.style.width = size.PixelX(hover.Width);
+            box.style.height = size.PixelY(NameHover.Height);
+            var label = box.Q<Label>();
+            label.text = hover.Name;
+            // The label spans the box inside its border.
+            var spare = size.PixelX(hover.Width) - 2 * Mathf.RoundToInt(box.style.borderLeftWidth.value)
+                - Mathf.RoundToInt(TextWrap.WidthOf(hover.Name, size.TextPixels));
+            label.style.right = spare & 1;
         }
 
         /// <summary>
@@ -407,8 +453,11 @@ namespace WeirdWar.Unity
         private static void DrawResult(VisualElement root, CampaignSession session, ResultPanel form, int height)
         {
             const int column = 314, row = 30, button = 26;
-            var parent = Frame(root, ResultName, 0, 0, ScreenLayout.Width, height);
-            var inner = ScreenLayout.Width - 4;
+            var screen = session.Size.Width;
+            var parent = Frame(root, ResultName, 0, 0, screen, height);
+            var inner = screen - 4;
+            // The columns keep their places in the middle of a wider screen.
+            var margin = (screen - ScreenLayout.Width) / 2;
             Centred(parent, null, "BATTLE RESULT", 14, inner, PixelStyle.Selection);
             Centred(parent, null, form.Subtitle, 40, inner, PixelStyle.Text);
 
@@ -421,7 +470,7 @@ namespace WeirdWar.Unity
 
             foreach (var brigade in form.Columns)
             {
-                var x = 14 + brigade.Slot * column;
+                var x = margin + 14 + brigade.Slot * column;
                 Write(parent, null, brigade.Heading, x, 80, PixelStyle.MutedText);
                 Write(parent, null, brigade.Name, x, 102, PixelStyle.Selection);
                 Write(parent, null, "HEALTH", x + 160, 128, PixelStyle.MutedText);
@@ -453,10 +502,10 @@ namespace WeirdWar.Unity
         }
 
         /// <summary>Whose view the screen has switched to, across the top of the map (SCR-008).</summary>
-        private static void DrawBanner(VisualElement map, string text, Color colour)
+        private static void DrawBanner(VisualElement map, string text, Color colour, ScreenSize size)
         {
             const int width = 520, height = 36;
-            var box = Frame(map, BannerName, (ScreenLayout.MapWidth - width) / 2, 8, width, height);
+            var box = Frame(map, BannerName, (size.MapWidth - width) / 2, 8, width, height);
             Centred(box, null, text, 6, width - 4, colour);
         }
 
@@ -572,7 +621,7 @@ namespace WeirdWar.Unity
         /// </summary>
         private static void DrawBigGuns(VisualElement side, CampaignSession session, BigGunsPanel guns)
         {
-            var parent = Place(side, BigGunsName, 14, 12, PanelContentWidth, ScreenLayout.PanelHeight - 24);
+            var parent = Place(side, BigGunsName, 14, 12, PanelContentWidth, session.Size.PanelHeight - 24);
             var titles = TextWrap.Lines(guns.Title, PanelContentWidth, PixelStyle.FontSize);
             Write(parent, CardPanelTitleName, string.Join("\n", titles), 0, 1, PixelStyle.Selection);
             var y = 7 + titles.Count * 22;
@@ -668,11 +717,11 @@ namespace WeirdWar.Unity
         }
 
         /// <summary>Who won and the way on, in a box over the middle of the finished map (SCR-009).</summary>
-        private static void DrawGameOver(VisualElement map, string title, Color colour, Action restart)
+        private static void DrawGameOver(VisualElement map, string title, Color colour, ScreenSize size, Action restart)
         {
             // The inner width is the box less its 2px borders.
             const int width = 420, height = 150, inner = width - 4, button = 160;
-            var box = Frame(map, GameOverName, (ScreenLayout.MapWidth - width) / 2, (ScreenLayout.PanelHeight - height) / 2,
+            var box = Frame(map, GameOverName, (size.MapWidth - width) / 2, (size.PanelHeight - height) / 2,
                 width, height);
             Centred(box, null, "THE GAME IS OVER", 22, inner, PixelStyle.MutedText);
             Centred(box, GameOverTitleName, title, 52, inner, colour);
@@ -682,8 +731,17 @@ namespace WeirdWar.Unity
 
         private static void Centred(VisualElement parent, string name, string text, int y, int width, Color colour)
         {
-            var x = (width - (int)TextWrap.WidthOf(text, PixelStyle.FontSize)) / 2;
-            Write(parent, name, text, x, y, colour);
+            Label Across(int dx, int top, Color ink, string label)
+            {
+                var made = Text(label, text, dx, top, ink);
+                made.style.width = width;
+                made.style.unityTextAlign = TextAnchor.UpperCenter;
+                parent.Add(made);
+                return made;
+            }
+
+            Across(2, y + 2, Color.black, null).userData = 2;
+            Across(0, y, colour, name);
         }
 
         /// <summary>The hand (SCR-011), whose Cards are buttons to play or discard, and the log under it (SCR-013).</summary>
@@ -691,7 +749,7 @@ namespace WeirdWar.Unity
         {
             var cards = session.Hand;
             var discard = session.MustDiscard;
-            var layout = HandLayout.For(cards.Count, session.BottomBarHeight);
+            var layout = HandLayout.For(cards.Count, session.BottomBarHeight, session.Size.Height);
 
             Write(side, CardHeadingName, HandLayout.Heading(cards.Count, session.HandLimit, discard), 14, HandLayout.HeadingTop,
                 discard ? PixelStyle.Selection : PixelStyle.MutedText);
@@ -792,12 +850,13 @@ namespace WeirdWar.Unity
                 return label;
             }
 
-            Right(2, y + 2, Color.black);
+            Right(2, y + 2, Color.black).userData = 2;
             return Right(0, y, colour);
         }
 
         private const int PanelContentWidth = 284;
         private const int TextTop = -2;
+        private const int EndTurnWidth = 118;
         private static Texture2D mapTexture;
 
         /// <summary>
@@ -816,7 +875,6 @@ namespace WeirdWar.Unity
             var zoom = session.Scroll.Zoom;
             var picture = Place(map, MapPictureName, 0, 0, image.Width * zoom, image.Height * zoom);
             picture.style.backgroundImage = new StyleBackground(mapTexture);
-            Scroll(picture, session);
 
             foreach (var flag in model.Flags)
             {
@@ -839,7 +897,7 @@ namespace WeirdWar.Unity
             string className)
         {
             var width = HexLayout.Width * zoom;
-            CentredText(parent, text, centreX + 1, top + 1, width, Color.black);
+            CentredText(parent, text, centreX + 1, top + 1, width, Color.black).userData = 1;
             CentredText(parent, text, centreX, top, width, colour).AddToClassList(className);
         }
 
@@ -911,7 +969,10 @@ namespace WeirdWar.Unity
         /// </summary>
         private static void Write(VisualElement parent, string name, string text, int x, int y, Color colour)
         {
-            parent.Add(Text(null, text, x + 2, y + 2, Color.black));
+            var shadow = Text(null, text, x + 2, y + 2, Color.black);
+            // How far it is dropped, which is scaled with the text and not with the boxes.
+            shadow.userData = 2;
+            parent.Add(shadow);
             parent.Add(Text(name, text, x, y, colour));
         }
 
@@ -938,8 +999,8 @@ namespace WeirdWar.Unity
             var (x, y) = HexLayout.Centre(hex.Column, hex.Row);
             var (zx, zy) = (x * session.Scroll.Zoom, y * session.Scroll.Zoom);
             // A person would scroll to a hex out of view before clicking it.
-            if (zx < session.Scroll.X || zx >= session.Scroll.X + ScreenLayout.MapWidth
-                || zy < session.Scroll.Y || zy >= session.Scroll.Y + ScreenLayout.PanelHeight) session.Scroll.CentreOn((x, y));
+            if (zx < session.Scroll.X || zx >= session.Scroll.X + session.Size.MapWidth
+                || zy < session.Scroll.Y || zy >= session.Scroll.Y + session.Size.PanelHeight) session.Scroll.CentreOn((x, y));
             return ClickAt(zx - session.Scroll.X, ScreenLayout.PanelY + zy - session.Scroll.Y);
         }
 
@@ -948,8 +1009,8 @@ namespace WeirdWar.Unity
         {
             InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
             var mouse = Mouse.current ?? InputSystem.AddDevice<Mouse>();
-            var box = WindowBox();
-            var position = new Vector2(box.X + x * box.Scale, UnityEngine.Screen.height - (box.Y + y * box.Scale));
+            var scale = session.Size.Scale;
+            var position = new Vector2(x * scale, UnityEngine.Screen.height - y * scale);
             InputSystem.QueueStateEvent(mouse, new MouseState { position = position });
             yield return null;
             InputSystem.QueueStateEvent(mouse, new MouseState { position = position }.WithButton(UnityEngine.InputSystem.LowLevel.MouseButton.Left));
@@ -962,8 +1023,6 @@ namespace WeirdWar.Unity
         private IEnumerator Capture(LaunchOptions options)
         {
             var path = options.ScreenshotPath;
-            UnityEngine.Screen.SetResolution(options.Window.Width, options.Window.Height, FullScreenMode.Windowed);
-            // The window changes size at the end of a frame; give it and the panel a few to settle.
             for (var i = 0; i < 10; i++) yield return null;
             foreach (var (column, row) in options.Clicks)
             {
@@ -998,7 +1057,7 @@ namespace WeirdWar.Unity
                 var button = GetComponent<UIDocument>().rootVisualElement.Q<Button>(name);
                 var (before, revision) = (session, session.Revision);
                 var commands = session.State.Log.Count;
-                if (button != null) yield return ClickAt(button.worldBound.center.x, button.worldBound.center.y);
+                if (button != null) yield return ClickAt(button.worldBound.center.x / session.Size.Scale, button.worldBound.center.y / session.Size.Scale);
                 if (session == before && session.Revision == revision)
                 {
                     Debug.LogError("Pressing " + name + " did nothing");

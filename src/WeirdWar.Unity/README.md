@@ -16,9 +16,9 @@ To play: `scripts/check_unity.sh`, then `open src/WeirdWar.Unity/Builds/WeirdWar
 - When the game has a winner (or a draw), a box over the map says so and offers RESTART, which starts the demo afresh (SCR-009).
 - Results, logs and the screenshots are in `Logs/check/` (not committed). The app is `Builds/WeirdWar.app`.
 - Running the app, including for screenshots, needs a logged-in Mac session. CI has no Unity licence, so Unity checks run locally only.
-- App arguments: `-screenshot <path>` renders at 1280x720 in a window, saves a PNG and quits; `-situation <name>` picks the position; `-reveal` starts with the whole map revealed.
+- App arguments: `-screenshot <path>` renders in a window (1280x720 unless `-window` says otherwise), saves a PNG and quits; `-situation <name>` picks the position; `-reveal` starts with the whole map revealed.
 - `-click column,row` (screenshot runs) clicks that hex with the mouse first (repeat it to click several in order), and fails if a Brigade is not then selected there.
-- `-press name` (screenshot runs, after any clicks) presses a button with the mouse (`end-turn`, `card-0`...) and fails if nothing happens. `-window 1280x900` sets the window size, to try letterboxing.
+- `-press name` (screenshot runs, after any clicks) presses a button with the mouse (`end-turn`, `card-0`...) and fails if nothing happens. `-window 1280x900` sets the window size, to try other screen shapes (SCR-017).
 - Cards are buttons only while the hand is over the limit; clicking one discards it (SCR-006).
 - In play, click a Brigade to select it; drag or use the arrow keys to scroll, and press Z or use the mouse wheel to zoom (SCR-003, SCR-016).
 - With a Brigade selected, click a gold-outlined hex to move it there (SCR-006, SCR-015). The bottom bar says what to do (SCR-012).

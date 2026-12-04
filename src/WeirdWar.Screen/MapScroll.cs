@@ -21,10 +21,11 @@ namespace WeirdWar.Screen
             _mapHeight = mapHeight;
             ViewWidth = viewWidth;
             ViewHeight = viewHeight;
+            By(0, 0);
         }
 
-        public int ViewWidth { get; }
-        public int ViewHeight { get; }
+        public int ViewWidth { get; private set; }
+        public int ViewHeight { get; private set; }
 
         /// <summary>The zoom step (SCR-016): 1 or <see cref="MaxZoom"/>.</summary>
         public int Zoom { get; private set; } = 1;
@@ -35,8 +36,22 @@ namespace WeirdWar.Screen
 
         public void By(float dx, float dy)
         {
-            _x = Math.Max(0, Math.Min(Math.Max(0, _mapWidth * Zoom - ViewWidth), _x + dx));
-            _y = Math.Max(0, Math.Min(Math.Max(0, _mapHeight * Zoom - ViewHeight), _y + dy));
+            _x = Keep(_x + dx, _mapWidth * Zoom - ViewWidth);
+            _y = Keep(_y + dy, _mapHeight * Zoom - ViewHeight);
+        }
+
+        // A map smaller than the view sits in its middle.
+        private static float Keep(float value, int furthest) =>
+            furthest < 0 ? furthest / 2 : Math.Max(0, Math.Min(furthest, value));
+
+        /// <summary>Changes the view's size, keeping its middle where it is as far as the edges allow (SCR-017).</summary>
+        public void Resize(int viewWidth, int viewHeight)
+        {
+            _x += (ViewWidth - viewWidth) / 2;
+            _y += (ViewHeight - viewHeight) / 2;
+            ViewWidth = viewWidth;
+            ViewHeight = viewHeight;
+            By(0, 0);
         }
 
         /// <summary>Changes the step, keeping the middle of the view where it is as far as the edges allow.</summary>
