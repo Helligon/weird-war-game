@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using WeirdWar.Core.Maps;
 
@@ -10,6 +11,15 @@ namespace WeirdWar.Core.Simulation
         public IncomeAmount(int sp, int cp) { Sp = sp; Cp = cp; }
         public int Sp { get; }
         public int Cp { get; }
+    }
+
+    /// <summary>The SP one location pays its owner this turn (SCR-025).</summary>
+    public sealed class IncomeSource
+    {
+        public IncomeSource(string locationId, LocationType type, int sp) { LocationId = locationId; Type = type; Sp = sp; }
+        public string LocationId { get; }
+        public LocationType Type { get; }
+        public int Sp { get; }
     }
 
     /// <summary>
@@ -57,20 +67,37 @@ namespace WeirdWar.Core.Simulation
         public IncomeAmount Calculate(GameState state, string faction)
         {
             if (state == null) throw new ArgumentNullException(nameof(state));
-            var sp = _baseSp;
+            var sp = 0;
             var cp = _baseCp;
-            foreach (var l in state.Locations)
-            {
-                if (l.Owner != faction) continue;
-                if (l.Type == LocationType.Hq) continue;
-                if (state.Brigades.Any(b => b.Faction != faction && b.Position.Equals(l.Position))) continue;
-                if (l.IncomePaused) continue; // CRD-024: Sabotage, until its owner's next Income phase.
-                // MAP-031: an FOB pays P-MAP-14 SP, in place of (not on top of) the Supply ST bonus it had before the upgrade.
-                if (l.Type == LocationType.Fob) sp += _fobSp;
-                if (l.Type == LocationType.Supply || l.Type == LocationType.Major) sp += _stBonus;
+            foreach (var s in SpSources(state, faction)) sp += s.Sp;
+            foreach (var l in Paying(state, faction))
                 if (l.Type == LocationType.Command || l.Type == LocationType.Major) cp += _stBonus;
-            }
             return new IncomeAmount(sp, cp);
         }
+
+        /// <summary>
+        /// The SP of <see cref="Calculate"/> by source (SCR-025): the HQ's base first, then each location paying SP, in
+        /// location order. Read-only.
+        /// </summary>
+        public IReadOnlyList<IncomeSource> SpSources(GameState state, string faction)
+        {
+            if (state == null) throw new ArgumentNullException(nameof(state));
+            // RES-011: the base is paid whatever happens, and is the HQ's (MAP-024).
+            var sources = state.Locations.Where(l => l.Owner == faction && l.Type == LocationType.Hq)
+                .Select(l => new IncomeSource(l.Id, l.Type, _baseSp)).Take(1).ToList();
+            if (sources.Count == 0) sources.Add(new IncomeSource("", LocationType.Hq, _baseSp));
+            foreach (var l in Paying(state, faction))
+            {
+                // MAP-031: an FOB pays P-MAP-14 SP, in place of (not on top of) the Supply ST bonus it had before the upgrade.
+                if (l.Type == LocationType.Fob) sources.Add(new IncomeSource(l.Id, l.Type, _fobSp));
+                if (l.Type == LocationType.Supply || l.Type == LocationType.Major) sources.Add(new IncomeSource(l.Id, l.Type, _stBonus));
+            }
+            return sources;
+        }
+
+        private static IEnumerable<LocationState> Paying(GameState state, string faction)
+            => state.Locations.Where(l => l.Owner == faction && l.Type != LocationType.Hq
+                && !state.Brigades.Any(b => b.Faction != faction && b.Position.Equals(l.Position)) // TRN-016
+                && !l.IncomePaused); // CRD-024: Sabotage, until its owner's next Income phase.
     }
 }
