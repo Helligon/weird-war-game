@@ -209,6 +209,19 @@ public class BattleTargetingTests
     }
 
     [Fact]
+    public void CMD_010_protect_clears_a_pending_stop_so_the_section_follows_after_its_waypoints()
+    {
+        var state = Battle(new[] { Rifles(0, 0), Rifles(20, 0) }, Array.Empty<SectionSetup>());
+        Do(state, new MoveCommand(0, At(2, 0)));
+        Do(state, new StopCommand(0));
+        Do(state, new ProtectCommand(0, 1));
+        Assert.False(Section(state, 0).StopPending);
+
+        Run(state, 30);
+        Assert.True((Section(state, 1).Position - Section(state, 0).Position).Length <= Fixed.FromInt(5));
+    }
+
+    [Fact]
     public void CMD_010_a_heavy_protector_does_not_fire_while_keeping_up()
     {
         var state = Battle(new[] { One("heavy-infantry", 0, 0), Rifles(10, 0) }, new[] { Rifles(0, 30) });

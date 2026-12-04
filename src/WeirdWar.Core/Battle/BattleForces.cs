@@ -229,10 +229,10 @@ namespace WeirdWar.Core.Battle
             Protected = ward;
         }
 
-        /// <summary>A hold would keep the Section from its ward, so Protect ends it, as a Move does (CMD-010).</summary>
+        /// <summary>A hold, now or pending, would keep the Section from its ward, so Protect clears it (CMD-010).</summary>
         internal void Protect(BattleSection ward)
         {
-            if (_waypoints.Count == 0) _stop = false;
+            _stop = false;
             Engage(null, null, ward);
         }
 
