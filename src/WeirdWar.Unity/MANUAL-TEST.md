@@ -128,7 +128,7 @@ The steps below cover every Card. Where no situation is named and the Card is no
 - [ ] Scroll, select something or press R during a game, win it, then press RESTART: it looks exactly like a first launch.
 
 ## 11. Sharp text and pixels (SCR-017, SCR-022)
-- [ ] Full screen on the laptop: the picture is exactly twice the layout, centred, with bars on all four sides. Judge whether the size is acceptable.
+- [ ] (Replaced by section 16, DEC-164.)
 - [ ] Text in the bars, side panel, log and map has even, hard-edged letters, also after dragging the map.
 - [ ] Clicking near the edge of a hex, near the top and bottom of the map, selects the hex under the pointer.
 - [ ] Map labels are the side panel's text size and readable (`-situation contact`, and `start` with a Brigade selected). Judge wide names such as 4TH COMB, which reach the hex's slanted edges.
@@ -161,7 +161,16 @@ The steps below cover every Card. Where no situation is named and the Card is no
 - [ ] At both zoom steps, and after scrolling or zooming with the pointer still, the name is right and stays inside the map.
 - [ ] A spotted or remembered enemy shows no more than its label does.
 
-## 16. Notes and Feedback
+## 16. Scaled art, sharp text (SCR-017, SCR-022, DEC-164)
+This replaces the letterbox step in section 11.
+- [ ] Full screen on the laptop: the picture fills the screen with no bars; there is more map above and below than at 16:9 and a taller side panel.
+- [ ] Lettering in the bars, side panel, log, map and hover box is even and hard-edged, also after dragging and at both zoom steps. Judge whether the text size is acceptable beside the larger art.
+- [ ] Hexes, lines and figures are hard-edged. Judge whether any line looks uneven.
+- [ ] On a wider monitor or a resized window the layout follows: more map, nothing overlaps or is cut off.
+- [ ] Clicks, hover, drag, arrow keys and the jump to a selected Brigade are right at every size and both zoom steps.
+- [ ] The result form and winner screen sit properly (`-situation contact`, `-situation won`).
+
+## 17. Notes and Feedback
 - resolution too small still - fonts aren't showing well. I am thinking a map zoom function would be good.
 - hex highlighting for movement is too much - it should be more muted.
 - the number of cards you're allowed in your hand is not visible anywhere - can we add "5/8" after where it says "CARDS"

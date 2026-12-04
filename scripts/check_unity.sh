@@ -127,9 +127,13 @@ LAYOUT=result "$root/scripts/screenshot.sh" "$out/result.png" contact "${battle[
 # Real button presses with the mouse; the app fails if one does nothing.
 "$root/scripts/screenshot.sh" "$out/ended.png" start -press end-turn
 "$root/scripts/screenshot.sh" "$out/discarded.png" few-turns -press card-0 -press end-turn
-# The same in taller and wider windows, so that the layout is letterboxed.
-"$root/scripts/screenshot.sh" "$out/letterbox-tall.png" few-turns -window 1280x900 -press card-8 -press end-turn
-"$root/scripts/screenshot.sh" "$out/letterbox-wide.png" few-turns -window 1500x720 -press card-8 -press end-turn
+# SCR-017: windows at non-whole and wider shapes, filled with no bars; the button presses must still work.
+"$root/scripts/screenshot.sh" "$out/fill-laptop.png" few-turns -window 2880x1864 -press card-8 -press end-turn
+"$root/scripts/screenshot.sh" "$out/fill-wide.png" contact -window 3440x1440
+"$root/scripts/screenshot.sh" "$out/fill-hd.png" contact -window 1920x1080
+"$root/scripts/screenshot.sh" "$out/fill-selected.png" start -window 2880x1864 -click 3,7
+"$root/scripts/screenshot.sh" "$out/fill-zoomed.png" start -window 2880x1864 -zoom -click 3,7
+"$root/scripts/screenshot.sh" "$out/fill-result.png" contact -window 3440x1440 -click 8,6 -press hex:10,4 -press fight -press reinforce-0 -press reinforce-0
 
 echo
-echo "All Unity checks passed. Screenshots: $out/start.png (east), $out/west.png (west), contact.png, spotted.png, revealed.png, selected.png, selected-five.png, zoomed.png, zoomed-selected.png, moved.png, targeting.png, gun-targeting.png, no-target.png, base.png, base-targeting.png, enemy-hq.png, form.png, rolled.png, forming.png, formed.png, resupply.png, resupplied.png, card-confirm.png, card-played.png, card-targeting.png, card-refused.png, recon.png, depot-targets.png, march-pick.png, march-to.png, march-halted.png, march-order.png, guns.png, guns-picked.png, guns-played.png, draw.png, draw-waiting.png, draw-confirmed.png, attack-marked.png, defend.png, retreat-picking.png, retreated.png, defender-reinforce.png, attacker-reinforce.png, fought.png, result.png, result-done.png, won.png, restarted.png, few-turns.png, desertion.png, ended.png, discarded.png, letterbox-tall.png, letterbox-wide.png"
+echo "All Unity checks passed. Screenshots: $out/start.png (east), $out/west.png (west), contact.png, spotted.png, revealed.png, selected.png, selected-five.png, zoomed.png, zoomed-selected.png, moved.png, targeting.png, gun-targeting.png, no-target.png, base.png, base-targeting.png, enemy-hq.png, form.png, rolled.png, forming.png, formed.png, resupply.png, resupplied.png, card-confirm.png, card-played.png, card-targeting.png, card-refused.png, recon.png, depot-targets.png, march-pick.png, march-to.png, march-halted.png, march-order.png, guns.png, guns-picked.png, guns-played.png, draw.png, draw-waiting.png, draw-confirmed.png, attack-marked.png, defend.png, retreat-picking.png, retreated.png, defender-reinforce.png, attacker-reinforce.png, fought.png, result.png, result-done.png, won.png, restarted.png, few-turns.png, desertion.png, ended.png, discarded.png, fill-laptop.png, fill-wide.png, fill-hd.png, fill-selected.png, fill-zoomed.png, fill-result.png"
