@@ -154,7 +154,14 @@ The steps below cover every Card. Where no situation is named and the Card is no
 - [ ] Trackpad zooming does not feel too eager.
 - [ ] On the result form and the winner screen, Z and the wheel do nothing.
 
-## 15. Notes and Feedback
+## 15. Reach dots and name hover (SCR-015, SCR-022, DEC-162)
+- [ ] Select a Brigade: the outline is a touch thicker than before and the same shape. Judge the thickness.
+- [ ] Every hex it can move to has a gold dot at its centre; no other hex has one. Dots read on grass, river, bridge, mountain, fog and flag hexes.
+- [ ] Point at any Brigade, own or enemy (`-situation contact`, `-situation spotted`): its full name shows, and goes when the pointer leaves its hex or the map.
+- [ ] At both zoom steps, and after scrolling or zooming with the pointer still, the name is right and stays inside the map.
+- [ ] A spotted or remembered enemy shows no more than its label does.
+
+## 16. Notes and Feedback
 - resolution too small still - fonts aren't showing well. I am thinking a map zoom function would be good.
 - hex highlighting for movement is too much - it should be more muted.
 - the number of cards you're allowed in your hand is not visible anywhere - can we add "5/8" after where it says "CARDS"

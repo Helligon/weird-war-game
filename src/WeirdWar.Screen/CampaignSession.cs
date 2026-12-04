@@ -960,6 +960,23 @@ namespace WeirdWar.Screen
             CloseForm();
         }
 
+        /// <summary>
+        /// The full name of the Brigade whose hex is under the pointer, or null (SCR-022). The name is the one the map
+        /// model holds, so it says no more than fog allows (SCR-021).
+        /// </summary>
+        public NameHover? HoverAt(float x, float y)
+        {
+            if (GameOver != null || ResultForm != null || !OnMap(x, y)) return null;
+            var hex = HexLayout.Pick((x + Scroll.X) / Scroll.Zoom, (y - ScreenLayout.PanelY + Scroll.Y) / Scroll.Zoom,
+                State.Map!.Width, State.Map.Height);
+            // The last drawn is the one on top.
+            var brigade = Map().Brigades.LastOrDefault(b => hex == (b.Column, b.Row));
+            if (brigade == null) return null;
+            var (cx, cy) = HexLayout.Centre(brigade.Column, brigade.Row);
+            return NameHover.Over(brigade.Name, cx * Scroll.Zoom - Scroll.X,
+                ScreenLayout.PanelY + cy * Scroll.Zoom - Scroll.Y, Scroll.Zoom);
+        }
+
         // A bottom bar grown to two lines covers the foot of the map.
         private bool OnMap(float x, float y) =>
             x >= 0 && x < ScreenLayout.MapWidth && y >= ScreenLayout.PanelY

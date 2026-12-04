@@ -128,6 +128,53 @@ public class ZoomTests
         Assert.Equal(name, MapLabels.Fit(name, 2));
     }
 
+    // The layout point over a hex, scrolling to it first.
+    private static (float X, float Y) Over(CampaignSession s, int column, int row)
+    {
+        var (cx, cy) = HexLayout.Centre(column, row);
+        s.Scroll.CentreOn((cx, cy));
+        return (cx * s.Scroll.Zoom - s.Scroll.X, ScreenLayout.PanelY + cy * s.Scroll.Zoom - s.Scroll.Y);
+    }
+
+    [Theory]
+    [InlineData("start", 1)]
+    [InlineData("start", 2)]
+    [InlineData("contact", 1)]
+    [InlineData("spotted", 2)]
+    public void SCR_022_SCR_021_hovering_any_brigade_shows_its_full_name_as_the_view_has_it(string situation, int zoom)
+    {
+        var s = new CampaignSession(Situations.Build(situation));
+        s.ZoomTo(zoom);
+        var brigades = s.Map().Brigades;
+        Assert.NotEmpty(brigades);
+
+        foreach (var brigade in brigades)
+        {
+            var (x, y) = Over(s, brigade.Column, brigade.Row);
+            var hover = s.HoverAt(x, y);
+            Assert.NotNull(hover);
+            Assert.Equal(brigade.Name, hover.Name);
+            Assert.True(hover.Width >= MapLabels.WidthOf(brigade.Name));
+            Assert.InRange(hover.X, 0, ScreenLayout.MapWidth - hover.Width);
+            Assert.InRange(hover.Y, ScreenLayout.PanelY, ScreenLayout.PanelY + ScreenLayout.PanelHeight - NameHover.Height);
+        }
+    }
+
+    [Fact]
+    public void SCR_022_the_name_goes_when_the_pointer_leaves_the_brigade_or_the_map()
+    {
+        var s = new CampaignSession(DemoGame.Start());
+        var brigades = s.Map().Brigades;
+        var empty = s.Map().Hexes.First(h => !s.Map().Occupied(h.Column, h.Row));
+
+        var (x, y) = Over(s, empty.Column, empty.Row);
+
+        Assert.Null(s.HoverAt(x, y));
+        Over(s, brigades[0].Column, brigades[0].Row);
+        Assert.Null(s.HoverAt(ScreenLayout.PanelX + 5, 300));
+        Assert.Null(s.HoverAt(300, 5));
+    }
+
     [Fact]
     public void SCR_016_a_screenshot_run_can_start_zoomed()
     {

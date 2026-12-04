@@ -348,6 +348,26 @@ namespace WeirdWar.Unity.Tests
         }
 
         [Test]
+        public void SCR_022_the_full_name_shows_over_a_brigade_and_goes_when_the_pointer_leaves()
+        {
+            var session = new CampaignSession(DemoGame.Start());
+            var root = new VisualElement();
+            CampaignScreen.Show(root, session);
+            var brigade = session.Map().Brigades[0];
+            var (cx, cy) = HexLayout.Centre(brigade.Column, brigade.Row);
+            session.Scroll.CentreOn((cx, cy));
+            var hover = root.Q(CampaignScreen.NameHoverName);
+            Assert.AreEqual(DisplayStyle.None, hover.style.display.value);
+
+            CampaignScreen.ShowNameHover(root, session, cx - session.Scroll.X, ScreenLayout.PanelY + cy - session.Scroll.Y);
+            Assert.AreEqual(DisplayStyle.Flex, hover.style.display.value);
+            Assert.AreEqual(brigade.Name, hover.Q<Label>().text);
+
+            CampaignScreen.ShowNameHover(root, session, ScreenLayout.PanelX + 5, 300);
+            Assert.AreEqual(DisplayStyle.None, hover.style.display.value);
+        }
+
+        [Test]
         public void SCR_025_the_sp_picture_is_hidden_until_shown_and_goes_again()
         {
             var root = new VisualElement();
