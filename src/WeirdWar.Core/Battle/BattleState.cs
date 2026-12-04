@@ -30,8 +30,10 @@ namespace WeirdWar.Core.Battle
         private readonly List<BattleLogEntry> _log = new List<BattleLogEntry>();
         private string _logDigest = "";
 
-        public BattleState(BattleSettings settings, ulong seed)
+        public BattleState(BattleSettings settings, ulong seed, BattleSetup setup, SectionTypeTable types)
         {
+            Sides = BattleForces.Build(setup ?? throw new ArgumentNullException(nameof(setup)),
+                types ?? throw new ArgumentNullException(nameof(types)));
             Settings = settings ?? throw new ArgumentNullException(nameof(settings));
             Seed = seed;
             Random = new SeededRandom(seed);
@@ -40,6 +42,9 @@ namespace WeirdWar.Core.Battle
 
         public BattleSettings Settings { get; }
         public ulong Seed { get; }
+
+        /// <summary>The two sides, in setup order.</summary>
+        public IReadOnlyList<BattleSide> Sides { get; }
 
         /// <summary>The game clock: fixed steps taken since the battle started.</summary>
         public int Step { get; private set; }
@@ -69,9 +74,10 @@ namespace WeirdWar.Core.Battle
         /// A new battle with the same setup and seed, with each logged command applied at its step, run on to
         /// <paramref name="endStep"/>. Throws <see cref="ReplayDivergenceException"/> if the log does not reproduce.
         /// </summary>
-        public static BattleState Replay(BattleSettings settings, ulong seed, IEnumerable<BattleLogEntry> log, int endStep)
+        public static BattleState Replay(BattleSettings settings, ulong seed, BattleSetup setup, SectionTypeTable types,
+            IEnumerable<BattleLogEntry> log, int endStep)
         {
-            var state = new BattleState(settings, seed);
+            var state = new BattleState(settings, seed, setup, types);
             foreach (var entry in log)
             {
                 if (entry.Step < state.Step || entry.Step > endStep)
@@ -86,9 +92,27 @@ namespace WeirdWar.Core.Battle
         }
 
         /// <summary>SHA-256 (lowercase hex) of the state as canonical text; the chained log digest stands in for the log.</summary>
-        public string ComputeHash() => Sha256(string.Format(CultureInfo.InvariantCulture,
-            "weirdwar.battle.v1\nstepspersecond={0}\nseed={1}\nstep={2}\nrandom={3}\nlog={4}\ndigest={5}\n",
-            Settings.StepsPerSecond, Seed, Step, Random.Position, _log.Count, _logDigest));
+        public string ComputeHash()
+        {
+            var text = new StringBuilder(string.Format(CultureInfo.InvariantCulture,
+                "weirdwar.battle.v1\nstepspersecond={0}\nseed={1}\nstep={2}\nrandom={3}\nlog={4}\ndigest={5}\n",
+                Settings.StepsPerSecond, Seed, Step, Random.Position, _log.Count, _logDigest));
+            foreach (var side in Sides)
+            {
+                text.Append("side=").Append(side.FactionId).Append('\n');
+                foreach (var brigade in side.Brigades)
+                {
+                    var officer = brigade.Officer;
+                    text.Append(string.Format(CultureInfo.InvariantCulture, "brigade officer={0} x={1} y={2} facing={3}\n",
+                        officer.OfficerId, officer.Position.X.Raw, officer.Position.Y.Raw, officer.Facing.Raw));
+                    foreach (var s in brigade.Sections)
+                        text.Append(string.Format(CultureInfo.InvariantCulture,
+                            "section={0} type={1} health={2} max={3} hpu={4} x={5} y={6} facing={7}\n",
+                            s.Id, s.TypeId, s.Health.Raw, s.MaxHealth.Raw, s.HealthPerUnit.Raw, s.Position.X.Raw, s.Position.Y.Raw, s.Facing.Raw));
+                }
+            }
+            return Sha256(text.ToString());
+        }
 
         private static string Sha256(string text)
         {
