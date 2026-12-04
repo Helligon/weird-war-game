@@ -7,7 +7,7 @@ namespace WeirdWar.Core.Tests;
 public class UnfoggedViewTests
 {
     private const string Types =
-        "{\"version\":1,\"sectionTypes\":{\"a\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":10,\"health\":10,\"sight\":1,\"capacityContribution\":35,\"consumptionPerHex\":1}}}";
+        "{\"version\":1,\"sectionTypes\":{\"a\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":10,\"health\":10,\"sight\":1,\"capacityContribution\":35,\"consumptionPerHex\":1,\"attack\":1,\"target\":\"soft\",\"weapon\":\"ordinary\",\"defence\":0}}}";
 
     // West HQ (0,0), east HQ (11,7), neutral major-1 (8,1). A mountain at (0,7), a bridged river at (3,3).
     private const string Map =

@@ -15,9 +15,9 @@ public class DesertionTests
     //   for 10 (range 1 to 2)  1 1 2 1 2 1 1 2 2 2 1 1 ...   and for 3 (range 1 to 1)  1 each time.
     private const string TypesJson =
         "{\"version\":1,\"sectionTypes\":{" +
-        "\"big\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":2,\"maxUnits\":10,\"health\":20,\"sight\":1,\"capacityContribution\":35,\"consumptionPerHex\":1}," +
-        "\"inf\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":2,\"maxUnits\":5,\"health\":10,\"sight\":1,\"capacityContribution\":35,\"consumptionPerHex\":1}," +
-        "\"small\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":3,\"health\":3,\"sight\":1,\"capacityContribution\":35,\"consumptionPerHex\":1}}}";
+        "\"big\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":2,\"maxUnits\":10,\"health\":20,\"sight\":1,\"capacityContribution\":35,\"consumptionPerHex\":1,\"attack\":1,\"target\":\"soft\",\"weapon\":\"ordinary\",\"defence\":0}," +
+        "\"inf\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":2,\"maxUnits\":5,\"health\":10,\"sight\":1,\"capacityContribution\":35,\"consumptionPerHex\":1,\"attack\":1,\"target\":\"soft\",\"weapon\":\"ordinary\",\"defence\":0}," +
+        "\"small\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":3,\"health\":3,\"sight\":1,\"capacityContribution\":35,\"consumptionPerHex\":1,\"attack\":1,\"target\":\"soft\",\"weapon\":\"ordinary\",\"defence\":0}}}";
 
     private const string MapJson =
         "{\"version\":1,\"width\":12,\"height\":8,\"terrain\":{},\"factions\":[\"east\",\"west\"],\"locations\":[" +
@@ -319,7 +319,7 @@ public class DesertionTests
 
         Assert.Contains("brigade=3 faction=west number=0 sp=0 sections=big:18,big:18,big:18 at=5,5\n", game.CanonicalText());
         // Re-pinned from the code in VW1-390: with the new brigades=/number= fields stripped, the text still hashes to the old pin.
-        Assert.Equal("d3d3d5faf623a346eb700c45962a9af2ad48eceb2af7f63a7ea55a0878909bff", game.ComputeHash());
+        Assert.Equal("9b914531aabfbb0320c46f0b57fbf55b5101189f623d134bfd687bccc266bff1", game.ComputeHash());
     }
 
     [Fact]

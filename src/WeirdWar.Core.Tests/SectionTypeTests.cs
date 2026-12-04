@@ -8,7 +8,7 @@ public class SectionTypeTests
     private static string One(string fields) => "{\"version\":1,\"sectionTypes\":{\"x\":{" + fields + "}}}";
 
     private const string Good =
-        "\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":3,\"maxUnits\":3,\"health\":9,\"sight\":1,\"capacityContribution\":1,\"consumptionPerHex\":1";
+        "\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":3,\"maxUnits\":3,\"health\":9,\"sight\":1,\"capacityContribution\":1,\"consumptionPerHex\":1,\"attack\":1,\"target\":\"soft\",\"weapon\":\"ordinary\",\"defence\":0";
 
     private static string Shipped() => File.ReadAllText(Path.Combine(
         Path.GetDirectoryName(typeof(SectionTypeTable).Assembly.Location)!, "Data", "section-types.json"));

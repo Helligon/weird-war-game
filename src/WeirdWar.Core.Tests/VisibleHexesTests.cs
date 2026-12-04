@@ -6,7 +6,7 @@ namespace WeirdWar.Core.Tests;
 public class VisibleHexesTests
 {
     private static string Types(int sight) =>
-        "{\"version\":1,\"sectionTypes\":{\"a\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":10,\"health\":10,\"sight\":" + sight + ",\"capacityContribution\":35,\"consumptionPerHex\":1}}}";
+        "{\"version\":1,\"sectionTypes\":{\"a\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":10,\"health\":10,\"sight\":" + sight + ",\"capacityContribution\":35,\"consumptionPerHex\":1,\"attack\":1,\"target\":\"soft\",\"weapon\":\"ordinary\",\"defence\":0}}}";
 
     // West HQ at offset (5,4), east HQ at (11,7), neutral major-1 at (8,1). A mountain can be added.
     private static string Map(string mountains = "") =>

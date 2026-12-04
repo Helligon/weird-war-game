@@ -8,7 +8,7 @@ public class LastKnownHexTests
 {
     private const string Types =
         "{\"version\":1,\"sectionTypes\":{" +
-        "\"a\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":10,\"health\":10,\"sight\":1,\"capacityContribution\":35,\"consumptionPerHex\":1}}}";
+        "\"a\":{\"class\":\"Infantry\",\"spCost\":10,\"healthPerUnit\":1,\"maxUnits\":10,\"health\":10,\"sight\":1,\"capacityContribution\":35,\"consumptionPerHex\":1,\"attack\":1,\"target\":\"soft\",\"weapon\":\"ordinary\",\"defence\":0}}}";
 
     // West HQ (5,4) sees radius 1. East HQ (11,7). A Supply ST at (2,0), neutral (no view) until a test gives it to west.
     private const string Map =
