@@ -14,7 +14,8 @@ namespace WeirdWar.Core.Commands
     ///
     /// Rules: SP is the limit (SUP-005); the SP comes only from the Brigade, never the reserve (SUP-015), and the Brigade stops on the last
     /// hex it can pay for (SUP-005, SUP-006; a move that cannot pay for the first hex is rejected). A Brigade with a Slow Section
-    /// may move at most P-SUP-10 hexes per turn in total (TAG-010, SUP-024, SUP-025). A hex that is impassable terrain,
+    /// may move at most P-SUP-10 hexes per turn in total (TAG-010, SUP-024, SUP-025). Where P-DEM-04 is set (the demo), every
+    /// Brigade is also held to it, counted the same way (DEM-008). A hex that is impassable terrain,
     /// off the map or held by an enemy cannot be entered (TRN-023, TRN-024). No Brigade may end its move on an occupied
     /// hex, friendly or enemy (TRN-020); a path may pass through a friendly Brigade (TRN-023 lists only enemies as blocking).
     /// An order whose last hex holds an enemy Brigade is an attack: the Brigade walks to the hex before it and the battle starts at once
@@ -181,20 +182,25 @@ namespace WeirdWar.Core.Commands
         {
             var w = new Walked();
             var reason = Walk(state, w);
-            return reason ?? CheckSlowCap(state, w);
+            return reason ?? CheckHexCaps(state, w);
         }
 
-        private static string? CheckSlowCap(GameState state, Walked w)
+        /// <summary>The Slow cap (SUP-025) and the demo's limit for every Brigade (DEM-008), counted the same way.</summary>
+        private static string? CheckHexCaps(GameState state, Walked w)
         {
             var b = w.Brigade!;
+            var moved = b.HexesMovedIn(state.TurnNumber);
 
             if (b.Sections.Any(s => state.SectionTypes!.Get(s.TypeId).Slow))
             {
                 var cap = state.MovementRules!.SlowCap;
-                var moved = b.HexesMovedIn(state.TurnNumber);
                 if (moved + w.PathLength > cap)
                     return "A Slow Brigade may move " + cap + " hexes a turn (P-SUP-10); it has moved " + moved + " and this move adds " + w.PathLength;
             }
+
+            var turnCap = state.MovementRules!.TurnCap;
+            if (moved + w.PathLength > turnCap)
+                return "A Brigade may move " + turnCap + " hexes a turn (P-DEM-04); it has moved " + moved + " and this move adds " + w.PathLength;
 
             return null;
         }
@@ -209,7 +215,7 @@ namespace WeirdWar.Core.Commands
             var w = new Walked { AsIfUnseenAbsent = true };
             var reason = Walk(state, w);
             if (reason != null && !w.EndHeld) return null;
-            if (CheckSlowCap(state, w) != null) return null;
+            if (CheckHexCaps(state, w) != null) return null;
             var attack = w.Foe != null;
             if (w.Steps.Count != _path.Length - (attack ? 1 : 0)) return null;
             return (w.Steps.Sum(s => (long)s.Cost) + w.AttackCost, reason == null, attack);
