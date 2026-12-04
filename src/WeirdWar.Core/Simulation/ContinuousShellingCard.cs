@@ -9,7 +9,7 @@ namespace WeirdWar.Core.Simulation
     /// The "Continuous Shelling" Card (BOM-022, CRD-010), on the player's own HQ or Artillery Brigade, named by its id. It ends an
     /// HQ's cooldown (BOM-012), or lets a Brigade that has fired this turn fire once more (BOM-023); the Brigade still cannot move
     /// (BOM-011). The next shot still costs SP (BOM-024). With nothing to reload the play is rejected (BOM-031), as it is on a
-    /// Brigade that has fought this turn, which could not fire (BOM-033). Bombers are not built.
+    /// Brigade that has fought this turn, which could not fire (BOM-033), or has no gun able to fire (BOM-035). Bombers are not built.
     /// </summary>
     internal sealed class ContinuousShellingCard : ICardEffect
     {
@@ -30,6 +30,7 @@ namespace WeirdWar.Core.Simulation
                 if (BombardCommand.Guns(b) == 0) return "Brigade " + b.Id + " has no field gun Section (BOM-022)";
                 if (!b.HasBombardedIn(state.TurnNumber)) return "Brigade " + b.Id + " has not bombarded this turn (BOM-031)";
                 if (b.HasFoughtIn(state.TurnNumber)) return "Brigade " + b.Id + " has fought a battle this turn and cannot bombard (BOM-033)";
+                if (!BombardCommand.GunsReady(b, state.TurnNumber).Any()) return "Brigade " + b.Id + " has no gun able to fire (BOM-035)";
                 if (b.IsReloadedIn(state.TurnNumber)) return "Brigade " + b.Id + " is already reloaded (BOM-031)";
                 return null;
             }

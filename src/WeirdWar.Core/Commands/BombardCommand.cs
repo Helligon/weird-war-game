@@ -97,7 +97,7 @@ namespace WeirdWar.Core.Commands
         internal static int Guns(Brigade b) => b.Sections.Count(s => s.TypeId == BombardRules.FieldGunTypeId);
 
         /// <summary>The field gun Sections that may fire from this Brigade now (BOM-034).</summary>
-        private static IEnumerable<Section> GunsReady(Brigade b, int turn)
+        internal static IEnumerable<Section> GunsReady(Brigade b, int turn)
             => b.Sections.Where(s => s.TypeId == BombardRules.FieldGunTypeId && s.MayFireFrom(b.Id, turn));
 
         public void Apply(GameState state)
