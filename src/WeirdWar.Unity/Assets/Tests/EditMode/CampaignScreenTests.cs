@@ -73,14 +73,76 @@ namespace WeirdWar.Unity.Tests
             Assert.IsNotNull(root.Q<Button>(CampaignScreen.ResultConfirmName));
         }
 
-        [Test]
-        public void SCR_017_the_frame_is_1280x720_with_point_filtering()
+        [TestCase(2880, 1864, 32)]
+        [TestCase(3440, 1440, 32)]
+        [TestCase(1920, 1080, 24)]
+        public void SCR_017_the_screen_fills_the_window_with_text_at_a_sharp_size_on_whole_pixels(int width, int height, int text)
         {
-            var texture = PixelStyle.CreateFrameTexture();
+            var session = new CampaignSession(Situations.Build("contact"));
+            session.Resize(width, height);
+            Select(session, 2, 5);
+            var root = new VisualElement();
 
-            Assert.AreEqual(new Vector2Int(1280, 720), new Vector2Int(texture.width, texture.height));
-            Assert.AreEqual(FilterMode.Point, texture.filterMode);
-            Object.DestroyImmediate(texture);
+            CampaignScreen.Show(root, session);
+
+            Assert.AreEqual((float)width, root.style.width.value.value);
+            Assert.AreEqual((float)height, root.style.height.value.value);
+            Assert.AreEqual((float)text, root.style.fontSize.value.value);
+            var side = root.Q(CampaignScreen.SidePanelName);
+            Assert.AreEqual(width, side.style.left.value.value + side.style.width.value.value);
+            // A button is a box, so it stays where the layout has it and is not moved as text is.
+            Assert.AreEqual(0f, root.Q(CampaignScreen.EndTurnName).style.top.value.value);
+            var bar = root.Q(CampaignScreen.BottomBarName);
+            Assert.AreEqual(height, bar.style.top.value.value + bar.style.height.value.value);
+            Assert.AreEqual(Mathf.Round(session.Size.MapWidth * session.Size.Scale), root.Q(CampaignScreen.MapName).style.width.value.value);
+            foreach (var label in root.Query<TextElement>().ToList())
+            {
+                if (label.style.fontSize.keyword != StyleKeyword.Null)
+                    Assert.AreEqual((float)text, label.style.fontSize.value.value, label.text);
+                Assert.AreEqual(0f, label.style.left.value.value % 1, label.text);
+                Assert.AreEqual(0f, label.style.top.value.value % 1, label.text);
+                if (label.style.width.keyword != StyleKeyword.Null && label.style.unityTextAlign.value == TextAnchor.UpperCenter)
+                    Assert.AreEqual(0f, (label.style.width.value.value - TextWrap.WidthOf(label.text, text)) % 2, label.text);
+            }
+        }
+
+        [Test]
+        public void SCR_022_SCR_017_the_hovered_name_is_placed_in_window_pixels_with_even_margins()
+        {
+            var session = new CampaignSession(DemoGame.Start());
+            session.Resize(2880, 1864);
+            var root = new VisualElement();
+            CampaignScreen.Show(root, session);
+            var brigade = session.Map().Brigades[0];
+            var (cx, cy) = HexLayout.Centre(brigade.Column, brigade.Row);
+            session.Scroll.CentreOn((cx, cy));
+            var (x, y) = (cx - session.Scroll.X, ScreenLayout.PanelY + cy - session.Scroll.Y);
+
+            CampaignScreen.ShowNameHover(root, session, x, y);
+
+            var box = root.Q(CampaignScreen.NameHoverName);
+            var label = box.Q<Label>();
+            Assert.AreEqual(Mathf.Round(session.HoverAt(x, y).X * 2.25f), box.style.left.value.value);
+            Assert.AreEqual(32f, label.style.fontSize.value.value);
+            var spare = box.style.width.value.value - 2 * box.style.borderLeftWidth.value - label.style.right.value.value
+                - TextWrap.WidthOf(label.text, 32);
+            Assert.GreaterOrEqual(spare, 0f);
+            Assert.AreEqual(0f, spare % 2);
+        }
+
+        [Test]
+        public void SCR_017_the_map_picture_and_its_scroll_are_scaled_by_a_decimal_amount()
+        {
+            var session = new CampaignSession(DemoGame.Start());
+            session.Resize(2880, 1864);
+            var root = new VisualElement();
+
+            CampaignScreen.Show(root, session);
+
+            var picture = root.Q(CampaignScreen.MapPictureName);
+            var (width, _) = HexLayout.MapSize(session.State.Map.Width, session.State.Map.Height);
+            Assert.AreEqual(Mathf.Round(width * 2.25f), picture.style.width.value.value, 1);
+            Assert.AreEqual(-Mathf.Round(session.Scroll.Y * 2.25f), picture.style.top.value.value);
         }
 
         [Test]
@@ -231,6 +293,31 @@ namespace WeirdWar.Unity.Tests
         }
 
         [Test]
+        public void SCR_016_zooming_doubles_the_map_picture_and_leaves_the_bars_panel_and_text_size()
+        {
+            var session = new CampaignSession(DemoGame.Start());
+            var root = new VisualElement();
+            CampaignScreen.Show(root, session);
+            var before = root.Q(CampaignScreen.MapPictureName).style.width.value.value;
+            var first = root.Query<Label>(className: CampaignScreen.BrigadeLabelClass).First();
+            var (left, top) = (first.style.left.value.value, first.style.top.value.value);
+
+            session.ZoomTo(2);
+            CampaignScreen.Show(root, session);
+
+            var picture = root.Q(CampaignScreen.MapPictureName);
+            Assert.AreEqual(2 * before, picture.style.width.value.value);
+            Assert.AreEqual(FilterMode.Point, picture.style.backgroundImage.value.texture.filterMode);
+            var label = root.Query<Label>(className: CampaignScreen.BrigadeLabelClass).First();
+            Assert.AreEqual((float)MapLabels.TextSize, label.style.fontSize.value.value);
+            // The label's middle and top are twice as far from the picture's corner.
+            Assert.AreEqual(2 * (left + HexLayout.Width / 2) - HexLayout.Width, label.style.left.value.value);
+            Assert.AreEqual(2 * top, label.style.top.value.value);
+            Assert.AreEqual(0f, root.Q(CampaignScreen.MapName).style.left.value.value);
+            Assert.AreEqual((float)ScreenLayout.PanelX, root.Q(CampaignScreen.SidePanelName).style.left.value.value);
+        }
+
+        [Test]
         public void SCR_016_scrolling_moves_the_map_picture_and_nothing_else()
         {
             var session = new CampaignSession(DemoGame.Start());
@@ -310,6 +397,53 @@ namespace WeirdWar.Unity.Tests
                 root.Q(CampaignScreen.TopBarName).Q<Label>(CampaignScreen.DesertionName).text);
         }
 
+        [Test]
+        public void SCR_024_the_hand_heading_shows_the_count_and_limit()
+        {
+            var session = new CampaignSession(DemoGame.Start());
+            var root = new VisualElement();
+
+            CampaignScreen.Show(root, session);
+
+            Assert.AreEqual(HandLayout.Heading(session.Hand.Count, session.HandLimit, session.MustDiscard),
+                root.Q<Label>(CampaignScreen.CardHeadingName).text);
+        }
+
+        [Test]
+        public void SCR_022_the_full_name_shows_over_a_brigade_and_goes_when_the_pointer_leaves()
+        {
+            var session = new CampaignSession(DemoGame.Start());
+            var root = new VisualElement();
+            CampaignScreen.Show(root, session);
+            var brigade = session.Map().Brigades[0];
+            var (cx, cy) = HexLayout.Centre(brigade.Column, brigade.Row);
+            session.Scroll.CentreOn((cx, cy));
+            var hover = root.Q(CampaignScreen.NameHoverName);
+            Assert.AreEqual(DisplayStyle.None, hover.style.display.value);
+
+            CampaignScreen.ShowNameHover(root, session, cx - session.Scroll.X, ScreenLayout.PanelY + cy - session.Scroll.Y);
+            Assert.AreEqual(DisplayStyle.Flex, hover.style.display.value);
+            Assert.AreEqual(brigade.FullName, hover.Q<Label>().text);
+
+            CampaignScreen.ShowNameHover(root, session, ScreenLayout.PanelX + 5, 300);
+            Assert.AreEqual(DisplayStyle.None, hover.style.display.value);
+        }
+
+        [Test]
+        public void SCR_025_the_sp_picture_is_hidden_until_shown_and_goes_again()
+        {
+            var root = new VisualElement();
+            CampaignScreen.Show(root, new CampaignSession(DemoGame.Start()));
+            var picture = root.Q(CampaignScreen.SpPictureName);
+            Assert.AreEqual(DisplayStyle.None, picture.style.display.value);
+
+            CampaignScreen.ShowSpPicture(root, true);
+            Assert.AreEqual(DisplayStyle.Flex, picture.style.display.value);
+
+            CampaignScreen.ShowSpPicture(root, false);
+            Assert.AreEqual(DisplayStyle.None, picture.style.display.value);
+        }
+
         // A command the core refuses with a reason too long for one line.
         private sealed class LongRefusal : ICommand
         {
@@ -377,8 +511,26 @@ namespace WeirdWar.Unity.Tests
             font.TryAddCharacters(characters);
 
             foreach (var c in characters)
-                Assert.AreEqual(MapLabels.Advance(c) * PixelStyle.FontSize / 1000f,
+                Assert.AreEqual(MapLabels.Advance(c) * ScreenLayout.FontGrid / 1000f,
                     font.characterLookupTable[c].glyph.metrics.horizontalAdvance, 0.01f, "'" + c + "'");
+        }
+
+        [Test]
+        public void SCR_017_SCR_022_all_text_on_screen_is_at_a_size_the_font_is_sharp_at()
+        {
+            var session = new CampaignSession(Situations.Build("contact"));
+            var root = new VisualElement();
+            Select(session, 2, 5);
+            CampaignScreen.Show(root, session);
+            var texts = root.Query<TextElement>().ToList();
+
+            Assert.IsNotEmpty(root.Query<Label>(className: CampaignScreen.BrigadeLabelClass).ToList());
+            Assert.IsNotEmpty(root.Query<Label>(className: CampaignScreen.LogLineClass).ToList());
+            // A label with no size of its own takes the root's.
+            Assert.AreEqual(ScreenLayout.PanelTextSize, root.style.fontSize.value.value);
+            foreach (var text in texts)
+                if (text.style.fontSize.keyword != StyleKeyword.Null)
+                    Assert.AreEqual(ScreenLayout.PanelTextSize, text.style.fontSize.value.value, text.text);
         }
 
         private static System.Collections.Generic.List<string> BrigadeLabels(VisualElement root) =>
