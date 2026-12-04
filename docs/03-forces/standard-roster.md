@@ -5,7 +5,7 @@ status: decided
 phase: unassigned
 tags: [forces, content]
 related: ["[[unit-tags]]", "[[factions-overview]]", "[[vehicles]]"]
-updated: 2026-12-03
+updated: 2026-12-04
 ---
 
 # Standard roster
@@ -36,6 +36,7 @@ Every Faction has access to a standard set of Section types. Faction-specific Se
 ### Medic
 - **ROS-003** (`decided`): Medics MUST reduce damage taken and/or heal Units during battle.
 - **ROS-004** (`decided`): Medic effects MUST be passive or automatic (no player-triggered abilities; see [[commands#Abilities]]).
+- **ROS-009** (`decided`, DEC-165): Friendly Sections near a Medic MUST slowly regain health while not under fire (P-ROS-02). A destroyed Section MUST NOT be revived.
 - **ROS-005** (`proposed`): A Medic SHOULD reduce desertion losses for its Brigade.
 
 ### Other role notes (proposed)
@@ -48,7 +49,8 @@ Every Faction has access to a standard set of Section types. Faction-specific Se
 | ID | Name | Value | Status |
 |---|---|---|---|
 | P-ROS-01 | Field gun Section values (TEC-017; keys in the order `cost`, `guns`, `health`, `sight`, `capacity`, `consumption`): SP cost, guns per Section, Section health (3 per gun), sight, supply capacity, supply per hex | cost=20 guns=3 health=9 sight=1 capacity=30 consumption=2 | placeholder |
+| P-ROS-02 | Medic healing rate and reach | – | open |
 
 ## Open questions
 - Q-ROS-01: Final standard roster, including artillery and vehicles (the field gun is decided, ROS-008; other artillery and vehicles are not).
-- Q-ROS-02: Medic mechanics: an aura, heal-over-time, or both?
+- Q-ROS-02 (answered → ROS-009, DEC-165): Slow healing of nearby friendly Sections.

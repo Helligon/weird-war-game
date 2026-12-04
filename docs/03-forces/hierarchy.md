@@ -5,7 +5,7 @@ status: decided
 phase: unassigned
 tags: [forces]
 related: ["[[brigades]]", "[[officers]]", "[[unit-tags]]"]
-updated: 2026-12-03
+updated: 2026-12-04
 ---
 
 # Force hierarchy: Unit → Section → Brigade
@@ -32,7 +32,12 @@ flowchart TD
 - **HIE-006** (`decided`): An Officer MUST be a separate Unit, not part of a Section.
 - **HIE-009** (`decided`): A hero, if present, MUST be a separate Unit that does not count towards the Section limit (HER-015).
 - **HIE-010** (`decided`): Unit count MUST be health rounded **up**, so a Section with any health left shows at least 1 Unit.
-- **HIE-011** (`decided`, DEC-142): Every Section MUST have a defence value, which determines the damage taken when an attack hits and gets through armour. The mechanics are open (Q-HIE-02).
+- **HIE-011** (`decided`, DEC-142): Every Section MUST have a defence value, which determines the damage taken when an attack hits and gets through armour. (DEC-165) The mechanics are HIE-012 to HIE-015.
+- **HIE-012** (`decided`, DEC-165): Whether a shot hits MUST be decided by geometry, not by a hit chance: the weapon's spread (CMD-022), wider when moving (CMD-023), sets where it goes, and it hits whatever it reaches. Cover only blocks shots physically and MUST NOT change damage. The officer's rifle and AI fire MUST use the same model.
+- **HIE-013** (`decided`, DEC-165): Every weapon and every target MUST be either soft or armoured. An ordinary weapon MUST do very little damage to an armoured target (P-HIE-03); an anti-armour weapon gets through.
+- **HIE-014** (`decided`, DEC-165): A defence value MUST take a percentage off the damage of a hit that gets through (P-HIE-04). "+10 percentage points defence" (P-MAP-08) adds to that percentage.
+- **HIE-015** (`decided`, DEC-165): Damage MUST come off the Section's shared health, whichever Unit was struck (HIE-004).
+- **HIE-016** (`decided`, DEC-165): Differences between close-range and long-range weapons MUST come only from range, rate of fire, spread and damage per shot (a shotgun fires several pellets). Damage MUST NOT fall off with distance.
 - **HIE-007** (`decided`): Commands are given to Sections, not individual Units (see [[commands]]).
 - **HIE-008** (`proposed`): Damage to a single-Unit Section SHOULD be shown on the model itself (smoke, limping, plates falling off).
 
@@ -41,6 +46,8 @@ flowchart TD
 |---|---|---|
 | P-HIE-01 | Max Units per Section, by type | open |
 | P-HIE-02 | Health per Unit, by type | open |
+| P-HIE-03 | Share of damage an ordinary weapon does to an armoured target | open |
+| P-HIE-04 | Defence value per Section type, as a percentage | open |
 
 ## Edge cases
 - A Section whose health falls to 0 is destroyed.
@@ -48,4 +55,4 @@ flowchart TD
 
 ## Open questions
 - Q-HIE-01 (answered → HIE-010): Round up.
-- Q-HIE-02: The battle mechanics need defining better: how an attack hits, how armour is got through, how the defence value (HIE-011) sets the damage, its scale and values, and what "+10 percentage points defence" (P-MAP-08) means on it.
+- Q-HIE-02 (answered → HIE-012, DEC-165): Geometry decides hits; soft or armoured; defence takes a percentage off; damage on shared Section health.

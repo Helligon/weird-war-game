@@ -99,9 +99,9 @@ Generated from the **Open questions** sections of every feature note. The note i
 | Q-BRG-14 | [[brigades]] | Titles replace tiers; major bonus only at 4 of the same type. | answered → BRG-012 |
 | Q-BRG-15 | [[brigades]] | Strange needs 4+; Support counts normally; Support Brigade exists. | answered → BRG-030 |
 | Q-HIE-01 | [[hierarchy]] | Round up. | answered → HIE-010 |
-| Q-HIE-02 | [[hierarchy]] | The battle mechanics need defining better: how an attack hits, how armour is got through, how the defence value (HIE-011) sets the damage, its scale and values, and what "+10 percentage points defence" (P-MAP-08) means on it. | open |
+| Q-HIE-02 | [[hierarchy]] | Geometry decides hits; soft or armoured; defence takes a percentage off; damage on shared Section health. | answered → HIE-012, DEC-165 |
 | Q-ROS-01 | [[standard-roster]] | Final standard roster, including artillery and vehicles (the field gun is decided, ROS-008; other artillery and vehicles are not). | open |
-| Q-ROS-02 | [[standard-roster]] | Medic mechanics: an aura, heal-over-time, or both? | open |
+| Q-ROS-02 | [[standard-roster]] | Slow healing of nearby friendly Sections. | answered → ROS-009, DEC-165 |
 | Q-TAG-01 | [[unit-tags]] | 4 Strange Sections. | answered → TAG-004 |
 | Q-TAG-02 | [[unit-tags]] | Strange bonuses and downsides (all proposed). | open |
 | Q-TAG-04 | [[unit-tags]] | Strange Sections spend SP; CP is for Cards only. | answered → TAG-011 |

@@ -69,7 +69,10 @@ Every tunable value in one place, generated from the **Parameters** tables in th
 | P-BRG-06 | Bonus Section cap (Card or officer bonus) | +1 | decided | [[brigades]] |
 | P-HIE-01 | Max Units per Section, by type | – | open | [[hierarchy]] |
 | P-HIE-02 | Health per Unit, by type | – | open | [[hierarchy]] |
+| P-HIE-03 | Share of damage an ordinary weapon does to an armoured target | – | open | [[hierarchy]] |
+| P-HIE-04 | Defence value per Section type, as a percentage | – | open | [[hierarchy]] |
 | P-ROS-01 | Field gun Section values (TEC-017; keys in the order `cost`, `guns`, `health`, `sight`, `capacity`, `consumption`): SP cost, guns per Section, Section health (3 per gun), sight, supply capacity, supply per hex | cost=20 guns=3 health=9 sight=1 capacity=30 consumption=2 | placeholder | [[standard-roster]] |
+| P-ROS-02 | Medic healing rate and reach | – | open | [[standard-roster]] |
 | P-TAG-01 | Threshold for "Strange Brigade" | – | 4 Sections (decided) | [[unit-tags]] |
 | P-VET-01 | Number of ranks | 3 | proposed | [[veterancy]] |
 | P-VET-02 | XP / battles per rank | – | open | [[veterancy]] |
