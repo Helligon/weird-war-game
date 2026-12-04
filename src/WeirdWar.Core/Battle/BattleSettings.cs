@@ -16,10 +16,11 @@ namespace WeirdWar.Core.Battle
 
         private readonly SortedDictionary<string, Weapon> _weapons;
 
-        private BattleSettings(SortedDictionary<string, Weapon> weapons, int movingSpread, Fixed targetRadius,
+        private BattleSettings(int officerHealth, SortedDictionary<string, Weapon> weapons, int movingSpread, Fixed targetRadius,
             Fixed unitSpacing, int stepsPerSecond, int maxWaypoints, int coverDistance,
             SortedDictionary<string, int> walkSpeeds, SortedDictionary<string, int> sprintSpeeds)
         {
+            OfficerHealth = officerHealth;
             _weapons = weapons;
             MovingSpread = movingSpread;
             TargetRadius = targetRadius;
@@ -30,6 +31,12 @@ namespace WeirdWar.Core.Battle
             MaxWaypoints = maxWaypoints;
             _walkSpeeds = walkSpeeds;
         }
+
+        /// <summary>The key for Officers in the values listed by type: an Officer is not a Section type (HIE-006).</summary>
+        internal const string OfficerKey = "officer";
+
+        /// <summary>An Officer's health at the start of a battle (P-HIE-02).</summary>
+        public int OfficerHealth { get; }
 
         /// <summary>How many fixed steps make one second of battle time: the step length (MUL-015).</summary>
         public int StepsPerSecond { get; }
@@ -75,7 +82,7 @@ namespace WeirdWar.Core.Battle
             var coverDistance = Positive(values, "P-CMD-04", MaxCoverDistance);
             var walkSpeeds = Speeds(values, "P-CMD-10", stepsPerSecond);
             var sprintSpeeds = Speeds(values, "P-CMD-09", stepsPerSecond);
-            return new BattleSettings(Weapons(values), Number(values, "P-CMD-08", 0, MaxSpread),
+            return new BattleSettings(Positive(Group(values, "P-HIE-02"), OfficerKey, MaxHealth), Weapons(values), Number(values, "P-CMD-08", 0, MaxSpread),
                 Metres(values, "P-CMD-12"), Metres(values, "P-CMD-14"), stepsPerSecond, maxWaypoints, coverDistance,
                 walkSpeeds, sprintSpeeds);
         }
@@ -138,6 +145,7 @@ namespace WeirdWar.Core.Battle
         private const int MaxShots = 100;
         private const int MaxDamage = 10000;
         private const int MaxSize = 10000;
+        private const int MaxHealth = 10000;
 
         private static int Positive(Dictionary<string, object?> values, string key, int max) => Number(values, key, 1, max);
 

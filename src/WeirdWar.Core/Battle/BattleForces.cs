@@ -87,7 +87,7 @@ namespace WeirdWar.Core.Battle
             Defence = defence > Fixed.One ? Fixed.One : defence;
             _map = map;
             Weapon = settings.Weapon(type.Id);
-            FiringInterval = (60 * settings.StepsPerSecond + Weapon.RoundsPerMinute - 1) / Weapon.RoundsPerMinute;
+            FiringInterval = Weapon.FiringInterval(settings.StepsPerSecond);
             FiresWhileMoving = type.Class != SectionClass.Heavy && type.Class != SectionClass.Artillery;
             _movingSpread = settings.MovingSpread;
             _unitSpacing = settings.UnitSpacing;
@@ -162,6 +162,7 @@ namespace WeirdWar.Core.Battle
                     state.Record(fired);
                     // Each shot lands before the next is resolved, so a Unit it removes no longer stands in the way.
                     fired.Section?.Hit(state.Hits, fired.Damage, Type.Weapon);
+                    fired.Officer?.Damage(fired.Damage);
                 }
             NextFiringStep = checked(state.Step + FiringInterval);
         }
@@ -258,16 +259,99 @@ namespace WeirdWar.Core.Battle
     /// <summary>An Officer: one Unit of its own, in no Section (HIE-006).</summary>
     public sealed class BattleOfficer
     {
-        internal BattleOfficer(BattleOfficerSetup setup)
+        private readonly BattleMap _map;
+
+        internal BattleOfficer(int id, BattleOfficerSetup setup, BattleSettings settings, BattleMap map)
         {
+            Id = id;
             OfficerId = setup.OfficerId;
             Position = setup.Position;
             Facing = setup.Facing;
+            _map = map;
+            Health = Fixed.FromInt(settings.OfficerHealth);
+            Weapon = settings.Weapon(BattleSettings.OfficerKey);
+            FiringInterval = Weapon.FiringInterval(settings.StepsPerSecond);
+            _movingSpread = settings.MovingSpread;
+            StepDistance = BattleSettings.StepDistance(settings.WalkSpeed(BattleSettings.OfficerKey), settings.StepsPerSecond);
+            SprintDistance = BattleSettings.StepDistance(settings.SprintSpeed(BattleSettings.OfficerKey), settings.StepsPerSecond);
         }
 
+        private readonly int _movingSpread;
+
+        /// <summary>The Officer's number in this battle, from 0 in setup order.</summary>
+        public int Id { get; }
         public string OfficerId { get; }
         public FixedVector2 Position { get; internal set; }
+
+        /// <summary>Where the Officer is aiming.</summary>
         public FixedAngle Facing { get; internal set; }
+
+        public Fixed Health { get; private set; }
+        public bool IsDead => Health == Fixed.Zero;
+
+        /// <summary>The way the Officer is moving, or null when standing.</summary>
+        public FixedAngle? Heading { get; private set; }
+
+        /// <summary>Whether the move is a sprint (CMD-024).</summary>
+        public bool IsSprinting { get; private set; }
+
+        internal Weapon Weapon { get; }
+        internal int FiringInterval { get; }
+        internal int NextFiringStep { get; private set; }
+        internal Fixed StepDistance { get; }
+        internal Fixed SprintDistance { get; }
+
+        internal void Move(FixedAngle heading, bool sprint)
+        {
+            Heading = heading;
+            IsSprinting = sprint;
+        }
+
+        internal void Stop()
+        {
+            Heading = null;
+            IsSprinting = false;
+        }
+
+        /// <summary>One step's walk or sprint, stopping at the map's edge.</summary>
+        internal void Walk()
+        {
+            if (IsDead || !(Heading is FixedAngle heading)) return;
+            var moved = Position + new FixedVector2(heading.Cos(), heading.Sin()) * (IsSprinting ? SprintDistance : StepDistance);
+            Position = new FixedVector2(Within(moved.X, _map.Min.X, _map.Max.X), Within(moved.Y, _map.Min.Y, _map.Max.Y));
+        }
+
+        private static Fixed Within(Fixed value, Fixed low, Fixed high) => value < low ? low : value > high ? high : value;
+
+        /// <summary>Why the Officer may not fire at this step, or null (CMD-022, CMD-025).</summary>
+        internal string? CannotFire(int step)
+        {
+            if (IsSprinting) return "A sprinting Officer does not fire.";
+            if (step < NextFiringStep) return "That Officer is not ready to fire again.";
+            return null;
+        }
+
+        /// <summary>Fires along the aim, with the same shot model as a Section's Units (HIE-012, HIE-016).</summary>
+        internal void Fire(BattleState state)
+        {
+            // Moving widens the spread (CMD-023).
+            var spread = Weapon.Spread + (Heading != null ? _movingSpread : 0);
+            for (var shot = 0; shot < Weapon.ShotsPerFiring; shot++)
+            {
+                var fired = Ballistics.Shoot(state, this, Facing, spread);
+                state.Record(fired);
+                fired.Section?.Hit(state.Hits, fired.Damage, WeaponKind.Ordinary);
+                fired.Officer?.Damage(fired.Damage);
+            }
+            NextFiringStep = checked(state.Step + FiringInterval);
+        }
+
+        /// <summary>An Officer has no defence value: HIE-011 and P-HIE-04 give them to Sections only.</summary>
+        internal void Damage(Fixed amount)
+        {
+            if (amount < Fixed.Zero) throw new ArgumentOutOfRangeException(nameof(amount));
+            Health = amount >= Health ? Fixed.Zero : Health - amount;
+        }
     }
 
     internal static class BattleForces
@@ -275,11 +359,12 @@ namespace WeirdWar.Core.Battle
         public static IReadOnlyList<BattleSide> Build(BattleSetup setup, SectionTypeTable types, BattleSettings settings)
         {
             var nextId = 0;
+            var nextOfficer = 0;
             return Array.AsReadOnly(setup.Sides.Select((side, sideIndex) => new BattleSide(side.FactionId,
                 Array.AsReadOnly(side.Brigades.Select(brigade => new BattleBrigade(
                     Array.AsReadOnly(brigade.Sections.Select(s => new BattleSection(nextId++, s, types.Get(s.TypeId), settings,
                         setup.Map, setup.Map.SideEdges[sideIndex], brigade.DefenderBonus.DefencePoints)).ToArray()),
-                    new BattleOfficer(brigade.Officer), brigade.DefenderBonus)).ToArray()))).ToArray());
+                    new BattleOfficer(nextOfficer++, brigade.Officer, settings, setup.Map), brigade.DefenderBonus)).ToArray()))).ToArray());
         }
     }
 }
