@@ -583,7 +583,11 @@ namespace WeirdWar.Core.Simulation
         internal void StartBattle(int attackerId, int defenderId)
             => _battles.Add(new PendingBattle(attackerId, defenderId, SupplyStateNow(attackerId), SupplyStateNow(defenderId))); // BIN-002
         /// <summary>Clears the battle attacked by this Brigade once it is settled. Call only from inside a command's Apply (DLV-013).</summary>
-        internal void EndBattle(int attackerId) => _battles.RemoveAll(b => b.AttackerId == attackerId);
+        internal void EndBattle(int attackerId)
+        {
+            _battles.RemoveAll(b => b.AttackerId == attackerId);
+            LastAutoResolve = null; // BIN-023: a later battle replaces it, however it ends
+        }
         /// <summary>Records the defender's choice or the attacker's answer (BIN-004, BIN-005). Call only from inside a command's Apply (DLV-013).</summary>
         internal void SetBattleMode(int attackerId, BattleMode mode)
         {

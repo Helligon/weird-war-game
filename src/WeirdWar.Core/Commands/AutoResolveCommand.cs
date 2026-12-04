@@ -76,9 +76,10 @@ namespace WeirdWar.Core.Commands
             }
             Report(attackers, true, result.FirstHealth, result.FirstRouted);
             Report(defenders, false, result.SecondHealth, result.SecondRouted);
-            state.LastAutoResolve = new AutoResolveSummary(AttackerBrigadeId, outcome, result.Rounds, summary);
 
             new BattleResultCommand(Issuer, AttackerBrigadeId, outcome, losses).Apply(state);
+            // Set after the result, which ends the battle and so clears any earlier summary.
+            state.LastAutoResolve = new AutoResolveSummary(AttackerBrigadeId, outcome, result.Rounds, summary);
         }
 
         public Dictionary<string, object?> ToJson() => CommandRegistry.WithIssuer(

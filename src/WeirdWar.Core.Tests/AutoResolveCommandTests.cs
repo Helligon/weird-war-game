@@ -139,7 +139,9 @@ public class AutoResolveCommandTests
         if (summary.Outcome != BattleOutcome.AttackerWins) Assert.Equal(State(typed), State(auto));
         else
         {
-            Assert.Equal(typed.Brigades.Select(b => (b.Id, typed.MoraleOf(b), b.FoughtTurn)), auto.Brigades.Select(b => (b.Id, auto.MoraleOf(b), b.FoughtTurn)));
+            string Sections(GameState g) => string.Join(";", g.Brigades.Select(b => b.Id + " " + g.MoraleOf(b) + " " + b.FoughtTurn + " "
+                + string.Join(",", b.Sections.Select(s => s.Health))));
+            Assert.Equal(Sections(typed), Sections(auto));
             Assert.Equal(Get(typed, Attacker).Position, Get(auto, Attacker).Position);
         }
     }
@@ -205,19 +207,19 @@ public class AutoResolveCommandTests
         Assert.Equal((40, 0m, 2), (Input(game, EastFriend).Morale, Input(game, EastFriend).DefenceBonus, Input(game, EastFriend).JoinsRound));
     }
 
-    [Fact]
-    public void BIN_022_defence_points_reduce_the_damage_taken()
-    {
-        var plain = Resolve(Agreed());
-        var dug = Resolve(Agreed(before: g => g.AddTrenches(At(0, 1))));
-        int Lost(AutoResolveSummary s) => s.Brigades.Single(b => b.BrigadeId == Defender).Sections.Sum(x => x.HealthLost);
-
-        Assert.True(Lost(dug) < Lost(plain));
-    }
-
     private static AutoResolveRules Rules() => new(ParameterTable.Parse(Shipped), SectionTypeTable.Parse(TypesJson));
 
     private static AutoResolveBrigade Side(int health, int joins = 1) => new(new[] { new Section("infantry", health) }, 100, 0m, joins);
+
+    [Fact]
+    public void BIN_022_defence_points_reduce_the_damage_taken()
+    {
+        int Left(decimal bonus) => Rules().Resolve(new[] { Side(100) },
+            new[] { new AutoResolveBrigade(new[] { new Section("infantry", 100) }, 100, bonus) }, new SeededRandom(1)).SecondHealth[0];
+
+        Assert.Equal(40, Left(0m)); // 6 rounds of 10
+        Assert.Equal(46, Left(0.10m)); // 6 rounds of 9
+    }
 
     [Fact]
     public void BIN_022_a_reinforcement_neither_fires_nor_is_targeted_before_its_round()
@@ -264,6 +266,31 @@ public class AutoResolveCommandTests
         Assert.DoesNotContain(game.Brigades, b => b.Id == Defender);
         Assert.Contains(game.EventsFor("east").SelectMany(e => e.Results), r => r.Kind == EventResultKind.BattleLost);
         Assert.Contains("autoresolve=", game.CanonicalText());
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void BIN_023_a_later_battle_ended_another_way_clears_the_summary(bool retreat)
+    {
+        var game = Agreed(types: WeakTypesJson);
+        Resolve(game); // equal totals: nobody moves
+        Assert.NotNull(AutoResolveSummary.For(game, "west"));
+        // A second battle, placed directly: the attacker has already moved and fought this turn.
+        game.StartBattle(Attacker, Defender);
+        Assert.NotNull(AutoResolveSummary.For(game, "west")); // still the latest finished one
+
+        if (retreat) Accept(game, BattleChoices.Next(game)!.Retreats[0].Command);
+        else
+        {
+            Accept(game, new ChooseBattleCommand("east", Attacker, DefenderChoice.Fight));
+            Accept(game, new ReinforceCommand("east", Attacker, null));
+            Accept(game, new ReinforceCommand("west", Attacker, null));
+            Accept(game, new BattleResultCommand("west", Attacker, BattleOutcome.Draw, new SectionLoss[0]));
+        }
+
+        Assert.Null(AutoResolveSummary.For(game, "west"));
+        Assert.DoesNotContain("autoresolve=", game.CanonicalText());
     }
 
     [Fact]
