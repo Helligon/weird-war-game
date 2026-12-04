@@ -67,7 +67,7 @@ step "Screenshot from the built app"
 "$root/scripts/screenshot.sh" "$out/form.png" start -click 2,6 -press form -press form-count-5
 "$root/scripts/screenshot.sh" "$out/rolled.png" start -click 2,6 -press form -press form-count-5 -press form-roll -press form-hold-0 -press form-reroll
 "$root/scripts/screenshot.sh" "$out/forming.png" start -click 2,6 -press form -press form-roll -press form-close
-"$root/scripts/screenshot.sh" "$out/formed.png" saved -click 2,6 -press form -press form-roll -press form-close -press form -press form-confirm
+"$root/scripts/screenshot.sh" "$out/formed.png" saved -click 2,6 -press form -press form-roll -press form-close -press form -press ok:form-confirm
 # Resupply: the amount picker, and the Brigade after confirming.
 "$root/scripts/screenshot.sh" "$out/resupply.png" resupply -click 2,5 -press resupply -press amount-less
 "$root/scripts/screenshot.sh" "$out/resupplied.png" resupply -click 2,5 -press resupply -press play
@@ -99,7 +99,7 @@ draw=(-press card-7 -press play)
 "$root/scripts/screenshot.sh" "$out/draw.png" random-brigade "${draw[@]}"
 draw+=(-press form-hold-0 -press form-reroll -press form-close)
 "$root/scripts/screenshot.sh" "$out/draw-waiting.png" random-brigade "${draw[@]}"
-"$root/scripts/screenshot.sh" "$out/draw-confirmed.png" random-brigade "${draw[@]}" -press form -press form-confirm
+"$root/scripts/screenshot.sh" "$out/draw-confirmed.png" random-brigade "${draw[@]}" -press form -press ok:form-confirm
 # Attacking and the battle choices: the red mark, the defender's view, picking a retreat, the view coming back,
 # a reinforcement choice, and the fought battle with its restart.
 battle=(-click 8,6)
