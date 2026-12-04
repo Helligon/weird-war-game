@@ -146,6 +146,50 @@ public class SpentSectionTests
         Assert.Equal(4, DamageDone(g, first));
     }
 
+    /// <summary>The first Brigade has fired, then received the gun of a second Brigade that fired or fought; it may have passed its own on.</summary>
+    private static (GameState G, Brigade First) SwappedGuns(bool fought, bool keepOwn)
+    {
+        var (g, first, other) = Ready("field-gun", "riflemen");
+        var west = g.Factions.Single(f => f.Id == "west");
+        west.Cp = 10;
+        west._hand.Clear();
+        west._hand.Add("continuousShelling");
+        Accepted(g.ApplyCommand(Shot(g, first)));
+        if (fought) other.Fought(g.TurnNumber);
+        else Accepted(g.ApplyCommand(Shot(g, other)));
+        if (!keepOwn) Transfer(g, first, "field-gun", Add(g, At(1, 0), "riflemen"));
+        Transfer(g, other, "field-gun", first);
+        return (g, first);
+    }
+
+    private static CommandResult Shell(GameState g, Brigade b) => g.ApplyCommand(new PlayCardCommand("west", "continuousShelling", b.Id.ToString()));
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void BOM_035_Continuous_Shelling_is_refused_with_no_gun_able_to_fire(bool fought)
+    {
+        var (g, first) = SwappedGuns(fought, keepOwn: false);
+        var west = g.Factions.Single(f => f.Id == "west");
+        var before = g.ComputeHash();
+        var count = g.Log.Count;
+        var r = Shell(g, first);
+        Assert.False(r.Accepted);
+        Assert.Contains("BOM-035", r.Reason);
+        Assert.Equal(10, west.Cp);
+        Assert.Equal(new[] { "continuousShelling" }, west.Hand);
+        Assert.Equal(before, g.ComputeHash());
+        Assert.Equal(count, g.Log.Count);
+    }
+
+    [Fact]
+    public void BOM_035_Continuous_Shelling_is_accepted_with_one_gun_able_to_fire()
+    {
+        var (g, first) = SwappedGuns(fought: false, keepOwn: true);
+        Accepted(Shell(g, first));
+        Assert.Equal(4, DamageDone(g, first)); // P-BOM-02 fieldgun, its own gun only
+    }
+
     [Fact]
     public void BOM_034_on_the_owners_next_turn_the_gun_can_fire_from_its_new_Brigade()
     {
