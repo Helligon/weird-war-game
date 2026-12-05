@@ -15,7 +15,7 @@ public class BattleFiringTests
         "\"P-CMD-05\":{\"rifle\":100,\"shotgun\":30},\"P-CMD-06\":{\"rifle\":60,\"shotgun\":45}," +
         "\"P-CMD-07\":{\"rifle\":" + rifleSpread + ",\"shotgun\":80},\"P-CMD-08\":" + movingPenalty + "," +
         "\"P-CMD-11\":{\"rifle\":1,\"shotgun\":" + pellets + "},\"P-CMD-12\":50,\"P-CMD-13\":{\"rifle\":3,\"shotgun\":1}," +
-        "\"P-CMD-14\":200,\"P-CMD-15\":500,\"P-HIE-02\":{\"officer\":6}}";
+        "\"P-CMD-14\":200,\"P-CMD-15\":500,\"P-HIE-05\":20,\"P-HIE-02\":{\"officer\":6}}";
 
     private static FixedVector2 At(int x, int y) => new(Fixed.FromInt(x), Fixed.FromInt(y));
 

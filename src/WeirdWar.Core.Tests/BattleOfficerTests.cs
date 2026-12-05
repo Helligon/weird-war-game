@@ -13,7 +13,7 @@ public class BattleOfficerTests
         "\"P-CMD-05\":{\"rifle\":100,\"officer-rifle\":100},\"P-CMD-06\":{\"rifle\":60,\"officer-rifle\":60}," +
         "\"P-CMD-07\":{\"rifle\":0,\"officer-rifle\":0},\"P-CMD-08\":0," +
         "\"P-CMD-11\":{\"rifle\":1,\"officer-rifle\":1},\"P-CMD-12\":50,\"P-CMD-13\":{\"rifle\":3,\"officer-rifle\":3}," +
-        "\"P-CMD-14\":200,\"P-CMD-15\":500,\"P-HIE-02\":{\"officer\":6}}";
+        "\"P-CMD-14\":200,\"P-CMD-15\":500,\"P-HIE-05\":20,\"P-HIE-02\":{\"officer\":6}}";
 
     private static FixedVector2 At(int x, int y) => new(Fixed.FromInt(x), Fixed.FromInt(y));
 

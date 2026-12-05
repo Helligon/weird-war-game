@@ -49,7 +49,7 @@ namespace WeirdWar.Core.Battle
                     ["min"] = Point(map.Min),
                     ["max"] = Point(map.Max),
                     ["edges"] = map.SideEdges.Select(e => e.ToString()).ToList(),
-                    ["cover"] = map.Cover.Select(c => new object[] { Point(c.Min), Point(c.Max) }).ToList(),
+                    ["cover"] = map.Cover.Select(c => new object[] { Point(c.Min), Point(c.Max), c.Height.ToString() }).ToList(),
                 },
                 ["sides"] = state.Setup.Sides.Select(side => new Dictionary<string, object?>
                 {
@@ -149,7 +149,7 @@ namespace WeirdWar.Core.Battle
             var edges = List(Field(map, "edges")).Select(e => (BattleEdge)Enum.Parse(typeof(BattleEdge), (e as string)!)).ToList();
             if (edges.Count != 2) throw new FormatException("A map has an edge for each of two sides.");
             var cover = List(Field(map, "cover")).Select(List)
-                .Select(c => new CoverObject(ReadPoint(c[0]), ReadPoint(c[1]))).ToArray();
+                .Select(c => new CoverObject(ReadPoint(c[0]), ReadPoint(c[1]), ReadHeight(c[2]))).ToArray();
             return new BattleMap(ReadPoint(Field(map, "min")), ReadPoint(Field(map, "max")), edges[0], edges[1], cover);
         }
 
@@ -163,6 +163,13 @@ namespace WeirdWar.Core.Battle
                     new BattleOfficerSetup(Text(officer, "id"), ReadPoint(Field(officer, "position")), ReadAngle(Field(officer, "facing"))),
                     new DefenderBonus(Int(Field(brigade, "moraleBonus")), Int(Field(brigade, "defenceBonus"))));
             }));
+
+        private static CoverHeight ReadHeight(object? value) => value as string switch
+        {
+            nameof(CoverHeight.Low) => CoverHeight.Low,
+            nameof(CoverHeight.Tall) => CoverHeight.Tall,
+            _ => throw new FormatException("Cover must be Low or Tall."),
+        };
 
         // The reverse of each command's Canonical text.
         private static IBattleCommand ReadCommand(string text)
