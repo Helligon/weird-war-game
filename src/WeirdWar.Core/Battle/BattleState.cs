@@ -209,6 +209,16 @@ namespace WeirdWar.Core.Battle
             var change = Settings.OfficerDeathMorale;
             if (side.Brigades.All(b => b.Officer.IsDead)) change -= Settings.LeaderlessPenalty;
             foreach (var section in side.Brigades.SelectMany(b => b.Sections)) section.Shake(change);
+            if (dead.IsPlayerControlled) PassControl(side, dead);
+        }
+
+        // To the first living Officer of the side in setup order that no player has (PCH-003). With none left, no
+        // Officer is controlled (PCH-006). It follows from the simulation, so it is not a command and is not logged.
+        private static void PassControl(BattleSide side, BattleOfficer dead)
+        {
+            dead.IsPlayerControlled = false;
+            var next = side.Brigades.Select(b => b.Officer).FirstOrDefault(o => !o.IsDead && !o.IsPlayerControlled);
+            if (next != null) next.IsPlayerControlled = true;
         }
 
         /// <summary>The one entry point for actions (DLV-013). A rejected command changes nothing and is not logged.</summary>
