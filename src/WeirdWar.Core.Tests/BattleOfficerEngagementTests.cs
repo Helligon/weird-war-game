@@ -57,14 +57,11 @@ public class BattleOfficerEngagementTests
         return state.Shots.Where(s => s.ShooterOfficerId == 0).ToList();
     }
 
-    private static BattleState Armed()
-    {
-        var state = new BattleState(BattleSettings.Parse(Json), 1, Setup(), SectionTypeTable.LoadShipped(),
-            TestHits.Shipped, TestHits.Rules).HoldStill();
-        return state;
-    }
+    private static BattleState Armed() =>
+        new BattleState(BattleSettings.Parse(Json), 1, Setup(), SectionTypeTable.LoadShipped(), TestHits.Shipped,
+            TestHits.Rules).HoldStill();
 
-    // Degrees off the line from the Officer to a point, allowing for its spread.
+    // Whether the Officer faces the point exactly: it has no spread of its own to turn it.
     private static bool Toward(BattleState state, int x, int y)
     {
         var to = At(x, y) - Officer(state).Position;
@@ -182,6 +179,70 @@ public class BattleOfficerEngagementTests
         Assert.True(Officer(state).IsPlayerControlled);
         Assert.Null(Officer(state).Protected);
         Do(state, new ProtectCommand(0, 1));
+    }
+
+    private static void Destroy(BattleSection section) => section.Damage(section.Health);
+
+    [Fact]
+    public void CMD_018_DAI_005_a_target_order_lapses_when_its_section_is_destroyed()
+    {
+        var state = Battle();
+        Do(state, new OfficerTargetCommand(0, 2));
+        state.Advance();
+        Assert.Equal(At(0, 0), Officer(state).Position);
+        // Another enemy, so that the battle goes on (VIC-001).
+        state.Officers.Single(o => o.Id == 2).Position = At(15, 0);
+        Destroy(Section(state, 2));
+
+        state.Advance();
+
+        // Back to DAI-005: it walks to keep in front of a friendly Section.
+        Assert.NotEqual(At(0, 0), Officer(state).Position);
+    }
+
+    [Fact]
+    public void CMD_018_DAI_005_a_protect_order_lapses_when_its_section_is_destroyed()
+    {
+        var state = Battle();
+        Do(state, new OfficerProtectCommand(0, 1));
+        state.Advance();
+        Destroy(Section(state, 1));
+
+        for (var i = 0; i < 100; i++) state.Advance();
+
+        // DAI-005: it now keeps P-DAI-02 in front of Section 0.
+        var offset = Officer(state).Position - Section(state, 0).Position;
+        Assert.InRange((offset.Length - state.Settings.OfficerProtectDistance).Raw, -Fixed.One.Raw, Fixed.One.Raw);
+    }
+
+    [Fact]
+    public void CMD_010_a_dead_officer_no_longer_stops_its_ward_protecting()
+    {
+        var state = Battle();
+        Do(state, new OfficerProtectCommand(0, 0));
+        Rejected(state, new ProtectCommand(0, 1));
+
+        Officer(state).Damage(Officer(state).Health);
+
+        Do(state, new ProtectCommand(0, 1));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void CMD_018_CMD_011_fall_back_drops_the_engagement_order(int order)
+    {
+        var state = Battle();
+        Do(state, order == 0 ? new OfficerTargetCommand(0, 2)
+            : order == 1 ? new OfficerTargetGroundCommand(0, At(5, 0), Fixed.Zero)
+            : new OfficerProtectCommand(0, 0));
+
+        Do(state, new OfficerFallBackCommand(0));
+
+        Assert.Null(Officer(state).Target);
+        Assert.Null(Officer(state).GroundTarget);
+        Assert.Null(Officer(state).Protected);
     }
 
     [Fact]

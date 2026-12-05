@@ -139,9 +139,7 @@ namespace WeirdWar.Core.Battle
 
         private protected virtual string? Validate(BattleState state, BattleOfficer officer) => null;
 
-        private protected virtual void Apply(BattleState state, BattleOfficer officer) => Apply(officer);
-
-        private protected virtual void Apply(BattleOfficer officer) { }
+        private protected abstract void Apply(BattleState state, BattleOfficer officer);
 
         private protected string Name(string order) => order + " " + OfficerId.ToString(CultureInfo.InvariantCulture);
     }
@@ -167,7 +165,7 @@ namespace WeirdWar.Core.Battle
         private protected override string? Validate(BattleState state, BattleOfficer officer) =>
             MoveCommand.Refusal(state, "An Officer", officer.Waypoints.Count, Waypoints);
 
-        private protected override void Apply(BattleOfficer officer) => officer.MoveTo(Waypoints, Sprint);
+        private protected override void Apply(BattleState state, BattleOfficer officer) => officer.MoveTo(Waypoints, Sprint);
     }
 
     /// <summary>Stop for an Officer (CMD-018, CMD-006). <see cref="OfficerStopCommand"/> is the third-person one.</summary>
@@ -177,7 +175,7 @@ namespace WeirdWar.Core.Battle
 
         public override string Canonical => Name("officerhold");
 
-        private protected override void Apply(BattleOfficer officer) => officer.Hold();
+        private protected override void Apply(BattleState state, BattleOfficer officer) => officer.Hold();
     }
 
     /// <summary>Clear waypoints for an Officer (CMD-018, CMD-007).</summary>
@@ -187,7 +185,7 @@ namespace WeirdWar.Core.Battle
 
         public override string Canonical => Name("officerclearwaypoints");
 
-        private protected override void Apply(BattleOfficer officer) => officer.ClearWaypoints();
+        private protected override void Apply(BattleState state, BattleOfficer officer) => officer.ClearWaypoints();
     }
 
     /// <summary>Fall back for an Officer (CMD-018, CMD-011).</summary>
@@ -197,7 +195,7 @@ namespace WeirdWar.Core.Battle
 
         public override string Canonical => Name("officerfallback");
 
-        private protected override void Apply(BattleOfficer officer) => officer.FallBack();
+        private protected override void Apply(BattleState state, BattleOfficer officer) => officer.FallBack();
     }
 
     /// <summary>Target for an Officer (CMD-018, CMD-008), as <see cref="TargetCommand"/>.</summary>
@@ -231,7 +229,7 @@ namespace WeirdWar.Core.Battle
         private protected override string? Validate(BattleState state, BattleOfficer officer) =>
             TargetGroundCommand.Refusal(state, officer.Weapon, Area);
 
-        private protected override void Apply(BattleOfficer officer) => officer.Engage(null, Area, null);
+        private protected override void Apply(BattleState state, BattleOfficer officer) => officer.Engage(null, Area, null);
     }
 
     /// <summary>Protect for an Officer (CMD-018, CMD-010): keep in front of an allied Section.</summary>
