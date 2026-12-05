@@ -7,7 +7,7 @@ public class BattleReplayTests
 {
     // Pinned (MUL-017): Linux CI and a Mac must both reach it. A deliberate change to the rules, the hashed text or
     // section-types.json moves it; anything else that does is a divergence.
-    private const string PinnedHash = "5f99a91fb1d85c5f80fff324757fa5ec885757d9aa4974d892fc82b455661a6d";
+    private const string PinnedHash = "afc4b047750d38bb36fac5c44fda927b386263e17807df0a0a89c7cc2d6679d1";
 
     private const int EndStep = 120;
 
@@ -24,7 +24,7 @@ public class BattleReplayTests
         "\"P-CMD-07\":{\"rifle\":17,\"mg\":43,\"gun\":11,\"pistol\":13},\"P-CMD-08\":29," +
         "\"P-CMD-11\":{\"rifle\":1,\"mg\":2,\"gun\":1,\"pistol\":1},\"P-CMD-12\":70," +
         "\"P-CMD-13\":{\"rifle\":1,\"mg\":1,\"gun\":3,\"pistol\":1},\"P-CMD-14\":170,\"P-CMD-15\":600," +
-        "\"P-HIE-05\":20,\"P-MOR-05\":{\"well-supplied\":10,\"overextended\":-10,\"casualty\":-1,\"casualty-health-percent\":2,\"friendly-destroyed\":-10,\"enemy-destroyed\":5,\"officer-death\":-10,\"nearby\":20},\"P-PCH-01\":20,\"P-HIE-02\":{\"officer\":30}}";
+        "\"P-HIE-05\":20,\"P-MOR-05\":{\"well-supplied\":10,\"overextended\":-10,\"casualty\":-1,\"casualty-health-percent\":2,\"friendly-destroyed\":-10,\"enemy-destroyed\":5,\"officer-death\":-10,\"nearby\":20,\"cover-recovery-factor\":2},\"P-MOR-06\":1,\"P-MOR-09\":5,\"P-PCH-01\":20,\"P-HIE-02\":{\"officer\":30}}";
 
     private static BattleSettings Settings(string json = Json) => BattleSettings.Parse(json);
 
