@@ -5,7 +5,7 @@ status: decided
 phase: unassigned
 tags: [battle, map]
 related: ["[[map-and-locations]]", "[[deployment]]"]
-updated: 2026-11-21
+updated: 2026-12-05
 ---
 
 # Battle maps
@@ -31,7 +31,8 @@ Battle maps are generated from the terrain of the campaign location where the ba
 - **BMP-003** (`decided`): Battle-map terrain MUST weight the selection of overextended deployment patterns (see [[deployment]]).
 - **BMP-004** (`decided`): Each side MUST have its own map edge, which routing Units flee towards (see [[victory-and-routing]]).
 - **BMP-005** (`decided`): Battle maps MUST include cover that Sections can use (see [[commands]]).
-- **BMP-006** (`decided`): An HQ battle MUST include the HQ's fortifications and garrison (see [[map-and-locations]]).
+- **BMP-006** (`decided`): An HQ battle MUST include the HQ's fortifications and garrison (see [[map-and-locations]]). (DEC-175) The garrison is left to a later Feature; the first version has the fortifications only.
+- **BMP-011** (`decided`, DEC-175): Water on a battle map MUST be impassable, so a river is crossed only at a bridge. Built after the first playtest.
 
 ## Parameters
 | ID | Name | Value | Status |

@@ -38,7 +38,7 @@ flowchart TD
 - **HIE-014** (`decided`, DEC-165): A defence value MUST take a percentage off the damage of a hit that gets through (P-HIE-04). "+10 percentage points defence" (P-MAP-08) adds to that percentage.
 - **HIE-015** (`decided`, DEC-165): Damage MUST come off the Section's shared health, whichever Unit was struck (HIE-004).
 - **HIE-016** (`decided`, DEC-165): Differences between close-range and long-range weapons MUST come only from range, rate of fire, spread and damage per shot (a shotgun fires several pellets). Damage MUST NOT fall off with distance.
-- **HIE-017** (`decided`, DEC-173): Cover MUST be either low or tall. Tall cover MUST stop every shot that reaches it, from either side. Low cover MUST NOT stop shots; a target next to it (P-CMD-04) hit by a shot that crossed it MUST get extra defence (P-HIE-05), added to its defence as HIE-014 does.
+- **HIE-017** (`decided`, DEC-173): Cover MUST be either low or tall. Tall cover MUST stop every shot that reaches it, from either side. Low cover MUST NOT stop shots; a target next to it (P-CMD-04) hit by a shot that crossed it MUST get extra defence (P-HIE-05), added to its defence as HIE-014 does. (DEC-175) A target inside low cover MUST get the bonus against shots from outside it, and the shooter's own cover MUST NOT give its target the bonus.
 - **HIE-018** (`decided`, DEC-173): A shot MUST pass through Units and Officers of the shooter's own side. There is no friendly fire.
 - **HIE-007** (`decided`): Commands are given to Sections, not individual Units (see [[commands]]).
 - **HIE-008** (`proposed`): Damage to a single-Unit Section SHOULD be shown on the model itself (smoke, limping, plates falling off).
