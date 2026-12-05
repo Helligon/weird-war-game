@@ -124,6 +124,10 @@ namespace WeirdWar.Screen
                     Move(5, (14, 5), (13, 4), (12, 4), (11, 3), (10, 3)),
                     End, DiscardIfOver,
                 }).ToArray(),
+                // West has dug in under its Brigade beside the HQ.
+                ["dug-in"] = DugIn(),
+                // The same, and the Brigade has since moved off the trenches.
+                ["dug-in-left"] = DugIn().Append(Move(5, (14, 5))).ToArray(),
                 // East's 1st Brigade has marched far outside its territory and back and forth until its SP is spent.
                 ["desertion"] = Marched(),
                 // East's 2nd Brigade gives all its Sections away and is disbanded.
@@ -155,6 +159,11 @@ namespace WeirdWar.Screen
         // Both sides pass this many turns.
         private static Func<GameState, ICommand?>[] Turns(int turns) => Enumerable.Range(0, turns)
             .SelectMany(_ => new Func<GameState, ICommand?>[] { End, DiscardIfOver, End, DiscardIfOver }).ToArray();
+
+        private static Func<GameState, ICommand?>[] DugIn() => Turns(7).Concat(new Func<GameState, ICommand?>[]
+        {
+            End, DiscardIfOver, s => new PlayCardCommand(s.ActiveFaction, "digIn", "15,5"),
+        }).ToArray();
 
         private static Func<GameState, ICommand?>[] Marched()
         {
