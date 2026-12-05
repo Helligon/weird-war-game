@@ -6,7 +6,7 @@ namespace WeirdWar.Core.Tests;
 public class BattleMovementTests
 {
     // 10 steps a second: 1000 cm/s is one whole unit of distance per step.
-    private static readonly string Json = "{" + TestWeapons.Json("riflemen", "field-gun") + "\"stepsPerSecond\":10,\"P-CMD-01\":2,\"P-CMD-04\":3," +
+    private static readonly string Json = "{" + TestWeapons.Json("riflemen", "field-gun") + "\"stepsPerSecond\":10,\"P-CMD-01\":2,\"P-CMD-04\":3,\"P-DAI-01\":25," +
         "\"P-CMD-09\":{\"riflemen\":2000,\"field-gun\":1500,\"officer\":2000},\"P-CMD-10\":{\"riflemen\":1000,\"field-gun\":1000,\"officer\":1000}}";
 
     private static BattleSettings Settings() => BattleSettings.Parse(Json);
@@ -21,12 +21,12 @@ public class BattleMovementTests
     {
         BrigadeSetup Brigade() => new(
             new[] { new SectionSetup("riflemen", 10, start, default), new SectionSetup("field-gun", 9, start, default) },
-            new BattleOfficerSetup("generic", default, default));
+            new BattleOfficerSetup("generic", default, default, playerControlled: true));
         return new BattleSetup(new SideSetup("red", new[] { Brigade() }), new SideSetup("blue", new[] { Brigade() }), map ?? Map());
     }
 
     private static BattleState Battle(BattleMap? map = null, FixedVector2 start = default) =>
-        new(Settings(), 1, Setup(map, start), SectionTypeTable.LoadShipped(), TestHits.Shipped);
+        new BattleState(Settings(), 1, Setup(map, start), SectionTypeTable.LoadShipped(), TestHits.Shipped, TestHits.Rules).HoldFire();
 
     private static BattleSection Section(BattleState state, int id) => state.Sections.Single(s => s.Id == id);
 
@@ -52,6 +52,8 @@ public class BattleMovementTests
     {
         var state = Battle();
         Do(state, new MoveCommand(0, At(x, y)));
+        // So it stays where it arrives (DAI-001).
+        Do(state, new StopCommand(0));
         Assert.Null(Section(state, 0).Cover);
         Steps(state, 60);
 
@@ -173,17 +175,21 @@ public class BattleMovementTests
     [Fact]
     public void MUL_015_the_hash_covers_the_map_and_sprint_and_the_battle_replays()
     {
+        // Set without a command: the logged command differs too, and would hide sprint missing from the Section's hash.
         var walking = Battle();
-        var sprinting = Battle();
-        Do(walking, new MoveCommand(0, At(30, 0)));
-        Do(sprinting, new MoveCommand(0, true, At(30, 0)));
-        Assert.NotEqual(walking.ComputeHash(), sprinting.ComputeHash());
+        var hurrying = Battle();
+        Section(walking, 0).Move(new[] { At(30, 0) }, false);
+        Section(hurrying, 0).Move(new[] { At(30, 0) }, true);
+        Assert.NotEqual(walking.ComputeHash(), hurrying.ComputeHash());
         Assert.NotEqual(Battle().ComputeHash(), Battle(Map(first: BattleEdge.North)).ComputeHash());
 
+        // Not silenced: a replay has Sections firing by themselves (DAI-006).
+        var sprinting = new BattleState(Settings(), 1, Setup(), SectionTypeTable.LoadShipped(), TestHits.Shipped, TestHits.Rules);
+        Do(sprinting, new MoveCommand(0, true, At(30, 0)));
         Steps(sprinting, 3);
         Do(sprinting, new FallBackCommand(2));
         Steps(sprinting, 20);
-        var replayed = BattleState.Replay(Settings(), 1, Setup(), SectionTypeTable.LoadShipped(), TestHits.Shipped, sprinting.Log, sprinting.Step);
+        var replayed = BattleState.Replay(Settings(), 1, Setup(), SectionTypeTable.LoadShipped(), TestHits.Shipped, TestHits.Rules, sprinting.Log, sprinting.Step);
         Assert.Equal(sprinting.ComputeHash(), replayed.ComputeHash());
     }
 
@@ -198,6 +204,6 @@ public class BattleMovementTests
         Assert.Throws<FormatException>(() => BattleSettings.Parse(Json.Replace("P-CMD-09", "other")));
         Assert.Throws<FormatException>(() => shipped.SprintSpeed("nothing"));
         Assert.Throws<FormatException>(() => new BattleState(
-            BattleSettings.Parse(Json.Replace("\"riflemen\":2000,", "")), 1, Setup(), SectionTypeTable.LoadShipped(), TestHits.Shipped));
+            BattleSettings.Parse(Json.Replace("\"riflemen\":2000,", "")), 1, Setup(), SectionTypeTable.LoadShipped(), TestHits.Shipped, TestHits.Rules));
     }
 }

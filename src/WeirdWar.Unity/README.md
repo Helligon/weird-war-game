@@ -16,6 +16,7 @@ To play: `scripts/check_unity.sh`, then `open src/WeirdWar.Unity/Builds/WeirdWar
 - When the game has a winner (or a draw), a box over the map says so and offers RESTART, which starts the demo afresh (SCR-009).
 - Results, logs and the screenshots are in `Logs/check/` (not committed). The app is `Builds/WeirdWar.app`.
 - Running the app, including for screenshots, needs a logged-in Mac session. CI has no Unity licence, so Unity checks run locally only.
+- `-skirmish` starts the greybox battle instead of the campaign, played from behind your Officer: `open src/WeirdWar.Unity/Builds/WeirdWar.app --args -skirmish`. `-overview` shows the whole map instead, with no controls. With it, `-situation` is `start`, `advance` or `over`, and `scripts/screenshot.sh <out.png> <situation> -skirmish` checks the battle picture.
 - App arguments: `-screenshot <path>` renders in a window (1280x720 unless `-window` says otherwise), saves a PNG and quits; `-situation <name>` picks the position; `-reveal` starts with the whole map revealed.
 - `-click column,row` (screenshot runs) clicks that hex with the mouse first (repeat it to click several in order), and fails if a Brigade is not then selected there.
 - `-press name` (screenshot runs, after any clicks) presses a button with the mouse (`end-turn`, `card-0`...) and fails if nothing happens. `-window 1280x900` sets the window size, to try other screen shapes (SCR-017).

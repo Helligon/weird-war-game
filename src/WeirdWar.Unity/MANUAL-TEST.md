@@ -182,7 +182,47 @@ This replaces the letterbox step in section 11.
 - [ ] Clicks, hover, drag, arrow keys and the jump to a selected Brigade are right at every size and both zoom steps.
 - [ ] The result form and winner screen sit properly (`-situation contact`, `-situation won`).
 
-## 17. Notes and Feedback
+## 17. Greybox skirmish (FOW-011, CMD-027, VIC-001)
+Start with `open src/WeirdWar.Unity/Builds/WeirdWar.app --args -skirmish -overview` (Cmd+Q quits). This is the fixed view of the whole map, with no controls.
+- [ ] The two sides (blue yours, red the enemy), low (pale, flat) and tall (dark, high) cover, and both edges can be told apart at a glance.
+- [ ] Officers stand out: taller, with a yellow marker.
+- [ ] Labels are readable and not badly overlapping, and each moves with its Section.
+- [ ] Both sides are shown from the start; a destroyed Section's label goes.
+- [ ] `--args -skirmish -situation over` shows the result in the middle and nothing moves.
+- [ ] Without `-skirmish` the campaign starts as before.
+
+## 18. Officer in third person (PCH-001, PCH-010, PCH-012, TEC-020)
+Start with `open src/WeirdWar.Unity/Builds/WeirdWar.app --args -skirmish`. W, A, S, D move, the mouse turns, left click fires, left Shift sprints, Esc frees the mouse and a click takes it back. Shots have no visual or sound effect yet.
+- [ ] Movement, aiming and shooting feel as good as Spike 2.
+- [ ] Turning feels like a person, not a tank turret.
+- [ ] The mouse is captured and freed as expected, also after Cmd+Tab away and back.
+- [ ] The camera is behind and above the Officer, and the aim line shows where it points.
+- [ ] Movement looks smooth enough (the battle runs 30 steps a second).
+
+## 19. Choosing the Officer (PCH-002)
+Start with `open src/WeirdWar.Unity/Builds/WeirdWar.app --args -skirmish`.
+- [ ] Before anything moves, a panel over the whole-map view offers Officer 1 and Officer 2, each with its Brigade's Sections.
+- [ ] The picker makes it clear which Officer is which on the map.
+- [ ] Nothing moves or fires until one is chosen, however long you wait.
+- [ ] Click one: the view goes behind that Officer, and the mouse is captured without firing a shot. Again from a fresh launch with the other.
+- [ ] The other Officer is run by the AI.
+
+## 20. Tactical view (CMD-001, CMD-002, CMD-017, PCH-011)
+Start with `open src/WeirdWar.Unity/Builds/WeirdWar.app --args -skirmish` and choose an Officer. Tab switches the view; in the tactical view a left click selects one of your Sections. With one selected, a left click on the ground adds a waypoint (hold Shift to sprint), X stops, C clears waypoints, F falls back (or use the buttons at the left) and a right click deselects. A left click on an enemy Section targets it; G then a click targets ground; P then a click on one of your Sections protects it. A left click on your other Officer (the one you did not choose) selects it; it takes the move, X, C and F orders only.
+- [ ] The sweep feels smooth and not too slow.
+- [ ] The top-down view is easy to read, with your edge at the bottom.
+- [ ] Nothing moves while the view is up or sweeping, and the battle carries on once the camera is back.
+- [ ] The selected Section's label stands out; right-clicking clears it.
+- [ ] Holding W while pressing Tab does not leave the Officer walking afterwards.
+- [ ] Selecting and ordering is quick and clear.
+- [ ] Waypoint lines and the selection are easy to see.
+- [ ] Pressing an order button does not also add a waypoint.
+- [ ] A third waypoint shows why it was refused.
+- [ ] The red line to a targeted Section is clear against the ground and units.
+- [ ] After G or P, it is clear that a click is awaited.
+- [ ] Your other Officer is easy to click and order; your own Officer cannot be selected.
+
+## 21. Notes and Feedback
 - resolution too small still - fonts aren't showing well. I am thinking a map zoom function would be good.
 - hex highlighting for movement is too much - it should be more muted.
 - the number of cards you're allowed in your hand is not visible anywhere - can we add "5/8" after where it says "CARDS"

@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using WeirdWar.Core.Serialization;
+using WeirdWar.Core.Simulation;
 
 namespace WeirdWar.Core.Battle
 {
@@ -21,7 +22,7 @@ namespace WeirdWar.Core.Battle
 
         private BattleSettings(int officerHealth, SortedDictionary<string, Weapon> weapons, int movingSpread, Fixed targetRadius,
             Fixed unitSpacing, Fixed protectDistance, int stepsPerSecond, int maxWaypoints, int coverDistance,
-            SortedDictionary<string, int> walkSpeeds, SortedDictionary<string, int> sprintSpeeds)
+            SortedDictionary<string, int> walkSpeeds, SortedDictionary<string, int> sprintSpeeds, int lowCoverDefence)
         {
             OfficerHealth = officerHealth;
             _weapons = weapons;
@@ -30,11 +31,57 @@ namespace WeirdWar.Core.Battle
             UnitSpacing = unitSpacing;
             ProtectDistance = protectDistance;
             CoverDistance = coverDistance;
+            LowCoverDefence = lowCoverDefence;
             _sprintSpeeds = sprintSpeeds;
             StepsPerSecond = stepsPerSecond;
             MaxWaypoints = maxWaypoints;
             _walkSpeeds = walkSpeeds;
         }
+
+        /// <summary>Morale points a Well Supplied Brigade's Sections start with on top of base (MOR-019, P-MOR-05).</summary>
+        public int WellSuppliedMorale { get; private set; }
+
+        /// <summary>The same for an Overextended Brigade: 0 or less (MOR-019, P-MOR-05).</summary>
+        public int OverextendedMorale { get; private set; }
+
+        /// <summary>Morale for each share of full health lost: 0 or less (MOR-019, P-MOR-05).</summary>
+        public int CasualtyMorale { get; private set; }
+
+        /// <summary>That share, as a percentage of full health (P-MOR-05).</summary>
+        public int CasualtyHealthPercent { get; private set; }
+
+        /// <summary>Morale of nearby friends when a Section is destroyed: 0 or less (P-MOR-05).</summary>
+        public int FriendlyDestroyedMorale { get; private set; }
+
+        /// <summary>Morale of nearby friends when a Section routs: 0 or less (P-MOR-05).</summary>
+        public int FriendlyRoutedMorale { get; private set; }
+
+        /// <summary>Morale of each Section that fired on an enemy that is destroyed or routs (P-MOR-05).</summary>
+        public int EnemyDestroyedMorale { get; private set; }
+
+        /// <summary>Morale of a side's Sections when one of its Officers dies: 0 or less (P-MOR-05).</summary>
+        public int OfficerDeathMorale { get; private set; }
+
+        /// <summary>How near counts as nearby, in metres (P-MOR-05).</summary>
+        public int MoraleNearby { get; private set; }
+
+        /// <summary>Points lost on top when a side's last Officer dies (PCH-005, P-PCH-01).</summary>
+        public int LeaderlessPenalty { get; private set; }
+
+        /// <summary>Morale recovered each second while not taking fire (MOR-013, P-MOR-06).</summary>
+        public int MoraleRecovery { get; private set; }
+
+        /// <summary>What recovery is multiplied by in cover near a friendly Officer (MOR-019, P-MOR-05).</summary>
+        public int CoverRecoveryFactor { get; private set; }
+
+        /// <summary>Seconds after the last shot that a Section still counts as taking fire (MOR-014, P-MOR-09).</summary>
+        public int TakingFireSeconds { get; private set; }
+
+        /// <summary>Health a Medic gives a Section back each minute (ROS-009, P-ROS-02).</summary>
+        public int HealingPerMinute { get; private set; }
+
+        /// <summary>How near a Medic a Section is healed, in metres (ROS-009, P-ROS-02).</summary>
+        public int HealingReach { get; private set; }
 
         /// <summary>The key for Officers in the values listed by type: an Officer is not a Section type (HIE-006).</summary>
         internal const string OfficerKey = "officer";
@@ -50,6 +97,27 @@ namespace WeirdWar.Core.Battle
 
         /// <summary>How close to cover's edge a waypoint counts as next to it, in metres (CMD-005, P-CMD-04).</summary>
         public int CoverDistance { get; }
+
+        /// <summary>How near cover must be for a Section with no orders to take it, in metres (DAI-001, P-DAI-01).</summary>
+        public int NearbyCoverDistance { get; private set; }
+
+        /// <summary>How near an uncontrolled Officer keeps to the Section it protects, in metres (DAI-005, P-DAI-02).</summary>
+        public Fixed OfficerProtectDistance { get; private set; }
+
+        /// <summary>The least seconds between an uncontrolled Officer's firings (DAI-007, P-DAI-03).</summary>
+        public int OfficerAiFiringSeconds { get; private set; }
+
+        /// <summary>Spread an uncontrolled Officer adds, in tenths of a degree (DAI-007, PCH-014, P-DAI-05).</summary>
+        public int OfficerAiSpread { get; private set; }
+
+        /// <summary>An uncontrolled Officer's firing interval as a percentage of its weapon's (DAI-007, P-DAI-06).</summary>
+        public int OfficerAiIntervalPercent { get; private set; }
+
+        internal string OfficerAiText() => string.Format(CultureInfo.InvariantCulture, "{0} {1} {2} {3}",
+            OfficerProtectDistance.Raw, OfficerAiFiringSeconds, OfficerAiSpread, OfficerAiIntervalPercent);
+
+        /// <summary>Defence low cover adds against a shot that crossed it, in percentage points (HIE-017, P-HIE-05).</summary>
+        public int LowCoverDefence { get; }
 
         /// <summary>Spread added while moving, in tenths of a degree (CMD-023, P-CMD-08).</summary>
         public int MovingSpread { get; }
@@ -87,7 +155,12 @@ namespace WeirdWar.Core.Battle
             void Line(params object[] parts) => text.Append(string.Join(" ",
                 parts.Select(p => Convert.ToString(p, CultureInfo.InvariantCulture)))).Append('\n');
             Line("battle", StepsPerSecond, MaxWaypoints, CoverDistance, OfficerHealth, MovingSpread,
-                TargetRadius.Raw, UnitSpacing.Raw, ProtectDistance.Raw);
+                TargetRadius.Raw, UnitSpacing.Raw, ProtectDistance.Raw, LowCoverDefence, NearbyCoverDistance);
+            Line("officerai", OfficerAiText());
+            Line("morale", WellSuppliedMorale, OverextendedMorale);
+            Line("moraleevents", MoraleEventText());
+            Line("moralerecovery", MoraleRecoveryText());
+            Line("healing", HealingText());
             foreach (var speed in _walkSpeeds) Line("walk", speed.Key, speed.Value);
             foreach (var speed in _sprintSpeeds) Line("sprint", speed.Key, speed.Value);
             foreach (var carried in _weapons)
@@ -98,6 +171,17 @@ namespace WeirdWar.Core.Battle
             return text.ToString();
         }
 
+        internal string MoraleEventText() => string.Join(" ", new[]
+            {
+                CasualtyMorale, CasualtyHealthPercent, FriendlyDestroyedMorale, EnemyDestroyedMorale, OfficerDeathMorale,
+                MoraleNearby, LeaderlessPenalty, FriendlyRoutedMorale,
+            }.Select(v => v.ToString(CultureInfo.InvariantCulture)));
+
+        internal string MoraleRecoveryText() => string.Format(CultureInfo.InvariantCulture, "{0} {1} {2}",
+            MoraleRecovery, CoverRecoveryFactor, TakingFireSeconds);
+
+        internal string HealingText() => string.Format(CultureInfo.InvariantCulture, "{0} {1}", HealingPerMinute, HealingReach);
+
         public static BattleSettings Parse(string json)
         {
             var values = Json.Parse(json) as Dictionary<string, object?>
@@ -107,9 +191,34 @@ namespace WeirdWar.Core.Battle
             var coverDistance = Positive(values, "P-CMD-04", MaxCoverDistance);
             var walkSpeeds = Speeds(values, "P-CMD-10", stepsPerSecond);
             var sprintSpeeds = Speeds(values, "P-CMD-09", stepsPerSecond);
+            var morale = Group(values, "P-MOR-05");
+            var healing = Group(values, "P-ROS-02");
             return new BattleSettings(Positive(Group(values, "P-HIE-02"), OfficerKey, MaxHealth), Weapons(values), Number(values, "P-CMD-08", 0, MaxSpread),
                 Metres(values, "P-CMD-12"), Metres(values, "P-CMD-14"), Metres(values, "P-CMD-15"), stepsPerSecond, maxWaypoints, coverDistance,
-                walkSpeeds, sprintSpeeds);
+                walkSpeeds, sprintSpeeds, Number(values, "P-HIE-05", 0, 100))
+            {
+                NearbyCoverDistance = Positive(values, "P-DAI-01", MaxCoverDistance),
+                OfficerProtectDistance = Fixed.FromInt(Positive(values, "P-DAI-02", MaxRange)),
+                OfficerAiFiringSeconds = Positive(values, "P-DAI-03", MaxAiFiringSeconds),
+                OfficerAiSpread = Positive(values, "P-DAI-05", MaxSpread),
+                // Above 100, so that it is always slower than the player (DAI-007).
+                OfficerAiIntervalPercent = Number(values, "P-DAI-06", 101, MaxAiIntervalPercent),
+                WellSuppliedMorale = Number(morale, "well-supplied", 0, BattleRules.MaxMorale),
+                OverextendedMorale = Number(morale, "overextended", -BattleRules.MaxMorale, 0),
+                CasualtyMorale = Number(morale, "casualty", -BattleRules.MaxMorale, 0),
+                CasualtyHealthPercent = Number(morale, "casualty-health-percent", 1, 100),
+                FriendlyDestroyedMorale = Number(morale, "friendly-destroyed", -BattleRules.MaxMorale, 0),
+                FriendlyRoutedMorale = Number(morale, "friendly-routed", -BattleRules.MaxMorale, 0),
+                EnemyDestroyedMorale = Number(morale, "enemy-destroyed", 0, BattleRules.MaxMorale),
+                OfficerDeathMorale = Number(morale, "officer-death", -BattleRules.MaxMorale, 0),
+                MoraleNearby = Positive(morale, "nearby", MaxRange),
+                LeaderlessPenalty = Number(values, "P-PCH-01", 0, BattleRules.MaxMorale),
+                MoraleRecovery = Number(values, "P-MOR-06", 0, BattleRules.MaxMorale),
+                CoverRecoveryFactor = Number(morale, "cover-recovery-factor", 1, MaxRecoveryFactor),
+                TakingFireSeconds = Number(values, "P-MOR-09", 0, MaxTakingFireSeconds),
+                HealingPerMinute = Number(healing, "health-per-minute", 0, MaxHealingPerMinute),
+                HealingReach = Positive(healing, "reach", MaxRange),
+            };
         }
 
         private static Dictionary<string, object?> Group(Dictionary<string, object?> values, string key) =>
@@ -171,6 +280,11 @@ namespace WeirdWar.Core.Battle
         private const int MaxDamage = 10000;
         private const int MaxSize = 10000;
         private const int MaxHealth = 10000;
+        private const int MaxRecoveryFactor = 10;
+        private const int MaxTakingFireSeconds = 3600;
+        private const int MaxHealingPerMinute = 60000;
+        private const int MaxAiFiringSeconds = 3600;
+        private const int MaxAiIntervalPercent = 1000;
 
         private static int Positive(Dictionary<string, object?> values, string key, int max) => Number(values, key, 1, max);
 
@@ -180,6 +294,14 @@ namespace WeirdWar.Core.Battle
                 throw new FormatException("Battle settings need \"" + key + "\": a whole number from " + min + " to " + max + ".");
             return (int)number;
         }
+
+        /// <summary>
+        /// The radius of the area the player's Target ground order covers, in metres (CMD-009), from the shipped data.
+        /// Each command carries its own radius, so it is not a setting of the battle.
+        /// </summary>
+        public static int LoadShippedGroundAreaRadius() => Positive(
+            Json.Parse(File.ReadAllText(ParameterTable.ShippedPath("battle.json"))) as Dictionary<string, object?>
+                ?? throw new FormatException("Battle settings must be a JSON object."), "ground-area-radius", MaxRange);
 
         public static BattleSettings LoadShipped() => Parse(File.ReadAllText(ParameterTable.ShippedPath("battle.json")));
     }

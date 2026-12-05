@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using WeirdWar.Core.Simulation;
 
 namespace WeirdWar.Core.Battle
 {
@@ -19,6 +20,8 @@ namespace WeirdWar.Core.Battle
             var section = state.Sections.FirstOrDefault(s => s.Id == SectionId);
             if (section == null) return "There is no Section " + SectionId.ToString(CultureInfo.InvariantCulture) + ".";
             if (section.IsDestroyed) return "That Section has been destroyed.";
+            if (section.HasEscaped) return "That Section has left the battle.";
+            if (section.IsRouting) return "A routing Section takes no orders.";
             return Validate(state, section);
         }
 
@@ -31,6 +34,32 @@ namespace WeirdWar.Core.Battle
         private protected virtual void Apply(BattleSection section) { }
 
         private protected string Name(string order) => order + " " + SectionId.ToString(CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>
+    /// Places a Section in its side's deployment zone before the first step (DEP-001, DEP-009). An Overextended Brigade
+    /// does not choose, so its Sections stay where the setup put them.
+    /// </summary>
+    public sealed class PlaceSectionCommand : SectionCommand
+    {
+        public PlaceSectionCommand(int sectionId, FixedVector2 position) : base(sectionId) { Position = position; }
+
+        public FixedVector2 Position { get; }
+
+        public override string Canonical => Name("place") + MoveCommand.Points(new[] { Position });
+
+        private protected override string? Validate(BattleState state, BattleSection section)
+        {
+            if (state.Step != 0) return "The battle has started.";
+            var side = state.SideOf(section);
+            if (side.Brigades.First(b => b.Sections.Contains(section)).Supply == SupplyState.Overextended)
+                return "An Overextended Brigade does not choose where it deploys.";
+            var zone = state.Map.DeploymentZone(side == state.Sides[0] ? 0 : 1);
+            if (zone == null) return "This map has no deployment zones.";
+            return zone.Contains(Position) ? null : "That is outside the deployment zone.";
+        }
+
+        private protected override void Apply(BattleSection section) => section.Position = Position;
     }
 
     /// <summary>Move (CMD-005): waypoints to walk to in order, added to any already queued (CMD-020).</summary>
@@ -49,16 +78,21 @@ namespace WeirdWar.Core.Battle
 
         public bool Sprint { get; }
 
-        public override string Canonical => Name("move") + (Sprint ? " sprint" : "") + string.Concat(Waypoints.Select(w =>
+        public override string Canonical => Name("move") + (Sprint ? " sprint" : "") + Points(Waypoints);
+
+        internal static string Points(IReadOnlyList<FixedVector2> points) => string.Concat(points.Select(w =>
             string.Format(CultureInfo.InvariantCulture, " {0},{1}", w.X.Raw, w.Y.Raw)));
 
-        private protected override string? Validate(BattleState state, BattleSection section)
+        private protected override string? Validate(BattleState state, BattleSection section) =>
+            Refusal(state, "A Section", section.Waypoints.Count, Waypoints);
+
+        // Shared with an Officer's Move (CMD-018).
+        internal static string? Refusal(BattleState state, string who, int queued, IReadOnlyList<FixedVector2> added)
         {
-            if (Waypoints.Count == 0) return "A Move needs at least one waypoint.";
-            if (Waypoints.Count > state.Settings.MaxWaypoints - section.Waypoints.Count)
-                return "A Section can have at most " + state.Settings.MaxWaypoints.ToString(CultureInfo.InvariantCulture) + " waypoints.";
-            if (!Waypoints.All(state.Map.Contains)) return "That is off the battlefield.";
-            return null;
+            if (added.Count == 0) return "A Move needs at least one waypoint.";
+            if (added.Count > state.Settings.MaxWaypoints - queued)
+                return who + " can have at most " + state.Settings.MaxWaypoints.ToString(CultureInfo.InvariantCulture) + " waypoints.";
+            return added.All(state.Map.Contains) ? null : "That is off the battlefield.";
         }
 
         private protected override void Apply(BattleSection section) => section.Move(Waypoints, Sprint);
@@ -78,6 +112,7 @@ namespace WeirdWar.Core.Battle
 
         private protected override string? Validate(BattleState state, BattleSection section)
         {
+            if (state.AwaitsDeployment) return BattleState.NotStarted;
             if (!state.Map.Contains(Aim)) return "That is off the battlefield.";
             if (Aim.Equals(section.Position)) return "A Section cannot fire at where it stands.";
             return section.CannotFire(state.Step);
@@ -120,6 +155,7 @@ namespace WeirdWar.Core.Battle
             var target = state.Sections.FirstOrDefault(s => s.Id == TargetSectionId);
             if (target == null) return "There is no Section " + TargetSectionId.ToString(CultureInfo.InvariantCulture) + ".";
             if (target.IsDestroyed) return "That Section has been destroyed.";
+            if (target.HasEscaped) return "That Section has left the battle.";
             return state.SideOf(target) == state.SideOf(section) ? "Only an enemy Section can be targeted." : null;
         }
 
@@ -165,6 +201,7 @@ namespace WeirdWar.Core.Battle
             var ally = state.Sections.FirstOrDefault(s => s.Id == AllySectionId);
             if (ally == null) return "There is no Section " + AllySectionId.ToString(CultureInfo.InvariantCulture) + ".";
             if (ally.IsDestroyed) return "That Section has been destroyed.";
+            if (ally.HasEscaped) return "That Section has left the battle.";
             if (ally == section) return "A Section cannot protect itself.";
             return state.SideOf(ally) != state.SideOf(section) ? "Only an allied Section can be protected." : null;
         }
