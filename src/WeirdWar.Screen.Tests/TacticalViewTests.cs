@@ -1,0 +1,289 @@
+using System.Text.Json.Nodes;
+using WeirdWar.Core;
+using WeirdWar.Core.Battle;
+using WeirdWar.Core.Simulation;
+
+namespace WeirdWar.Screen.Tests;
+
+public class TacticalViewTests
+{
+    private const double Frame = 1.0 / 60;
+    private const float Aspect = 16f / 9f;
+
+    private static (SkirmishSession Session, OfficerControls Controls, TacticalView View) Start(
+        SkirmishSession? session = null)
+    {
+        session ??= SkirmishSession.Load(SkirmishSession.Start);
+        Assert.True(session.Choose(session.Choices[0].OfficerId));
+        var controls = new OfficerControls(session, new ThirdPersonSettings());
+        return (session, controls, new TacticalView(session, controls, new TacticalSettings()));
+    }
+
+    // As the screen plays a frame: input first, then the time.
+    private static List<IBattleCommand> Play(SkirmishSession session, TacticalView view, OfficerInput input, int frames = 1)
+    {
+        var sent = new List<IBattleCommand>();
+        for (var i = 0; i < frames; i++)
+        {
+            sent.AddRange(view.Update(input, Frame, Aspect));
+            session.Elapse(Frame);
+        }
+        return sent;
+    }
+
+    private static void Open(SkirmishSession session, TacticalView view)
+    {
+        Play(session, view, new OfficerInput { SwitchView = true });
+        Play(session, view, default, 60);
+    }
+
+    private static IReadOnlyList<BattleSection> OwnSections(SkirmishSession session) =>
+        session.State.Sides[session.OwnSide].Brigades.SelectMany(b => b.Sections).ToList();
+
+    // Where a point at this height shows in a camera looking straight down: 0 to 1, up and right positive.
+    private static (double X, double Y) Seen(ViewPose pose, double fieldOfView, double x, double y, double height)
+    {
+        var yaw = pose.Yaw * Math.PI / 180;
+        var (dx, dy) = (x - pose.X, y - pose.Y);
+        var half = (pose.Height - height) * Math.Tan(fieldOfView * Math.PI / 360);
+        var right = dx * Math.Sin(yaw) - dy * Math.Cos(yaw);
+        var up = dx * Math.Cos(yaw) + dy * Math.Sin(yaw);
+        return (0.5 + right / (2 * half * Aspect), 0.5 + up / (2 * half));
+    }
+
+    private static OfficerInput ClickOn(TacticalView view, ThirdPersonSettings settings, BattleSection section)
+    {
+        var at = Seen(view.Camera(Aspect)!.Value, settings.FieldOfView, SkirmishSession.Metres(section.Position.X),
+            SkirmishSession.Metres(section.Position.Y), BattleView.UnitHeight / 2);
+        return new OfficerInput { Click = true, PointerX = at.X, PointerY = at.Y };
+    }
+
+    [Theory]
+    [InlineData(16f / 9f)]
+    [InlineData(4f / 3f)]
+    [InlineData(21f / 9f)]
+    public void CMD_001_the_key_opens_a_view_of_the_whole_map_from_straight_above_with_the_own_edge_at_the_bottom(float aspect)
+    {
+        var (session, controls, view) = Start();
+
+        Open(session, view);
+
+        Assert.True(view.IsOpen);
+        var pose = view.Camera(aspect)!.Value;
+        Assert.Equal(90, pose.Pitch, 3);
+        // The player's edge is the west one, so east is up.
+        Assert.Equal(BattleEdge.West, session.State.Map.SideEdges[session.OwnSide]);
+        Assert.Equal(0, pose.Yaw, 3);
+        var halfUp = pose.Height * Math.Tan(controls.Settings.FieldOfView * Math.PI / 360);
+        var map = GroundRect.Between(session.State.Map.Min, session.State.Map.Max);
+        Assert.Equal((map.X, map.Y), (pose.X, pose.Y));
+        Assert.True(halfUp >= map.Width / 2 + BattleView.EdgeWidth);
+        Assert.True(halfUp * aspect >= map.Depth / 2);
+    }
+
+    [Fact]
+    public void CMD_001_in_third_person_no_Section_can_be_selected_or_ordered()
+    {
+        var (session, controls, view) = Start();
+        var section = OwnSections(session)[0];
+
+        Assert.False(view.IsOpen);
+        Assert.False(view.Select(section.Id));
+        Assert.Null(view.SelectedSectionId);
+        var sent = Play(session, view, new OfficerInput { Click = true, PointerX = 0.5, PointerY = 0.5 });
+
+        Assert.Null(view.SelectedSectionId);
+        Assert.All(sent, c => Assert.IsAssignableFrom<OfficerCommand>(c));
+    }
+
+    [Fact]
+    public void CMD_002_in_the_tactical_view_no_step_is_taken_and_the_hash_does_not_change()
+    {
+        var (session, _, view) = Start();
+        Play(session, view, default, 30);
+
+        Play(session, view, new OfficerInput { SwitchView = true });
+        var (step, hash) = (session.State.Step, session.State.ComputeHash());
+        Play(session, view, new OfficerInput { Forward = true, LookX = 30, Click = true }, 600);
+        session.Elapse(60);
+
+        Assert.Equal(step, session.State.Step);
+        Assert.Equal(hash, session.State.ComputeHash());
+    }
+
+    [Fact]
+    public void CMP_005_a_skirmish_pauses_in_the_tactical_view_until_the_camera_is_back()
+    {
+        var (session, _, view) = Start();
+        Assert.False(session.Runner.Paused);
+
+        Open(session, view);
+        Assert.True(session.Runner.Paused);
+        Play(session, view, new OfficerInput { SwitchView = true }, 1);
+        Assert.False(view.IsOpen);
+        Assert.True(session.Runner.Paused);
+        Play(session, view, default, 60);
+
+        Assert.False(session.Runner.Paused);
+    }
+
+    [Fact]
+    public void CMD_017_ten_Sections_and_the_Officers_are_all_in_view_and_each_Section_is_selected_singly()
+    {
+        var json = JsonNode.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Data", "skirmish.json")))!;
+        var brigades = json["sides"]![0]!["brigades"]!.AsArray();
+        for (var b = 0; b < 2; b++)
+            brigades[b]!["sections"] = new JsonArray(Enumerable.Range(0, 5).Select(i => (JsonNode)new JsonObject
+            {
+                ["type"] = "riflemen",
+                ["at"] = new JsonArray(-54 + b * 12, -32 + i * 16),
+                ["facing"] = 0,
+            }).ToArray());
+        var parameters = ParameterTable.LoadShipped();
+        var types = SectionTypeTable.LoadShipped();
+        var (session, controls, view) = Start(new SkirmishSession(Skirmish.Parse(json.ToJsonString(), types).Start(
+            BattleSettings.LoadShipped(), types, new HitRules(parameters), new BattleRules(parameters)), 0));
+
+        Open(session, view);
+
+        var pose = view.Camera(Aspect)!.Value;
+        Assert.All(session.Labels, label =>
+        {
+            var at = Seen(pose, controls.Settings.FieldOfView, label.X, label.Y, BattleView.OfficerHeight);
+            Assert.InRange(at.X, 0, 1);
+            Assert.InRange(at.Y, 0, 1);
+        });
+        var sections = OwnSections(session);
+        Assert.Equal(10, sections.Count);
+        foreach (var section in sections)
+        {
+            Play(session, view, ClickOn(view, controls.Settings, section));
+            Assert.Equal(section.Id, view.SelectedSectionId);
+        }
+    }
+
+    [Fact]
+    public void CMD_016_only_a_friendly_Section_is_selected_and_a_click_on_nothing_clears_it()
+    {
+        var (session, controls, view) = Start();
+        Open(session, view);
+        var own = OwnSections(session)[0];
+        var enemy = session.State.Sides[1 - session.OwnSide].Brigades[0].Sections[0];
+
+        Assert.True(view.Select(own.Id));
+        Assert.False(view.Select(enemy.Id));
+        Assert.Equal(own.Id, view.SelectedSectionId);
+        Play(session, view, ClickOn(view, controls.Settings, enemy));
+        Assert.Null(view.SelectedSectionId);
+
+        Assert.True(view.Select(own.Id));
+        Play(session, view, new OfficerInput { SwitchView = true });
+        Assert.Null(view.SelectedSectionId);
+    }
+
+    [Fact]
+    public void PCH_011_the_camera_passes_through_in_between_positions_both_ways_and_ends_on_the_target()
+    {
+        var (session, controls, view) = Start();
+        var behind = view.Camera(Aspect)!.Value;
+        var third = controls.Camera!.Value;
+        Assert.Equal((third.X, third.Y, third.Height), (behind.X, behind.Y, behind.Height));
+        var settings = new TacticalSettings();
+        var frames = (int)Math.Ceiling(settings.SweepSeconds / Frame) + 1;
+
+        List<ViewPose> Sweep()
+        {
+            var poses = new List<ViewPose>();
+            Play(session, view, new OfficerInput { SwitchView = true });
+            poses.Add(view.Camera(Aspect)!.Value);
+            for (var i = 0; i < frames; i++)
+            {
+                Play(session, view, default);
+                poses.Add(view.Camera(Aspect)!.Value);
+            }
+            return poses;
+        }
+
+        var up = Sweep();
+        var above = up[^1];
+        Assert.Equal(90, above.Pitch);
+        var down = Sweep();
+
+        Assert.Equal(behind, down[^1]);
+        foreach (var poses in new[] { up, down })
+        {
+            var between = poses.Where(p => p.Height > behind.Height && p.Height < above.Height).ToList();
+            Assert.True(between.Count > 20);
+            Assert.All(between, p => Assert.InRange(p.Pitch, behind.Pitch, above.Pitch));
+        }
+        Assert.Equal(up.Select(p => p.Height).OrderBy(h => h), up.Select(p => p.Height));
+        Assert.Equal(down.Select(p => p.Height).OrderByDescending(h => h), down.Select(p => p.Height));
+    }
+
+    [Fact]
+    public void PCH_011_switching_back_part_way_turns_round_from_where_the_camera_is()
+    {
+        var (session, _, view) = Start();
+        Play(session, view, new OfficerInput { SwitchView = true });
+        Play(session, view, default, 10);
+        var before = view.Camera(Aspect)!.Value;
+
+        view.Update(new OfficerInput { SwitchView = true }, 0, Aspect);
+
+        Assert.Equal(before, view.Camera(Aspect)!.Value);
+    }
+
+    [Fact]
+    public void CMD_002_back_in_third_person_the_battle_resumes_with_no_held_movement_stuck_on()
+    {
+        var (session, controls, view) = Start();
+        Play(session, view, new OfficerInput { Forward = true }, 10);
+        var officer = controls.Officer!;
+        Assert.NotNull(officer.Heading);
+
+        var sent = Play(session, view, new OfficerInput { Forward = true, SwitchView = true });
+        Assert.IsType<OfficerStopCommand>(Assert.Single(sent));
+        Play(session, view, default, 60);
+        var (step, at) = (session.State.Step, officer.Position);
+        Play(session, view, new OfficerInput { SwitchView = true });
+        Play(session, view, default, 120);
+
+        Assert.True(session.State.Step > step);
+        Assert.Null(officer.Heading);
+        Assert.Equal(at, officer.Position);
+    }
+
+    [Fact]
+    public void PCH_010_opening_the_tactical_view_drops_a_click_still_waiting_for_the_aim()
+    {
+        var (session, _, view) = Start();
+        view.Update(new OfficerInput { LookX = 400 }, Frame, Aspect);
+        Assert.Empty(view.Update(new OfficerInput { Click = true }, Frame, Aspect));
+
+        Open(session, view);
+        Play(session, view, new OfficerInput { SwitchView = true });
+        var sent = Play(session, view, default, 120);
+
+        Assert.DoesNotContain(sent, c => c is OfficerFireCommand);
+        Assert.Empty(session.State.Shots);
+    }
+
+    [Fact]
+    public void PCH_002_there_is_no_tactical_view_before_an_Officer_is_chosen()
+    {
+        var session = SkirmishSession.Load(SkirmishSession.Start);
+        var view = new TacticalView(session, new OfficerControls(session, new ThirdPersonSettings()), new TacticalSettings());
+
+        view.Update(new OfficerInput { SwitchView = true }, Frame, Aspect);
+
+        Assert.False(view.IsOpen);
+        Assert.Null(view.Camera(Aspect));
+    }
+
+    [Fact]
+    public void PCH_011_the_launch_options_can_ask_for_the_tactical_view()
+    {
+        Assert.True(LaunchOptions.Parse(new[] { "-skirmish", "-tactical" }).Tactical);
+        Assert.False(LaunchOptions.Parse(new[] { "-skirmish" }).Tactical);
+    }
+}
