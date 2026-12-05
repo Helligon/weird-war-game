@@ -217,6 +217,9 @@ namespace WeirdWar.Core.Battle
                 "officerhold" => new OfficerHoldCommand(id),
                 "officerclearwaypoints" => new OfficerClearWaypointsCommand(id),
                 "officerfallback" => new OfficerFallBackCommand(id),
+                "officertarget" => new OfficerTargetCommand(id, Number(words[2])),
+                "officertargetground" => ReadOfficerTargetGround(id, words[2].Split(',')),
+                "officerprotect" => new OfficerProtectCommand(id, Number(words[2])),
                 _ => throw new FormatException("Unknown command \"" + text + "\"."),
             };
             // Anything extra or oddly written does not come back the same.
@@ -243,6 +246,9 @@ namespace WeirdWar.Core.Battle
 
         private static IBattleCommand ReadTargetGround(int id, string[] area) =>
             new TargetGroundCommand(id, new FixedVector2(Raw(area[0]), Raw(area[1])), Raw(area[2]));
+
+        private static IBattleCommand ReadOfficerTargetGround(int id, string[] area) =>
+            new OfficerTargetGroundCommand(id, new FixedVector2(Raw(area[0]), Raw(area[1])), Raw(area[2]));
 
         private static FixedVector2 ReadPair(string text)
         {

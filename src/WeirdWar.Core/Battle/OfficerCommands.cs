@@ -135,11 +135,13 @@ namespace WeirdWar.Core.Battle
             return Validate(state, officer);
         }
 
-        public void Apply(BattleState state) => Apply(state.Officers.First(o => o.Id == OfficerId));
+        public void Apply(BattleState state) => Apply(state, state.Officers.First(o => o.Id == OfficerId));
 
         private protected virtual string? Validate(BattleState state, BattleOfficer officer) => null;
 
-        private protected abstract void Apply(BattleOfficer officer);
+        private protected virtual void Apply(BattleState state, BattleOfficer officer) => Apply(officer);
+
+        private protected virtual void Apply(BattleOfficer officer) { }
 
         private protected string Name(string order) => order + " " + OfficerId.ToString(CultureInfo.InvariantCulture);
     }
@@ -196,5 +198,55 @@ namespace WeirdWar.Core.Battle
         public override string Canonical => Name("officerfallback");
 
         private protected override void Apply(BattleOfficer officer) => officer.FallBack();
+    }
+
+    /// <summary>Target for an Officer (CMD-018, CMD-008), as <see cref="TargetCommand"/>.</summary>
+    public sealed class OfficerTargetCommand : OfficerOrderCommand
+    {
+        public OfficerTargetCommand(int officerId, int targetSectionId) : base(officerId) { TargetSectionId = targetSectionId; }
+
+        public int TargetSectionId { get; }
+
+        public override string Canonical => Name("officertarget") + " " + TargetSectionId.ToString(CultureInfo.InvariantCulture);
+
+        private protected override string? Validate(BattleState state, BattleOfficer officer) =>
+            TargetCommand.Refusal(state, state.SideOf(officer), TargetSectionId);
+
+        private protected override void Apply(BattleState state, BattleOfficer officer) =>
+            officer.Engage(state.Sections.First(s => s.Id == TargetSectionId), null, null);
+    }
+
+    /// <summary>Target ground for an Officer (CMD-018, CMD-009), as <see cref="TargetGroundCommand"/>.</summary>
+    public sealed class OfficerTargetGroundCommand : OfficerOrderCommand
+    {
+        public OfficerTargetGroundCommand(int officerId, FixedVector2 centre, Fixed radius) : base(officerId)
+        {
+            Area = new GroundArea(centre, radius);
+        }
+
+        public GroundArea Area { get; }
+
+        public override string Canonical => Name("officertargetground") + " " + Area.Canonical;
+
+        private protected override string? Validate(BattleState state, BattleOfficer officer) =>
+            TargetGroundCommand.Refusal(state, officer.Weapon, Area);
+
+        private protected override void Apply(BattleOfficer officer) => officer.Engage(null, Area, null);
+    }
+
+    /// <summary>Protect for an Officer (CMD-018, CMD-010): keep in front of an allied Section.</summary>
+    public sealed class OfficerProtectCommand : OfficerOrderCommand
+    {
+        public OfficerProtectCommand(int officerId, int allySectionId) : base(officerId) { AllySectionId = allySectionId; }
+
+        public int AllySectionId { get; }
+
+        public override string Canonical => Name("officerprotect") + " " + AllySectionId.ToString(CultureInfo.InvariantCulture);
+
+        private protected override string? Validate(BattleState state, BattleOfficer officer) =>
+            ProtectCommand.Refusal(state, state.SideOf(officer), AllySectionId);
+
+        private protected override void Apply(BattleState state, BattleOfficer officer) =>
+            officer.Protect(state.Sections.First(s => s.Id == AllySectionId));
     }
 }
