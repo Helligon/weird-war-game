@@ -58,6 +58,9 @@ namespace WeirdWar.Core.Battle
                     {
                         ["moraleBonus"] = brigade.DefenderBonus.MoralePoints,
                         ["defenceBonus"] = brigade.DefenderBonus.DefencePoints,
+                        // Null where the setup gave none, so P-MOR-01 applies.
+                        ["baseMorale"] = brigade.BaseMorale,
+                        ["supply"] = brigade.Supply.ToString(),
                         ["officer"] = new Dictionary<string, object?>
                         {
                             ["id"] = brigade.Officer.OfficerId,
@@ -86,7 +89,8 @@ namespace WeirdWar.Core.Battle
         /// The battle rebuilt from the log and the data, by replaying it (<see cref="BattleState.Replay"/>). Throws
         /// <see cref="BattleLogException"/>, and returns no battle, if it cannot.
         /// </summary>
-        public static BattleState Replay(string text, BattleSettings settings, SectionTypeTable types, HitRules hits)
+        public static BattleState Replay(string text, BattleSettings settings, SectionTypeTable types, HitRules hits,
+            BattleRules rules)
         {
             if (text == null) throw new ArgumentNullException(nameof(text));
             ulong seed;
@@ -118,7 +122,7 @@ namespace WeirdWar.Core.Battle
             BattleState empty;
             try
             {
-                empty = new BattleState(settings, seed, setup, types, hits);
+                empty = new BattleState(settings, seed, setup, types, hits, rules);
             }
             catch (Exception e) when (IsBadInput(e))
             {
@@ -130,7 +134,7 @@ namespace WeirdWar.Core.Battle
 
             try
             {
-                return BattleState.Replay(settings, seed, setup, types, hits, entries, steps);
+                return BattleState.Replay(settings, seed, setup, types, hits, rules, entries, steps);
             }
             catch (ReplayDivergenceException e)
             {
@@ -161,8 +165,17 @@ namespace WeirdWar.Core.Battle
                     Text(s, "type"), Int(Field(s, "health")), ReadPoint(Field(s, "position")), ReadAngle(Field(s, "facing"))));
                 return new BrigadeSetup(sections,
                     new BattleOfficerSetup(Text(officer, "id"), ReadPoint(Field(officer, "position")), ReadAngle(Field(officer, "facing"))),
-                    new DefenderBonus(Int(Field(brigade, "moraleBonus")), Int(Field(brigade, "defenceBonus"))));
+                    new DefenderBonus(Int(Field(brigade, "moraleBonus")), Int(Field(brigade, "defenceBonus"))),
+                    Field(brigade, "baseMorale") is object morale ? Int(morale) : (int?)null, ReadSupply(Text(brigade, "supply")));
             }));
+
+        private static SupplyState ReadSupply(string text) => text switch
+        {
+            nameof(SupplyState.Overextended) => SupplyState.Overextended,
+            nameof(SupplyState.Supplied) => SupplyState.Supplied,
+            nameof(SupplyState.WellSupplied) => SupplyState.WellSupplied,
+            _ => throw new FormatException("Unknown supply state."),
+        };
 
         private static CoverHeight ReadHeight(object? value) => value as string switch
         {

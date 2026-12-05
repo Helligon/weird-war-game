@@ -32,17 +32,20 @@ namespace WeirdWar.Core.Battle
         private string _logDigest = "";
         private readonly List<BattleShot> _shots = new List<BattleShot>();
 
-        public BattleState(BattleSettings settings, ulong seed, BattleSetup setup, SectionTypeTable types, HitRules hits)
+        public BattleState(BattleSettings settings, ulong seed, BattleSetup setup, SectionTypeTable types, HitRules hits,
+            BattleRules rules)
         {
             Hits = hits ?? throw new ArgumentNullException(nameof(hits));
             Settings = settings ?? throw new ArgumentNullException(nameof(settings));
+            if (rules == null) throw new ArgumentNullException(nameof(rules));
             Sides = BattleForces.Build(setup ?? throw new ArgumentNullException(nameof(setup)),
-                types ?? throw new ArgumentNullException(nameof(types)), settings);
+                types ?? throw new ArgumentNullException(nameof(types)), settings, rules.DefaultMorale);
             Setup = setup;
             Map = setup.Map;
             Seed = seed;
             DataVersion = Sha256("weirdwar.battledata.v1\n" + settings.CanonicalText() + types.CanonicalText()
-                + "armourshare=" + hits.ArmourShare.Raw.ToString(CultureInfo.InvariantCulture) + "\n");
+                + "armourshare=" + hits.ArmourShare.Raw.ToString(CultureInfo.InvariantCulture) + "\n"
+                + "basemorale=" + rules.DefaultMorale.ToString(CultureInfo.InvariantCulture) + "\n");
             Random = new SeededRandom(seed);
             Log = _log.AsReadOnly();
             Shots = _shots.AsReadOnly();
@@ -55,7 +58,7 @@ namespace WeirdWar.Core.Battle
         /// <summary>What the battle started from, kept for the written log (MUL-015).</summary>
         internal BattleSetup Setup { get; }
 
-        /// <summary>A digest of the battle values, Section types and P-HIE-03 in use: a log replays only on the same (MUL-015).</summary>
+        /// <summary>A digest of the battle values, Section types, P-HIE-03 and P-MOR-01 in use: a log replays only on the same (MUL-015).</summary>
         internal string DataVersion { get; }
 
         /// <summary>The two sides, in setup order.</summary>
@@ -117,9 +120,9 @@ namespace WeirdWar.Core.Battle
         /// <paramref name="endStep"/>. Throws <see cref="ReplayDivergenceException"/> if the log does not reproduce.
         /// </summary>
         public static BattleState Replay(BattleSettings settings, ulong seed, BattleSetup setup, SectionTypeTable types,
-            HitRules hits, IEnumerable<BattleLogEntry> log, int endStep)
+            HitRules hits, BattleRules rules, IEnumerable<BattleLogEntry> log, int endStep)
         {
-            var state = new BattleState(settings, seed, setup, types, hits);
+            var state = new BattleState(settings, seed, setup, types, hits, rules);
             foreach (var entry in log)
             {
                 if (entry.Step < state.Step || entry.Step > endStep)
@@ -181,8 +184,8 @@ namespace WeirdWar.Core.Battle
                         text.Append('\n');
                         text.Append(string.Format(CultureInfo.InvariantCulture, "attack={0} ground={1} protect={2} following={3}\n",
                             s.Target?.Id ?? -1, s.GroundTarget?.Canonical ?? "-", s.Protected?.Id ?? -1, s.IsFollowing ? 1 : 0));
-                        text.Append(string.Format(CultureInfo.InvariantCulture, "target={0} weaponkind={1} defence={2}\n",
-                            s.Type.Target, s.Type.Weapon, s.Defence.Raw));
+                        text.Append(string.Format(CultureInfo.InvariantCulture, "target={0} weaponkind={1} defence={2} morale={3}\n",
+                            s.Type.Target, s.Type.Weapon, s.Defence.Raw, s.Morale));
                         text.Append(string.Format(CultureInfo.InvariantCulture,
                             "weapon={0} range={1} interval={2} spread={3} shots={4} damage={5} movingfire={6} next={7}\n",
                             s.Weapon.Id, s.Weapon.Range, s.FiringInterval, s.Weapon.Spread, s.Weapon.ShotsPerFiring,
