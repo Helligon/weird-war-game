@@ -21,9 +21,14 @@ namespace WeirdWar.Core.Battle
         {
             State = state ?? throw new ArgumentNullException(nameof(state));
             _ai = ai ?? throw new ArgumentNullException(nameof(ai));
+            // DEP-001: the AI side finishes without input. Rejected, so not logged, on a map without zones.
+            State.ApplyCommand(new FinishDeployingCommand(ai.Side));
         }
 
         public BattleState State { get; }
+
+        /// <summary>The side the AI commands, as an index into <see cref="BattleState.Sides"/> (AIO-008).</summary>
+        public int AiSide => _ai.Side;
 
         /// <summary>While on, time passed is dropped, not saved up.</summary>
         public bool Paused { get; set; }
@@ -32,8 +37,9 @@ namespace WeirdWar.Core.Battle
         public int Elapse(long microseconds)
         {
             if (microseconds < 0) throw new ArgumentOutOfRangeException(nameof(microseconds));
-            // Nor is time saved up, or any AI order given, while an Officer is still to be chosen (PCH-002).
-            if (Paused || State.AwaitsOfficerChoice) return 0;
+            // Nor is time saved up, or any AI order given, while an Officer is still to be chosen (PCH-002) or a side is
+            // still deploying (DEP-001).
+            if (Paused || State.AwaitsOfficerChoice || State.AwaitsDeployment) return 0;
             _pending = checked(_pending + microseconds * State.Settings.StepsPerSecond);
             var taken = 0;
             while (_pending >= MicrosecondsPerSecond && State.Report == null)

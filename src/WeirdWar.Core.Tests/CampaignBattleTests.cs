@@ -260,7 +260,10 @@ public class CampaignBattleTests
         var game = Chosen();
         before?.Invoke(game);
         var built = Build(game);
-        return (game, built, Start(game, built.Setup, built.Seed));
+        var battle = Start(game, built.Setup, built.Seed);
+        // DEP-001: no step is taken until both sides have finished deploying.
+        for (var side = 0; side < 2; side++) Assert.True(battle.ApplyCommand(new FinishDeployingCommand(side)).Accepted);
+        return (game, built, battle);
     }
 
     private static IReadOnlyList<BattleSection> Sections(BattleState battle, int side) => battle.Sides[side].Brigades[0].Sections;

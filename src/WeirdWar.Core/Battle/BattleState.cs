@@ -104,7 +104,7 @@ namespace WeirdWar.Core.Battle
         /// Sections fire when they can (DAI-006). Nothing else moves the clock.</summary>
         public void Advance()
         {
-            if (Report != null || AwaitsOfficerChoice) return;
+            if (Report != null || IsHeld) return;
             Step = checked(Step + 1);
             _shots.Clear();
             foreach (var section in Sections)
@@ -137,8 +137,12 @@ namespace WeirdWar.Core.Battle
         /// <summary>Whether a player has yet to pick an Officer, which holds the clock (PCH-002).</summary>
         public bool AwaitsOfficerChoice => Sides.Any(side => side.AwaitsOfficerChoice);
 
-        // DEP-001: on a map with zones, sides may still be placing until the first step, so nothing is fired before it.
-        internal bool AwaitsDeployment => Step == 0 && Map.DeploymentPercent > 0;
+        /// <summary>
+        /// Whether a side on a map with zones has yet to finish deploying, which holds the clock and all firing (DEP-001).
+        /// </summary>
+        public bool AwaitsDeployment => Map.DeploymentPercent > 0 && !Sides.All(side => side.HasDeployed);
+
+        private bool IsHeld => AwaitsOfficerChoice || AwaitsDeployment;
 
         internal const string NotStarted = "The battle has not started.";
 
@@ -276,14 +280,14 @@ namespace WeirdWar.Core.Battle
             {
                 if (entry.Step < state.Step || entry.Step > endStep)
                     throw new ReplayDivergenceException("Log entry out of order or after the end: step " + entry.Step);
-                while (state.Step < entry.Step && state.Report == null && !state.AwaitsOfficerChoice) state.Advance();
-                if (state.Step < entry.Step && state.AwaitsOfficerChoice)
-                    throw new ReplayDivergenceException("A step was logged before an Officer was chosen.");
+                while (state.Step < entry.Step && state.Report == null && !state.IsHeld) state.Advance();
+                if (state.Step < entry.Step && state.IsHeld)
+                    throw new ReplayDivergenceException("A step was logged before the battle could take it.");
                 var result = state.ApplyCommand(entry.Command);
                 if (!result.Accepted)
                     throw new ReplayDivergenceException("Command at step " + entry.Step + " was rejected: " + result.Reason);
             }
-            while (state.Step < endStep && state.Report == null && !state.AwaitsOfficerChoice) state.Advance();
+            while (state.Step < endStep && state.Report == null && !state.IsHeld) state.Advance();
             if (state.Step < endStep)
                 throw new ReplayDivergenceException("The battle stopped at step " + state.Step + ", before the log did.");
             return state;
@@ -318,6 +322,8 @@ namespace WeirdWar.Core.Battle
             foreach (var side in Sides)
             {
                 text.Append("side=").Append(side.FactionId).Append(" awaiting=").Append(side.AwaitsOfficerChoice ? 1 : 0).Append('\n');
+                // Written only when set, so that a battle on a map without zones hashes as it did.
+                if (side.HasDeployed) text.Append("deployed=1\n");
                 foreach (var brigade in side.Brigades)
                 {
                     var officer = brigade.Officer;

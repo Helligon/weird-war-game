@@ -18,6 +18,9 @@ namespace WeirdWar.Core.Battle
 
         /// <summary>Whether the player has yet to pick an Officer: until then the battle takes no step (PCH-002).</summary>
         public bool AwaitsOfficerChoice { get; internal set; }
+
+        /// <summary>Whether this side has declared its deployment finished, on a map with zones (DEP-001).</summary>
+        public bool HasDeployed { get; internal set; }
     }
 
     public sealed class BattleBrigade

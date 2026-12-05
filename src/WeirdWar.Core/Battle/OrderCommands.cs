@@ -52,6 +52,7 @@ namespace WeirdWar.Core.Battle
         {
             if (state.Step != 0) return "The battle has started.";
             var side = state.SideOf(section);
+            if (side.HasDeployed) return "That side has finished deploying.";
             if (side.Brigades.First(b => b.Sections.Contains(section)).Supply == SupplyState.Overextended)
                 return "An Overextended Brigade does not choose where it deploys.";
             var zone = state.Map.DeploymentZone(side == state.Sides[0] ? 0 : 1);
@@ -60,6 +61,28 @@ namespace WeirdWar.Core.Battle
         }
 
         private protected override void Apply(BattleSection section) => section.Position = Position;
+    }
+
+    /// <summary>
+    /// Declares that one side has finished deploying, on a map with zones. The battle takes no step until both have (DEP-001).
+    /// </summary>
+    public sealed class FinishDeployingCommand : IBattleCommand
+    {
+        public FinishDeployingCommand(int side) { Side = side; }
+
+        /// <summary>An index into <see cref="BattleState.Sides"/>.</summary>
+        public int Side { get; }
+
+        public string Canonical => "deployed " + Side.ToString(CultureInfo.InvariantCulture);
+
+        public string? Validate(BattleState state)
+        {
+            if (Side < 0 || Side >= state.Sides.Count) return "There is no side " + Side.ToString(CultureInfo.InvariantCulture) + ".";
+            if (state.Map.DeploymentPercent == 0) return "This map has no deployment zones.";
+            return state.Sides[Side].HasDeployed ? "That side has finished deploying." : null;
+        }
+
+        public void Apply(BattleState state) => state.Sides[Side].HasDeployed = true;
     }
 
     /// <summary>Move (CMD-005): waypoints to walk to in order, added to any already queued (CMD-020).</summary>
