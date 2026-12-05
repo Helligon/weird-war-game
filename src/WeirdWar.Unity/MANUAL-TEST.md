@@ -208,7 +208,7 @@ Start with `open src/WeirdWar.Unity/Builds/WeirdWar.app --args -skirmish`.
 - [ ] The other Officer is run by the AI.
 
 ## 20. Tactical view (CMD-001, CMD-002, CMD-017, PCH-011)
-Start with `open src/WeirdWar.Unity/Builds/WeirdWar.app --args -skirmish` and choose an Officer. Tab switches the view; in the tactical view a left click selects one of your Sections. With one selected, a left click on the ground adds a waypoint (hold Shift to sprint), X stops, C clears waypoints, F falls back (or use the buttons at the left) and a right click deselects. A left click on an enemy Section targets it; G then a click targets ground; P then a click on one of your Sections protects it.
+Start with `open src/WeirdWar.Unity/Builds/WeirdWar.app --args -skirmish` and choose an Officer. Tab switches the view; in the tactical view a left click selects one of your Sections. With one selected, a left click on the ground adds a waypoint (hold Shift to sprint), X stops, C clears waypoints, F falls back (or use the buttons at the left) and a right click deselects. A left click on an enemy Section targets it; G then a click targets ground; P then a click on one of your Sections protects it. A left click on your other Officer (the one you did not choose) selects it; it takes the move, X, C and F orders only.
 - [ ] The sweep feels smooth and not too slow.
 - [ ] The top-down view is easy to read, with your edge at the bottom.
 - [ ] Nothing moves while the view is up or sweeping, and the battle carries on once the camera is back.
@@ -220,6 +220,7 @@ Start with `open src/WeirdWar.Unity/Builds/WeirdWar.app --args -skirmish` and ch
 - [ ] A third waypoint shows why it was refused.
 - [ ] The red line to a targeted Section is clear against the ground and units.
 - [ ] After G or P, it is clear that a click is awaited.
+- [ ] Your other Officer is easy to click and order; your own Officer cannot be selected.
 
 ## 21. Notes and Feedback
 - resolution too small still - fonts aren't showing well. I am thinking a map zoom function would be good.

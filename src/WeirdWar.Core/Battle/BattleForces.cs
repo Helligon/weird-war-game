@@ -726,6 +726,7 @@ namespace WeirdWar.Core.Battle
             if (IsDead) return;
             if (Waypoints.Count > 0)
             {
+                // An Officer arriving next to cover takes no cover state (CMD-005): nothing reads one for an Officer yet.
                 Position = _orders.Step(Position, StepDistance, SprintDistance, out _);
                 _walked = true;
                 return;

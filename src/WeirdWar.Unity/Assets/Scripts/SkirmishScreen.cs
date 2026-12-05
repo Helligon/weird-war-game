@@ -306,8 +306,8 @@ namespace WeirdWar.Unity
                     labels[wanted.Key] = label = Box(overlay, wanted.Key, wanted.Own ? Own : Enemy);
                 label.AddToClassList(LabelClass);
                 label.text = wanted.Text;
-                // CMD-016: the one selected Section stands out.
-                var selected = wanted.Key == "section-" + Tactical.SelectedSectionId;
+                // CMD-016, CMD-018: the one selected Section or Officer stands out.
+                var selected = wanted.Key == Tactical.SelectedKey;
                 label.style.backgroundColor = (Color)Colour(selected ? OfficerMark : Background);
                 label.style.color = selected ? (Color)Colour(Background) : (Color)PixelStyle.Text;
                 label.style.fontSize = size.TextPixels;
@@ -397,11 +397,11 @@ namespace WeirdWar.Unity
             }
         }
 
-        // CMD-013: the selected Section's current order, the orders it may be given and why the last was refused.
+        // CMD-013: the selection's current order, the orders it may be given and why the last was refused.
         private void DrawOrders(int textPixels)
         {
             var panel = overlay.Q(OrdersName);
-            if (overviewOnly || !Tactical.Arrived || Tactical.SelectedSectionId == null)
+            if (overviewOnly || !Tactical.Arrived || Tactical.SelectedKey == null)
             {
                 panel?.RemoveFromHierarchy();
                 return;
@@ -434,11 +434,16 @@ namespace WeirdWar.Unity
                 Line(panel, RefusalName);
             }
             panel.Query<TextElement>().ForEach(t => t.style.fontSize = textPixels);
+            // CMD-018: an Officer is not offered every order.
+            foreach (TacticalOrder order in Enum.GetValues(typeof(TacticalOrder)))
+                panel.Q(OrderName + order).style.display =
+                    Tactical.Offered.Contains(order) ? DisplayStyle.Flex : DisplayStyle.None;
             panel.Q<Label>(OrderTextName).text = session.Labels
-                .First(l => l.Key == "section-" + Tactical.SelectedSectionId).Text + "\n" + Tactical.OrderText;
+                .First(l => l.Key == Tactical.SelectedKey).Text + "\n" + Tactical.OrderText;
             panel.Q<Label>(HelpName).text =
                 Tactical.Awaiting == TacticalOrder.TargetGround ? "Click the ground to target\nRight click: cancel"
                 : Tactical.Awaiting == TacticalOrder.Protect ? "Click an ally to protect\nRight click: cancel"
+                : Tactical.SelectedOfficerId != null ? "Click the ground: move\nHold Shift: sprint\nRight click: deselect"
                 : "Click the ground: move\nClick an enemy: target\nHold Shift: sprint\nRight click: deselect";
             var refusal = panel.Q<Label>(RefusalName);
             refusal.text = Tactical.Refusal ?? "";
@@ -454,7 +459,7 @@ namespace WeirdWar.Unity
             return line;
         }
 
-        // The way from the selected Section through its queued waypoints, drawn over everything.
+        // The way from the selection through its queued waypoints, drawn over everything.
         private void DrawRoute()
         {
             var route = overviewOnly ? Array.Empty<(float X, float Y)>() : Tactical.Route;

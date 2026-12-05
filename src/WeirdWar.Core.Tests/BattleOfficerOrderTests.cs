@@ -198,10 +198,14 @@ public class BattleOfficerOrderTests
     public void CMD_018_PCH_002_an_officer_the_player_chooses_drops_its_orders()
     {
         var state = Battle(choose: true);
+        Do(state, new OfficerWaypointsCommand(0, true, At(30, 0)));
         Do(state, new OfficerHoldCommand(0));
+        Assert.True(Officer(state).IsSprinting);
 
         Do(state, new ChooseOfficerCommand(0));
 
+        Assert.Empty(Officer(state).Waypoints);
+        Assert.False(Officer(state).IsSprinting);
         Assert.Equal(SectionOrder.DefaultBehaviour, Officer(state).Order);
     }
 
