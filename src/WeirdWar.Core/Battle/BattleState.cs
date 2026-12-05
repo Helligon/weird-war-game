@@ -291,6 +291,7 @@ namespace WeirdWar.Core.Battle
             text.Append("officerai=").Append(Settings.OfficerAiText()).Append('\n');
             // The rest of the report follows from the Sections and Officers below.
             text.Append("winner=").Append(Report?.Winner.ToString() ?? "-").Append('\n');
+            text.Append("deployment=").Append(Map.DeploymentPercent).Append('\n');
             foreach (var c in Map.Cover)
                 text.Append(string.Format(CultureInfo.InvariantCulture, "cover={0},{1} {2},{3} {4}\n",
                     c.Min.X.Raw, c.Min.Y.Raw, c.Max.X.Raw, c.Max.Y.Raw, c.Height));

@@ -27,10 +27,13 @@ namespace WeirdWar.Core.Battle
         private readonly Dictionary<LocationType, string[]> _locations;
         private readonly string[] _trenched;
 
-        private BattleMapPieces(FixedVector2 min, FixedVector2 max, BattleEdge[] edges,
+        private readonly int _deploymentPercent;
+
+        private BattleMapPieces(int deploymentPercent, FixedVector2 min, FixedVector2 max, BattleEdge[] edges,
             Dictionary<TerrainType, CoverObject[][][]> terrain, Dictionary<string, Defence> defences,
             Dictionary<LocationType, string[]> locations, string[] trenched)
         {
+            _deploymentPercent = deploymentPercent;
             _defences = defences;
             _locations = locations;
             _trenched = trenched;
@@ -56,7 +59,7 @@ namespace WeirdWar.Core.Battle
             var defences = names.Union(trenched ? _trenched : Array.Empty<string>()).Select(n => _defences[n]).ToArray();
             var cover = strips.SelectMany(strip => strip[random.NextInt(strip.Length)])
                 .Concat(defences.SelectMany(d => d.Cover)).ToArray();
-            return new BattleMap(_min, _max, _edges[0], _edges[1], defences.SelectMany(d => d.Areas).ToArray(), cover);
+            return new BattleMap(_min, _max, _edges[0], _edges[1], _deploymentPercent, defences.SelectMany(d => d.Areas).ToArray(), cover);
         }
 
         public static BattleMapPieces LoadShipped() =>
@@ -97,10 +100,12 @@ namespace WeirdWar.Core.Battle
             // The map's own checks cover the bounds and that every block and area is on the map.
             var min = Point(root, "min");
             var max = Point(root, "max");
-            _ = new BattleMap(min, max, edges[0], edges[1], defences.Values.SelectMany(d => d.Areas).ToArray(),
+            if (!(Field(root, "P-DEP-06") is long depth) || depth < 1 || depth > 50)
+                throw new FormatException("Battle map pieces need \"P-DEP-06\": a whole percentage from 1 to 50 (DEP-009).");
+            _ = new BattleMap(min, max, edges[0], edges[1], (int)depth, defences.Values.SelectMany(d => d.Areas).ToArray(),
                 terrain.Values.SelectMany(strips => strips).SelectMany(strip => strip).SelectMany(piece => piece)
                     .Concat(defences.Values.SelectMany(d => d.Cover)).ToArray());
-            return new BattleMapPieces(min, max, edges, terrain, defences, locations, Names(Field(data, "trenched")));
+            return new BattleMapPieces((int)depth, min, max, edges, terrain, defences, locations, Names(Field(data, "trenched")));
         }
 
         private static DefenceArea Area(object? value)

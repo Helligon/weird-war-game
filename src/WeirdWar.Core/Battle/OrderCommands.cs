@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using WeirdWar.Core.Simulation;
 
 namespace WeirdWar.Core.Battle
 {
@@ -33,6 +34,32 @@ namespace WeirdWar.Core.Battle
         private protected virtual void Apply(BattleSection section) { }
 
         private protected string Name(string order) => order + " " + SectionId.ToString(CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>
+    /// Places a Section in its side's deployment zone before the first step (DEP-001, DEP-009). An Overextended Brigade
+    /// does not choose, so its Sections stay where the setup put them.
+    /// </summary>
+    public sealed class PlaceSectionCommand : SectionCommand
+    {
+        public PlaceSectionCommand(int sectionId, FixedVector2 position) : base(sectionId) { Position = position; }
+
+        public FixedVector2 Position { get; }
+
+        public override string Canonical => Name("place") + MoveCommand.Points(new[] { Position });
+
+        private protected override string? Validate(BattleState state, BattleSection section)
+        {
+            if (state.Step != 0) return "The battle has started.";
+            var side = state.SideOf(section);
+            if (side.Brigades.First(b => b.Sections.Contains(section)).Supply == SupplyState.Overextended)
+                return "An Overextended Brigade does not choose where it deploys.";
+            var zone = state.Map.DeploymentZone(side == state.Sides[0] ? 0 : 1);
+            if (zone == null) return "This map has no deployment zones.";
+            return zone.Contains(Position) ? null : "That is outside the deployment zone.";
+        }
+
+        private protected override void Apply(BattleSection section) => section.Position = Position;
     }
 
     /// <summary>Move (CMD-005): waypoints to walk to in order, added to any already queued (CMD-020).</summary>

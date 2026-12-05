@@ -1,0 +1,164 @@
+using System;
+using System.Linq;
+using WeirdWar.Core.Battle;
+using WeirdWar.Core.Maps;
+using WeirdWar.Core.Simulation;
+using Xunit;
+
+namespace WeirdWar.Core.Tests;
+
+public class BattleDeploymentTests
+{
+    private static FixedVector2 At(int x, int y) => new(Fixed.FromInt(x), Fixed.FromInt(y));
+
+    // 108 m between the west and east edges, so each zone is 21.6 m deep.
+    private static BattleMap Plain => BattleMapPieces.LoadShipped().Generate(TerrainType.Open, 7);
+
+    private static BrigadeSetup Brigade(FixedVector2 at, SupplyState supply = SupplyState.Supplied) => new(
+        new[] { new SectionSetup("riflemen", SectionTypeTable.LoadShipped().Get("riflemen").Health, at, default) },
+        new BattleOfficerSetup("generic", at, default), supply: supply);
+
+    // Section 0 is the first side's, on the west edge, and section 1 the second's.
+    private static BattleSetup Setup(BattleMap map, SupplyState supply = SupplyState.Supplied) => new(
+        new SideSetup("west", new[] { Brigade(map.DefaultDeployment(0, 1)[0], supply) }),
+        new SideSetup("east", new[] { Brigade(map.DefaultDeployment(1, 1)[0], supply) }),
+        map);
+
+    private static BattleState Start(BattleSetup setup) =>
+        new(BattleSettings.LoadShipped(), 1, setup, SectionTypeTable.LoadShipped(), TestHits.Shipped, TestHits.Rules);
+
+    private static BattleSection Section(BattleState state, int id) =>
+        state.Sides.SelectMany(s => s.Brigades).SelectMany(b => b.Sections).Single(s => s.Id == id);
+
+    private static void Rejected(BattleState state, int id, FixedVector2 at)
+    {
+        var (before, logged) = (state.ComputeHash(), state.Log.Count);
+
+        Assert.False(state.ApplyCommand(new PlaceSectionCommand(id, at)).Accepted);
+
+        Assert.Equal(before, state.ComputeHash());
+        Assert.Equal(logged, state.Log.Count);
+    }
+
+    [Theory]
+    [InlineData(0, -40, 10)]
+    [InlineData(1, 40, -10)]
+    public void DEP_001_a_Section_placed_in_its_zone_before_the_start_starts_there(int id, int x, int y)
+    {
+        var state = Start(Setup(Plain));
+
+        Assert.True(state.ApplyCommand(new PlaceSectionCommand(id, At(x, y))).Accepted);
+
+        Assert.Equal(At(x, y), Section(state, id).Position);
+    }
+
+    [Theory]
+    [InlineData(0, 0, 0)]     // between the zones
+    [InlineData(0, 40, 0)]    // the other side's zone
+    [InlineData(1, -40, 0)]
+    [InlineData(1, 32, 0)]    // just short of the zone
+    [InlineData(1, 55, 0)]    // off the map
+    [InlineData(1, 40, 41)]
+    [InlineData(9, 40, 0)]    // no such Section
+    public void DEP_001_a_place_outside_the_zone_is_rejected(int id, int x, int y) =>
+        Rejected(Start(Setup(Plain)), id, At(x, y));
+
+    [Fact]
+    public void DEP_001_a_place_after_the_start_is_rejected()
+    {
+        var state = Start(Setup(Plain));
+        state.Advance();
+
+        Rejected(state, 0, At(-40, 10));
+    }
+
+    [Fact]
+    public void DEP_001_a_map_without_zones_takes_no_placement()
+    {
+        var sides = Setup(Plain).Sides;
+        var bare = new BattleMap(At(-54, -40), At(54, 40), BattleEdge.West, BattleEdge.East);
+
+        Rejected(Start(new BattleSetup(sides[0], sides[1], bare)), 0, At(-40, 0));
+    }
+
+    [Fact]
+    public void DEP_001_an_Overextended_Brigade_does_not_choose_and_stays_in_the_default_layout()
+    {
+        var state = Start(Setup(Plain, SupplyState.Overextended));
+
+        Rejected(state, 0, At(-40, 10));
+
+        Assert.Equal(Plain.DefaultDeployment(0, 1)[0], Section(state, 0).Position);
+    }
+
+    [Theory]
+    [InlineData(BattleEdge.West, -30, -20, -18, 20)]
+    [InlineData(BattleEdge.East, 18, -20, 30, 20)]
+    [InlineData(BattleEdge.South, -30, -20, 30, -12)]
+    [InlineData(BattleEdge.North, -30, 12, 30, 20)]
+    public void DEP_009_each_sides_zone_is_a_strip_along_its_own_edge(BattleEdge edge, int minX, int minY, int maxX, int maxY)
+    {
+        var other = edge == BattleEdge.West ? BattleEdge.East : BattleEdge.West;
+        // 20% of the 60 m between west and east is 12 m; of the 40 m between south and north, 8 m.
+        var map = new BattleMap(At(-30, -20), At(30, 20), edge, other, 20, Array.Empty<DefenceArea>());
+
+        var zone = map.DeploymentZone(0)!;
+
+        Assert.Equal((At(minX, minY), At(maxX, maxY)), (zone.Min, zone.Max));
+    }
+
+    [Fact]
+    public void DEP_009_shipped_maps_give_each_side_P_DEP_06_of_the_depth()
+    {
+        var depth = Fixed.FromRaw(Fixed.FromInt(108).Raw * 20 / 100);
+
+        Assert.Equal(Plain.Min.X + depth, Plain.DeploymentZone(0)!.Max.X);
+        Assert.Equal(Plain.Max.X - depth, Plain.DeploymentZone(1)!.Min.X);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void DEP_009_the_default_layout_is_inside_the_zone_and_spread_out(int side)
+    {
+        var layout = Plain.DefaultDeployment(side, 12);
+        var zone = Plain.DeploymentZone(side)!;
+
+        Assert.Equal(12, layout.Distinct().Count());
+        Assert.All(layout, p => Assert.True(p.X >= zone.Min.X && p.X <= zone.Max.X && p.Y >= zone.Min.Y && p.Y <= zone.Max.Y));
+    }
+
+    [Theory]
+    [InlineData(LocationType.Fob, false)]
+    [InlineData(LocationType.Hq, false)]
+    [InlineData(LocationType.Major, false)]
+    [InlineData(null, true)]
+    [InlineData(LocationType.Supply, true)]
+    [InlineData(LocationType.Command, true)]
+    public void DAI_003_DEP_009_a_defender_can_start_in_a_trench(LocationType? location, bool trenched)
+    {
+        var map = BattleMapPieces.LoadShipped().Generate(TerrainType.Open, 7, location, trenched);
+        var zone = map.DeploymentZone(1)!;
+        var trench = map.Defences.First(d => d.Min.X >= zone.Min.X);
+        var state = Start(Setup(map));
+
+        Assert.True(state.ApplyCommand(new PlaceSectionCommand(1, trench.Min)).Accepted);
+
+        Assert.True(Section(state, 1).HoldsByDefault);
+        // Every defence area is where the defender can deploy.
+        Assert.All(map.Defences, d => Assert.True(d.Min.X >= zone.Min.X));
+    }
+
+    [Fact]
+    public void MUL_015_a_placement_replays_from_the_written_log()
+    {
+        var state = Start(Setup(Plain));
+        Assert.True(state.ApplyCommand(new PlaceSectionCommand(0, At(-40, 10))).Accepted);
+        state.Advance();
+
+        var replayed = BattleLogFile.Replay(BattleLogFile.Write(state), BattleSettings.LoadShipped(),
+            SectionTypeTable.LoadShipped(), TestHits.Shipped, TestHits.Rules);
+
+        Assert.Equal(state.ComputeHash(), replayed.ComputeHash());
+    }
+}
