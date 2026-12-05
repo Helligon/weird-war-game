@@ -19,11 +19,15 @@ namespace WeirdWar.Unity
                 input.Sprint = keys.leftShiftKey.isPressed;
                 input.Free = keys.escapeKey.wasPressedThisFrame;
                 input.SwitchView = keys.tabKey.wasPressedThisFrame;
+                input.StopOrder = keys.xKey.wasPressedThisFrame;
+                input.ClearOrder = keys.cKey.wasPressedThisFrame;
+                input.FallBackOrder = keys.fKey.wasPressedThisFrame;
             }
             if (mouse != null)
             {
                 input.LookX = mouse.delta.ReadValue().x;
                 input.Click = mouse.leftButton.wasPressedThisFrame;
+                input.Deselect = mouse.rightButton.wasPressedThisFrame;
                 var at = mouse.position.ReadValue();
                 input.PointerX = at.x / view.x;
                 input.PointerY = at.y / view.y;

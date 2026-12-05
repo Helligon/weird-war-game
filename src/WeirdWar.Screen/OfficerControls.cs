@@ -26,6 +26,18 @@ namespace WeirdWar.Screen
         /// <summary>The key that switches between third person and the tactical view went down this frame.</summary>
         public bool SwitchView;
 
+        /// <summary>The button that drops the tactical view's selection went down this frame.</summary>
+        public bool Deselect;
+
+        /// <summary>The Stop key went down this frame (tactical view).</summary>
+        public bool StopOrder;
+
+        /// <summary>The Clear waypoints key went down this frame (tactical view).</summary>
+        public bool ClearOrder;
+
+        /// <summary>The Fall back key went down this frame (tactical view).</summary>
+        public bool FallBackOrder;
+
         /// <summary>Where the pointer is, 0 to 1 across the view from its left, for the tactical view.</summary>
         public double PointerX;
 

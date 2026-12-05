@@ -208,12 +208,16 @@ Start with `open src/WeirdWar.Unity/Builds/WeirdWar.app --args -skirmish`.
 - [ ] The other Officer is run by the AI.
 
 ## 20. Tactical view (CMD-001, CMD-002, CMD-017, PCH-011)
-Start with `open src/WeirdWar.Unity/Builds/WeirdWar.app --args -skirmish` and choose an Officer. Tab switches the view; in the tactical view a left click selects one of your Sections.
+Start with `open src/WeirdWar.Unity/Builds/WeirdWar.app --args -skirmish` and choose an Officer. Tab switches the view; in the tactical view a left click selects one of your Sections. With one selected, a left click on the ground adds a waypoint (hold Shift to sprint), X stops, C clears waypoints, F falls back (or use the buttons at the left) and a right click deselects.
 - [ ] The sweep feels smooth and not too slow.
 - [ ] The top-down view is easy to read, with your edge at the bottom.
 - [ ] Nothing moves while the view is up or sweeping, and the battle carries on once the camera is back.
-- [ ] The selected Section's label stands out; clicking empty ground clears it.
+- [ ] The selected Section's label stands out; right-clicking clears it.
 - [ ] Holding W while pressing Tab does not leave the Officer walking afterwards.
+- [ ] Selecting and ordering is quick and clear.
+- [ ] Waypoint lines and the selection are easy to see.
+- [ ] Pressing an order button does not also add a waypoint.
+- [ ] A third waypoint shows why it was refused.
 
 ## 21. Notes and Feedback
 - resolution too small still - fonts aren't showing well. I am thinking a map zoom function would be good.

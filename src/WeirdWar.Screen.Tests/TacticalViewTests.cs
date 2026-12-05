@@ -81,6 +81,29 @@ public class TacticalViewTests
         Assert.True(halfUp * aspect >= map.Depth / 2);
     }
 
+    [Theory]
+    [InlineData("west", "east")]
+    [InlineData("east", "west")]
+    [InlineData("south", "north")]
+    [InlineData("north", "south")]
+    public void CMD_001_whichever_edge_is_the_players_it_is_at_the_bottom(string own, string other)
+    {
+        var json = JsonNode.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Data", "skirmish.json")))!;
+        json["map"]!["edges"] = new JsonArray(own, other);
+        var parameters = ParameterTable.LoadShipped();
+        var types = SectionTypeTable.LoadShipped();
+        var (session, controls, view) = Start(new SkirmishSession(Skirmish.Parse(json.ToJsonString(), types).Start(
+            BattleSettings.LoadShipped(), types, new HitRules(parameters), new BattleRules(parameters)), 0));
+
+        Open(session, view);
+
+        var map = session.State.Map;
+        var edge = BattleView.Edge(map, map.SideEdges[session.OwnSide]);
+        var at = Seen(view.Camera(Aspect)!.Value, controls.Settings.FieldOfView, edge.X, edge.Y, 0);
+        Assert.Equal(0.5, at.X, 3);
+        Assert.InRange(at.Y, 0, 0.2);
+    }
+
     [Fact]
     public void CMD_001_in_third_person_no_Section_can_be_selected_or_ordered()
     {
@@ -163,7 +186,7 @@ public class TacticalViewTests
     }
 
     [Fact]
-    public void CMD_016_only_a_friendly_Section_is_selected_and_a_click_on_nothing_clears_it()
+    public void CMD_016_only_a_friendly_Section_is_selected_and_a_right_click_on_empty_ground_clears_it()
     {
         var (session, controls, view) = Start();
         Open(session, view);
@@ -173,7 +196,12 @@ public class TacticalViewTests
         Assert.True(view.Select(own.Id));
         Assert.False(view.Select(enemy.Id));
         Assert.Equal(own.Id, view.SelectedSectionId);
-        Play(session, view, ClickOn(view, controls.Settings, enemy));
+        // The middle of the map's foot, away from every Section.
+        var empty = Seen(view.Camera(Aspect)!.Value, controls.Settings.FieldOfView, -30, 0, 0);
+        Assert.All(OwnSections(session), s => Assert.True(Math.Abs(SkirmishSession.Metres(s.Position.X) + 30) > 10));
+        Play(session, view, new OfficerInput { Deselect = true, PointerX = empty.X, PointerY = empty.Y });
+        Assert.Null(view.SelectedSectionId);
+        Play(session, view, new OfficerInput { Click = true, PointerX = empty.X, PointerY = empty.Y });
         Assert.Null(view.SelectedSectionId);
 
         Assert.True(view.Select(own.Id));
@@ -304,8 +332,10 @@ public class TacticalViewTests
     }
 
     [Fact]
-    public void PCH_011_the_launch_options_can_ask_for_the_tactical_view()
+    public void CMD_001_a_screenshot_run_can_be_launched_in_the_tactical_view_with_orders()
     {
+        Assert.True(LaunchOptions.Parse(new[] { "-skirmish", "-tactical", "-orders" }).Orders);
+        Assert.False(LaunchOptions.Parse(new[] { "-skirmish", "-tactical" }).Orders);
         Assert.True(LaunchOptions.Parse(new[] { "-skirmish", "-tactical" }).Tactical);
         Assert.False(LaunchOptions.Parse(new[] { "-skirmish" }).Tactical);
     }
