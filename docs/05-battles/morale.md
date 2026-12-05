@@ -56,9 +56,9 @@ Morale is a percentage. Each Brigade has a base morale that events on the map ch
 | 4% | 80% |
 | 0% | 100% |
 
-- **MOR-010** (`decided`): The rout chance MUST be rolled only when a morale-changing event affects the Section (e.g. taking casualties, officer death), not on a timer.
+- **MOR-010** (`decided`): The rout chance MUST be rolled only when a morale-changing event affects the Section (e.g. taking casualties, officer death), not on a timer. (DEC-175) Only an event that lowers morale rolls it.
 - **MOR-011** (`decided`): The rout formula and threshold are expected to be tuned and MUST be data-driven (P-MOR-02, P-MOR-03).
-- **MOR-012** (`decided`): A routing Section MUST be able to rally if its morale climbs back above the rout threshold (P-MOR-02). It needs to reach cover to recover morale. Being near a friendly officer or hero SHOULD help it recover. (DEC-174) If cover lies within 25 m and roughly on its way (P-MOR-08), the Section MUST detour to it and wait there to recover; otherwise it keeps running.
+- **MOR-012** (`decided`): A routing Section MUST be able to rally if its morale climbs back above the rout threshold (P-MOR-02). It needs to reach cover to recover morale. Being near a friendly officer or hero SHOULD help it recover. (DEC-174) If cover lies within 25 m and roughly on its way (P-MOR-08), the Section MUST detour to it and wait there to recover; otherwise it keeps running. (DEC-175) A Section that takes fire while waiting there MUST give it P-MOR-10 to stop, and if it is still under fire, run on.
 - **MOR-013** (`decided`): A Section's morale MUST naturally recover over time, up to that Section's current maximum (P-MOR-06).
 - **MOR-014** (`decided`): A Section's current maximum MUST be the morale it started the battle with (its Brigade base). Recovery MUST only happen while the Section is not taking fire.
 - **MOR-015** (`decided`, revised by DEC-140, DEC-143 and DEC-145): After a battle, the Brigade's base morale MUST rise a little if it won and fall if it lost (P-MOR-07). The change MUST be in percentage points of base morale, not a share of the current value, and the fall after a loss MUST be the same size as the rise after a win. (DEC-143) A voluntary retreat is the exception: the attacker gets no rise (BIN-016). (DEC-145) A reinforcing Brigade's (BIN-009, BIN-010) base morale MUST also rise or fall with its side's win or loss.
@@ -71,12 +71,13 @@ Morale is a percentage. Each Brigade has a base morale that events on the map ch
 | P-MOR-01 | Default Brigade base morale, out of 100 (DEC-142) | 50 | placeholder |
 | P-MOR-02 | Rout threshold | 20% | decided |
 | P-MOR-03 | Rout chance formula | 100 − 5 × morale | decided |
-| P-MOR-04 | When the rout chance is rolled | On each morale-changing event | decided |
+| P-MOR-04 | When the rout chance is rolled | On each event that lowers morale | decided |
 | P-MOR-05 | Morale change per event (catalogue) | The event table above; "nearby" is 20 m | placeholder |
 | P-MOR-06 | Natural morale recovery rate | 1 percentage point per second | placeholder |
 | P-MOR-07 | Base morale change after a win / loss (DEC-139) | 10 percentage points, up after a win and down after a loss (DEC-140) | placeholder |
 | P-MOR-08 | How near cover must be for a routing Section to detour to it (MOR-012) | 25 m | placeholder |
 | P-MOR-09 | How long after a hit, or a near shot, a Section still counts as taking fire (MOR-014) | 5 s | placeholder |
+| P-MOR-10 | How long a routing Section under fire waits in cover before running on (MOR-012) | 3 s | placeholder |
 
 ## Edge cases
 - A Section's morale is clamped between 0% and 100% (Q-MOR-04).

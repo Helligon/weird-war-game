@@ -36,7 +36,7 @@ Every Faction has access to a standard set of Section types. Faction-specific Se
 ### Medic
 - **ROS-003** (`decided`): Medics MUST reduce damage taken and/or heal Units during battle.
 - **ROS-004** (`decided`): Medic effects MUST be passive or automatic (no player-triggered abilities; see [[commands#Abilities]]).
-- **ROS-009** (`decided`, DEC-165): Friendly Sections near a Medic MUST slowly regain health while not under fire (P-ROS-02). A destroyed Section MUST NOT be revived.
+- **ROS-009** (`decided`, DEC-165): Friendly Sections near a Medic MUST slowly regain health while not under fire (P-ROS-02). A destroyed Section MUST NOT be revived. (DEC-175) In any battle, a Medic MUST NOT heal a Section above the health it started that battle with.
 - **ROS-005** (`proposed`): A Medic SHOULD reduce desertion losses for its Brigade.
 
 ### Other role notes (proposed)

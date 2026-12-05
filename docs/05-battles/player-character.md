@@ -5,7 +5,7 @@ status: decided
 phase: unassigned
 tags: [battle, controls, third-person]
 related: ["[[officers]]", "[[heroes]]", "[[commands]]"]
-updated: 2026-12-04
+updated: 2026-12-05
 ---
 
 # Player character in battle
@@ -27,7 +27,7 @@ In battle, the player fights in third person as an officer or hero, and switches
 - **PCH-013** (`deferred`, DEC-116): Height and vertical camera movement come with 3D, later.
 - **PCH-014** (`decided`, DEC-116): An Officer under AI control MUST be weaker than the same Officer played by the player (see DAI-007).
 - **PCH-008** (`decided`): Officers MUST NOT have active abilities.
-- **PCH-007** (`decided`): Heroes MUST fight with special weapons and gear. Active abilities are deferred (HER-010, HER-011).
+- **PCH-007** (`decided`): Heroes MUST fight with special weapons and gear. Active abilities are deferred (HER-010, HER-011). (DEC-175) Built with a later heroes Feature, not RB3.
 
 ## Parameters
 | ID | Name | Status |

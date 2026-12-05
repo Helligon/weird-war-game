@@ -5,7 +5,7 @@ status: decided
 phase: unassigned
 tags: [battle]
 related: ["[[supply]]", "[[battle-maps]]"]
-updated: 2026-11-27
+updated: 2026-12-05
 ---
 
 # Deployment and reinforcements
@@ -15,11 +15,11 @@ Normally a player chooses where its forces are placed. Overextended Brigades are
 
 ## Rules
 ### Normal deployment
-- **DEP-001** (`decided`): A Brigade that is not Overextended MUST let its player choose where its Sections are placed, within its deployment zone.
+- **DEP-001** (`decided`): A Brigade that is not Overextended MUST let its player choose where its Sections are placed, within its deployment zone. (DEC-175) The battle MUST NOT begin until both sides have finished deploying.
 - **DEP-009** (`decided`): Each side's deployment zone MUST be a strip along its own map edge, about 15–20% of the map's depth (P-DEP-06).
 
 ### Overextended deployment patterns
-- **DEP-002** (`decided`): An Overextended Brigade MUST NOT choose where it deploys. Instead, it MUST be placed in one of these predetermined patterns:
+- **DEP-002** (`decided`): An Overextended Brigade MUST NOT choose where it deploys. Instead, it MUST be placed in one of these predetermined patterns: (DEC-175) Each pattern is laid along that side's own map edge.
 
 | Pattern | Description |
 |---|---|
@@ -41,15 +41,15 @@ Normally a player chooses where its forces are placed. Overextended Brigades are
 | Overextended | Longer (P-DEP-03) |
 
 - ~~DEP-008~~: replaced by DEP-006 (revised). Reinforcements never choose their deployment (DEC-074).
-- **DEP-007** (`decided`): Reinforcements MUST enter from the map edge matching where they are on the campaign map relative to the battle hex.
+- **DEP-007** (`decided`): Reinforcements MUST enter from the map edge matching where they are on the campaign map relative to the battle hex. (DEC-175) The attacker's edge faces the hex it attacked from and the defender's is opposite; each reinforcement takes the nearest of the four edges to its campaign direction.
 
 ## Parameters
 | ID | Name | Status |
 |---|---|---|
-| P-DEP-01 | Terrain → pattern weights | open |
+| P-DEP-01 | Terrain → pattern weights: the matching pattern of DEP-003 70%, the other three 10% each | placeholder |
 | P-DEP-02 | Max Brigades per side (= 2) | decided |
-| P-DEP-03 | Overextended reinforcement timer (longer than P-DEP-05; DEC-111 removed the separate Low tier and the longest-timer row; its number, 04, is not reused) | open |
-| P-DEP-05 | Well Supplied / Supplied reinforcement timer (short) | open |
+| P-DEP-03 | Overextended reinforcement timer (longer than P-DEP-05; DEC-111 removed the separate Low tier and the longest-timer row; its number, 04, is not reused): 120 s | placeholder |
+| P-DEP-05 | Well Supplied / Supplied reinforcement timer (short): 60 s | placeholder |
 | P-DEP-06 | Deployment-zone depth | 15–20% of map depth (decided) |
 
 ## Open questions
