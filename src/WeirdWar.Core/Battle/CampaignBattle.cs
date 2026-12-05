@@ -117,6 +117,7 @@ namespace WeirdWar.Core.Battle
             var losses = new List<SectionLoss>();
             var gains = new List<SectionLoss>();
             var escaped = new List<(int, int)>();
+            var fallen = new List<int>();
             // A reinforcement that never arrived is not in the battle's Brigades, so nothing of it changes.
             for (var side = 0; side < _brigadeIds.Length; side++)
                 for (var brigade = 0; brigade < battle.Sides[side].Brigades.Count; brigade++)
@@ -124,6 +125,8 @@ namespace WeirdWar.Core.Battle
                     var id = _brigadeIds[side][brigade];
                     var entered = brigade == 0 ? Setup.Sides[side].Brigades[0] : Setup.Sides[side].Reinforcement!;
                     var sections = battle.Sides[side].Brigades[brigade].Sections;
+                    // OFF-010; a Generic Officer is never wounded (OFF-022).
+                    if (entered.Officer.OfficerId != Officer.Generic && battle.Sides[side].Brigades[brigade].Officer.IsDead) fallen.Add(id);
                     for (var i = 0; i < sections.Count; i++)
                     {
                         var section = sections[i];
@@ -139,7 +142,7 @@ namespace WeirdWar.Core.Battle
             var outcome = report.Winner == BattleWinner.First ? BattleOutcome.AttackerWins
                 : report.Winner == BattleWinner.Second ? BattleOutcome.DefenderWins
                 : BattleOutcome.Draw;
-            return new BattleResultCommand(faction, _brigadeIds[0][0], outcome, losses, escaped, gains);
+            return new BattleResultCommand(faction, _brigadeIds[0][0], outcome, losses, escaped, gains, fallen);
         }
 
         // The map edge nearest the direction of a neighbouring hex. Hexes are flat-top (MAP-017): north and south are

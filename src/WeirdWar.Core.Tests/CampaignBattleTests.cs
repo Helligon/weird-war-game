@@ -27,9 +27,13 @@ public class CampaignBattleTests
 
     private static readonly BattleMapPieces Pieces = BattleMapPieces.LoadShipped();
 
-    private static GameState Pending(string location = "", int? defenderSp = null, int? attackerSp = null)
+    private static GameState Pending(string location = "", int? defenderSp = null, int? attackerSp = null, OfficerSetup? officers = null)
     {
-        var game = StartedGame.New(7, MapImporter.Parse(MapJson(location)), SectionTypeTable.LoadShipped(), ParameterTable.LoadShipped());
+        var map = MapImporter.Parse(MapJson(location));
+        var game = officers == null
+            ? StartedGame.New(7, map, SectionTypeTable.LoadShipped(), ParameterTable.LoadShipped())
+            : StartedGame.New(7, map, SectionTypeTable.LoadShipped(), ParameterTable.LoadShipped(), officers,
+                new Dictionary<string, string> { ["west"] = "haig", ["east"] = "foch" });
         Brigade(game, Defender).Position = HexCoord.FromOffset(0, 1);
         // Supply is fixed when the battle starts (BIN-002).
         if (defenderSp is int sp) Brigade(game, Defender).SP = sp;
@@ -128,12 +132,12 @@ public class CampaignBattleTests
         Assert.Equal(new DefenderBonus(10, 10), sides[1].Brigades[0].DefenderBonus);
     }
 
-    // P-MAP-08 is 10 morale points.
     [Theory]
-    [InlineData(63, 10)]
-    [InlineData(95, 10)] // morale stops at 100 (MOR-001)
-    public void MAP_030_Sections_defending_a_Major_ST_start_with_the_morale_points_on_top(int baseMorale, int bonus)
+    [InlineData(63)]
+    [InlineData(85)] // the bonus stops at 100 (MOR-001)
+    public void MAP_030_Sections_defending_a_Major_ST_start_with_the_morale_points_on_top(int baseMorale)
     {
+        var bonus = ParameterTable.LoadShipped().GetKeyedInts("P-MAP-08", "morale", "defence")["morale"];
         var game = Fighting(MajorSt);
         Brigade(game, Defender).ChangedMorale = baseMorale;
         Brigade(game, Attacker).ChangedMorale = baseMorale;
@@ -337,13 +341,15 @@ public class CampaignBattleTests
     }
 
     // A friend of each side next to the battle hex (0,1), both named as reinforcements. West's friend has no SP.
-    private static GameState Reinforced((int Q, int R) west, (int Q, int R) east, string location = "")
+    private static GameState Reinforced((int Q, int R) west, (int Q, int R) east, string location = "",
+        string eastOfficer = Officer.Generic)
     {
         var game = Fighting(location);
         var hex = Brigade(game, Defender).Position;
         foreach (var (id, faction, step, sp) in new[] { (3, "west", west, 0), (4, "east", east, 90) })
             ((List<Brigade>)game.Brigades).Add(new Brigade(id, faction, sp, new HexCoord(hex.Q + step.Q, hex.R + step.R),
-                new List<Section> { new("riflemen", 10), new("riflemen", 10), new("riflemen", 10) }));
+                new List<Section> { new("riflemen", 10), new("riflemen", 10), new("riflemen", 10) },
+                faction == "east" ? eastOfficer : Officer.Generic));
         Accept(game, new ReinforceCommand("east", Attacker, 4));
         Accept(game, new ReinforceCommand("west", Attacker, 3));
         return game;
@@ -592,6 +598,151 @@ public class CampaignBattleTests
             With(new[] { new SectionLoss(Defender, 0, 1) }, gains: new[] { new SectionLoss(Defender, 0, 1) }),
         })
             Assert.False(game.ApplyCommand(command).Accepted);
+        Assert.Equal(hash, game.ComputeHash());
+    }
+
+    // West's starting Brigade is led by haig and east's by foch.
+    private static GameState Officered(bool ironOfficers = false)
+    {
+        var unlocked = new Dictionary<string, IReadOnlyList<string>> { ["west"] = new[] { "haig" }, ["east"] = new[] { "foch" } };
+        var game = Pending(officers: new OfficerSetup(unlocked, ironOfficers));
+        Accept(game, new ChooseBattleCommand("east", Attacker, DefenderChoice.Fight));
+        Accept(game, new ReinforceCommand("east", Attacker, null));
+        Accept(game, new ReinforceCommand("west", Attacker, null));
+        return game;
+    }
+
+    // The defender's Officer dies; the loser's Sections are all destroyed and, for the attacker, its Officer too.
+    private static BattleResultCommand OfficerFalls(GameState game, bool defenderWins = true)
+    {
+        var built = Build(game);
+        var battle = Start(game, built.Setup, built.Seed);
+        for (var side = 0; side < 2; side++) Assert.True(battle.ApplyCommand(new FinishDeployingCommand(side)).Accepted);
+        if (defenderWins)
+        {
+            foreach (var section in Sections(battle, 0)) Kill(section);
+            var officer = battle.Sides[1].Brigades[0].Officer;
+            officer.Damage(officer.Health);
+            return Finish(built, battle, 0);
+        }
+        foreach (var section in Sections(battle, 1).Skip(1)) Kill(section);
+        Escape(Sections(battle, 1)[0]);
+        return Finish(built, battle, 1);
+    }
+
+    [Fact]
+    public void OFF_010_OFF_018_an_Officer_who_dies_is_wounded_and_a_surviving_Brigade_is_led_by_the_Generic_Officer()
+    {
+        var game = Officered();
+        var twin = Officered();
+        var turns = ParameterTable.LoadShipped().GetInt("P-OFF-02");
+
+        var command = OfficerFalls(game);
+        Accept(game, command);
+
+        Assert.Equal(new[] { "foch" }, game.Officers.Wounded("east"));
+        Assert.Equal(turns, game.Officers.CooldownLeft("east", "foch"));
+        Assert.False(game.Officers.IsAvailable("east", "foch"));
+        Assert.Equal(Officer.Generic, Brigade(game, Defender).OfficerId);
+        // OFF-014: the wiped-out attacker's Officer is wounded as before.
+        Assert.Equal(new[] { "haig" }, game.Officers.Wounded("west"));
+
+        // CMP-014, MUL-017: the logged command alone gives the same game.
+        var registry = CommandRegistry.CreateDefault();
+        var read = registry.ReadCommand(registry.WriteCommand(command));
+        Assert.Equal(command, read);
+        Accept(twin, read);
+        Assert.Equal(game.ComputeHash(), twin.ComputeHash());
+    }
+
+    [Fact]
+    public void OFF_010_an_Officer_whose_Brigade_retreats_is_wounded()
+    {
+        var game = Officered();
+
+        Accept(game, OfficerFalls(game, defenderWins: false));
+
+        Assert.Equal(new[] { "foch" }, game.Officers.Wounded("east"));
+        Assert.Equal(Officer.Generic, Brigade(game, Defender).OfficerId);
+        Assert.Empty(game.Officers.Wounded("west"));
+        Assert.Equal("haig", Brigade(game, Attacker).OfficerId);
+    }
+
+    [Fact]
+    public void OFF_020_the_Officer_is_out_for_P_OFF_02_of_the_owners_turns_and_then_returns()
+    {
+        var game = Officered();
+        Accept(game, OfficerFalls(game));
+        var turns = ParameterTable.LoadShipped().GetInt("P-OFF-02");
+
+        // The battle was in west's turn, so east's turns are all still to come.
+        for (var turn = 0; turn < turns; turn++)
+        {
+            Accept(game, new EndTurnCommand("west"));
+            Assert.False(game.Officers.IsAvailable("east", "foch"));
+            Accept(game, new EndTurnCommand("east"));
+        }
+
+        Assert.True(game.Officers.IsAvailable("east", "foch"));
+        Assert.Empty(game.Officers.Wounded("east"));
+    }
+
+    [Fact]
+    public void OFF_009_with_Iron_Officers_on_nothing_changes()
+    {
+        var game = Officered(ironOfficers: true);
+
+        Accept(game, OfficerFalls(game));
+
+        Assert.Empty(game.Officers.Wounded("east"));
+        Assert.Equal("foch", Brigade(game, Defender).OfficerId);
+    }
+
+    [Fact]
+    public void OFF_010_OFF_022_a_Generic_Officer_who_dies_adds_nothing_to_the_wounded()
+    {
+        var game = Chosen();
+
+        var command = OfficerFalls(game);
+        Accept(game, command);
+
+        Assert.Empty(command.FallenOfficers);
+        Assert.Empty(game.Officers.Wounded("east"));
+    }
+
+    [Fact]
+    public void OFF_010_DEP_004_a_reinforcements_Officer_who_dies_is_wounded()
+    {
+        var game = Reinforced((1, 0), (0, 1), eastOfficer: "joffre");
+        var built = Build(game);
+        var battle = Start(game, built.Setup, built.Seed);
+        for (var side = 0; side < 2; side++) Assert.True(battle.ApplyCommand(new FinishDeployingCommand(side)).Accepted);
+        // The two sides hold, so that neither reaches the other before the reinforcements are in.
+        foreach (var side in new[] { 0, 1 })
+            foreach (var section in Sections(battle, side)) Assert.True(battle.ApplyCommand(new StopCommand(section.Id)).Accepted);
+        while (battle.Sides.Any(s => s.Brigades.Count == 1) && battle.Report == null) battle.Advance();
+        Assert.Null(battle.Report);
+        var officer = battle.Sides[1].Brigades[1].Officer;
+        officer.Damage(officer.Health);
+        foreach (var section in battle.Sides[0].Brigades.SelectMany(b => b.Sections).ToList()) Kill(section);
+        foreach (var late in battle.Sides[0].Brigades.Skip(1)) late.Officer.Damage(late.Officer.Health);
+
+        Accept(game, Finish(built, battle, 0));
+
+        Assert.Equal(new[] { "joffre" }, game.Officers.Wounded("east"));
+        Assert.Equal(Officer.Generic, Brigade(game, 4).OfficerId);
+    }
+
+    [Fact]
+    public void OFF_010_a_result_naming_a_fallen_Officer_outside_the_battle_or_twice_is_refused()
+    {
+        var game = Officered();
+        var hash = game.ComputeHash();
+
+        foreach (var fallen in new[] { new[] { 99 }, new[] { Defender, Defender } })
+            Assert.False(game.ApplyCommand(new BattleResultCommand("west", Attacker, BattleOutcome.Draw, new SectionLoss[0],
+                fallenOfficers: fallen)).Accepted);
+
         Assert.Equal(hash, game.ComputeHash());
     }
 

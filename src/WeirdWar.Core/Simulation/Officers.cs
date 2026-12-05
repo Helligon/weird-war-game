@@ -54,15 +54,26 @@ namespace WeirdWar.Core.Simulation
     /// </summary>
     public sealed class OfficerRules
     {
+        private readonly ParameterTable _parameters;
+
         public OfficerRules(ParameterTable parameters)
         {
             if (parameters == null) throw new ArgumentNullException(nameof(parameters));
+            _parameters = parameters;
             WipeOutCooldown = parameters.GetInt("P-OFF-04");
             if (WipeOutCooldown < 1) throw new ParameterFormatException("P-OFF-04 = " + WipeOutCooldown + " must be at least 1.");
         }
 
         /// <summary>Turns of the owning Faction an officer stays wounded after a wipe-out (P-OFF-04).</summary>
         public int WipeOutCooldown { get; }
+
+        /// <summary>Turns of the owning Faction an officer who fell in battle stays wounded (P-OFF-02, OFF-020). Read when needed.</summary>
+        internal int WoundedTurns()
+        {
+            var turns = _parameters.GetInt("P-OFF-02");
+            if (turns < 1) throw new ParameterFormatException("P-OFF-02 = " + turns + " must be at least 1.");
+            return turns;
+        }
     }
 
     /// <summary>
@@ -79,7 +90,7 @@ namespace WeirdWar.Core.Simulation
 
         internal OfficerRoster() { }
 
-        /// <summary>The named officers of <paramref name="faction"/> wounded after a wipe-out and not yet returned, sorted (OFF-014).</summary>
+        /// <summary>The named officers of <paramref name="faction"/> wounded and not yet returned, sorted (OFF-014).</summary>
         public IReadOnlyList<string> Wounded(string faction)
             => _wounded.TryGetValue(faction, out var map) ? map.Keys.ToList() : new List<string>();
 
@@ -87,7 +98,7 @@ namespace WeirdWar.Core.Simulation
         public int CooldownLeft(string faction, string officerId)
             => _wounded.TryGetValue(faction, out var map) && map.TryGetValue(officerId, out var left) ? left : 0;
 
-        /// <summary>OFF-014, OFF-017: wounds the officer of a wiped-out Brigade for <paramref name="turns"/> turns. A Generic Officer is never wounded (OFF-022).</summary>
+        /// <summary>OFF-014, OFF-017: wounds an officer for <paramref name="turns"/> turns. A Generic Officer is never wounded (OFF-022).</summary>
         internal void Wound(string faction, string officerId, int turns)
         {
             if (officerId == Officer.Generic) return;

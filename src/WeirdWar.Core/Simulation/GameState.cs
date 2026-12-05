@@ -577,6 +577,17 @@ namespace WeirdWar.Core.Simulation
         }
 
         /// <summary>
+        /// Wounds the named officer of a Brigade that survived the battle it fell in, for P-OFF-02 of the owner's turns (OFF-010,
+        /// OFF-020). Until acting officers are built the Generic Officer leads (OFF-018, DEC-176). May only be called from inside a command's Apply (DLV-013).
+        /// </summary>
+        internal void WoundOfficer(Brigade brigade)
+        {
+            if (brigade.OfficerId == Officer.Generic) return;
+            Officers.Wound(brigade.Faction, brigade.OfficerId, OfficerRules!.WoundedTurns());
+            brigade.OfficerId = Officer.Generic;
+        }
+
+        /// <summary>
         /// Battles that have started and not been resolved (TRN-003, TRN-008, TRN-036). The battle result command ends one. In the hash, so replay must reproduce it (TEC-008).
         /// </summary>
         public IReadOnlyList<PendingBattle> Battles => _battles;

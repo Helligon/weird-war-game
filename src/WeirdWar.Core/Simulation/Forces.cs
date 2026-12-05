@@ -280,8 +280,8 @@ namespace WeirdWar.Core.Simulation
         /// </summary>
         public int Number { get; internal set; }
 
-        /// <summary>The one officer who leads the Brigade (OFF-001): <see cref="Officer.Generic"/> or a named officer. Never changes while the Brigade stands (OFF-015). In the hash when named.</summary>
-        public string OfficerId { get; }
+        /// <summary>The one officer who leads the Brigade (OFF-001): <see cref="Officer.Generic"/> or a named officer. Changes only when a named officer is wounded in a battle the Brigade survives (OFF-015, OFF-018). In the hash when named.</summary>
+        public string OfficerId { get; internal set; }
 
         /// <summary>The Brigade's SP. Sections never hold SP (BRG-018).</summary>
         public int SP { get; internal set; }
