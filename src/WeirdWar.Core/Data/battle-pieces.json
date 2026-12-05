@@ -1,6 +1,7 @@
 {
-  "status": "Greybox battle-map pieces (BMP-009, DEC-170): sizes and positions are placeholders to tune. Distances are in metres. Each terrain lists strips, and a map takes one piece, a list of cover blocks, from each strip. Defences are added for the location on the hex or its trenches, in the second (defending) side's half; barbed wire is only low cover. P-DEP-06 is the depth of each side's deployment zone, in percent of the distance between the edges (decided as 15 to 20, DEP-009); trenches and sandbags sit inside the defender's zone. The width keeps infantry crossing within P-BMP-01 (60 to 90 s) at the P-CMD-10 walking speeds",
+  "status": "Greybox battle-map pieces (BMP-009, DEC-170): sizes and positions are placeholders to tune. Distances are in metres. Each terrain lists strips, and a map takes one piece, a list of cover blocks, from each strip. Defences are added for the location on the hex or its trenches, in the second (defending) side's half; barbed wire is only low cover. P-DEP-06 is the depth of each side's deployment zone, in percent of the distance between the edges (decided as 15 to 20, DEP-009); trenches and sandbags sit inside the defender's zone. patterns holds the sizes of the Overextended deployment patterns (DEP-002), in whole metres: the spacing of the column, the least gap between scattered places, the spacing within a cluster and the gap between the two halves. The width keeps infantry crossing within P-BMP-01 (60 to 90 s) at the P-CMD-10 walking speeds",
   "P-DEP-06": 20,
+  "patterns": { "column-spacing": 5, "scattered-gap": 3, "bunched-spacing": 3, "split-gap": 30 },
   "min": [-54, -40],
   "max": [54, 40],
   "edges": ["west", "east"],

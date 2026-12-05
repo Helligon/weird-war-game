@@ -340,6 +340,7 @@ public class BattleDeploymentTests
         }
 
         Refused();
+        Assert.Empty(state.Log);
         Assert.True(state.ApplyCommand(new FinishDeployingCommand(0)).Accepted);
         Refused();
         Assert.True(state.ApplyCommand(new FinishDeployingCommand(1)).Accepted);
