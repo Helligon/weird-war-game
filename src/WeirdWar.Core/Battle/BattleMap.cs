@@ -35,6 +35,11 @@ namespace WeirdWar.Core.Battle
             return new FixedVector2(Larger(x, Fixed.Zero), Larger(y, Fixed.Zero)).Length;
         }
 
+        /// <summary>The nearest point of the block: the point itself when inside it.</summary>
+        internal FixedVector2 NearestPoint(FixedVector2 from) => new FixedVector2(
+            from.X < Min.X ? Min.X : from.X > Max.X ? Max.X : from.X,
+            from.Y < Min.Y ? Min.Y : from.Y > Max.Y ? Max.Y : from.Y);
+
         private static Fixed Larger(Fixed a, Fixed b) => a > b ? a : b;
     }
 

@@ -61,8 +61,8 @@ namespace WeirdWar.Core.Battle
 
         private readonly RoutRules _rout;
 
-        private string RoutText() => string.Format(CultureInfo.InvariantCulture, "{0} {1} {2}",
-            _rout.Threshold, _rout.Slope, HitRules.ToFixed(_rout.EscapedHealth).Raw);
+        private string RoutText() => string.Format(CultureInfo.InvariantCulture, "{0} {1} {2} {3}",
+            _rout.Threshold, _rout.Slope, HitRules.ToFixed(_rout.EscapedHealth).Raw, _rout.CoverDetour);
 
         public BattleSettings Settings { get; }
         public ulong Seed { get; }
@@ -98,6 +98,8 @@ namespace WeirdWar.Core.Battle
         {
             Step = checked(Step + 1);
             _shots.Clear();
+            foreach (var section in Sections)
+                section.SeekCover(Fixed.FromInt(_rout.CoverDetour), _rout.Threshold);
             // A Section that walked its own orders this step takes no follow step as well.
             var walked = Sections.Where(section => section.Walk()).ToList();
             foreach (var officer in Officers) officer.Walk();
@@ -108,6 +110,8 @@ namespace WeirdWar.Core.Battle
             foreach (var section in Sections) Engagement.Fire(this, section);
             // After all firing, so a Section fired on this step does not recover in it.
             foreach (var section in Sections) section.Recover(Step, RecoveryRate(section));
+            // After recovery, so it rallies on the step its morale climbs back (MOR-012).
+            foreach (var section in Sections) section.TryRally(_rout.Threshold);
         }
 
         // Doubled (P-MOR-05) in cover near a living friendly Officer (MOR-019).
