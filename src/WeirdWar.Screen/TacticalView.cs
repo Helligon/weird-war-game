@@ -68,6 +68,9 @@ namespace WeirdWar.Screen
         /// <summary>Whether the view is anything but third person: the Officer then gets no input.</summary>
         public bool Active => IsOpen || _progress > 0;
 
+        /// <summary>Whether the camera has arrived above the map.</summary>
+        public bool Arrived => IsOpen && _progress >= 1;
+
         /// <summary><see cref="BattleSection.Id"/> of the one selected Section.</summary>
         public int? SelectedSectionId { get; private set; }
 
@@ -81,7 +84,7 @@ namespace WeirdWar.Screen
             var step = seconds / Settings.SweepSeconds;
             _progress = Math.Max(0, Math.Min(1, _progress + (IsOpen ? step : -step)));
             _session.Runner.Paused = Active;
-            if (input.Click && IsOpen && _progress >= 1) Pick(input.PointerX, input.PointerY, aspect);
+            if (input.Click && Arrived) Pick(input.PointerX, input.PointerY, aspect);
             return sent;
         }
 

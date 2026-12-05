@@ -281,6 +281,29 @@ public class TacticalViewTests
     }
 
     [Fact]
+    public void CMD_017_labels_are_moved_towards_the_middle_until_they_cover_no_Unit_or_other_label()
+    {
+        // Screen pixels, y down: a Unit near the foot, one near the top, and two labels on each.
+        var units = new[] { new ScreenBox(95, 640, 10, 10), new ScreenBox(95, 70, 10, 10) };
+        var labels = new[]
+        {
+            new ScreenBox(50, 625, 100, 20), new ScreenBox(60, 625, 100, 20),
+            new ScreenBox(50, 62, 100, 20), new ScreenBox(60, 62, 100, 20), new ScreenBox(400, 300, 100, 20),
+        };
+
+        var placed = BattleView.Unstack(labels, units, 360);
+
+        Assert.All(placed, a => Assert.DoesNotContain(units, a.Overlaps));
+        for (var i = 0; i < placed.Count; i++)
+            for (var j = i + 1; j < placed.Count; j++)
+                Assert.False(placed[i].Overlaps(placed[j]));
+        Assert.Equal(labels.Select(l => l.X), placed.Select(p => p.X));
+        // Towards the middle only, and one with room stays put.
+        Assert.All(placed.Zip(labels), p => Assert.True(Math.Abs(p.First.Y - 360) <= Math.Abs(p.Second.Y - 360)));
+        Assert.Equal(300, placed[4].Y);
+    }
+
+    [Fact]
     public void PCH_011_the_launch_options_can_ask_for_the_tactical_view()
     {
         Assert.True(LaunchOptions.Parse(new[] { "-skirmish", "-tactical" }).Tactical);

@@ -244,15 +244,17 @@ namespace WeirdWar.Unity
                 label.style.backgroundColor = (Color)Colour(selected ? OfficerMark : Background);
                 label.style.color = selected ? (Color)Colour(Background) : (Color)PixelStyle.Text;
                 label.style.fontSize = size.TextPixels;
-                // Above the heads of what it names, whatever the window's shape.
-                var head = (wanted.Officer ? BattleView.OfficerHeight : BattleView.UnitHeight) + 0.8f;
-                var at = view.WorldToViewportPoint(new Vector3(wanted.X, head, wanted.Y));
+                // Above the heads of what it names on screen, whatever the camera and the window's shape.
+                var head = wanted.Officer ? BattleView.OfficerHeight : BattleView.UnitHeight;
+                var at = view.WorldToViewportPoint(new Vector3(wanted.X, head, wanted.Y) + view.transform.up * 0.8f);
                 // Behind the camera, a point would otherwise show mirrored in front.
                 label.style.display = at.z > 0 ? DisplayStyle.Flex : DisplayStyle.None;
                 label.style.left = Length.Percent(at.x * 100);
                 label.style.top = Length.Percent((1 - at.y) * 100);
                 label.style.translate = new Translate(Length.Percent(-50), Length.Percent(-100));
             }
+
+            if (!overviewOnly && Tactical.Arrived) Unstack(shown, now);
 
             DrawPicker(size.TextPixels);
 
@@ -266,6 +268,32 @@ namespace WeirdWar.Unity
                 box.style.translate = new Translate(Length.Percent(-50), Length.Percent(-50));
             }
             overlay.Q(ResultName)?.BringToFront();
+        }
+
+        // CMD-017: from straight above, labels are moved off the Units and each other. Their sizes are known once they
+        // have been laid out, so this settles on the frame after they first show.
+        private void Unstack(IReadOnlyList<SkirmishLabel> shown, IReadOnlyList<SkirmishFigure> units)
+        {
+            var (width, height) = (overlay.layout.width, overlay.layout.height);
+            var boxes = shown.Select(l => labels[l.Key]).ToList();
+            if (!(width > 0) || boxes.Any(l => !(l.layout.width > 0))) return;
+            var wanted = boxes.Select(l =>
+            {
+                var x = l.style.left.value.value / 100 * width;
+                var foot = l.style.top.value.value / 100 * height;
+                return new ScreenBox(x - l.layout.width / 2, foot - l.layout.height, l.layout.width, l.layout.height);
+            }).ToList();
+            var taken = units.Select(u =>
+            {
+                var top = new Vector3(u.X, u.Officer ? BattleView.OfficerHeight : BattleView.UnitHeight, u.Y);
+                var at = view.WorldToViewportPoint(top);
+                // An Officer's marker is wider than a Unit.
+                var half = session.UnitRadius * (u.Officer ? 1.25f : 1);
+                var across = (view.WorldToViewportPoint(top + view.transform.right * half).x - at.x) * width;
+                return new ScreenBox(at.x * width - across, (1 - at.y) * height - across, 2 * across, 2 * across);
+            }).ToList();
+            var placed = BattleView.Unstack(wanted, taken, height / 2);
+            for (var i = 0; i < boxes.Count; i++) boxes[i].style.top = Length.Percent((placed[i].Y + placed[i].Height) / height * 100);
         }
 
         // PCH-002: while an Officer is to be chosen, a button for each along the foot of the view, clear of the map's
