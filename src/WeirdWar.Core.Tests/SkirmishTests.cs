@@ -190,7 +190,34 @@ public class SkirmishTests
     [Fact]
     public void CMD_017_a_side_with_more_Sections_than_P_CMD_02_is_an_error()
     {
-        var json = Shipped.Replace("\"P-CMD-02\": 10", "\"P-CMD-02\": 4");
+        var json = Shipped.Replace("\"P-CMD-02\": 12", "\"P-CMD-02\": 4");
+
+        Assert.Throws<FormatException>(() => Skirmish.Parse(json, SectionTypeTable.LoadShipped()));
+    }
+
+    // The shipped skirmish with more Riflemen on the second side, which starts with five Sections.
+    private static string WithSecondSide(int sections)
+    {
+        const string Last = "{ \"type\": \"medic\", \"at\": [56, -6], \"facing\": 180 }";
+        Assert.Contains(Last, Shipped);
+        return Shipped.Replace(Last, Last + string.Concat(Enumerable.Range(0, sections - 5).Select(i =>
+            ", { \"type\": \"riflemen\", \"at\": [50, " + (i * 6 - 24) + "], \"facing\": 180 }")));
+    }
+
+    [Fact]
+    public void CMD_017_a_skirmish_with_12_Sections_on_a_side_can_be_started()
+    {
+        var skirmish = Skirmish.Parse(WithSecondSide(12), SectionTypeTable.LoadShipped());
+
+        var state = Start(skirmish).State;
+
+        Assert.Equal(12, state.Sides[1].Brigades.Sum(b => b.Sections.Count));
+    }
+
+    [Fact]
+    public void CMD_017_a_skirmish_with_13_Sections_on_a_side_is_refused()
+    {
+        var json = WithSecondSide(13);
 
         Assert.Throws<FormatException>(() => Skirmish.Parse(json, SectionTypeTable.LoadShipped()));
     }

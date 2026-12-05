@@ -361,7 +361,8 @@ public class BattleRoutTests
 
         Run(state, 1);
 
-        Assert.NotEmpty(state.Shots);
+        // Fired on at this step: the shot was at Section 0, though the tall block stops it.
+        Assert.Equal(state.Step, Section(state, 0).LastFiredOnStep);
         Assert.Equal(new[] { At(-100, 0) }, Section(state, 0).Waypoints);
     }
 
