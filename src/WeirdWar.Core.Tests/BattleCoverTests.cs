@@ -113,6 +113,44 @@ public class BattleCoverTests
         AssertRifle(1m - OwnDefence, Taken(Block(CoverHeight.Low, fromX, toX, fromY, toY)));
     }
 
+    [Theory]
+    [InlineData(12, 28)] // deeper than P-CMD-04 from every edge
+    [InlineData(20, 28)] // on its edge, so the shot lands before reaching the block
+    public void HIE_017_a_target_inside_low_cover_hit_from_outside_it_gets_P_HIE_05(int fromX, int toX)
+    {
+        AssertRifle(1m - OwnDefence - 0.20m, Taken(Block(CoverHeight.Low, fromX, toX, -8, 8)));
+    }
+
+    [Theory]
+    [InlineData(2, 28)] // the shooter is next to the block the target is inside
+    [InlineData(3, 22)]
+    public void HIE_017_a_target_inside_low_cover_the_shooter_is_only_next_to_gets_P_HIE_05(int fromX, int toX)
+    {
+        AssertRifle(1m - OwnDefence - 0.20m, Taken(Block(CoverHeight.Low, fromX, toX)));
+    }
+
+    [Fact]
+    public void HIE_017_a_shot_from_inside_the_targets_low_cover_meets_no_extra_defence()
+    {
+        AssertRifle(1m - OwnDefence, Taken(Block(CoverHeight.Low, -1, 28)));
+    }
+
+    [Theory]
+    [InlineData(-1, 1)]  // the shooter is inside it
+    [InlineData(1, 2)]   // next to it
+    [InlineData(3, 17)]  // exactly P-CMD-04 from shooter and target
+    public void HIE_017_the_shooters_own_low_cover_gives_its_target_no_bonus(int fromX, int toX)
+    {
+        AssertRifle(1m - OwnDefence, Taken(Block(CoverHeight.Low, fromX, toX)));
+    }
+
+    [Fact]
+    public void HIE_017_the_targets_other_low_cover_still_counts_when_the_shooter_has_its_own()
+    {
+        AssertRifle(1m - OwnDefence - 0.20m,
+            Taken(Block(CoverHeight.Low, 1, 2), Block(CoverHeight.Low, 18, 19)));
+    }
+
     [Fact]
     public void HIE_017_it_is_the_struck_unit_that_must_be_next_to_the_cover()
     {
