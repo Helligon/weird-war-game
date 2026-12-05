@@ -206,6 +206,20 @@ public class BattleDefaultMovementTests
     }
 
     [Fact]
+    public void DAI_002_after_an_order_the_default_picks_the_nearest_cover_not_the_one_it_was_making_for()
+    {
+        var state = Facing(100, Block(10, -1, 12, 1), Block(6, -16, 8, -14));
+        Steps(state, 1);
+        Assert.Equal(At(1, 0), Section(state, 0).Position);
+
+        Do(state, new MoveCommand(0, At(0, -15)));
+        for (var i = 0; i < 60 && Section(state, 0).Order == SectionOrder.Moving; i++) state.Advance();
+        for (var i = 0; i < 60 && Section(state, 0).Cover == null; i++) state.Advance();
+
+        Assert.Same(state.Map.Cover[1], Section(state, 0).Cover);
+    }
+
+    [Fact]
     public void DAI_002_once_the_ordered_target_is_destroyed_the_default_returns()
     {
         var state = Battle(new[] { Rifles(0, 0) }, new[] { Rifles(100, 0), Rifles(0, 100) }).HoldFire().HoldStill(1, 2);

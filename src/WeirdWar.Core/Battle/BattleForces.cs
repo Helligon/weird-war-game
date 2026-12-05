@@ -480,6 +480,8 @@ namespace WeirdWar.Core.Battle
         internal bool Walk()
         {
             IsFollowing = false;
+            // Any step that was not a default walk forgets the cover being made for (DAI-002).
+            if (!IsAdvancing) HeadingFor = null;
             IsAdvancing = false;
             if (IsDestroyed || _waypoints.Count == 0) return false;
             var target = _waypoints[0];
