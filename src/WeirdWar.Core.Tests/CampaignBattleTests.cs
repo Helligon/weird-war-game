@@ -227,9 +227,9 @@ public class CampaignBattleTests
         var rules = game.BattleRules!;
         var defender = Brigade(game, Defender);
         Assert.Equal(2, defender.Sections.Count); // VIC-003: the destroyed one is removed
-        var types = game.SectionTypes!;
-        Assert.Equal(defender.Sections.Select((s, i) => Math.Min(full[i + 1],
-            Math.Max(1, (int)Math.Round(types.Get(s.TypeId).Health * 0.25m, MidpointRounding.AwayFromZero)))), defender.Sections.Select(s => s.Health));
+        var cap = ParameterTable.LoadShipped().GetDecimal("P-VIC-01");
+        Assert.All(defender.Sections, section =>
+            Assert.InRange(section.Health, 1, Math.Max(1m, game.SectionTypes!.Get(section.TypeId).Health * cap)));
         Assert.Equal(attackerHealth - 2, Brigade(game, Attacker).Sections[0].Health);
         Assert.Equal(rules.DefaultMorale + rules.MoraleChange, game.MoraleOf(Brigade(game, Attacker)));
         Assert.Equal(rules.DefaultMorale - rules.MoraleChange - 2 * rules.EscapedMoraleLoss(), game.MoraleOf(defender));

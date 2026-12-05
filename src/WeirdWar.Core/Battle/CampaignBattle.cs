@@ -76,7 +76,8 @@ namespace WeirdWar.Core.Battle
 
         /// <summary>
         /// The command that applies how this battle ended to the campaign, so that the campaign log needs no battle log (CMP-014).
-        /// Each Section carries back the health it ends with, rounded as BIN-028, at least 1 while it survives.
+        /// Each Section carries back the health it ends with, rounded to the nearest point, at least 1 while it survives. An escaped
+        /// Section is rounded down instead, so that it never comes back above P-VIC-01 of full health (VIC-003).
         /// </summary>
         /// <param name="faction">The Faction sending it, one of the two sides (BIN-017).</param>
         /// <param name="battle">The ended battle that was started from <see cref="Setup"/>.</param>
@@ -93,7 +94,8 @@ namespace WeirdWar.Core.Battle
                 for (var i = 0; i < sections.Count; i++)
                 {
                     var section = sections[i];
-                    var end = (int)((section.Health.Raw + Fixed.One.Raw / 2) / Fixed.One.Raw);
+                    var up = section.HasEscaped ? 0 : Fixed.One.Raw / 2;
+                    var end = (int)((section.Health.Raw + up) / Fixed.One.Raw);
                     if (end == 0 && !section.IsDestroyed) end = 1;
                     var change = end - Setup.Sides[side].Brigades[0].Sections[i].Health;
                     if (change < 0) losses.Add(new SectionLoss(_brigadeIds[side], i, -change));
