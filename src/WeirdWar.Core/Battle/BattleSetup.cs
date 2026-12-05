@@ -26,6 +26,10 @@ namespace WeirdWar.Core.Battle
             });
             if (!Sides.SelectMany(s => s.Brigades).All(b => map.Contains(b.Officer.Position) && b.Sections.All(s => map.Contains(s.Position))))
                 throw new ArgumentException("Every Section and Officer must start on the map.");
+            for (var i = 0; i < Sides.Count; i++)
+                if (map.DeploymentZone(i) is DeploymentZone zone && !Sides[i].Brigades.All(b =>
+                        zone.Contains(b.Officer.Position) && b.Sections.All(s => zone.Contains(s.Position))))
+                    throw new ArgumentException("Every Section and Officer must start in its side's deployment zone (DEP-001).");
         }
 
         public IReadOnlyList<SideSetup> Sides { get; }

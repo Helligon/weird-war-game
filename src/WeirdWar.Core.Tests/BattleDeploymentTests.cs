@@ -161,4 +161,60 @@ public class BattleDeploymentTests
 
         Assert.Equal(state.ComputeHash(), replayed.ComputeHash());
     }
+
+    [Theory]
+    [InlineData(0, -1)]
+    [InlineData(1, 1)]
+    public void DEP_009_a_Section_may_be_placed_exactly_on_the_zone_boundary(int side, int sign)
+    {
+        var state = Start(Setup(Plain));
+        var zone = Plain.DeploymentZone(side)!;
+        var boundary = new FixedVector2(side == 0 ? zone.Max.X : zone.Min.X, Fixed.Zero);
+
+        Assert.True(state.ApplyCommand(new PlaceSectionCommand(side, boundary)).Accepted);
+
+        Assert.Equal(boundary, Section(state, side).Position);
+        // The smallest step further from the side's own edge is outside.
+        Rejected(state, side, new FixedVector2(boundary.X - Fixed.FromRaw(sign), Fixed.Zero));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void DEP_001_a_setup_with_a_start_outside_the_sides_zone_is_refused(bool officer)
+    {
+        var sides = Setup(Plain).Sides;
+        var inside = Plain.DefaultDeployment(0, 1)[0];
+        var health = SectionTypeTable.LoadShipped().Get("riflemen").Health;
+        var outside = new BrigadeSetup(new[] { new SectionSetup("riflemen", health, officer ? inside : At(0, 0), default) },
+            new BattleOfficerSetup("generic", officer ? At(0, 0) : inside, default));
+
+        Assert.Throws<ArgumentException>(() => new BattleSetup(new SideSetup("west", new[] { outside }), sides[1], Plain));
+    }
+
+    [Fact]
+    public void DEP_001_nothing_is_fired_before_the_first_step_on_a_map_with_zones()
+    {
+        var map = Plain;
+        BrigadeSetup Gun(int side) => new(Brigade(map.DefaultDeployment(side, 1)[0]).Sections,
+            new BattleOfficerSetup("generic", map.DefaultDeployment(side, 1)[0], default, playerControlled: side == 0));
+        var state = Start(new BattleSetup(new SideSetup("west", new[] { Gun(0) }), new SideSetup("east", new[] { Gun(1) }), map));
+        var before = state.ComputeHash();
+
+        Assert.False(state.ApplyCommand(new FireCommand(0, At(0, 0))).Accepted);
+        Assert.False(state.ApplyCommand(new OfficerFireCommand(0)).Accepted);
+        Assert.Equal(before, state.ComputeHash());
+        Assert.Empty(state.Log);
+    }
+
+    [Fact]
+    public void DEP_001_a_map_without_zones_allows_firing_before_the_first_step()
+    {
+        var bare = new BattleMap(Plain.Min, Plain.Max, BattleEdge.West, BattleEdge.East);
+        var state = Start(new BattleSetup(Setup(Plain).Sides[0], Setup(Plain).Sides[1], bare));
+
+        var result = state.ApplyCommand(new FireCommand(0, At(0, 0)));
+
+        Assert.True(result.Accepted, result.Reason);
+    }
 }

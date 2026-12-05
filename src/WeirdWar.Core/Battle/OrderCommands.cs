@@ -112,6 +112,7 @@ namespace WeirdWar.Core.Battle
 
         private protected override string? Validate(BattleState state, BattleSection section)
         {
+            if (state.AwaitsDeployment) return BattleState.NotStarted;
             if (!state.Map.Contains(Aim)) return "That is off the battlefield.";
             if (Aim.Equals(section.Position)) return "A Section cannot fire at where it stands.";
             return section.CannotFire(state.Step);
