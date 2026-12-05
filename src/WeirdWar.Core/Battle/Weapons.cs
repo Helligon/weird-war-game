@@ -99,14 +99,15 @@ namespace WeirdWar.Core.Battle
             // A Unit standing on the aim point fires the way its Section would.
             if (to.Equals(default)) to = aim - shooter.Position;
             var direction = Stray(state, FixedAngle.Atan2(to.Y, to.X), spread);
-            return Resolve(state, new BattleShot(shooter.Id, unit, origin, direction), shooter.Weapon, shooter, null);
+            return Resolve(state, new BattleShot(shooter.Id, unit, origin, direction), shooter.Weapon, state.SideOf(shooter));
         }
 
         /// <summary>One shot from an Officer along its aim: the same model (HIE-012).</summary>
         public static BattleShot Shoot(BattleState state, BattleOfficer shooter, FixedAngle aim, int spread)
         {
             var shot = new BattleShot(-1, -1, shooter.Position, Stray(state, aim, spread)) { ShooterOfficerId = shooter.Id };
-            return Resolve(state, shot, shooter.Weapon, null, shooter);
+            var own = state.Sides.First(side => side.Brigades.Any(brigade => brigade.Officer == shooter));
+            return Resolve(state, shot, shooter.Weapon, own);
         }
 
         private static FixedAngle Stray(BattleState state, FixedAngle aim, int spread)
@@ -116,8 +117,7 @@ namespace WeirdWar.Core.Battle
             return aim + FixedAngle.FromRaw(unchecked((uint)stray));
         }
 
-        private static BattleShot Resolve(BattleState state, BattleShot shot, Weapon weapon, BattleSection? ownSection,
-            BattleOfficer? self)
+        private static BattleShot Resolve(BattleState state, BattleShot shot, Weapon weapon, BattleSide own)
         {
             var origin = shot.Origin;
             var along = new FixedVector2(shot.Direction.Cos(), shot.Direction.Sin());
@@ -146,8 +146,8 @@ namespace WeirdWar.Core.Battle
             var radius = state.Settings.TargetRadius;
             foreach (var section in state.Sections)
             {
-                // A Section's own Units never block each other.
-                if (section == ownSection) continue;
+                // A shot passes through its own side: there is no friendly fire (HIE-018).
+                if (state.SideOf(section) == own) continue;
                 var positions = section.UnitPositions;
                 for (var i = 0; i < positions.Count; i++)
                     if (Nearer(ToCircle(origin, along, positions[i], radius)))
@@ -158,10 +158,10 @@ namespace WeirdWar.Core.Battle
                     }
             }
 
-            foreach (var side in state.Sides)
+            foreach (var side in state.Sides.Where(side => side != own))
                 foreach (var brigade in side.Brigades)
-                    // The dead stop no shots, and nobody is struck by their own.
-                    if (brigade.Officer != self && !brigade.Officer.IsDead
+                    // The dead stop no shots.
+                    if (!brigade.Officer.IsDead
                         && Nearer(ToCircle(origin, along, brigade.Officer.Position, radius)))
                     {
                         shot.Kind = ShotHitKind.Officer;
