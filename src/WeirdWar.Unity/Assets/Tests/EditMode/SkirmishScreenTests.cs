@@ -60,6 +60,21 @@ namespace WeirdWar.Unity.Tests
         }
 
         [Test]
+        public void CMD_027_Units_and_Officers_are_drawn_at_their_size_standing_on_the_ground()
+        {
+            var session = Show(SkirmishSession.Start);
+            var bodies = host.GetComponentsInChildren<MeshRenderer>().Where(r => r.name == "body").ToList();
+
+            foreach (var body in bodies)
+            {
+                var officer = body.transform.parent.name == SkirmishScreen.OfficerName;
+                Assert.AreEqual(session.UnitRadius * 2, body.bounds.size.x, 0.01f);
+                Assert.AreEqual(officer ? BattleView.OfficerHeight : BattleView.UnitHeight, body.bounds.size.y, 0.01f);
+                Assert.AreEqual(0, body.bounds.min.y, 0.01f);
+            }
+        }
+
+        [Test]
         public void CMD_027_the_scene_has_one_label_for_each_Section_and_Officer()
         {
             var session = Show(SkirmishSession.Start);

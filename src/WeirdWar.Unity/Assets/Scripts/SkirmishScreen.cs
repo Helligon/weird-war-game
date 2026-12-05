@@ -41,8 +41,8 @@ namespace WeirdWar.Unity
         private const int OfficerMark = 0xf4e070;
         private const int Background = 0x121218;
         private const int AimLine = 0x40f0f0;
-        // About the height a rifle is held at, and thin.
-        private const float AimHeight = 1.4f;
+        // Level with the Officer's head, so it shows above the Officer on screen, and thin.
+        private const float AimHeight = BattleView.OfficerHeight;
         private const float AimWidth = 0.1f;
 
         private readonly Dictionary<string, Label> labels = new Dictionary<string, Label>();
@@ -86,7 +86,7 @@ namespace WeirdWar.Unity
                     low ? BattleView.LowCoverHeight : BattleView.TallCoverHeight, low ? LowCover : TallCover);
             }
             aimLine = Shape(world, AimName, "Cube.fbx");
-            aimLine.GetComponent<MeshRenderer>().sharedMaterial = Material(AimLine, true);
+            aimLine.GetComponent<MeshRenderer>().sharedMaterial = Material(AimLine, true, 0, 1);
             Draw();
         }
 
@@ -241,17 +241,17 @@ namespace WeirdWar.Unity
             figure.name = shown.Officer ? OfficerName : UnitName;
             figure.transform.localPosition = new Vector3(shown.X, 0, shown.Y);
             var height = shown.Officer ? BattleView.OfficerHeight : BattleView.UnitHeight;
-            // P-CMD-12 is the size a shot can hit, and the size drawn. The built-in capsule is 1 across and 2 high.
+            // P-CMD-12 is the size a shot can hit, and the size drawn. The built-in Capsule.fbx is 2 across and 4 high.
             var across = session.UnitRadius * 2;
             var body = figure.transform.GetChild(0);
             body.localPosition = new Vector3(0, height / 2, 0);
-            body.localScale = new Vector3(across, height / 2, across);
+            body.localScale = new Vector3(across / 2, height / 4, across / 2);
             body.GetComponent<MeshRenderer>().sharedMaterial = Material(shown.Own ? Own : Enemy, true);
             var mark = figure.transform.GetChild(1);
             mark.gameObject.SetActive(shown.Officer);
             mark.localPosition = new Vector3(0, height + across / 2, 0);
             mark.localScale = Vector3.one * across * 1.25f;
-            mark.GetComponent<MeshRenderer>().sharedMaterial = Material(OfficerMark, true);
+            mark.GetComponent<MeshRenderer>().sharedMaterial = Material(OfficerMark, true, 0);
         }
 
         private void Slab(string name, GroundRect rect, float bottom, float height, int colour)
@@ -273,14 +273,16 @@ namespace WeirdWar.Unity
 
         // FOW-011: nothing hides a Unit or an Officer, so they are drawn after the ground and cover, over them, the
         // farthest first.
-        private Material Material(int colour, bool onTop = false)
+        // The Officer's marker and the aim line are not shaded, so they read from any side.
+        private Material Material(int colour, bool onTop = false, float shade = 1, int over = 0)
         {
             if (materials.TryGetValue(colour, out var material)) return material;
             material = new Material(Resources.Load<Shader>("Shaders/Greybox")) { color = Colour(colour) };
+            material.SetFloat("_Shade", shade);
             if (onTop)
             {
                 material.SetFloat("_ZTest", (float)CompareFunction.Always);
-                material.renderQueue = (int)RenderQueue.Transparent;
+                material.renderQueue = (int)RenderQueue.Transparent + over;
             }
             return materials[colour] = material;
         }

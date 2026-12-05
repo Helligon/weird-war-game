@@ -47,8 +47,8 @@ namespace WeirdWar.Screen
         /// <summary>See <see cref="EasedTurn"/>.</summary>
         public double EasingSeconds { get; set; } = 0.12;
 
-        public float AimLineStart { get; set; } = 1;
-        public float AimLineEnd { get; set; } = 6;
+        public float AimLineStart { get; set; } = 8;
+        public float AimLineEnd { get; set; } = 20;
     }
 
     /// <summary>Where the third-person camera is and the ground point it looks at, in metres on the battlefield plane.</summary>

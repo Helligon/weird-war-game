@@ -7,6 +7,8 @@ Shader "WeirdWar/Greybox"
         _Color ("Colour", Color) = (1, 1, 1, 1)
         // 4 is LessEqual, the usual depth test; 8 draws over everything already there.
         _ZTest ("Depth test", Float) = 4
+        // 0 draws the colour as given on every face.
+        _Shade ("Face shading", Float) = 1
     }
     SubShader
     {
@@ -21,6 +23,7 @@ Shader "WeirdWar/Greybox"
             #include "UnityCG.cginc"
 
             fixed4 _Color;
+            float _Shade;
 
             struct v2f
             {
@@ -40,7 +43,7 @@ Shader "WeirdWar/Greybox"
             {
                 // A level top is exactly the colour given; sides are darker.
                 float light = 0.55 + 0.45 * saturate(normalize(i.normal).y);
-                return fixed4(_Color.rgb * light, 1);
+                return fixed4(_Color.rgb * lerp(1, light, _Shade), 1);
             }
             ENDCG
         }
