@@ -33,10 +33,16 @@ namespace WeirdWar.Core.Battle
 
         private readonly int _deploymentPercent;
 
-        private BattleMapPieces(int deploymentPercent, FixedVector2 min, FixedVector2 max, BattleEdge[] edges,
+        // Keeps the Scattered draws off the map's and the battle's streams. Not a tunable.
+        private const ulong ScatterStream = 0x7363617474657265UL;
+
+        private readonly PatternSizes _patterns;
+
+        private BattleMapPieces(PatternSizes patterns, int deploymentPercent, FixedVector2 min, FixedVector2 max, BattleEdge[] edges,
             Dictionary<TerrainType, CoverObject[][][]> terrain, Dictionary<string, Defence> defences,
             Dictionary<LocationType, string[]> locations, string[] trenched)
         {
+            _patterns = patterns;
             _deploymentPercent = deploymentPercent;
             _defences = defences;
             _locations = locations;
@@ -84,6 +90,82 @@ namespace WeirdWar.Core.Battle
                 cover.Select(c => { var t = Turned(c.Min, c.Max); return new CoverObject(t.Min, t.Max, c.Height); }).ToArray());
         }
 
+        /// <summary>
+        /// Where an Overextended Brigade starts, in a pattern laid along its side's own edge, inside its deployment zone
+        /// (DEP-002). The same map, side, pattern, count and seed give the same places; only Scattered uses the seed.
+        /// No piece marks a town, river or road in a zone, so Split is two groups with a gap along the edge.
+        /// </summary>
+        /// <param name="side">The side's place in setup order.</param>
+        /// <param name="count">How many places: one for each Section and Officer.</param>
+        public IReadOnlyList<FixedVector2> PatternPlaces(BattleMap map, int side, DeploymentPattern pattern, int count, ulong seed)
+        {
+            if (map == null) throw new ArgumentNullException(nameof(map));
+            var zone = map.DeploymentZone(side) ?? throw new InvalidOperationException("This map has no deployment zones.");
+            var alongY = map.SideEdges[side] == BattleEdge.West || map.SideEdges[side] == BattleEdge.East;
+            // Everything below is measured from the zone's low corner: along the side's edge, and away from it.
+            var length = alongY ? zone.Max.Y - zone.Min.Y : zone.Max.X - zone.Min.X;
+            var depth = alongY ? zone.Max.X - zone.Min.X : zone.Max.Y - zone.Min.Y;
+            Fixed Halved(Fixed value) => Fixed.FromRaw(value.Raw / 2);
+            FixedVector2 At(Fixed along, Fixed across) => alongY
+                ? new FixedVector2(zone.Min.X + across, zone.Min.Y + along)
+                : new FixedVector2(zone.Min.X + along, zone.Min.Y + across);
+
+            // A square grid of places, as near square as the count allows, centred half way into the zone.
+            IEnumerable<FixedVector2> Cluster(int size, Fixed centre)
+            {
+                var wide = 1;
+                while (wide * wide < size) wide++;
+                var rows = (size + wide - 1) / wide;
+                var spacing = Fixed.FromInt(_patterns.BunchedSpacing);
+                var low = centre - Halved(Fixed.FromRaw(spacing.Raw * (wide - 1)));
+                var near = Halved(depth) - Halved(Fixed.FromRaw(spacing.Raw * (rows - 1)));
+                return Enumerable.Range(0, size).Select(i => At(
+                    low + Fixed.FromRaw(spacing.Raw * (i % wide)), near + Fixed.FromRaw(spacing.Raw * (i / wide))));
+            }
+
+            switch (pattern)
+            {
+                case DeploymentPattern.CaughtOnTheMarch:
+                {
+                    var spacing = Fixed.FromInt(_patterns.ColumnSpacing);
+                    var first = Halved(length - Fixed.FromRaw(spacing.Raw * (count - 1)));
+                    return Enumerable.Range(0, count)
+                        .Select(i => At(first + Fixed.FromRaw(spacing.Raw * i), Halved(depth))).ToArray();
+                }
+                case DeploymentPattern.Scattered:
+                {
+                    var random = new SeededRandom(new SeededRandom(seed ^ ScatterStream ^ (ulong)side).NextUInt64());
+                    Fixed Upto(Fixed high) => Fixed.FromRaw(random.NextInt(checked((int)high.Raw + 1)));
+                    // One place in each equal stretch of the edge, kept half the gap from its ends, so none are near.
+                    var stretch = Fixed.FromRaw(length.Raw / count);
+                    var gap = Fixed.FromInt(_patterns.ScatteredGap);
+                    var places = Enumerable.Range(0, count).Select(i => At(
+                        Fixed.FromRaw(stretch.Raw * i) + Halved(gap) + Upto(stretch - gap), Upto(depth))).ToArray();
+                    // Which Section lands in which stretch is random too.
+                    for (var i = count - 1; i > 0; i--)
+                    {
+                        var j = random.NextInt(i + 1);
+                        (places[i], places[j]) = (places[j], places[i]);
+                    }
+                    return places;
+                }
+                case DeploymentPattern.Bunched:
+                    return Cluster(count, Halved(length)).ToArray();
+                case DeploymentPattern.Split:
+                {
+                    var first = (count + 1) / 2;
+                    // The wider half's width, so that the gap between the halves is the data's.
+                    var wide = 1;
+                    while (wide * wide < first) wide++;
+                    var apart = Fixed.FromInt(_patterns.SplitGap + _patterns.BunchedSpacing * (wide - 1));
+                    return Cluster(first, Halved(length - apart))
+                        .Concat(Cluster(count - first, Halved(length + apart))).ToArray();
+                }
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(pattern));
+            }
+        }
+
         public static BattleMapPieces LoadShipped() =>
             Parse(File.ReadAllText(ParameterTable.ShippedPath("battle-pieces.json")));
 
@@ -127,7 +209,11 @@ namespace WeirdWar.Core.Battle
             _ = new BattleMap(min, max, edges[0], edges[1], (int)depth, defences.Values.SelectMany(d => d.Areas).ToArray(),
                 terrain.Values.SelectMany(strips => strips).SelectMany(strip => strip).SelectMany(piece => piece)
                     .Concat(defences.Values.SelectMany(d => d.Cover)).ToArray());
-            return new BattleMapPieces((int)depth, min, max, edges, terrain, defences, locations, Names(Field(data, "trenched")));
+            var sizes = Object(Field(root, "patterns"));
+            int Size(string key) => Field(sizes, key) is long metres && metres >= 1 && metres <= 1000
+                ? (int)metres : throw new FormatException("Battle map pieces: \"" + key + "\" must be a whole number of metres.");
+            var patterns = new PatternSizes(Size("column-spacing"), Size("scattered-gap"), Size("bunched-spacing"), Size("split-gap"));
+            return new BattleMapPieces(patterns, (int)depth, min, max, edges, terrain, defences, locations, Names(Field(data, "trenched")));
         }
 
         private static DefenceArea Area(object? value)
