@@ -171,15 +171,72 @@ public class BattleFiringTests
     }
 
     [Fact]
-    public void HIE_012_a_shot_hits_the_first_thing_in_its_path_friend_or_enemy()
+    public void HIE_012_a_shot_hits_the_first_enemy_in_its_path()
     {
         var state = Battle(new[] { One("riflemen", 0, 0) }, new[] { One("riflemen", 40, 0), One("riflemen", 20, 0) });
         var shot = Assert.Single(Fire(state, 0, At(40, 0)));
         Assert.Equal(ShotHitKind.Unit, shot.Kind);
         Assert.Same(Section(state, 2), shot.Section);
+    }
 
-        var friend = Battle(new[] { One("riflemen", 0, 0), One("riflemen", 10, 0) }, new[] { One("riflemen", 20, 0) });
-        Assert.Same(Section(friend, 1), Assert.Single(Fire(friend, 0, At(20, 0))).Section);
+    // Red has two Brigades: the shooter's at the origin, and another with a Section at 10 m and its Officer at 15 m.
+    // Section ids: 0 the shooter, 1 the friend, 2 the enemy.
+    private static BattleState FriendsInTheWay()
+    {
+        var map = new BattleMap(At(-500, -500), At(500, 500), BattleEdge.West, BattleEdge.East, Array.Empty<CoverObject>());
+        BattleOfficerSetup Officer(int x, int y) => new("generic", At(x, y), default);
+        var setup = new BattleSetup(
+            new SideSetup("red", new[]
+            {
+                new BrigadeSetup(new[] { One("riflemen", 0, 0) }, Officer(5, 0)),
+                new BrigadeSetup(new[] { One("riflemen", 10, 0) }, Officer(15, 0)),
+            }),
+            new SideSetup("blue", new[] { new BrigadeSetup(new[] { One("riflemen", 30, 0) }, Officer(400, 400)) }),
+            map);
+        return new BattleState(BattleSettings.Parse(Json()), 1, setup, SectionTypeTable.LoadShipped(), TestHits.Shipped);
+    }
+
+    private static void AssertOnlyTheEnemyIsHit(BattleState state, BattleShot shot)
+    {
+        Assert.Equal(ShotHitKind.Unit, shot.Kind);
+        Assert.Same(Section(state, 2), shot.Section);
+        Assert.Equal(Fixed.FromInt(One("riflemen", 10, 0).Health), Section(state, 1).Health);
+        Assert.All(state.Sides[0].Brigades, b => Assert.Equal(state.Sides[1].Brigades[0].Officer.Health, b.Officer.Health));
+    }
+
+    [Fact]
+    public void HIE_018_a_Sections_shot_passes_through_its_sides_Sections_and_Officers_from_any_Brigade()
+    {
+        var state = FriendsInTheWay();
+        AssertOnlyTheEnemyIsHit(state, Assert.Single(Fire(state, 0, At(30, 0))));
+    }
+
+    [Fact]
+    public void HIE_018_an_Officers_shot_passes_through_its_sides_Sections_and_other_Officers()
+    {
+        // The first Officer, at 5 m and facing east, has a Section and the other Officer ahead of it.
+        var state = FriendsInTheWay();
+        Do(state, new OfficerFireCommand(0));
+        AssertOnlyTheEnemyIsHit(state, Assert.Single(state.Shots));
+    }
+
+    [Theory]
+    [InlineData("target")]
+    [InlineData("ground")]
+    [InlineData("protect")]
+    public void HIE_018_the_fire_of_an_engagement_order_passes_through_its_own_side(string order)
+    {
+        var state = FriendsInTheWay();
+        Do(state, order switch
+        {
+            "target" => new TargetCommand(0, 2),
+            "ground" => new TargetGroundCommand(0, At(30, 0), Fixed.Zero),
+            _ => (IBattleCommand)new ProtectCommand(0, 1),
+        });
+        // Protect walks the Section in front of its ward first, so step until it has fired.
+        for (var i = 0; i < 100 && !state.Shots.Any(s => s.ShooterSectionId == 0); i++) state.Advance();
+
+        AssertOnlyTheEnemyIsHit(state, Assert.Single(state.Shots, s => s.ShooterSectionId == 0));
     }
 
     [Fact]
