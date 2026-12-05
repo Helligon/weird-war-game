@@ -1,5 +1,5 @@
 {
-  "status": "Greybox battle-map pieces (BMP-009, DEC-170): sizes and positions are placeholders to tune. Distances are in metres. Each terrain lists strips, and a map takes one piece, a list of cover blocks, from each strip. The width keeps infantry crossing within P-BMP-01 (60 to 90 s) at the P-CMD-10 walking speeds",
+  "status": "Greybox battle-map pieces (BMP-009, DEC-170): sizes and positions are placeholders to tune. Distances are in metres. Each terrain lists strips, and a map takes one piece, a list of cover blocks, from each strip. Defences are added for the location on the hex or its trenches, in the second (defending) side's half; barbed wire is only low cover. The width keeps infantry crossing within P-BMP-01 (60 to 90 s) at the P-CMD-10 walking speeds",
   "min": [-54, -40],
   "max": [54, 40],
   "edges": ["west", "east"],
@@ -33,5 +33,37 @@
         [{"min": [30, -24], "max": [34, -18], "height": "tall"}, {"min": [22, -4], "max": [24, 4], "height": "low"}, {"min": [30, 14], "max": [34, 20], "height": "tall"}]
       ]
     ]
+  },
+  "defences": {
+    "pieces": {
+      "wire": {
+        "cover": [{"min": [11, -34], "max": [12, -18], "height": "low"}, {"min": [11, -12], "max": [12, -2], "height": "low"}, {"min": [11, 2], "max": [12, 12], "height": "low"}, {"min": [11, 18], "max": [12, 34], "height": "low"}],
+        "areas": []
+      },
+      "sandbags": {
+        "cover": [{"min": [14, -22], "max": [15, -18], "height": "low"}, {"min": [14, -2], "max": [15, 2], "height": "low"}, {"min": [14, 18], "max": [15, 22], "height": "low"}],
+        "areas": []
+      },
+      "trench": {
+        "cover": [{"min": [16, -32], "max": [17, -14], "height": "low"}, {"min": [16, -8], "max": [17, 8], "height": "low"}, {"min": [16, 14], "max": [17, 32], "height": "low"}],
+        "areas": [{"min": [17, -32], "max": [21, -14]}, {"min": [17, -8], "max": [21, 8]}, {"min": [17, 14], "max": [21, 32]}]
+      },
+      "second-trench": {
+        "cover": [{"min": [41, -32], "max": [42, -14], "height": "low"}, {"min": [41, -8], "max": [42, 8], "height": "low"}, {"min": [41, 14], "max": [42, 32], "height": "low"}],
+        "areas": [{"min": [42, -32], "max": [46, -14]}, {"min": [42, -8], "max": [46, 8]}, {"min": [42, 14], "max": [46, 32]}]
+      },
+      "bunkers": {
+        "cover": [{"min": [47, -24], "max": [50, -20], "height": "tall"}, {"min": [47, -2], "max": [50, 2], "height": "tall"}, {"min": [47, 20], "max": [50, 24], "height": "tall"}],
+        "areas": []
+      }
+    },
+    "locations": {
+      "hq": ["wire", "trench", "second-trench", "bunkers"],
+      "major": ["trench", "second-trench", "bunkers"],
+      "fob": ["trench"],
+      "supply": ["sandbags", "wire"],
+      "command": ["sandbags", "wire"]
+    },
+    "trenched": ["trench"]
   }
 }
