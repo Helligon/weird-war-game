@@ -183,7 +183,7 @@ This replaces the letterbox step in section 11.
 - [ ] The result form and winner screen sit properly (`-situation contact`, `-situation won`).
 
 ## 17. Greybox skirmish (FOW-011, CMD-027, VIC-001)
-Start with `open src/WeirdWar.Unity/Builds/WeirdWar.app --args -skirmish` (Cmd+Q quits). There are no battle controls yet.
+Start with `open src/WeirdWar.Unity/Builds/WeirdWar.app --args -skirmish -overview` (Cmd+Q quits). This is the fixed view of the whole map, with no controls.
 - [ ] The two sides (blue yours, red the enemy), low (pale, flat) and tall (dark, high) cover, and both edges can be told apart at a glance.
 - [ ] Officers stand out: taller, with a yellow marker.
 - [ ] Labels are readable and not badly overlapping, and each moves with its Section.
@@ -191,7 +191,15 @@ Start with `open src/WeirdWar.Unity/Builds/WeirdWar.app --args -skirmish` (Cmd+Q
 - [ ] `--args -skirmish -situation over` shows the result in the middle and nothing moves.
 - [ ] Without `-skirmish` the campaign starts as before.
 
-## 18. Notes and Feedback
+## 18. Officer in third person (PCH-001, PCH-010, PCH-012, TEC-020)
+Start with `open src/WeirdWar.Unity/Builds/WeirdWar.app --args -skirmish`. W, A, S, D move, the mouse turns, left click fires, left Shift sprints, Esc frees the mouse and a click takes it back. Shots have no visual or sound effect yet.
+- [ ] Movement, aiming and shooting feel as good as Spike 2.
+- [ ] Turning feels like a person, not a tank turret.
+- [ ] The mouse is captured and freed as expected, also after Cmd+Tab away and back.
+- [ ] The camera is behind and above the Officer, and the aim line shows where it points.
+- [ ] Movement looks smooth enough (the battle runs 30 steps a second).
+
+## 19. Notes and Feedback
 - resolution too small still - fonts aren't showing well. I am thinking a map zoom function would be good.
 - hex highlighting for movement is too much - it should be more muted.
 - the number of cards you're allowed in your hand is not visible anywhere - can we add "5/8" after where it says "CARDS"

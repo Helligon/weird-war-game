@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # LAYOUT=result checks for the battle result form instead of the usual frame.
-# With -skirmish it checks the battle picture instead.
+# With -skirmish it checks the battle picture instead; LAYOUT=officer the view from behind the Officer.
 # Usage: scripts/screenshot.sh <out.png> [situation] [-reveal] [-click column,row]...
 # Runs the already built app, which saves a PNG and quits, then checks the PNG. Needs a logged-in Mac session.
 set -euo pipefail

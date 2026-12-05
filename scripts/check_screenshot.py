@@ -106,6 +106,8 @@ def frame_problem(data, points=FRAME_POINTS):
 # The greybox battle scene's colours (SkirmishScreen.cs): the two sides' Units, then low and tall cover. The side edges
 # are darker shades, so they don't count as Units.
 BATTLE_COLOURS = {"own Units": 0x3c78d8, "enemy Units": 0xd0453a, "low cover": 0xc8b27c, "tall cover": 0x55453a}
+# From behind the player's Officer (PCH-001): the Officer's marker, its side, the aim line and the ground.
+OFFICER_COLOURS = {"Officer marker": 0xf4e070, "own Units": 0x3c78d8, "aim line": 0x40f0f0, "ground": 0x6b7a4a}
 BATTLE_PIXELS = 100  # at 1280x720; each shows far more than this
 
 
@@ -115,7 +117,7 @@ def battle_problem(data, names=tuple(BATTLE_COLOURS)):
     every = [(x, y) for y in range(HEIGHT) for x in range(WIDTH)]
     sampled = read_pixels(data, every)[3]
     for name in names:
-        colour = BATTLE_COLOURS[name]
+        colour = {**BATTLE_COLOURS, **OFFICER_COLOURS}[name]
         wanted = colour.to_bytes(3, "big")
         seen = sum(all(abs(a - b) <= 12 for a, b in zip(pixel, wanted)) for pixel in sampled.values())
         if seen < BATTLE_PIXELS:
@@ -128,6 +130,8 @@ def main(argv):
         data = file.read()
     if "--battle" in argv[2:]:
         error = problem(data) or battle_problem(data)
+    elif "--officer" in argv[2:]:
+        error = problem(data) or battle_problem(data, tuple(OFFICER_COLOURS))
     elif "--battle-over" in argv[2:]:
         error = problem(data) or battle_problem(data, ("low cover", "tall cover"))
     else:
