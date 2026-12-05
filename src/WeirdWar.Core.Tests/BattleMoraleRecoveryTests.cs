@@ -218,8 +218,9 @@ public class BattleMoraleRecoveryTests
     [Theory]
     [InlineData("\"P-MOR-06\":1", "\"other\":1")]
     [InlineData("\"P-MOR-09\":5", "\"other\":5")]
+    [InlineData("\"P-MOR-10\":3", "\"other\":3")]
     [InlineData("\"cover-recovery-factor\":2", "\"other\":2")]
-    public void P_MOR_05_P_MOR_06_P_MOR_09_a_missing_value_is_refused(string value, string wrong)
+    public void P_MOR_05_P_MOR_06_P_MOR_09_P_MOR_10_a_missing_value_is_refused(string value, string wrong)
     {
         Assert.Throws<FormatException>(() => BattleSettings.Parse(Json.Replace(value, wrong)));
     }

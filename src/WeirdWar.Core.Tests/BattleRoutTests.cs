@@ -1,3 +1,4 @@
+using System.Reflection;
 using WeirdWar.Core.Battle;
 using WeirdWar.Core.Simulation;
 
@@ -174,7 +175,7 @@ public class BattleRoutTests
 
     // Red Section 0 starts at the middle, 100 m from its own West edge.
     private static BattleState Field(CoverObject[]? cover = null, int baseMorale = 50, FixedVector2? officer = null,
-        BattleRules? rules = null) => new BattleState(BattleSettings.Parse(Json), 1,
+        BattleRules? rules = null, string? settings = null) => new BattleState(BattleSettings.Parse(settings ?? Json), 1,
         new BattleSetup(
             // Section 1 stays out of it, so that red is still in the battle when Section 0 routs (VIC-001).
             new SideSetup("red", new[] { new BrigadeSetup(new[]
@@ -307,6 +308,152 @@ public class BattleRoutTests
 
         Assert.Equal(5, Section(alone, 0).Morale);
         Assert.Equal(10, Section(led, 0).Morale);
+    }
+
+    // Section 0 routs standing in the block and waits there (MOR-012).
+    private static BattleState Waiting(BattleRules? rules = null)
+    {
+        var state = Field(new[] { Block(-2, -2) }, rules: rules);
+        Rout(state, 0);
+        Run(state, 1);
+        Assert.NotNull(Section(state, 0).Cover);
+        Assert.Empty(Section(state, 0).Waypoints);
+        return state;
+    }
+
+    private static void ShootAt(BattleState state, int id) => Section(state, id).TakeFire(state.Step);
+
+    // P-MOR-10 is 3 s: 90 steps from the first shot.
+    [Fact]
+    public void MOR_012_P_MOR_10_shot_at_again_it_stays_for_the_wait_and_then_runs_on()
+    {
+        var state = Waiting();
+        ShootAt(state, 0);
+        Run(state, 30);
+        ShootAt(state, 0);
+
+        Run(state, 59);
+        Assert.NotNull(Section(state, 0).Cover);
+        Assert.Empty(Section(state, 0).Waypoints);
+        Run(state, 1);
+
+        var section = Section(state, 0);
+        Assert.Null(section.Cover);
+        Assert.True(section.IsRouting);
+        Assert.Equal(new[] { At(-100, 0) }, section.Waypoints);
+        // It does not turn back to the cover it was driven from.
+        Run(state, 60);
+        Assert.True(section.Position.X < Fixed.FromInt(-2));
+        Assert.Equal(new[] { At(-100, 0) }, section.Waypoints);
+    }
+
+    [Fact]
+    public void MOR_012_P_MOR_10_a_shot_on_the_last_step_of_the_wait_counts()
+    {
+        var state = Waiting();
+        ShootAt(state, 0);
+        Run(state, 89);
+        ShootAt(state, 0);
+
+        Run(state, 1);
+
+        Assert.Equal(new[] { At(-100, 0) }, Section(state, 0).Waypoints);
+    }
+
+    [Fact]
+    public void MOR_012_one_firing_is_not_being_shot_at_again()
+    {
+        var state = Waiting();
+        // Several shots of one firing land at one step.
+        ShootAt(state, 0);
+        ShootAt(state, 0);
+
+        Run(state, 300);
+
+        Assert.NotNull(Section(state, 0).Cover);
+        Assert.Empty(Section(state, 0).Waypoints);
+        Assert.True(Section(state, 0).Morale > 0);
+    }
+
+    [Fact]
+    public void MOR_012_P_MOR_10_a_shot_after_the_wait_starts_a_new_wait()
+    {
+        var state = Waiting();
+        ShootAt(state, 0);
+        Run(state, 90);
+        ShootAt(state, 0);
+
+        Run(state, 120);
+
+        Assert.NotNull(Section(state, 0).Cover);
+        Assert.Empty(Section(state, 0).Waypoints);
+    }
+
+    [Fact]
+    public void MOR_012_a_shot_before_it_waits_does_not_count()
+    {
+        var state = Field(new[] { Block(-2, -2) });
+        Rout(state, 0);
+        ShootAt(state, 0);
+        Run(state, 30);
+        ShootAt(state, 0);
+
+        Run(state, 120);
+
+        Assert.NotNull(Section(state, 0).Cover);
+    }
+
+    [Fact]
+    public void MOR_012_driven_from_cover_it_still_detours_to_other_cover_on_its_way()
+    {
+        var state = Field(new[] { Block(-2, -2), Block(-20, -2) });
+        Rout(state, 0);
+        Run(state, 1);
+        ShootAt(state, 0);
+        Run(state, 1);
+        ShootAt(state, 0);
+
+        Run(state, 600);
+
+        var section = Section(state, 0);
+        Assert.Same(state.Map.Cover[1], section.Cover);
+        Assert.True(section.IsRouting);
+    }
+
+    [Fact]
+    public void MOR_012_P_MOR_10_the_wait_follows_the_data()
+    {
+        var settings = Json.Replace("\"P-MOR-10\":3", "\"P-MOR-10\":1");
+        var state = Field(new[] { Block(-2, -2) }, settings: settings);
+        Rout(state, 0);
+        Run(state, 1);
+        ShootAt(state, 0);
+        Run(state, 1);
+        ShootAt(state, 0);
+
+        Run(state, 29);
+
+        Assert.Equal(new[] { At(-100, 0) }, Section(state, 0).Waypoints);
+        var error = Assert.Throws<BattleLogException>(() => BattleLogFile.Replay(BattleLogFile.Write(Battle()),
+            BattleSettings.Parse(settings), SectionTypeTable.LoadShipped(), TestHits.Shipped, TestHits.Rules));
+        Assert.Equal(BattleLogError.DataMismatch, error.Error);
+    }
+
+    [Theory]
+    [InlineData("_waitFrom")]
+    [InlineData("_shotAgain")]
+    [InlineData("_leftCover")]
+    public void MUL_017_the_hash_covers_the_wait_under_fire(string field)
+    {
+        var state = Waiting();
+        var before = state.ComputeHash();
+        var section = Section(state, 0);
+        var info = typeof(BattleSection).GetField(field, BindingFlags.Instance | BindingFlags.NonPublic)!;
+
+        if (info.GetValue(section) is ISet<CoverObject> left) left.Add(state.Map.Cover[0]);
+        else info.SetValue(section, field == "_shotAgain" ? true : (object)1);
+
+        Assert.NotEqual(before, state.ComputeHash());
     }
 
     [Fact]

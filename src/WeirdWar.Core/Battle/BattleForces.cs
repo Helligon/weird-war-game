@@ -94,6 +94,46 @@ namespace WeirdWar.Core.Battle
         {
             LastFiredOnStep = step;
             if (attacker is int by) _attackers[by] = step;
+            if (!IsRouting || Cover == null || Waypoints.Count > 0) return;
+            if (_waitFrom < 0) _waitFrom = step;
+            // The shots of one step are one occasion of fire: only a later one is "again".
+            else if (step > _waitFrom) _shotAgain = true;
+        }
+
+        // The step it was first shot at while waiting in cover, or -1, and whether it was shot at again since (MOR-012).
+        private int _waitFrom = -1;
+        private bool _shotAgain;
+
+        // The cover it has been shot out of in this rout, which it does not go back to.
+        private readonly HashSet<CoverObject> _leftCover = new HashSet<CoverObject>();
+
+        internal int WaitFrom => _waitFrom;
+        internal bool ShotAgain => _shotAgain;
+        internal bool HasLeft(CoverObject cover) => _leftCover.Contains(cover);
+
+        /// <summary>
+        /// At the end of the wait a first shot gives it, a Section shot at again leaves the cover and runs on to its
+        /// edge; otherwise it keeps waiting (MOR-012, P-MOR-10).
+        /// </summary>
+        internal void TryRunOn(int step, int waitSteps)
+        {
+            if (!IsRouting || _waitFrom < 0 || step - _waitFrom < waitSteps) return;
+            if (_shotAgain && Cover != null)
+            {
+                _leftCover.Add(Cover);
+                Cover = null;
+                _orders.EndStop();
+                FallBack();
+            }
+            _waitFrom = -1;
+            _shotAgain = false;
+        }
+
+        private void ForgetFireInCover()
+        {
+            _waitFrom = -1;
+            _shotAgain = false;
+            _leftCover.Clear();
         }
 
         /// <summary>Whether that enemy is attacking it: "taking fire" (MOR-014), from that one (DAI-006).</summary>
@@ -177,6 +217,7 @@ namespace WeirdWar.Core.Battle
         internal void Rout()
         {
             FallBack();
+            ForgetFireInCover();
             IsRouting = true;
         }
 
@@ -219,7 +260,7 @@ namespace WeirdWar.Core.Battle
             if (Waypoints.Count == 0 || !IsOnOwnEdge(Waypoints[0])) return;
             var toEdge = (_map.PointOnEdge(Position, _ownEdge) - Position).Length;
             // Ordering keeps the map's order on a tie.
-            var near = _map.Cover.Select(c => c.NearestPoint(Position))
+            var near = _map.Cover.Where(c => !HasLeft(c)).Select(c => c.NearestPoint(Position))
                 .Where(p => (p - Position).Length <= detour
                     && (p.Equals(Position) || (_map.PointOnEdge(p, _ownEdge) - p).Length < toEdge))
                 .OrderBy(p => (p - Position).Length).Take(1).ToArray();
@@ -234,6 +275,7 @@ namespace WeirdWar.Core.Battle
         {
             if (IsDestroyed || !IsRouting || Morale <= threshold) return;
             IsRouting = false;
+            ForgetFireInCover();
             ClearWaypoints();
             _orders.EndStop();
         }

@@ -121,6 +121,8 @@ namespace WeirdWar.Core.Battle
             foreach (var officer in Officers) Engagement.Advance(this, officer);
             foreach (var section in Sections) Engagement.Fire(this, section);
             foreach (var officer in Officers) Engagement.Fire(this, officer);
+            // After all firing, so a shot on the last step of the wait counts (MOR-012).
+            foreach (var section in Sections) section.TryRunOn(Step, checked(Settings.RunOnSeconds * Settings.StepsPerSecond));
             // After all firing, so a Section fired on this step does not recover in it.
             foreach (var section in Sections) section.Recover(Step, RecoveryRate(section));
             // After all firing too. A Medic nearby heals, however many there are (ROS-004, ROS-009).
@@ -369,6 +371,9 @@ namespace WeirdWar.Core.Battle
                         text.Append(string.Format(CultureInfo.InvariantCulture, "startmorale={0} lastfired={1} recovery={2}\n",
                             s.StartingMorale, s.LastFiredOnStep, s.RecoveryProgress));
                         text.Append("healing=").Append(s.HealingProgress).Append('\n');
+                        text.Append(string.Format(CultureInfo.InvariantCulture, "waitfrom={0} shotagain={1} leftcover={2}\n",
+                            s.WaitFrom, s.ShotAgain ? 1 : 0,
+                            string.Join(",", Enumerable.Range(0, Map.Cover.Count).Where(i => s.HasLeft(Map.Cover[i])))));
                         text.Append("attackers=").Append(string.Join(" ", s.Attackers.Select(a =>
                             a.Key.ToString(CultureInfo.InvariantCulture) + ":" + a.Value.ToString(CultureInfo.InvariantCulture)))).Append('\n');
                     }
