@@ -5,7 +5,7 @@ status: decided
 phase: unassigned
 tags: [battle, controls]
 related: ["[[default-ai-behaviour]]", "[[player-character]]", "[[hierarchy]]"]
-updated: 2026-12-04
+updated: 2026-12-05
 ---
 
 # Commands and tactical view
@@ -22,11 +22,11 @@ The player gives orders to Sections from a tactical view. The command set is del
 
 ### Commands
 - **CMD-005** (`decided`) **Move:** the player selects a Section and gives it 1 or more waypoints, up to P-CMD-01. A Move with no waypoints MUST be rejected (DEC-097). A waypoint next to cover (within P-CMD-04) MUST make the Section take that cover on arrival.
-- **CMD-006** (`decided`) **Stop:** a queued final order meaning "hold this ground". The Section MUST carry out its waypoints first, then hold its final position. With no waypoints, it MUST stop on the spot.
-- **CMD-007** (`decided`) **Clear waypoints:** the player MUST be able to clear a Section's waypoints explicitly. This is the only way to cancel queued movement. The Section does not go on to the cleared waypoints and returns to default behaviour, unless a Stop is pending, in which case it holds where it is (CMD-006, DEC-100).
+- **CMD-006** (`decided`, revised by DEC-173) **Stop:** a queued final order meaning "hold this ground". The Section MUST carry out its waypoints first, then hold its final position. With no waypoints, it MUST stop on the spot. (DEC-173) A Move ends a hold. A Move given while a Stop is pending adds its waypoints to the queue, and the Stop stays last.
+- **CMD-007** (`decided`, revised by DEC-173) **Clear waypoints:** the player MUST be able to clear a Section's waypoints explicitly. This is the only way to cancel queued movement. The Section does not go on to the cleared waypoints and returns to default behaviour, unless a Stop is pending, in which case it holds where it is (CMD-006, DEC-100). A Section that is already holding keeps holding.
 - **CMD-008** (`decided`) **Target:** the player selects an enemy Section for a Section to attack. Moving to waypoints and stopping MUST take priority over targeting.
 - **CMD-009** (`decided`, revised by DEC-172) **Target ground:** Target MUST also accept an area of ground, for any Section. In the first version, artillery fires directly like other weapons; arcing fire and area blasts come later.
-- **CMD-010** (`decided`) **Protect:** the player selects an allied Section to guard. The protecting Section MUST stay with it (surround it or move in front) and engage the nearest enemy it can reach without leaving its side.
+- **CMD-010** (`decided`, revised by DEC-173) **Protect:** the player selects an allied Section to guard. The protecting Section MUST keep in front of it, between it and the nearest enemy, at the Protect distance (P-CMD-15), and engage the nearest enemy it can reach without leaving that place. It walks and does not sprint to keep up, so a faster ward may leave it behind.
 - **CMD-011** (`decided`, revised by DEC-096) **Fall back:** the Section MUST clear its queued waypoints, move towards its own side's map edge in good order, and hold there. This is not a rout.
 - **CMD-012** (`decided`, DEC-094): Without a Stop at the end of its orders, a Section reaching its last waypoint MUST return to its default behaviour (see [[default-ai-behaviour]]).
 
