@@ -21,8 +21,8 @@ namespace WeirdWar.Core.Battle
     }
 
     /// <summary>
-    /// The firing that engagement orders do on their own. A Section is in reach when it can hit from where it
-    /// stands: no order here moves a Section towards an enemy. Shots follow the ordinary model (HIE-012), so
+    /// The firing Sections do on their own, with or without an engagement order. A Section is in reach when it can
+    /// hit from where it stands: nothing here moves a Section towards an enemy. Shots follow the ordinary model (HIE-012), so
     /// anything in the way is hit.
     /// </summary>
     internal static class Engagement
@@ -38,25 +38,48 @@ namespace WeirdWar.Core.Battle
 
         private static FixedVector2? Aim(BattleState state, BattleSection section)
         {
-            if (section.Target != null)
-                return section.Target.IsDestroyed ? null : InReach(section, section.Target.UnitPositions);
+            // An order whose Section is gone is no order, and the default applies (DAI-006).
+            if (section.Target != null && !section.Target.IsDestroyed && !section.Target.HasEscaped)
+                return InReach(section, section.Target.UnitPositions) ?? WhileHolding(state, section);
 
             if (section.GroundTarget is GroundArea area)
             {
-                if (InReach(section, new[] { area.Centre }) == null) return null;
+                if (InReach(section, new[] { area.Centre }) == null) return WhileHolding(state, section);
                 // Each firing goes at a new point in the area, from the seeded random source (MUL-015).
                 var angle = FixedAngle.FromRaw(unchecked((uint)(state.Random.NextInt(1 << 16) << 16)));
                 var distance = Fixed.FromRaw(area.Radius.Raw * state.Random.NextInt(DistanceSteps + 1) / DistanceSteps);
                 return area.Centre + new FixedVector2(angle.Cos(), angle.Sin()) * distance;
             }
 
-            if (section.Protected == null || section.Protected.IsDestroyed || section.Protected.HasEscaped) return null;
+            if (section.Protected == null || section.Protected.IsDestroyed || section.Protected.HasEscaped)
+                return Default(state, section);
             // CMD-010: the nearest enemy, Section or Officer, that can be reached from here.
+            return InReach(section, Enemies(state, section).SelectMany(enemy => enemy.Points));
+        }
+
+        // A holding Section that cannot reach what it was ordered at still fires at enemies in range (DAI-004).
+        private static FixedVector2? WhileHolding(BattleState state, BattleSection section) =>
+            section.Order == SectionOrder.Holding ? Default(state, section) : null;
+
+        // DAI-006: the nearest enemy in range, preferring one that is attacking.
+        private static FixedVector2? Default(BattleState state, BattleSection section)
+        {
+            var enemies = Enemies(state, section).ToList();
+            return InReach(section, enemies.Where(e => section.IsAttackedBy(e.Attacker, state.Step)).SelectMany(e => e.Points))
+                ?? InReach(section, enemies.SelectMany(e => e.Points));
+        }
+
+        // Each enemy Section and living Officer: where it can be aimed at, and its number as an attacker.
+        private static IEnumerable<(int Attacker, IEnumerable<FixedVector2> Points)> Enemies(BattleState state, BattleSection section)
+        {
             var own = state.SideOf(section);
-            var enemies = state.Sides.Where(side => side != own).SelectMany(side => side.Brigades).SelectMany(brigade =>
-                brigade.Sections.SelectMany(s => s.UnitPositions)
-                    .Concat(brigade.Officer.IsDead ? Enumerable.Empty<FixedVector2>() : new[] { brigade.Officer.Position }));
-            return InReach(section, enemies);
+            foreach (var brigade in state.Sides.Where(side => side != own).SelectMany(side => side.Brigades))
+            {
+                foreach (var enemy in brigade.Sections)
+                    yield return (enemy.Id, enemy.UnitPositions);
+                if (!brigade.Officer.IsDead)
+                    yield return (BattleSection.OfficerAttacker(brigade.Officer.Id), new[] { brigade.Officer.Position });
+            }
         }
 
         /// <summary>The nearest of the points within weapon range, the first on a tie, or null.</summary>
