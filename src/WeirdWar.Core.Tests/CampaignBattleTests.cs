@@ -196,7 +196,7 @@ public class CampaignBattleTests
     private static IReadOnlyList<BattleSection> Sections(BattleState battle, int side) => battle.Sides[side].Brigades[0].Sections;
 
     private static void Kill(BattleSection section) => section.Damage(section.Health);
-    private static void Escape(BattleSection section) => section.Escape(Fixed.FromRatio(1, 4));
+    private static void Escape(BattleSection section) => section.Escape(new RoutRules(ParameterTable.LoadShipped()));
 
     // Kills the side's Officer, so that it is out once its Sections are gone, and steps once to end the battle.
     private static BattleResultCommand Finish(CampaignBattle built, BattleState battle, params int[] losers)
@@ -229,7 +229,7 @@ public class CampaignBattleTests
         Assert.Equal(2, defender.Sections.Count); // VIC-003: the destroyed one is removed
         var cap = ParameterTable.LoadShipped().GetDecimal("P-VIC-01");
         Assert.All(defender.Sections, section =>
-            Assert.InRange(section.Health, 1, Math.Max(1m, game.SectionTypes!.Get(section.TypeId).Health * cap)));
+            Assert.InRange(section.Health, 1, Math.Ceiling(game.SectionTypes!.Get(section.TypeId).Health * cap)));
         Assert.Equal(attackerHealth - 2, Brigade(game, Attacker).Sections[0].Health);
         Assert.Equal(rules.DefaultMorale + rules.MoraleChange, game.MoraleOf(Brigade(game, Attacker)));
         Assert.Equal(rules.DefaultMorale - rules.MoraleChange - 2 * rules.EscapedMoraleLoss(), game.MoraleOf(defender));
@@ -244,6 +244,23 @@ public class CampaignBattleTests
         Assert.Equal(command, read);
         Accept(twin, read);
         Assert.Equal(game.ComputeHash(), twin.ComputeHash());
+    }
+
+    // The west's third Section is a field gun, full health 9: a quarter is 2.25, which nearest would make 2.
+    [Theory]
+    [InlineData(9, 3)]
+    [InlineData(2, 2)] // already below the cap: not healed up to it
+    public void VIC_003_P_VIC_01_an_escaped_Section_comes_back_with_at_most_the_share_rounded_up(int health, int expected)
+    {
+        var (game, built, battle) = Played(g => Brigade(g, Attacker).Sections[2].Health = health);
+        var sections = Sections(battle, 0);
+        Escape(sections[2]);
+        Kill(sections[0]);
+        Kill(sections[1]);
+
+        Accept(game, Finish(built, battle, 0));
+
+        Assert.Equal(expected, Assert.Single(Brigade(game, Attacker).Sections).Health);
     }
 
     [Fact]

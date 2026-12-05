@@ -493,7 +493,7 @@ public class BattleRoutTests
 
         Assert.True(Section(state, 0).HasEscaped);
         Assert.False(Section(state, 0).IsDestroyed);
-        Assert.Equal(Fixed.FromRatio(Full, divisor), Section(state, 0).Health);
+        Assert.Equal(Fixed.FromInt((Full + divisor - 1) / divisor), Section(state, 0).Health); // rounded up
     }
 
     [Fact]

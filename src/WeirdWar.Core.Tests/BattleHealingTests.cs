@@ -186,7 +186,8 @@ public class BattleHealingTests
     {
         var state = Battle();
         Hurt(state, 0, 4);
-        Section(state, 0).Escape(Fixed.One);
+        Section(state, 0).Escape(new WeirdWar.Core.Simulation.RoutRules(
+            ParameterTable.Parse("P-MOR-02 = 20\nP-MOR-03 = 5\nP-MOR-08 = 0\nP-VIC-01 = 1\nP-VIC-03 = 2"))); // a cap that cuts nothing
 
         Run(state, Second);
 

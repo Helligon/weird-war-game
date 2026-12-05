@@ -39,6 +39,12 @@ namespace WeirdWar.Core.Simulation
         public decimal EscapedHealth { get; }
         public int EscapedMoraleLoss { get; }
 
+        /// <summary>The most health an escaped Section keeps: P-VIC-01 of full, rounded up to a whole number, at least 1
+        /// (VIC-003, DEC-175). Both kinds of battle use this.</summary>
+        public static int Cap(int full, decimal share) => Math.Max(1, (int)Math.Ceiling(full * share));
+
+        public int EscapedCap(int full) => Cap(full, EscapedHealth);
+
         /// <summary>The percent chance to rout at a morale (MOR-007, MOR-008).</summary>
         public int Chance(int morale) => morale >= Threshold ? 0 : Math.Max(0, 100 - Slope * morale);
     }

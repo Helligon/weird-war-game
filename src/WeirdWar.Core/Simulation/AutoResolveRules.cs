@@ -214,13 +214,13 @@ namespace WeirdWar.Core.Simulation
 
         private static void LoseMorale(SideState side, int i, int points) => side.Morale[i] = Math.Max(0, side.Morale[i] - points);
 
-        /// <summary>An escaped routed Section keeps no more than P-VIC-01 of full health, rounded as BIN-028, at least 1 (VIC-003).</summary>
+        /// <summary>An escaped routed Section keeps no more than P-VIC-01 of full health, rounded up, at least 1 (VIC-003).</summary>
         private void CutRoutedHealth(SideState side)
         {
             for (var i = 0; i < side.Count; i++)
             {
                 if (!side.Routed[i]) continue;
-                var most = Math.Max(1, (int)Math.Round(side.Types[i].Health * _routedHealth, MidpointRounding.AwayFromZero));
+                var most = RoutRules.Cap(side.Types[i].Health, _routedHealth);
                 side.Health[i] = Math.Min(side.Health[i], most);
             }
         }
