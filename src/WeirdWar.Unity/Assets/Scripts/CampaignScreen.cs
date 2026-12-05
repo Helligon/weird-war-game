@@ -1091,18 +1091,27 @@ namespace WeirdWar.Unity
         /// <summary>
         /// One frame of a scripted click. On macOS, UI Toolkit reads no input while the app is not focused, and no
         /// setting turns that off, so a scripted run then asks its event system to read it anyway. The press still takes
-        /// the usual way from the mouse to the button. These are Unity internals: a change to them fails the run.
+        /// the usual way from the mouse to the button. These are Unity internals: a change to them fails the run at once.
         /// </summary>
         private static IEnumerator NextFrame()
         {
             yield return null;
             if (Application.isFocused) yield break;
-            const BindingFlags any = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
-            var utility = typeof(VisualElement).Assembly.GetType("UnityEngine.UIElements.UIElementsRuntimeUtility", true);
-            var events = utility.GetProperty("defaultEventSystem", any).GetValue(null);
-            var update = events.GetType().GetMethod("Update", any, null,
-                new[] { events.GetType().GetNestedType("UpdateMode", any) }, null);
-            update.Invoke(events, new[] { Enum.Parse(update.GetParameters()[0].ParameterType, "Always") });
+            try
+            {
+                const BindingFlags any = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+                var utility = typeof(VisualElement).Assembly.GetType("UnityEngine.UIElements.UIElementsRuntimeUtility", true);
+                var events = utility.GetProperty("defaultEventSystem", any).GetValue(null);
+                var update = events.GetType().GetMethod("Update", any, null,
+                    new[] { events.GetType().GetNestedType("UpdateMode", any) }, null);
+                update.Invoke(events, new[] { Enum.Parse(update.GetParameters()[0].ParameterType, "Always") });
+            }
+            catch (Exception e)
+            {
+                // Thrown out of here, it would stop only the coroutines and leave the app up until the script's alarm.
+                Debug.LogException(e);
+                Application.Quit(1);
+            }
         }
 
         private Vector2? clicked;
@@ -1143,6 +1152,8 @@ namespace WeirdWar.Unity
                 // "ok:name" is a button whose command the core must accept, not merely one that does something.
                 var mustAccept = press.StartsWith("ok:", StringComparison.Ordinal);
                 var name = mustAccept ? press.Substring(3) : press;
+                // A step that makes no click must not report an earlier one's point.
+                clicked = null;
                 // "hex:column,row" clicks the map in among the presses, as when picking a Card's target.
                 if (name.StartsWith("hex:", StringComparison.Ordinal))
                 {
