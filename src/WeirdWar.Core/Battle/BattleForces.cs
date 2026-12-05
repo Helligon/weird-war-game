@@ -51,7 +51,22 @@ namespace WeirdWar.Core.Battle
         private readonly Fixed _unitSpacing;
         private readonly int _movingSpread;
 
+        private readonly int _casualtyMorale;
+        private readonly int _casualtyHealthPercent;
+        private readonly SortedSet<int> _firedOnBy = new SortedSet<int>();
+
         internal Weapon Weapon { get; }
+
+        /// <summary>All health lost in this battle, which healing does not take back (MOR-019).</summary>
+        internal Fixed HealthLost { get; private set; }
+
+        /// <summary>The Ids of the enemy Sections that have fired on this one in this battle (MOR-019).</summary>
+        internal IReadOnlyCollection<int> FiredOnBy => _firedOnBy;
+
+        internal void MarkFiredOnBy(int sectionId) => _firedOnBy.Add(sectionId);
+
+        /// <summary>Told once, when the Section is destroyed.</summary>
+        internal Action<BattleSection>? Destroyed { get; set; }
 
         /// <summary>The Section's type data: armour, anti-armour and defence (HIE-011, HIE-013).</summary>
         internal SectionType Type { get; }
@@ -97,6 +112,8 @@ namespace WeirdWar.Core.Battle
             int defenceBonusPoints, int startingMorale)
         {
             Morale = startingMorale;
+            _casualtyMorale = settings.CasualtyMorale;
+            _casualtyHealthPercent = settings.CasualtyHealthPercent;
             Type = type;
             var defence = HitRules.ToFixed(type.Defence) + Fixed.FromRatio(defenceBonusPoints, 100);
             Defence = defence > Fixed.One ? Fixed.One : defence;
@@ -179,12 +196,19 @@ namespace WeirdWar.Core.Battle
             // Moving widens the spread and does nothing else (CMD-023).
             var spread = Weapon.Spread + (IsMoving ? _movingSpread : 0);
             var positions = UnitPositions;
+            // Aiming at an enemy Unit is firing on its Section, hit or miss (MOR-019).
+            var own = state.SideOf(this);
+            foreach (var enemy in state.Sections.Where(s => state.SideOf(s) != own))
+                if (enemy.UnitPositions.Any(p => (p - aim).Length <= state.Settings.TargetRadius))
+                    enemy.MarkFiredOnBy(Id);
             for (var unit = 0; unit < positions.Count; unit++)
                 for (var shot = 0; shot < Weapon.ShotsPerFiring; shot++)
                 {
                     var fired = Ballistics.Shoot(state, this, unit, positions[unit], aim, spread);
                     state.Record(fired);
                     // Each shot lands before the next is resolved, so a Unit it removes no longer stands in the way.
+                    // So is hitting it, whatever was aimed at.
+                    fired.Section?.MarkFiredOnBy(Id);
                     fired.Section?.Hit(state.Hits, fired.Damage, Type.Weapon, fired.LowCoverDefence);
                     fired.Officer?.Hit(fired.Damage, fired.LowCoverDefence);
                 }
@@ -312,8 +336,18 @@ namespace WeirdWar.Core.Battle
         internal void Damage(Fixed amount)
         {
             if (amount < Fixed.Zero) throw new ArgumentOutOfRangeException(nameof(amount));
-            Health = amount >= Health ? Fixed.Zero : Health - amount;
+            if (IsDestroyed) return;
+            var lost = amount >= Health ? Health : amount;
+            var before = CasualtyShares();
+            Health -= lost;
+            HealthLost += lost;
+            // Counted on the total, so small losses add up (MOR-019).
+            ChangeMorale(checked((int)(CasualtyShares() - before) * _casualtyMorale));
+            if (IsDestroyed) Destroyed?.Invoke(this);
         }
+
+        // How many whole shares of full health, each of P-MOR-05's percent, have been lost.
+        private long CasualtyShares() => checked(HealthLost.Raw * 100) / (MaxHealth.Raw * _casualtyHealthPercent);
 
         /// <summary>Returns Units up to the full size; a destroyed Section stays destroyed.</summary>
         internal void Restore(Fixed amount)
@@ -424,8 +458,13 @@ namespace WeirdWar.Core.Battle
         internal void Damage(Fixed amount)
         {
             if (amount < Fixed.Zero) throw new ArgumentOutOfRangeException(nameof(amount));
+            if (IsDead) return;
             Health = amount >= Health ? Fixed.Zero : Health - amount;
+            if (IsDead) Died?.Invoke(this);
         }
+
+        /// <summary>Told once, when the Officer dies.</summary>
+        internal Action<BattleOfficer>? Died { get; set; }
     }
 
     internal static class BattleForces
