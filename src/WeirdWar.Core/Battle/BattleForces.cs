@@ -94,8 +94,9 @@ namespace WeirdWar.Core.Battle
         internal Fixed SprintDistance { get; }
 
         internal BattleSection(int id, SectionSetup setup, SectionType type, BattleSettings settings, BattleMap map, BattleEdge ownEdge,
-            int defenceBonusPoints)
+            int defenceBonusPoints, int startingMorale)
         {
+            Morale = startingMorale;
             Type = type;
             var defence = HitRules.ToFixed(type.Defence) + Fixed.FromRatio(defenceBonusPoints, 100);
             Defence = defence > Fixed.One ? Fixed.One : defence;
@@ -135,6 +136,15 @@ namespace WeirdWar.Core.Battle
         public int UnitCount => (int)((Health.Raw + HealthPerUnit.Raw - 1) / HealthPerUnit.Raw);
 
         public bool IsDestroyed => Health == Fixed.Zero;
+
+        /// <summary>The Section's own morale, a percentage (MOR-001, MOR-003).</summary>
+        public int Morale { get; private set; }
+
+        /// <summary>Adds percentage points, keeping morale from 0 to 100 (MOR-001, MOR-016).</summary>
+        internal void ChangeMorale(int points) => Morale = ClampMorale((long)Morale + points);
+
+        internal static int ClampMorale(long morale) =>
+            morale < 0 ? 0 : morale > BattleRules.MaxMorale ? BattleRules.MaxMorale : (int)morale;
 
         /// <summary>
         /// Where each Unit stands (HIE-001): a line across the Section's facing, centred on its position,
@@ -420,14 +430,24 @@ namespace WeirdWar.Core.Battle
 
     internal static class BattleForces
     {
-        public static IReadOnlyList<BattleSide> Build(BattleSetup setup, SectionTypeTable types, BattleSettings settings)
+        private static int StartingMorale(BrigadeSetup brigade, BattleSettings settings, int defaultMorale)
+        {
+            var supply = brigade.Supply == SupplyState.WellSupplied ? settings.WellSuppliedMorale
+                : brigade.Supply == SupplyState.Overextended ? settings.OverextendedMorale : 0;
+            return BattleSection.ClampMorale((brigade.BaseMorale ?? defaultMorale) + supply);
+        }
+
+        public static IReadOnlyList<BattleSide> Build(BattleSetup setup, SectionTypeTable types, BattleSettings settings,
+            int defaultMorale)
         {
             var nextId = 0;
             var nextOfficer = 0;
             return Array.AsReadOnly(setup.Sides.Select((side, sideIndex) => new BattleSide(side.FactionId,
                 Array.AsReadOnly(side.Brigades.Select(brigade => new BattleBrigade(
                     Array.AsReadOnly(brigade.Sections.Select(s => new BattleSection(nextId++, s, types.Get(s.TypeId), settings,
-                        setup.Map, setup.Map.SideEdges[sideIndex], brigade.DefenderBonus.DefencePoints)).ToArray()),
+                        setup.Map, setup.Map.SideEdges[sideIndex], brigade.DefenderBonus.DefencePoints,
+                        // Each Section starts at its Brigade's base, changed by supply (MOR-004, MOR-019).
+                        StartingMorale(brigade, settings, defaultMorale))).ToArray()),
                     new BattleOfficer(nextOfficer++, brigade.Officer, settings, setup.Map), brigade.DefenderBonus)).ToArray()))).ToArray());
         }
     }

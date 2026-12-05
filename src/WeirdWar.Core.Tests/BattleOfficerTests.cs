@@ -13,7 +13,7 @@ public class BattleOfficerTests
         "\"P-CMD-05\":{\"rifle\":100,\"officer-rifle\":100},\"P-CMD-06\":{\"rifle\":60,\"officer-rifle\":60}," +
         "\"P-CMD-07\":{\"rifle\":0,\"officer-rifle\":0},\"P-CMD-08\":0," +
         "\"P-CMD-11\":{\"rifle\":1,\"officer-rifle\":1},\"P-CMD-12\":50,\"P-CMD-13\":{\"rifle\":3,\"officer-rifle\":3}," +
-        "\"P-CMD-14\":200,\"P-CMD-15\":500,\"P-HIE-05\":20,\"P-HIE-02\":{\"officer\":6}}";
+        "\"P-CMD-14\":200,\"P-CMD-15\":500,\"P-HIE-05\":20,\"P-MOR-05\":{\"well-supplied\":10,\"overextended\":-10},\"P-HIE-02\":{\"officer\":6}}";
 
     private static FixedVector2 At(int x, int y) => new(Fixed.FromInt(x), Fixed.FromInt(y));
 
@@ -33,7 +33,7 @@ public class BattleOfficerTests
     }
 
     private static BattleState Battle(BattleSetup? setup = null) =>
-        new(BattleSettings.Parse(Json), 1, setup ?? Setup(), SectionTypeTable.LoadShipped(), TestHits.Shipped);
+        new(BattleSettings.Parse(Json), 1, setup ?? Setup(), SectionTypeTable.LoadShipped(), TestHits.Shipped, TestHits.Rules);
 
     private static BattleOfficer Officer(BattleState state, int id) => state.Sides[id].Brigades[0].Officer;
 
@@ -85,7 +85,7 @@ public class BattleOfficerTests
         Assert.Equal(North, Officer(played, 0).Facing);
         Assert.Equal(Fixed.FromInt(3), Officer(played, 1).Health);
 
-        var replayed = BattleState.Replay(played.Settings, 1, setup, SectionTypeTable.LoadShipped(), TestHits.Shipped,
+        var replayed = BattleState.Replay(played.Settings, 1, setup, SectionTypeTable.LoadShipped(), TestHits.Shipped, TestHits.Rules,
             played.Log, played.Step);
         Assert.Equal(played.ComputeHash(), replayed.ComputeHash());
         Assert.Equal(Officer(played, 0).Position, Officer(replayed, 0).Position);
@@ -221,5 +221,5 @@ public class BattleOfficerTests
     }
 
     private static BattleState Battle2(string json) =>
-        new(BattleSettings.Parse(json), 1, Setup(), SectionTypeTable.LoadShipped(), TestHits.Shipped);
+        new(BattleSettings.Parse(json), 1, Setup(), SectionTypeTable.LoadShipped(), TestHits.Shipped, TestHits.Rules);
 }

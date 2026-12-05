@@ -26,7 +26,7 @@ public class BattleMovementTests
     }
 
     private static BattleState Battle(BattleMap? map = null, FixedVector2 start = default) =>
-        new(Settings(), 1, Setup(map, start), SectionTypeTable.LoadShipped(), TestHits.Shipped);
+        new(Settings(), 1, Setup(map, start), SectionTypeTable.LoadShipped(), TestHits.Shipped, TestHits.Rules);
 
     private static BattleSection Section(BattleState state, int id) => state.Sections.Single(s => s.Id == id);
 
@@ -183,7 +183,7 @@ public class BattleMovementTests
         Steps(sprinting, 3);
         Do(sprinting, new FallBackCommand(2));
         Steps(sprinting, 20);
-        var replayed = BattleState.Replay(Settings(), 1, Setup(), SectionTypeTable.LoadShipped(), TestHits.Shipped, sprinting.Log, sprinting.Step);
+        var replayed = BattleState.Replay(Settings(), 1, Setup(), SectionTypeTable.LoadShipped(), TestHits.Shipped, TestHits.Rules, sprinting.Log, sprinting.Step);
         Assert.Equal(sprinting.ComputeHash(), replayed.ComputeHash());
     }
 
@@ -198,6 +198,6 @@ public class BattleMovementTests
         Assert.Throws<FormatException>(() => BattleSettings.Parse(Json.Replace("P-CMD-09", "other")));
         Assert.Throws<FormatException>(() => shipped.SprintSpeed("nothing"));
         Assert.Throws<FormatException>(() => new BattleState(
-            BattleSettings.Parse(Json.Replace("\"riflemen\":2000,", "")), 1, Setup(), SectionTypeTable.LoadShipped(), TestHits.Shipped));
+            BattleSettings.Parse(Json.Replace("\"riflemen\":2000,", "")), 1, Setup(), SectionTypeTable.LoadShipped(), TestHits.Shipped, TestHits.Rules));
     }
 }

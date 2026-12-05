@@ -46,8 +46,12 @@ namespace WeirdWar.Core.Battle
     /// <summary>A Brigade as it enters battle. It may have fewer Sections than it was formed with (HIE-005).</summary>
     public sealed class BrigadeSetup
     {
-        public BrigadeSetup(IEnumerable<SectionSetup> sections, BattleOfficerSetup officer, DefenderBonus defenderBonus = default)
+        public BrigadeSetup(IEnumerable<SectionSetup> sections, BattleOfficerSetup officer, DefenderBonus defenderBonus = default,
+            int? baseMorale = null, SupplyState supply = SupplyState.Supplied)
         {
+            if (baseMorale < 0 || baseMorale > BattleRules.MaxMorale) throw new ArgumentOutOfRangeException(nameof(baseMorale));
+            BaseMorale = baseMorale;
+            Supply = supply;
             if (defenderBonus.DefencePoints < 0) throw new ArgumentOutOfRangeException(nameof(defenderBonus));
             DefenderBonus = defenderBonus;
             Sections = Array.AsReadOnly(sections.ToArray());
@@ -59,6 +63,12 @@ namespace WeirdWar.Core.Battle
 
         /// <summary>This Brigade's defender bonus, or none. Who gets it is decided outside the battle (HIE-014, P-MAP-08).</summary>
         public DefenderBonus DefenderBonus { get; }
+
+        /// <summary>The Brigade's base morale (MOR-002), or null for the default (P-MOR-01).</summary>
+        public int? BaseMorale { get; }
+
+        /// <summary>Its supply state at the start of the battle (SUP-003, MOR-019).</summary>
+        public SupplyState Supply { get; }
     }
 
     public sealed class SectionSetup

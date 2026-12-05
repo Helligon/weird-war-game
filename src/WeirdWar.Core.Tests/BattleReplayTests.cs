@@ -7,7 +7,7 @@ public class BattleReplayTests
 {
     // Pinned (MUL-017): Linux CI and a Mac must both reach it. A deliberate change to the rules, the hashed text or
     // section-types.json moves it; anything else that does is a divergence.
-    private const string PinnedHash = "b3332eb09048cf60d346058f2e4fcefed6c1cbef07f56c7afdc493876e5ad2ad";
+    private const string PinnedHash = "0b58b0a8b470af02953afa076ccbe8eb947bb2c5db086b060b27929f924956cc";
 
     private const int EndStep = 120;
 
@@ -24,7 +24,7 @@ public class BattleReplayTests
         "\"P-CMD-07\":{\"rifle\":17,\"mg\":43,\"gun\":11,\"pistol\":13},\"P-CMD-08\":29," +
         "\"P-CMD-11\":{\"rifle\":1,\"mg\":2,\"gun\":1,\"pistol\":1},\"P-CMD-12\":70," +
         "\"P-CMD-13\":{\"rifle\":1,\"mg\":1,\"gun\":3,\"pistol\":1},\"P-CMD-14\":170,\"P-CMD-15\":600," +
-        "\"P-HIE-05\":20,\"P-HIE-02\":{\"officer\":30}}";
+        "\"P-HIE-05\":20,\"P-MOR-05\":{\"well-supplied\":10,\"overextended\":-10},\"P-HIE-02\":{\"officer\":30}}";
 
     private static BattleSettings Settings(string json = Json) => BattleSettings.Parse(json);
 
@@ -81,7 +81,7 @@ public class BattleReplayTests
 
     private static BattleState Run()
     {
-        var state = new BattleState(Settings(), Seed, Setup(), SectionTypeTable.LoadShipped(), TestHits.Shipped);
+        var state = new BattleState(Settings(), Seed, Setup(), SectionTypeTable.LoadShipped(), TestHits.Shipped, TestHits.Rules);
         foreach (var (step, command) in Script)
         {
             while (state.Step < step) state.Advance();
@@ -93,7 +93,7 @@ public class BattleReplayTests
     }
 
     private static BattleState Load(string log, string json = Json) =>
-        BattleLogFile.Replay(log, Settings(json), SectionTypeTable.LoadShipped(), TestHits.Shipped);
+        BattleLogFile.Replay(log, Settings(json), SectionTypeTable.LoadShipped(), TestHits.Shipped, TestHits.Rules);
 
     private static void Refused(BattleLogError error, string log, string json = Json) =>
         Assert.Equal(error, Assert.Throws<BattleLogException>(() => Load(log, json)).Error);
@@ -112,7 +112,7 @@ public class BattleReplayTests
             .Where(t => !t.IsAbstract && typeof(IBattleCommand).IsAssignableFrom(t));
         Assert.Empty(commands.Except(Script.Select(s => s.Command.GetType())));
 
-        var state = new BattleState(Settings(), Seed, Setup(), SectionTypeTable.LoadShipped(), TestHits.Shipped);
+        var state = new BattleState(Settings(), Seed, Setup(), SectionTypeTable.LoadShipped(), TestHits.Shipped, TestHits.Rules);
         var shots = new List<BattleShot>();
         var followed = false;
         foreach (var step in Enumerable.Range(0, EndStep))

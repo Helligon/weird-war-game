@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using WeirdWar.Core.Serialization;
+using WeirdWar.Core.Simulation;
 
 namespace WeirdWar.Core.Battle
 {
@@ -36,6 +37,12 @@ namespace WeirdWar.Core.Battle
             MaxWaypoints = maxWaypoints;
             _walkSpeeds = walkSpeeds;
         }
+
+        /// <summary>Morale points a Well Supplied Brigade's Sections start with on top of base (MOR-019, P-MOR-05).</summary>
+        public int WellSuppliedMorale { get; private set; }
+
+        /// <summary>The same for an Overextended Brigade: 0 or less (MOR-019, P-MOR-05).</summary>
+        public int OverextendedMorale { get; private set; }
 
         /// <summary>The key for Officers in the values listed by type: an Officer is not a Section type (HIE-006).</summary>
         internal const string OfficerKey = "officer";
@@ -92,6 +99,7 @@ namespace WeirdWar.Core.Battle
                 parts.Select(p => Convert.ToString(p, CultureInfo.InvariantCulture)))).Append('\n');
             Line("battle", StepsPerSecond, MaxWaypoints, CoverDistance, OfficerHealth, MovingSpread,
                 TargetRadius.Raw, UnitSpacing.Raw, ProtectDistance.Raw, LowCoverDefence);
+            Line("morale", WellSuppliedMorale, OverextendedMorale);
             foreach (var speed in _walkSpeeds) Line("walk", speed.Key, speed.Value);
             foreach (var speed in _sprintSpeeds) Line("sprint", speed.Key, speed.Value);
             foreach (var carried in _weapons)
@@ -111,9 +119,14 @@ namespace WeirdWar.Core.Battle
             var coverDistance = Positive(values, "P-CMD-04", MaxCoverDistance);
             var walkSpeeds = Speeds(values, "P-CMD-10", stepsPerSecond);
             var sprintSpeeds = Speeds(values, "P-CMD-09", stepsPerSecond);
+            var morale = Group(values, "P-MOR-05");
             return new BattleSettings(Positive(Group(values, "P-HIE-02"), OfficerKey, MaxHealth), Weapons(values), Number(values, "P-CMD-08", 0, MaxSpread),
                 Metres(values, "P-CMD-12"), Metres(values, "P-CMD-14"), Metres(values, "P-CMD-15"), stepsPerSecond, maxWaypoints, coverDistance,
-                walkSpeeds, sprintSpeeds, Number(values, "P-HIE-05", 0, 100));
+                walkSpeeds, sprintSpeeds, Number(values, "P-HIE-05", 0, 100))
+            {
+                WellSuppliedMorale = Number(morale, "well-supplied", 0, BattleRules.MaxMorale),
+                OverextendedMorale = Number(morale, "overextended", -BattleRules.MaxMorale, 0),
+            };
         }
 
         private static Dictionary<string, object?> Group(Dictionary<string, object?> values, string key) =>

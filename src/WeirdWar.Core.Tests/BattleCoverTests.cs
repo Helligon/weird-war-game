@@ -12,7 +12,7 @@ public class BattleCoverTests
         "\"weapons\":{\"riflemen\":\"rifle\",\"officer\":\"rifle\"}," +
         "\"P-CMD-05\":{\"rifle\":100},\"P-CMD-06\":{\"rifle\":60},\"P-CMD-07\":{\"rifle\":0},\"P-CMD-08\":0," +
         "\"P-CMD-11\":{\"rifle\":1},\"P-CMD-12\":50,\"P-CMD-13\":{\"rifle\":3},\"P-CMD-14\":200,\"P-CMD-15\":500," +
-        "\"P-HIE-05\":20,\"P-HIE-02\":{\"officer\":6}}";
+        "\"P-HIE-05\":20,\"P-MOR-05\":{\"well-supplied\":10,\"overextended\":-10},\"P-HIE-02\":{\"officer\":6}}";
 
     private static FixedVector2 At(int x, int y) => new(Fixed.FromInt(x), Fixed.FromInt(y));
 
@@ -29,7 +29,7 @@ public class BattleCoverTests
             new BattleMap(At(-500, -500), At(500, 500), BattleEdge.West, BattleEdge.East, cover));
 
     private static BattleState Battle(BattleSetup setup, string json = Json) =>
-        new(BattleSettings.Parse(json), 1, setup, SectionTypeTable.LoadShipped(), TestHits.Shipped);
+        new(BattleSettings.Parse(json), 1, setup, SectionTypeTable.LoadShipped(), TestHits.Shipped, TestHits.Rules);
 
     // A one-Unit Section at the origin shooting at a Section 20 m east, or the other way.
     private static BattleState Duel(params CoverObject[] cover) => Battle(Setup(
@@ -157,7 +157,7 @@ public class BattleCoverTests
 
         var log = BattleLogFile.Write(low);
         BattleState Load(string text, string json = Json) =>
-            BattleLogFile.Replay(text, BattleSettings.Parse(json), SectionTypeTable.LoadShipped(), TestHits.Shipped);
+            BattleLogFile.Replay(text, BattleSettings.Parse(json), SectionTypeTable.LoadShipped(), TestHits.Shipped, TestHits.Rules);
 
         Assert.Equal(CoverHeight.Low, Assert.Single(Load(log).Map.Cover).Height);
         Assert.Equal(low.ComputeHash(), Load(log).ComputeHash());
