@@ -30,6 +30,103 @@ public class BattleDeploymentTests
     private static BattleSection Section(BattleState state, int id) =>
         state.Sides.SelectMany(s => s.Brigades).SelectMany(b => b.Sections).Single(s => s.Id == id);
 
+    private static void Finish(BattleState state)
+    {
+        Assert.True(state.ApplyCommand(new FinishDeployingCommand(0)).Accepted);
+        Assert.True(state.ApplyCommand(new FinishDeployingCommand(1)).Accepted);
+    }
+
+    private static BattleRunner Runner(BattleState state) => new(state, new BattleAi(1, attacking: false));
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void DEP_001_the_battle_does_not_advance_until_both_sides_have_finished(int? finished)
+    {
+        var state = Start(Setup(Plain));
+        if (finished is int side) Assert.True(state.ApplyCommand(new FinishDeployingCommand(side)).Accepted);
+        var before = state.ComputeHash();
+
+        state.Advance();
+
+        Assert.True(state.AwaitsDeployment);
+        Assert.Equal(0, state.Step);
+        Assert.Equal(before, state.ComputeHash());
+    }
+
+    [Fact]
+    public void DEP_001_once_both_sides_have_finished_it_advances_and_placement_is_refused()
+    {
+        var state = Start(Setup(Plain));
+        Finish(state);
+
+        Rejected(state, 0, At(-40, 10));
+        Rejected(state, 1, At(40, 10));
+        state.Advance();
+
+        Assert.Equal(1, state.Step);
+        Rejected(state, 0, At(-40, 10));
+    }
+
+    [Fact]
+    public void DEP_001_a_side_that_has_finished_places_no_more_and_the_other_still_may()
+    {
+        var state = Start(Setup(Plain));
+        Assert.True(state.ApplyCommand(new FinishDeployingCommand(0)).Accepted);
+
+        Rejected(state, 0, At(-40, 10));
+
+        Assert.True(state.ApplyCommand(new PlaceSectionCommand(1, At(40, -10))).Accepted);
+    }
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(0)] // already finished
+    [InlineData(2)]
+    public void DEP_001_a_finish_that_is_not_due_is_rejected(int side)
+    {
+        var state = Start(Setup(Plain));
+        Assert.True(state.ApplyCommand(new FinishDeployingCommand(0)).Accepted);
+        var (before, logged) = (state.ComputeHash(), state.Log.Count);
+
+        Assert.False(state.ApplyCommand(new FinishDeployingCommand(side)).Accepted);
+
+        Assert.Equal((before, logged), (state.ComputeHash(), state.Log.Count));
+    }
+
+    [Fact]
+    public void DEP_001_the_AI_side_finishes_without_input_and_no_time_is_saved_up_while_the_other_deploys()
+    {
+        var state = Start(Setup(Plain));
+        var runner = Runner(state);
+
+        Assert.True(state.Sides[1].HasDeployed);
+        Assert.False(state.Sides[0].HasDeployed);
+        Assert.Equal(0, runner.Elapse(5_000_000));
+        Assert.Single(state.Log);
+
+        Assert.True(state.ApplyCommand(new FinishDeployingCommand(0)).Accepted);
+
+        Assert.Equal(state.Settings.StepsPerSecond, runner.Elapse(1_000_000));
+    }
+
+    [Fact]
+    public void DEP_001_a_replay_of_the_log_gives_the_same_hash()
+    {
+        var state = Start(Setup(Plain));
+        var runner = Runner(state);
+        Assert.True(state.ApplyCommand(new PlaceSectionCommand(0, At(-40, 10))).Accepted);
+        Assert.True(state.ApplyCommand(new FinishDeployingCommand(0)).Accepted);
+        runner.Elapse(2_000_000);
+
+        var replayed = BattleLogFile.Replay(BattleLogFile.Write(state), BattleSettings.LoadShipped(),
+            SectionTypeTable.LoadShipped(), TestHits.Shipped, TestHits.Rules);
+
+        Assert.Equal(state.Step, replayed.Step);
+        Assert.Equal(state.ComputeHash(), replayed.ComputeHash());
+    }
+
     private static void Rejected(BattleState state, int id, FixedVector2 at)
     {
         var (before, logged) = (state.ComputeHash(), state.Log.Count);
@@ -67,6 +164,7 @@ public class BattleDeploymentTests
     public void DEP_001_a_place_after_the_start_is_rejected()
     {
         var state = Start(Setup(Plain));
+        Finish(state);
         state.Advance();
 
         Rejected(state, 0, At(-40, 10));
@@ -114,7 +212,7 @@ public class BattleDeploymentTests
         Assert.Equal(12, sections.Count);
         Assert.All(sections, s => Assert.True(s.Position.X >= zone.Min.X && s.Position.X <= zone.Max.X
             && s.Position.Y >= zone.Min.Y && s.Position.Y <= zone.Max.Y));
-        // The first step ends deployment, so that orders are taken.
+        Finish(state);
         state.Advance();
         Assert.All(sections, s => Assert.True(state.ApplyCommand(new MoveCommand(s.Id, At(0, 0))).Accepted));
     }
@@ -182,6 +280,7 @@ public class BattleDeploymentTests
     {
         var state = Start(Setup(Plain));
         Assert.True(state.ApplyCommand(new PlaceSectionCommand(0, At(-40, 10))).Accepted);
+        Finish(state);
         state.Advance();
 
         var replayed = BattleLogFile.Replay(BattleLogFile.Write(state), BattleSettings.LoadShipped(),

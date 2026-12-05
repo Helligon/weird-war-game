@@ -208,6 +208,7 @@ namespace WeirdWar.Core.Battle
                 "protect" => new ProtectCommand(id, Number(words[2])),
                 "fallback" => new FallBackCommand(id),
                 "place" => new PlaceSectionCommand(id, ReadPair(words[2])),
+                "deployed" => new FinishDeployingCommand(id),
                 "chooseofficer" => new ChooseOfficerCommand(id),
                 "officerhandover" => new OfficerHandOverCommand(id),
                 "officertakeback" => new OfficerTakeBackCommand(id),
