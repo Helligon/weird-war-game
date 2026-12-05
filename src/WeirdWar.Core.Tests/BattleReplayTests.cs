@@ -7,7 +7,7 @@ public class BattleReplayTests
 {
     // Pinned (MUL-017): Linux CI and a Mac must both reach it. A deliberate change to the rules, the hashed text or
     // section-types.json moves it; anything else that does is a divergence.
-    private const string PinnedHash = "771bc8512fc8211290090eda8237ea26714c11cbb28a4f5b1fb2008e5b2a99bb";
+    private const string PinnedHash = "07e7b77d6b0a05c6e7282cb68b3712c8d0cf9533021ff27af539917ed5c0ec0f";
 
     private const int EndStep = 120;
 
@@ -34,7 +34,8 @@ public class BattleReplayTests
         new(type, SectionTypeTable.LoadShipped().Get(type).MaxUnits * SectionTypeTable.LoadShipped().Get(type).HealthPerUnit,
             At(x, y), FixedAngle.FromDegrees(facing));
 
-    // Sections 0 to 2 and Officer 0 are red; Sections 3 to 5 and Officer 1 are blue.
+    // Sections 0 to 2 and Officer 0 are red; Sections 3 to 5 and Officers 1 and 2 are blue. Officer 2 is
+    // the AI's, so that the pinned hash covers it (DAI-005).
     private static BattleSetup Setup()
     {
         var map = new BattleMap(At(-100, -100), At(100, 100), BattleEdge.West, BattleEdge.East,
@@ -52,6 +53,8 @@ public class BattleReplayTests
                 new BrigadeSetup(
                     new[] { Section("riflemen", 25, -10, 180), Section("heavy-infantry", 25, 5, 180), Section("riflemen", 38, 12, 180) },
                     new BattleOfficerSetup("generic", At(20, 14), FixedAngle.FromDegrees(180), playerControlled: true), new DefenderBonus(10, 10)),
+                new BrigadeSetup(Array.Empty<SectionSetup>(),
+                    new BattleOfficerSetup("generic", At(15, 25), FixedAngle.FromDegrees(180))),
             }),
             map);
     }
@@ -128,7 +131,8 @@ public class BattleReplayTests
 
         Assert.True(followed);
         foreach (var id in new[] { 1, 2 }) Assert.Contains(shots, s => s.ShooterSectionId == id); // Target and Target ground
-        foreach (var id in new[] { 0, 1 }) Assert.Contains(shots, s => s.ShooterOfficerId == id);
+        foreach (var id in new[] { 0, 1, 2 }) Assert.Contains(shots, s => s.ShooterOfficerId == id);
+        Assert.NotEqual(At(15, 25), state.Officers.Single(o => o.Id == 2).Position);
         Assert.Contains(shots, s => s.Kind == ShotHitKind.Cover);
         Assert.Contains(shots, s => s.Kind == ShotHitKind.Unit);
         Assert.Contains(shots, s => s.Kind == ShotHitKind.Officer);
