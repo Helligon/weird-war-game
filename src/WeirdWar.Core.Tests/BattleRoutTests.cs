@@ -156,15 +156,139 @@ public class BattleRoutTests
         Assert.Empty(state.Log);
     }
 
+    // Red Section 0 starts at the middle, 100 m from its own West edge.
+    private static BattleState Field(CoverObject[]? cover = null, int baseMorale = 50, FixedVector2? officer = null,
+        BattleRules? rules = null) => new(BattleSettings.Parse(Json), 1,
+        new BattleSetup(
+            new SideSetup("red", new[] { new BrigadeSetup(new[] { new SectionSetup("riflemen", Full, At(0, 0), default) },
+                new BattleOfficerSetup("generic", officer ?? At(0, 90), default), baseMorale: baseMorale) }),
+            new SideSetup("blue", new[] { Brigade(At(90, -90)) }),
+            new BattleMap(At(-100, -100), At(100, 100), BattleEdge.West, BattleEdge.East, cover ?? Array.Empty<CoverObject>())),
+        SectionTypeTable.LoadShipped(), TestHits.Shipped, rules ?? TestHits.Rules);
+
+    private static CoverObject Block(int x, int y) => new(At(x, y), At(x + 4, y + 4));
+
     [Fact]
-    public void MOR_012_a_routing_section_does_not_recover_on_the_run()
+    public void MOR_012_a_routing_section_out_of_cover_does_not_recover()
     {
-        var state = Battle();
+        var state = Field();
         Rout(state, 0);
 
-        Run(state, 45);
+        Run(state, 90);
 
+        Assert.True(Section(state, 0).IsRouting);
         Assert.Equal(0, Section(state, 0).Morale);
+    }
+
+    [Theory]
+    [InlineData(-14, 10)] // ahead and to one side
+    [InlineData(-29, -2)] // 25 m off exactly
+    public void MOR_012_P_MOR_08_it_detours_to_cover_on_its_way_and_waits_there(int x, int y)
+    {
+        var state = Field(new[] { Block(x, y) });
+        Rout(state, 0);
+
+        Run(state, 600);
+
+        var section = Section(state, 0);
+        Assert.NotNull(section.Cover);
+        Assert.True(section.IsRouting);
+        Assert.False(section.HasEscaped);
+        Assert.Empty(section.Waypoints);
+    }
+
+    [Theory]
+    [InlineData(-30, -2)] // 26 m off
+    [InlineData(6, -2)] // behind it
+    public void MOR_012_P_MOR_08_otherwise_it_keeps_running(int x, int y)
+    {
+        var state = Field(new[] { Block(x, y) });
+        Rout(state, 0);
+
+        Run(state, 1);
+
+        Assert.Equal(new[] { At(-100, 0) }, Section(state, 0).Waypoints);
+    }
+
+    [Fact]
+    public void MOR_012_P_MOR_08_cover_coming_within_reach_on_the_run_is_taken()
+    {
+        var state = Field(new[] { Block(-60, 5) });
+        Rout(state, 0);
+
+        Run(state, 1500);
+
+        Assert.NotNull(Section(state, 0).Cover);
+        Assert.True(Section(state, 0).IsRouting);
+    }
+
+    [Fact]
+    public void MOR_012_P_MOR_08_the_detour_distance_follows_the_data()
+    {
+        var state = Field(new[] { Block(-30, -2) }, rules: Rules("P-MOR-08", "26"));
+        Rout(state, 0);
+
+        Run(state, 1);
+
+        Assert.Equal(new[] { At(-26, 0) }, Section(state, 0).Waypoints);
+    }
+
+    [Fact]
+    public void MOR_012_a_section_that_could_never_rally_does_not_stop_for_cover()
+    {
+        var state = Field(new[] { Block(-14, -2) }, baseMorale: 20);
+        Rout(state, 0);
+
+        Run(state, 1);
+
+        Assert.Equal(new[] { At(-100, 0) }, Section(state, 0).Waypoints);
+    }
+
+    [Fact]
+    public void MOR_012_it_rallies_once_morale_climbs_above_the_threshold()
+    {
+        var state = Field(new[] { Block(-2, -2) });
+        Rout(state, 0);
+        var section = Section(state, 0);
+
+        for (var i = 0; i < 3000 && section.Morale < 20; i++) state.Advance();
+        Assert.Equal(20, section.Morale);
+        Assert.True(section.IsRouting);
+        for (var i = 0; i < 30 && section.IsRouting; i++) state.Advance();
+
+        Assert.Equal(21, section.Morale);
+        Assert.False(section.IsRouting);
+        Assert.Equal(SectionOrder.DefaultBehaviour, section.Order);
+        Assert.True(state.ApplyCommand(new MoveCommand(0, At(0, 0))).Accepted);
+    }
+
+    [Fact]
+    public void MOR_012_a_gain_above_the_threshold_rallies_it_on_the_run()
+    {
+        var state = Field();
+        Rout(state, 0);
+        Run(state, 30);
+
+        Section(state, 0).ChangeMorale(21);
+        Run(state, 1);
+
+        Assert.False(Section(state, 0).IsRouting);
+        Assert.Empty(Section(state, 0).Waypoints);
+    }
+
+    [Fact]
+    public void MOR_012_it_recovers_faster_in_cover_near_a_friendly_officer()
+    {
+        var alone = Field(new[] { Block(-2, -2) });
+        var led = Field(new[] { Block(-2, -2) }, officer: At(0, 10));
+        Rout(alone, 0);
+        Rout(led, 0);
+
+        Run(alone, 150);
+        Run(led, 150);
+
+        Assert.Equal(5, Section(alone, 0).Morale);
+        Assert.Equal(10, Section(led, 0).Morale);
     }
 
     [Fact]
@@ -322,6 +446,7 @@ public class BattleRoutTests
             (Json, Rules("P-MOR-02", "21")),
             (Json, Rules("P-MOR-03", "4")),
             (Json, Rules("P-VIC-01", "0.5")),
+            (Json, Rules("P-MOR-08", "26")),
         })
         {
             var error = Assert.Throws<BattleLogException>(() => BattleLogFile.Replay(log,
@@ -330,15 +455,17 @@ public class BattleRoutTests
         }
     }
 
-    [Fact]
-    public void MUL_017_the_hash_covers_routing_and_escape()
+    // The flag is set on its own: routing for real also changes orders, which are hashed anyway.
+    [Theory]
+    [InlineData(nameof(BattleSection.IsRouting))]
+    [InlineData(nameof(BattleSection.HasEscaped))]
+    public void MUL_017_the_hash_covers_routing_and_escape(string flag)
     {
-        var calm = Battle();
-        var routed = Battle();
-        Section(calm, 0).ChangeMorale(-50);
-        Section(routed, 0).ChangeMorale(-50);
-        Section(routed, 0).Rout();
+        var state = Battle();
+        var before = state.ComputeHash();
 
-        Assert.NotEqual(calm.ComputeHash(), routed.ComputeHash());
+        typeof(BattleSection).GetProperty(flag)!.SetValue(Section(state, 0), true);
+
+        Assert.NotEqual(before, state.ComputeHash());
     }
 }
