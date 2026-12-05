@@ -94,6 +94,7 @@ public class BattleMoraleTests
         Assert.Contains("\"P-MOR-05\": { \"well-supplied\": 10, \"overextended\": -10, \"casualty\": -1, \"casualty-health-percent\": 2, \"friendly-destroyed\": -10, \"friendly-routed\": -5, \"enemy-destroyed\": 5, \"officer-death\": -10, \"nearby\": 20, \"cover-recovery-factor\": 2 }", shipped);
         Assert.Contains("\"P-MOR-06\": 1", shipped);
         Assert.Contains("\"P-MOR-09\": 5", shipped);
+        Assert.Contains("\"P-MOR-10\": 3", shipped);
         Assert.Contains("\"P-PCH-01\": 20", shipped);
         var json = Json.Replace("\"well-supplied\":10", "\"well-supplied\":7").Replace("\"overextended\":-10", "\"overextended\":-3");
 

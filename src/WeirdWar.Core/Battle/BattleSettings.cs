@@ -77,6 +77,9 @@ namespace WeirdWar.Core.Battle
         /// <summary>Seconds after the last shot that a Section still counts as taking fire (MOR-014, P-MOR-09).</summary>
         public int TakingFireSeconds { get; private set; }
 
+        /// <summary>Seconds a routing Section shot at in cover waits before it can run on (MOR-012, P-MOR-10).</summary>
+        public int RunOnSeconds { get; private set; }
+
         /// <summary>Health a Medic gives a Section back each minute (ROS-009, P-ROS-02).</summary>
         public int HealingPerMinute { get; private set; }
 
@@ -177,8 +180,8 @@ namespace WeirdWar.Core.Battle
                 MoraleNearby, LeaderlessPenalty, FriendlyRoutedMorale,
             }.Select(v => v.ToString(CultureInfo.InvariantCulture)));
 
-        internal string MoraleRecoveryText() => string.Format(CultureInfo.InvariantCulture, "{0} {1} {2}",
-            MoraleRecovery, CoverRecoveryFactor, TakingFireSeconds);
+        internal string MoraleRecoveryText() => string.Format(CultureInfo.InvariantCulture, "{0} {1} {2} {3}",
+            MoraleRecovery, CoverRecoveryFactor, TakingFireSeconds, RunOnSeconds);
 
         internal string HealingText() => string.Format(CultureInfo.InvariantCulture, "{0} {1}", HealingPerMinute, HealingReach);
 
@@ -216,6 +219,7 @@ namespace WeirdWar.Core.Battle
                 MoraleRecovery = Number(values, "P-MOR-06", 0, BattleRules.MaxMorale),
                 CoverRecoveryFactor = Number(morale, "cover-recovery-factor", 1, MaxRecoveryFactor),
                 TakingFireSeconds = Number(values, "P-MOR-09", 0, MaxTakingFireSeconds),
+                RunOnSeconds = Number(values, "P-MOR-10", 1, MaxTakingFireSeconds),
                 HealingPerMinute = Number(healing, "health-per-minute", 0, MaxHealingPerMinute),
                 HealingReach = Positive(healing, "reach", MaxRange),
             };
