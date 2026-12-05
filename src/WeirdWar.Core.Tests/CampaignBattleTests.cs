@@ -176,6 +176,148 @@ public class CampaignBattleTests
         }
     }
 
+    // Fighting, with both sides having declined to reinforce (BIN-005).
+    private static GameState Chosen()
+    {
+        var game = Fighting();
+        Accept(game, new ReinforceCommand("east", Attacker, null));
+        Accept(game, new ReinforceCommand("west", Attacker, null));
+        return game;
+    }
+
+    private static (GameState Game, CampaignBattle Built, BattleState Battle) Played(Action<GameState>? before = null)
+    {
+        var game = Chosen();
+        before?.Invoke(game);
+        var built = Build(game);
+        return (game, built, Start(game, built.Setup, built.Seed));
+    }
+
+    private static IReadOnlyList<BattleSection> Sections(BattleState battle, int side) => battle.Sides[side].Brigades[0].Sections;
+
+    private static void Kill(BattleSection section) => section.Damage(section.Health);
+    private static void Escape(BattleSection section) => section.Escape(Fixed.FromRatio(1, 4));
+
+    // Kills the side's Officer, so that it is out once its Sections are gone, and steps once to end the battle.
+    private static BattleResultCommand Finish(CampaignBattle built, BattleState battle, params int[] losers)
+    {
+        foreach (var side in losers) battle.Sides[side].Brigades[0].Officer.Damage(battle.Sides[side].Brigades[0].Officer.Health);
+        battle.Advance();
+        Assert.NotNull(battle.Report);
+        return built.Result("west", battle);
+    }
+
+    [Fact]
+    public void TRN_011_TRN_013_MOR_015_VIC_003_VIC_009_an_attacking_win_applies_losses_then_retreats_and_advances()
+    {
+        var (game, built, battle) = Played();
+        var hex = Brigade(game, Defender).Position;
+        var from = Brigade(game, Attacker).Position;
+        var full = Brigade(game, Defender).Sections.Select(s => s.Health).ToArray();
+        Sections(battle, 0)[0].Damage(Fixed.FromInt(2));
+        var attackerHealth = Brigade(game, Attacker).Sections[0].Health;
+        Kill(Sections(battle, 1)[0]);
+        Escape(Sections(battle, 1)[1]);
+        Escape(Sections(battle, 1)[2]);
+        var twin = Chosen();
+
+        var command = Finish(built, battle, 1);
+        Accept(game, command);
+
+        var rules = game.BattleRules!;
+        var defender = Brigade(game, Defender);
+        Assert.Equal(2, defender.Sections.Count); // VIC-003: the destroyed one is removed
+        var types = game.SectionTypes!;
+        Assert.Equal(defender.Sections.Select((s, i) => Math.Min(full[i + 1],
+            Math.Max(1, (int)Math.Round(types.Get(s.TypeId).Health * 0.25m, MidpointRounding.AwayFromZero)))), defender.Sections.Select(s => s.Health));
+        Assert.Equal(attackerHealth - 2, Brigade(game, Attacker).Sections[0].Health);
+        Assert.Equal(rules.DefaultMorale + rules.MoraleChange, game.MoraleOf(Brigade(game, Attacker)));
+        Assert.Equal(rules.DefaultMorale - rules.MoraleChange - 2 * rules.EscapedMoraleLoss(), game.MoraleOf(defender));
+        Assert.NotEqual(hex, defender.Position);
+        Assert.NotEqual(from, defender.Position);
+        Assert.Equal(hex, Brigade(game, Attacker).Position);
+        Assert.Empty(game.Battles);
+
+        // CMP-014: the logged command alone gives the same game.
+        var registry = CommandRegistry.CreateDefault();
+        var read = registry.ReadCommand(registry.WriteCommand(command));
+        Assert.Equal(command, read);
+        Accept(twin, read);
+        Assert.Equal(game.ComputeHash(), twin.ComputeHash());
+    }
+
+    [Fact]
+    public void TRN_012_TRN_015_VIC_009_a_defending_win_moves_nobody_and_a_winner_still_pays_for_its_escapes()
+    {
+        var (game, built, battle) = Played();
+        var positions = game.Brigades.Select(b => b.Position).ToArray();
+        Escape(Sections(battle, 1)[0]);
+        foreach (var section in Sections(battle, 0)) Kill(section);
+
+        Accept(game, Finish(built, battle, 0));
+
+        var rules = game.BattleRules!;
+        Assert.Equal(positions.Take(1), game.Brigades.Select(b => b.Position)); // the attacker was wiped out
+        Assert.Equal(rules.DefaultMorale + rules.MoraleChange - rules.EscapedMoraleLoss(), game.MoraleOf(Brigade(game, Defender)));
+    }
+
+    [Fact]
+    public void VIC_008_VIC_009_a_draw_keeps_both_Brigades_where_they_are_and_only_escapes_cost_morale()
+    {
+        var (game, built, battle) = Played();
+        var positions = game.Brigades.Select(b => b.Position).ToArray();
+        foreach (var side in new[] { 0, 1 })
+            foreach (var section in Sections(battle, side)) Escape(section);
+
+        Accept(game, Finish(built, battle, 0, 1));
+
+        Assert.Equal(positions, game.Brigades.Select(b => b.Position));
+        Assert.All(game.Brigades, b => Assert.Equal(game.BattleRules!.DefaultMorale - 3 * game.BattleRules.EscapedMoraleLoss(), game.MoraleOf(b)));
+    }
+
+    [Fact]
+    public void ROS_009_health_a_Medic_restores_above_the_starting_health_is_carried_back()
+    {
+        var (game, built, battle) = Played(g => Brigade(g, Defender).Sections[0].Health = 2);
+        Sections(battle, 1)[0].Restore(Fixed.FromInt(3));
+        foreach (var section in Sections(battle, 0)) Kill(section);
+
+        Accept(game, Finish(built, battle, 0));
+
+        Assert.Equal(5, Brigade(game, Defender).Sections[0].Health);
+    }
+
+    [Fact]
+    public void BIN_001_there_is_no_result_until_the_battle_has_ended()
+    {
+        var (_, built, battle) = Played();
+
+        Assert.Throws<InvalidOperationException>(() => built.Result("west", battle));
+    }
+
+    [Fact]
+    public void VIC_003_a_result_naming_an_impossible_escape_or_gain_is_refused()
+    {
+        var game = Chosen();
+        var hash = game.ComputeHash();
+        var health = Brigade(game, Defender).Sections[0].Health;
+        BattleResultCommand With(SectionLoss[]? losses = null, (int, int)[]? escaped = null, SectionLoss[]? gains = null)
+            => new("west", Attacker, BattleOutcome.Draw, losses ?? new SectionLoss[0], escaped, gains);
+
+        foreach (var command in new[]
+        {
+            With(escaped: new[] { (Defender, 3) }),
+            With(escaped: new[] { (99, 0) }),
+            With(escaped: new[] { (Defender, 0), (Defender, 0) }),
+            With(new[] { new SectionLoss(Defender, 0, health) }, new[] { (Defender, 0) }),
+            With(gains: new[] { new SectionLoss(Defender, 0, 1000) }),
+            With(gains: new[] { new SectionLoss(Defender, 0, 0) }),
+            With(new[] { new SectionLoss(Defender, 0, 1) }, gains: new[] { new SectionLoss(Defender, 0, 1) }),
+        })
+            Assert.False(game.ApplyCommand(command).Accepted);
+        Assert.Equal(hash, game.ComputeHash());
+    }
+
     [Fact]
     public void CMD_017_two_six_Section_Brigades_on_a_side_are_all_accepted()
     {
