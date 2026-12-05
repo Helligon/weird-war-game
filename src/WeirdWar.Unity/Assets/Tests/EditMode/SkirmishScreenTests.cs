@@ -68,9 +68,13 @@ namespace WeirdWar.Unity.Tests
             foreach (var body in bodies)
             {
                 var officer = body.transform.parent.name == SkirmishScreen.OfficerName;
-                Assert.AreEqual(session.UnitRadius * 2, body.bounds.size.x, 0.01f);
-                Assert.AreEqual(officer ? BattleView.OfficerHeight : BattleView.UnitHeight, body.bounds.size.y, 0.01f);
-                Assert.AreEqual(0, body.bounds.min.y, 0.01f);
+                // From the mesh itself: the built-in one is not the size its name suggests.
+                var mesh = body.GetComponent<MeshFilter>().sharedMesh.bounds;
+                var size = Vector3.Scale(mesh.size, body.transform.lossyScale);
+                Assert.AreEqual(session.UnitRadius * 2, size.x, 0.01f);
+                Assert.AreEqual(session.UnitRadius * 2, size.z, 0.01f);
+                Assert.AreEqual(officer ? BattleView.OfficerHeight : BattleView.UnitHeight, size.y, 0.01f);
+                Assert.AreEqual(0, body.transform.localPosition.y + mesh.min.y * body.transform.localScale.y, 0.01f);
             }
         }
 
