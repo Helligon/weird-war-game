@@ -42,8 +42,9 @@ namespace WeirdWar.Unity.Tests
 
             var map = session.State.Map;
             var drawn = host.GetComponentsInChildren<Transform>().Single(t => t.name == SkirmishScreen.BackdropObjectName);
-            Assert.IsFalse(GroundRect.Between(map.Min, map.Max).Depth / 2 > drawn.localPosition.z - drawn.localScale.z / 2
-                && GroundRect.Between(map.Min, map.Max).Width / 2 > Mathf.Abs(drawn.localPosition.x) - drawn.localScale.x / 2);
+            var ground = GroundRect.Between(map.Min, map.Max);
+            // The shipped skirmish is fought west to east, so it stands north of the ground.
+            Assert.Greater(drawn.localPosition.z - drawn.localScale.z / 2, ground.Y + ground.Depth / 2);
             Assert.AreEqual("SUPPLY ST", root.Q<Label>(SkirmishScreen.BackdropLabelName).text);
             Assert.IsNotNull(root.Q<Button>(SkirmishScreen.ContinueName));
         }
