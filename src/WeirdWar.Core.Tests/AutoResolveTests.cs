@@ -11,7 +11,8 @@ public class AutoResolveTests
 
     private static readonly SectionTypeTable Types = SectionTypeTable.Parse("{\"version\":1,\"sectionTypes\":{" + string.Join(",",
         Type("rifle", 4), Type("gun", 4, weapon: "anti-armour"), Type("tank", 4, target: "armoured"),
-        Type("idle", 0), Type("medic", 0), Type("big", 100), Type("ten", 10), Type("wall", 1, defence: "1")) + "}}");
+        Type("idle", 0), Type("medic", 0), Type("big", 100), Type("ten", 10), Type("wall", 1, defence: "1"),
+        Type("idle", 0).Replace("\"idle\"", "\"huge\"").Replace("100", "1000")) + "}}");
 
     private static ParameterTable Parameters(string variation = "0.20", int rounds = 6) =>
         ParameterTable.Parse("P-HIE-03 = 0.25\nP-BIN-04 = " + variation + "\nP-BIN-05 = " + rounds + "\n" + MoraleParameters);
@@ -252,6 +253,23 @@ public class AutoResolveTests
         Assert.False(result.FirstRouted[0]);
         Assert.False(result.SecondRouted[0]);
         Assert.Equal(expected.Position, random.Position); // variation and target draws only
+    }
+
+    [Fact]
+    public void MOR_010_damage_too_small_to_cost_a_morale_point_does_not_roll()
+    {
+        // 1 damage on a full health of 1000 rounds to no points (BIN-026); at morale 0 any roll would rout.
+        var random = new SeededRandom(1);
+        var result = Rules(variation: "0", rounds: 1).Resolve(Side(("wall", 100)), new[] { Brigade(0, ("huge", 1000)) }, random);
+        var expected = new SeededRandom(1);
+        expected.NextInt(10001);
+        expected.NextInt(10001);
+        expected.NextInt(1);
+        expected.NextInt(1);
+
+        Assert.Equal(999, result.SecondHealth[0]);
+        Assert.False(result.SecondRouted[0]);
+        Assert.Equal(expected.Position, random.Position);
     }
 
     [Theory]
