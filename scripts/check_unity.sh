@@ -121,7 +121,7 @@ LAYOUT=result "$root/scripts/screenshot.sh" "$out/fought.png" contact -typed-res
 # is pressed.
 fight=(-click 8,6 -press hex:10,4 -press fight -press reinforce-0 -press reinforce-0)
 LAYOUT=result "$root/scripts/screenshot.sh" "$out/side-choice.png" contact "${fight[@]}"
-fight+=(-press ok:side-1)
+fight+=(-press side-1)
 LAYOUT=officer "$root/scripts/screenshot.sh" "$out/campaign-battle.png" contact "${fight[@]}"
 "$root/scripts/screenshot.sh" "$out/campaign-after.png" contact "${fight[@]}" -press charge -press battle-continue
 # Auto-resolve: offered, answered by the attacker, settled with its summary and no result form, then dismissed.
