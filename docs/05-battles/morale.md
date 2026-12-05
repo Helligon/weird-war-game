@@ -76,6 +76,7 @@ Morale is a percentage. Each Brigade has a base morale that events on the map ch
 | P-MOR-06 | Natural morale recovery rate | 1 percentage point per second | placeholder |
 | P-MOR-07 | Base morale change after a win / loss (DEC-139) | 10 percentage points, up after a win and down after a loss (DEC-140) | placeholder |
 | P-MOR-08 | How near cover must be for a routing Section to detour to it (MOR-012) | 25 m | placeholder |
+| P-MOR-09 | How long after a hit, or a near shot, a Section still counts as taking fire (MOR-014) | 5 s | placeholder |
 
 ## Edge cases
 - A Section's morale is clamped between 0% and 100% (Q-MOR-04).
