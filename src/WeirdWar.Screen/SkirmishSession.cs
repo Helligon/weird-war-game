@@ -93,19 +93,26 @@ namespace WeirdWar.Screen
             Backdrop = backdrop;
             Runner = runner ?? throw new ArgumentNullException(nameof(runner));
             OwnSide = ownSide;
-            // Numbered once, so a loss does not rename those left.
+            NameNewcomers();
+        }
+
+        private readonly Dictionary<(int Side, string Type), int> _numbers = new Dictionary<(int, string), int>();
+
+        // Each is numbered once, so a loss does not rename those left; a reinforcement is numbered when it arrives (DEP-004).
+        private void NameNewcomers()
+        {
             for (var side = 0; side < State.Sides.Count; side++)
             {
-                var numbers = new Dictionary<string, int>(StringComparer.Ordinal);
                 var brigades = State.Sides[side].Brigades;
                 for (var brigade = 0; brigade < brigades.Count; brigade++)
                 {
-                    _officers.Add((brigades[brigade].Officer, "Officer " + Number(brigade + 1), side == ownSide));
+                    if (_officers.Any(o => o.Officer == brigades[brigade].Officer)) continue;
+                    _officers.Add((brigades[brigade].Officer, "Officer " + Number(brigade + 1), side == OwnSide));
                     foreach (var section in brigades[brigade].Sections)
                     {
-                        numbers.TryGetValue(section.TypeId, out var number);
-                        numbers[section.TypeId] = ++number;
-                        _sections.Add((section, TypeName(section.TypeId) + " " + Number(number), side == ownSide));
+                        _numbers.TryGetValue((side, section.TypeId), out var number);
+                        _numbers[(side, section.TypeId)] = ++number;
+                        _sections.Add((section, TypeName(section.TypeId) + " " + Number(number), side == OwnSide));
                     }
                 }
             }
@@ -184,21 +191,33 @@ namespace WeirdWar.Screen
         public bool Choose(int officerId) => State.ApplyCommand(new ChooseOfficerCommand(officerId)).Accepted;
 
         /// <summary>Every living Unit and Officer on the map, of both sides (FOW-011).</summary>
-        public IReadOnlyList<SkirmishFigure> Figures =>
-            _sections.SelectMany(s => s.Section.UnitPositions.Select(p =>
+        public IReadOnlyList<SkirmishFigure> Figures
+        {
+            get
+            {
+                NameNewcomers();
+                return _sections.SelectMany(s => s.Section.UnitPositions.Select(p =>
                     new SkirmishFigure(Metres(p.X), Metres(p.Y), s.Own, false)))
                 .Concat(_officers.Where(o => !o.Officer.IsDead).Select(o =>
                     new SkirmishFigure(Metres(o.Officer.Position.X), Metres(o.Officer.Position.Y), o.Own, true)))
                 .ToList();
+            }
+        }
 
         /// <summary>One label for each Section still in the battle and each living Officer (CMD-027).</summary>
-        public IReadOnlyList<SkirmishLabel> Labels =>
-            _sections.Where(s => !s.Section.IsDestroyed && !s.Section.HasEscaped).Select(s => new SkirmishLabel(
+        public IReadOnlyList<SkirmishLabel> Labels
+        {
+            get
+            {
+                NameNewcomers();
+                return _sections.Where(s => !s.Section.IsDestroyed && !s.Section.HasEscaped).Select(s => new SkirmishLabel(
                     "section-" + Number(s.Section.Id), s.Name, Metres(s.Section.Position.X),
                     s.Section.UnitPositions.Max(p => Metres(p.Y)), s.Own, false))
                 .Concat(_officers.Where(o => !o.Officer.IsDead).Select(o => new SkirmishLabel(
                     "officer-" + Number(o.Officer.Id), o.Name, Metres(o.Officer.Position.X), Metres(o.Officer.Position.Y), o.Own, true)))
                 .ToList();
+            }
+        }
 
         /// <summary>How the battle ended for the player, or null while it goes on (VIC-001, VIC-007).</summary>
         public string? Result => State.Report is BattleReport report

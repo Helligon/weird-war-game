@@ -9,13 +9,14 @@ namespace WeirdWar.Core.Battle
 {
     /// <summary>
     /// The real-time battle of a pending campaign battle whose defender chose to fight (BIN-001). The attacker is the first
-    /// side and the defender the second. Reinforcing Brigades are not placed here. Building it changes nothing (DLV-013).
+    /// side and the defender the second. A named reinforcing Brigade is its side's reinforcement (DEP-004). Building it changes
+    /// nothing (DLV-013).
     /// </summary>
     public sealed class CampaignBattle
     {
-        private readonly int[] _brigadeIds; // in side order
+        private readonly int[][] _brigadeIds; // by side: its own Brigade, then any reinforcement
 
-        private CampaignBattle(BattleSetup setup, ulong seed, int aiSide, int[] brigadeIds)
+        private CampaignBattle(BattleSetup setup, ulong seed, int aiSide, int[][] brigadeIds)
         {
             _brigadeIds = brigadeIds;
             Setup = setup;
@@ -60,7 +61,28 @@ namespace WeirdWar.Core.Battle
             // Defence only: the morale part of the bonus is not applied here (HIE-014, MAP-030).
             var bonus = new DefenderBonus(0, state.DefenderBonusRules.For(state, pending, defender.Id).DefencePoints);
 
-            SideSetup Side(int side, Brigade brigade, SupplyState supply, DefenderBonus defenderBonus)
+            // DEP-004, DEP-005: the one Brigade each side may have named (BIN-009, BIN-010).
+            var attackerLate = state.Brigades.FirstOrDefault(b => b.Id == pending.AttackerReinforcementId);
+            var defenderLate = state.Brigades.FirstOrDefault(b => b.Id == pending.DefenderReinforcementId);
+
+            // DEP-006, DEP-007: on the edge nearest its campaign direction from the battle hex, facing across. It chooses
+            // nothing, gets no pattern and no defender bonus.
+            BrigadeSetup? Late(Brigade? brigade, SupplyState? supply)
+            {
+                if (brigade == null) return null;
+                var edge = EdgeTowards(hex, brigade.Position);
+                var places = map.EdgePlaces(edge, brigade.Sections.Count + 1);
+                return Entering(brigade, places, Facing(edge), supply!.Value, default);
+            }
+
+            BrigadeSetup Entering(Brigade brigade, IReadOnlyList<FixedVector2> places, FixedAngle facing, SupplyState supply,
+                DefenderBonus defenderBonus) =>
+                // MOR-004; supply as fixed at the start (BIN-002), applied to morale by the battle (MOR-019).
+                new BrigadeSetup(brigade.Sections.Select((s, i) => new SectionSetup(s.TypeId, s.Health, places[i], facing)),
+                    new BattleOfficerSetup(brigade.OfficerId, places[brigade.Sections.Count], facing),
+                    defenderBonus, state.MoraleOf(brigade), supply);
+
+            SideSetup Side(int side, Brigade brigade, SupplyState supply, DefenderBonus defenderBonus, BrigadeSetup? late)
             {
                 // One place for each Section and one for the Officer. An Overextended Brigade is put in a pattern drawn from
                 // the battle seed (DEP-002, DEP-003, BMP-003); any other starts in the default layout (DEP-001).
@@ -68,19 +90,17 @@ namespace WeirdWar.Core.Battle
                 var places = supply == SupplyState.Overextended
                     ? pieces.PatternPlaces(map, side, pieces.ChoosePattern(terrain, trenched, side, seed), count, seed)
                     : map.DefaultDeployment(side, count);
-                var facing = Facing(map.SideEdges[side]);
-                var sections = brigade.Sections.Select((s, i) => new SectionSetup(s.TypeId, s.Health, places[i], facing));
-                return new SideSetup(brigade.Faction, new[]
-                {
-                    // MOR-004; supply as fixed at the start (BIN-002), applied to morale by the battle (MOR-019).
-                    new BrigadeSetup(sections, new BattleOfficerSetup(brigade.OfficerId, places[brigade.Sections.Count], facing),
-                        defenderBonus, state.MoraleOf(brigade), supply),
-                }, side == playerSide);
+                return new SideSetup(brigade.Faction,
+                    new[] { Entering(brigade, places, Facing(map.SideEdges[side]), supply, defenderBonus) },
+                    side == playerSide, late);
             }
 
-            var setup = new BattleSetup(Side(0, attacker, pending.AttackerSupply, default),
-                Side(1, defender, pending.DefenderSupply, bonus), map);
-            return new CampaignBattle(setup, seed, 1 - playerSide, new[] { attacker.Id, defender.Id });
+            var setup = new BattleSetup(
+                Side(0, attacker, pending.AttackerSupply, default, Late(attackerLate, pending.AttackerReinforcementSupply)),
+                Side(1, defender, pending.DefenderSupply, bonus, Late(defenderLate, pending.DefenderReinforcementSupply)), map);
+            int[] Ids(Brigade own, Brigade? late) => late == null ? new[] { own.Id } : new[] { own.Id, late.Id };
+            return new CampaignBattle(setup, seed, 1 - playerSide,
+                new[] { Ids(attacker, attackerLate), Ids(defender, defenderLate) });
         }
 
         /// <summary>
@@ -97,25 +117,29 @@ namespace WeirdWar.Core.Battle
             var losses = new List<SectionLoss>();
             var gains = new List<SectionLoss>();
             var escaped = new List<(int, int)>();
+            // A reinforcement that never arrived is not in the battle's Brigades, so nothing of it changes.
             for (var side = 0; side < _brigadeIds.Length; side++)
-            {
-                var sections = battle.Sides[side].Brigades[0].Sections;
-                for (var i = 0; i < sections.Count; i++)
+                for (var brigade = 0; brigade < battle.Sides[side].Brigades.Count; brigade++)
                 {
-                    var section = sections[i];
-                    var up = section.HasEscaped ? 0 : Fixed.One.Raw / 2;
-                    var end = (int)((section.Health.Raw + up) / Fixed.One.Raw);
-                    if (end == 0 && !section.IsDestroyed) end = 1;
-                    var change = end - Setup.Sides[side].Brigades[0].Sections[i].Health;
-                    if (change < 0) losses.Add(new SectionLoss(_brigadeIds[side], i, -change));
-                    if (change > 0) gains.Add(new SectionLoss(_brigadeIds[side], i, change));
-                    if (section.HasEscaped && !section.IsDestroyed) escaped.Add((_brigadeIds[side], i));
+                    var id = _brigadeIds[side][brigade];
+                    var entered = brigade == 0 ? Setup.Sides[side].Brigades[0] : Setup.Sides[side].Reinforcement!;
+                    var sections = battle.Sides[side].Brigades[brigade].Sections;
+                    for (var i = 0; i < sections.Count; i++)
+                    {
+                        var section = sections[i];
+                        var up = section.HasEscaped ? 0 : Fixed.One.Raw / 2;
+                        var end = (int)((section.Health.Raw + up) / Fixed.One.Raw);
+                        if (end == 0 && !section.IsDestroyed) end = 1;
+                        var change = end - entered.Sections[i].Health;
+                        if (change < 0) losses.Add(new SectionLoss(id, i, -change));
+                        if (change > 0) gains.Add(new SectionLoss(id, i, change));
+                        if (section.HasEscaped && !section.IsDestroyed) escaped.Add((id, i));
+                    }
                 }
-            }
             var outcome = report.Winner == BattleWinner.First ? BattleOutcome.AttackerWins
                 : report.Winner == BattleWinner.Second ? BattleOutcome.DefenderWins
                 : BattleOutcome.Draw;
-            return new BattleResultCommand(faction, _brigadeIds[0], outcome, losses, escaped, gains);
+            return new BattleResultCommand(faction, _brigadeIds[0][0], outcome, losses, escaped, gains);
         }
 
         // The map edge nearest the direction of a neighbouring hex. Hexes are flat-top (MAP-017): north and south are

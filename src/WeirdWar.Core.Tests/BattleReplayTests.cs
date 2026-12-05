@@ -24,7 +24,7 @@ public class BattleReplayTests
         "\"P-CMD-07\":{\"rifle\":17,\"mg\":43,\"gun\":11,\"pistol\":13},\"P-CMD-08\":29," +
         "\"P-CMD-11\":{\"rifle\":1,\"mg\":2,\"gun\":1,\"pistol\":1},\"P-CMD-12\":70," +
         "\"P-CMD-13\":{\"rifle\":1,\"mg\":1,\"gun\":3,\"pistol\":1},\"P-CMD-14\":170,\"P-CMD-15\":600,\"P-DAI-02\":6,\"P-DAI-03\":2,\"P-DAI-05\":30,\"P-DAI-06\":200," +
-        "\"P-HIE-05\":20,\"P-MOR-05\":{\"well-supplied\":10,\"overextended\":-10,\"casualty\":-1,\"casualty-health-percent\":2,\"friendly-destroyed\":-10,\"friendly-routed\":-5,\"enemy-destroyed\":5,\"officer-death\":-10,\"nearby\":20,\"cover-recovery-factor\":2},\"P-MOR-06\":1,\"P-MOR-09\":5,\"P-MOR-10\":3,\"P-PCH-01\":20,\"P-ROS-02\":{\"health-per-minute\":60,\"reach\":10},\"P-HIE-02\":{\"officer\":30}}";
+        "\"P-HIE-05\":20,\"P-DEP-03\":120,\"P-DEP-05\":60,\"P-MOR-05\":{\"well-supplied\":10,\"overextended\":-10,\"casualty\":-1,\"casualty-health-percent\":2,\"friendly-destroyed\":-10,\"friendly-routed\":-5,\"enemy-destroyed\":5,\"officer-death\":-10,\"nearby\":20,\"cover-recovery-factor\":2},\"P-MOR-06\":1,\"P-MOR-09\":5,\"P-MOR-10\":3,\"P-PCH-01\":20,\"P-ROS-02\":{\"health-per-minute\":60,\"reach\":10},\"P-HIE-02\":{\"officer\":30}}";
 
     private static BattleSettings Settings(string json = Json) => BattleSettings.Parse(json);
 

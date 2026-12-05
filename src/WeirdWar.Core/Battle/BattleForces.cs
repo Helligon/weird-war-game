@@ -10,11 +10,34 @@ namespace WeirdWar.Core.Battle
         internal BattleSide(string factionId, IReadOnlyList<BattleBrigade> brigades)
         {
             FactionId = factionId;
-            Brigades = brigades;
+            _brigades = brigades.ToList();
+            Brigades = _brigades.AsReadOnly();
         }
 
+        private readonly List<BattleBrigade> _brigades;
+
         public string FactionId { get; }
+
+        /// <summary>The Brigades on the map: a reinforcement is added when it arrives (DEP-004).</summary>
         public IReadOnlyList<BattleBrigade> Brigades { get; }
+
+        /// <summary>The Brigade still to arrive, or null. Nothing on the map sees it.</summary>
+        internal BattleBrigade? Pending { get; private set; }
+
+        /// <summary>The clock step on which <see cref="Pending"/> arrives (DEP-006).</summary>
+        internal int ArrivalStep { get; private set; }
+
+        internal void Expect(BattleBrigade brigade, int step)
+        {
+            Pending = brigade;
+            ArrivalStep = step;
+        }
+
+        internal void Arrive()
+        {
+            _brigades.Add(Pending!);
+            Pending = null;
+        }
 
         /// <summary>Whether the player has yet to pick an Officer: until then the battle takes no step (PCH-002).</summary>
         public bool AwaitsOfficerChoice { get; internal set; }
@@ -933,14 +956,22 @@ namespace WeirdWar.Core.Battle
         {
             var nextId = 0;
             var nextOfficer = 0;
-            return Array.AsReadOnly(setup.Sides.Select((side, sideIndex) => new BattleSide(side.FactionId,
-                Array.AsReadOnly(side.Brigades.Select(brigade => new BattleBrigade(
-                    Array.AsReadOnly(brigade.Sections.Select(s => new BattleSection(nextId++, s, types.Get(s.TypeId), settings,
-                        setup.Map, setup.Map.SideEdges[sideIndex], brigade.DefenderBonus.DefencePoints,
-                        // Each Section starts at its Brigade's base, changed by supply (MOR-004, MOR-019).
-                        StartingMorale(brigade, settings, defaultMorale))).ToArray()),
-                    new BattleOfficer(nextOfficer++, brigade.Officer, settings, setup.Map,
-                        setup.Map.SideEdges[sideIndex]), brigade.DefenderBonus, brigade.Supply)).ToArray()))).ToArray());
+            BattleBrigade Brigade(BrigadeSetup brigade, BattleEdge ownEdge) => new BattleBrigade(
+                Array.AsReadOnly(brigade.Sections.Select(s => new BattleSection(nextId++, s, types.Get(s.TypeId), settings,
+                    setup.Map, ownEdge, brigade.DefenderBonus.DefencePoints,
+                    // Each Section starts at its Brigade's base, changed by supply (MOR-004, MOR-019).
+                    StartingMorale(brigade, settings, defaultMorale))).ToArray()),
+                new BattleOfficer(nextOfficer++, brigade.Officer, settings, setup.Map, ownEdge),
+                brigade.DefenderBonus, brigade.Supply);
+
+            var sides = setup.Sides.Select((side, i) => new BattleSide(side.FactionId,
+                side.Brigades.Select(b => Brigade(b, setup.Map.SideEdges[i])).ToList())).ToArray();
+            // Numbered after everything present at the start, so a reinforcement changes no other number.
+            for (var i = 0; i < sides.Length; i++)
+                if (setup.Sides[i].Reinforcement is BrigadeSetup late)
+                    sides[i].Expect(Brigade(late, setup.Map.SideEdges[i]),
+                        checked(settings.ReinforcementSeconds(late.Supply) * settings.StepsPerSecond));
+            return Array.AsReadOnly(sides);
         }
     }
 }
