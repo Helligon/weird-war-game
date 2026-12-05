@@ -22,8 +22,10 @@ namespace WeirdWar.Core.Battle
 
     public sealed class BattleBrigade
     {
-        internal BattleBrigade(IReadOnlyList<BattleSection> sections, BattleOfficer officer, DefenderBonus defenderBonus)
+        internal BattleBrigade(IReadOnlyList<BattleSection> sections, BattleOfficer officer, DefenderBonus defenderBonus,
+            SupplyState supply)
         {
+            Supply = supply;
             DefenderBonus = defenderBonus;
             Sections = sections;
             Officer = officer;
@@ -35,6 +37,9 @@ namespace WeirdWar.Core.Battle
         public BattleOfficer Officer { get; }
 
         public DefenderBonus DefenderBonus { get; }
+
+        /// <summary>Its supply state as the battle started (SUP-003).</summary>
+        public SupplyState Supply { get; }
     }
 
     /// <summary>
@@ -813,7 +818,7 @@ namespace WeirdWar.Core.Battle
                         // Each Section starts at its Brigade's base, changed by supply (MOR-004, MOR-019).
                         StartingMorale(brigade, settings, defaultMorale))).ToArray()),
                     new BattleOfficer(nextOfficer++, brigade.Officer, settings, setup.Map,
-                        setup.Map.SideEdges[sideIndex]), brigade.DefenderBonus)).ToArray()))).ToArray());
+                        setup.Map.SideEdges[sideIndex]), brigade.DefenderBonus, brigade.Supply)).ToArray()))).ToArray());
         }
     }
 }

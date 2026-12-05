@@ -16,7 +16,7 @@ public class BattleMapPiecesTests
         .Select(c => $"{c.Min.X.Raw},{c.Min.Y.Raw},{c.Max.X.Raw},{c.Max.Y.Raw},{c.Height}").ToArray();
 
     // One strip of two pieces, told apart by where their block starts, and a second strip of one.
-    private const string Tiny = "{\"min\":[-10,-10],\"max\":[10,10],\"edges\":[\"west\",\"east\"],\"terrain\":{\"open\":["
+    private const string Tiny = "{\"P-DEP-06\":20,\"min\":[-10,-10],\"max\":[10,10],\"edges\":[\"west\",\"east\"],\"terrain\":{\"open\":["
         + "[[{\"min\":[-5,0],\"max\":[-4,1],\"height\":\"low\"}],[{\"min\":[-3,0],\"max\":[-2,1],\"height\":\"low\"}]],"
         + "[[{\"min\":[3,0],\"max\":[4,1],\"height\":\"tall\"}]]]},"
         + "\"defences\":{\"pieces\":{\"trench\":{\"cover\":[{\"min\":[6,0],\"max\":[7,1],\"height\":\"low\"}],\"areas\":[{\"min\":[7,0],\"max\":[8,1]}]}},"
@@ -113,6 +113,8 @@ public class BattleMapPiecesTests
     [Theory]
     [InlineData("\"edges\":[\"west\",\"east\"]", "\"edges\":[\"west\",\"west\"]")]
     [InlineData("\"min\":[-10,-10],", "")]
+    [InlineData("\"P-DEP-06\":20,", "")]
+    [InlineData("\"P-DEP-06\":20", "\"P-DEP-06\":51")]
     [InlineData("[[{\"min\":[3,0],\"max\":[4,1],\"height\":\"tall\"}]]", "[]")]
     // A block off the map, an inside-out block and area, an area off the map, inside-out bounds, bounds past the range
     // limit, a location without defences and an unknown piece name.
@@ -200,11 +202,12 @@ public class BattleMapPiecesTests
     [InlineData(LocationType.Major)]
     public void BMP_007_the_location_itself_is_not_on_the_battlefield(LocationType type)
     {
-        var plain = Shipped.Generate(TerrainType.Open, 7);
         var map = Shipped.Generate(TerrainType.Open, 7, type);
 
-        // The location is beyond the defender's edge: the map does not grow to hold it, and nothing reaches that edge.
-        Assert.Equal((plain.Min, plain.Max), (map.Min, map.Max));
+        // The location is beyond the defender's edge: the map keeps the size BMP-010 sets, and nothing reaches that edge.
+        var (min, max) = (new FixedVector2(Fixed.FromInt(-54), Fixed.FromInt(-40)),
+            new FixedVector2(Fixed.FromInt(54), Fixed.FromInt(40)));
+        Assert.Equal((min, max), (map.Min, map.Max));
         Assert.All(map.Cover, c => Assert.True(c.Max.X < map.Max.X));
         Assert.All(map.Defences, d => Assert.True(d.Max.X < map.Max.X));
     }

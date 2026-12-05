@@ -1,5 +1,6 @@
 {
-  "status": "Greybox battle-map pieces (BMP-009, DEC-170): sizes and positions are placeholders to tune. Distances are in metres. Each terrain lists strips, and a map takes one piece, a list of cover blocks, from each strip. Defences are added for the location on the hex or its trenches, in the second (defending) side's half; barbed wire is only low cover. The width keeps infantry crossing within P-BMP-01 (60 to 90 s) at the P-CMD-10 walking speeds",
+  "status": "Greybox battle-map pieces (BMP-009, DEC-170): sizes and positions are placeholders to tune. Distances are in metres. Each terrain lists strips, and a map takes one piece, a list of cover blocks, from each strip. Defences are added for the location on the hex or its trenches, in the second (defending) side's half; barbed wire is only low cover. P-DEP-06 is the depth of each side's deployment zone, in percent of the distance between the edges (decided as 15 to 20, DEP-009); trenches and sandbags sit inside the defender's zone. The width keeps infantry crossing within P-BMP-01 (60 to 90 s) at the P-CMD-10 walking speeds",
+  "P-DEP-06": 20,
   "min": [-54, -40],
   "max": [54, 40],
   "edges": ["west", "east"],
@@ -41,19 +42,19 @@
         "areas": []
       },
       "sandbags": {
-        "cover": [{"min": [14, -22], "max": [15, -18], "height": "low"}, {"min": [14, -2], "max": [15, 2], "height": "low"}, {"min": [14, 18], "max": [15, 22], "height": "low"}],
+        "cover": [{"min": [37, -22], "max": [38, -18], "height": "low"}, {"min": [37, -2], "max": [38, 2], "height": "low"}, {"min": [37, 18], "max": [38, 22], "height": "low"}],
         "areas": []
       },
       "trench": {
-        "cover": [{"min": [16, -32], "max": [17, -14], "height": "low"}, {"min": [16, -8], "max": [17, 8], "height": "low"}, {"min": [16, 14], "max": [17, 32], "height": "low"}],
-        "areas": [{"min": [17, -32], "max": [21, -14]}, {"min": [17, -8], "max": [21, 8]}, {"min": [17, 14], "max": [21, 32]}]
+        "cover": [{"min": [39, -32], "max": [40, -14], "height": "low"}, {"min": [39, -8], "max": [40, 8], "height": "low"}, {"min": [39, 14], "max": [40, 32], "height": "low"}],
+        "areas": [{"min": [40, -32], "max": [44, -14]}, {"min": [40, -8], "max": [44, 8]}, {"min": [40, 14], "max": [44, 32]}]
       },
       "second-trench": {
-        "cover": [{"min": [41, -32], "max": [42, -14], "height": "low"}, {"min": [41, -8], "max": [42, 8], "height": "low"}, {"min": [41, 14], "max": [42, 32], "height": "low"}],
-        "areas": [{"min": [42, -32], "max": [46, -14]}, {"min": [42, -8], "max": [46, 8]}, {"min": [42, 14], "max": [46, 32]}]
+        "cover": [{"min": [45, -32], "max": [46, -14], "height": "low"}, {"min": [45, -8], "max": [46, 8], "height": "low"}, {"min": [45, 14], "max": [46, 32], "height": "low"}],
+        "areas": [{"min": [46, -32], "max": [50, -14]}, {"min": [46, -8], "max": [50, 8]}, {"min": [46, 14], "max": [50, 32]}]
       },
       "bunkers": {
-        "cover": [{"min": [47, -24], "max": [50, -20], "height": "tall"}, {"min": [47, -2], "max": [50, 2], "height": "tall"}, {"min": [47, 20], "max": [50, 24], "height": "tall"}],
+        "cover": [{"min": [51, -24], "max": [53, -20], "height": "tall"}, {"min": [51, -2], "max": [53, 2], "height": "tall"}, {"min": [51, 20], "max": [53, 24], "height": "tall"}],
         "areas": []
       }
     },

@@ -9,9 +9,13 @@ namespace WeirdWar.Core.Battle
     /// <summary>
     /// What a battle starts from, as immutable plain data: two sides and their Brigades. The same setup, seed and log
     /// replay the same battle (MUL-015).
+    /// <para>Side order carries the roles: the first side is the attacker and the second the defender. Generated maps give
+    /// the second side the defences (BMP-008).</para>
     /// </summary>
     public sealed class BattleSetup
     {
+        /// <param name="first">The attacker.</param>
+        /// <param name="second">The defender: the defences of a generated map are on its half (BMP-008).</param>
         public BattleSetup(SideSetup first, SideSetup second, BattleMap map)
         {
             Map = map ?? throw new ArgumentNullException(nameof(map));

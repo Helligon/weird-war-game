@@ -7,7 +7,7 @@ public class BattleReplayTests
 {
     // Pinned (MUL-017): Linux CI and a Mac must both reach it. A deliberate change to the rules, the hashed text or
     // section-types.json moves it; anything else that does is a divergence.
-    private const string PinnedHash = "dfc34330c31db12b4ae7ba13283b0eea1496289f8941e04dbe99586cd56a6c9b";
+    private const string PinnedHash = "591a0dca7d27bb1043860bb4802c5fbab7d0c8cacb9977cfd932f2add2d12285";
 
     private const int EndStep = 120;
 
@@ -38,7 +38,7 @@ public class BattleReplayTests
     // the AI's, so that the pinned hash covers it (DAI-005).
     private static BattleSetup Setup()
     {
-        var map = new BattleMap(At(-100, -100), At(100, 100), BattleEdge.West, BattleEdge.East,
+        var map = new BattleMap(At(-100, -100), At(100, 100), BattleEdge.West, BattleEdge.East, 20, Array.Empty<DefenceArea>(),
             new CoverObject(At(-6, -8), At(-4, -2)), new CoverObject(At(5, 6), At(8, 9)),
             new CoverObject(At(22, -2), At(23, 12), CoverHeight.Low));
         return new BattleSetup(
@@ -65,6 +65,7 @@ public class BattleReplayTests
     private static readonly (int Step, IBattleCommand Command)[] Script =
     {
         (0, new ChooseOfficerCommand(0)),
+        (0, new PlaceSectionCommand(2, At(-65, 2))),
         (0, new MoveCommand(0, At(-11, -7), At(-3, -1))),
         (0, new MoveCommand(3, true, At(12, -3))),
         (0, new TargetCommand(1, 4)),
