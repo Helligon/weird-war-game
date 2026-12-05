@@ -5,7 +5,7 @@ status: decided
 phase: unassigned
 tags: [campaign, ui]
 related: ["[[demo-scenario]]", "[[fog-of-war]]", "[[bombardment]]", "[[platform-and-tech]]"]
-updated: 2026-12-04
+updated: 2026-12-05
 ---
 
 # Campaign screen
@@ -42,6 +42,7 @@ The first playable campaign screen in Unity. One person plays whichever side's t
 
 - **SCR-024** (`decided`, DEC-161): The hand heading MUST show how many Cards are held out of the hand limit (P-CRD-03), such as "CARDS 5/8".
 - **SCR-025** (`decided`, DEC-161): Hovering on the upkeep figure MUST show the side's SP picture: income by source, then upkeep by Brigade, then the net change. It MUST say that upkeep comes out of each Brigade's own SP, not the reserve (UPK-007).
+- **SCR-026** (`decided`, DEC-174): A hex with trenches that the viewing side can see or remembers (CRD-028) MUST show simple trenches drawn on the map.
 
 ### Look
 - **SCR-017** (`decided`, DEC-151, revised by DEC-164): The screen MUST use the retro pixel style and dark muted palette of the mockup, with hard-edged (unsmoothed) art. The font MUST be Silkscreen (Open Font Licence). (DEC-164) Hexes, lines and figures MUST be scaled by the largest amount at which a 1280x720 layout fits the screen, whole number or not. Text MUST NOT be stretched with them: it MUST be drawn at screen resolution at the largest size the pixel font is sharp at that is no bigger than its layout size times that scale. The picture MUST fill the screen: 1280x720 is the smallest layout, and spare space MUST show more map and a taller side panel, with no letterbox bars.
