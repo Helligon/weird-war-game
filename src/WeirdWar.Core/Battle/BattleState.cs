@@ -113,7 +113,7 @@ namespace WeirdWar.Core.Battle
             var walked = Sections.Where(section => section.Walk()).ToList();
             foreach (var officer in Officers) officer.Walk();
             // Before firing: a Section that has reached its edge is gone (VIC-003).
-            foreach (var section in walked) section.TryEscape(HitRules.ToFixed(_rout.EscapedHealth));
+            foreach (var section in walked) section.TryEscape(_rout);
             // After all walking, so a protector sees where its ward now is whatever their order.
             foreach (var section in Sections.Except(walked)) if (section.Protected != null) section.Follow(Settings.ProtectDistance, EnemiesOf(SideOf(section)));
             // Last, so Sections with no orders head for where the enemy now is (DAI-001).
@@ -153,7 +153,7 @@ namespace WeirdWar.Core.Battle
             if (!out0 && !out1) return;
             // Those still routing count as escaped (VIC-001, VIC-003).
             foreach (var section in Sections.Where(s => s.IsRouting))
-                section.Escape(HitRules.ToFixed(_rout.EscapedHealth));
+                section.Escape(_rout);
             var winner = out0 && out1 ? BattleWinner.Draw : out0 ? BattleWinner.Second : BattleWinner.First;
             Report = new BattleReport(winner, Sides.SelectMany((side, i) =>
                 side.Brigades.Select((brigade, j) => new BrigadeReport(i, j, brigade, _rout.EscapedMoraleLoss))));

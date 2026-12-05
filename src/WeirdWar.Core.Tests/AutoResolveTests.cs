@@ -319,6 +319,22 @@ public class AutoResolveTests
         Assert.Equal(expected, result.SecondHealth[0]);
     }
 
+    [Theory]
+    [InlineData(9, 3)] // a quarter is 2.25: the same value as after a real-time battle
+    [InlineData(3, 2)] // hit down below the cap: not healed up to it
+    public void VIC_003_P_VIC_01_a_routed_Section_keeps_at_most_the_share_rounded_up(int health, int expected)
+    {
+        var shipped = new AutoResolveRules(Parameters(variation: "0", rounds: 1), SectionTypeTable.LoadShipped());
+
+        // Every seed on which the field gun, hit once for 1, then routs.
+        var results = Enumerable.Range(1, 200)
+            .Select(seed => shipped.Resolve(Side(("medic", 6)), new[] { Brigade(1, ("field-gun", health)) }, new SeededRandom((ulong)seed)))
+            .Where(r => r.SecondRouted[0]).ToArray();
+
+        Assert.NotEmpty(results);
+        Assert.All(results, r => Assert.Equal(expected, r.SecondHealth[0]));
+    }
+
     [Fact]
     public void BIN_027_a_Medic_in_the_Brigade_heals_an_unhurt_Section()
     {

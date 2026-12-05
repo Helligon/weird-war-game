@@ -380,6 +380,27 @@ public class TacticalViewTests
     }
 
     [Fact]
+    public void CMD_004_PCH_001_taking_the_Officer_back_aims_where_it_now_faces()
+    {
+        var (session, controls, view) = Start();
+        Open(session, view);
+        var officer = controls.Officer!;
+        Play(session, view, new OfficerInput { ToggleTime = true });
+        // The AI turns the Officer while it has it.
+        var turned = officer.Facing + FixedAngle.FromDegrees(90);
+        Face(officer, turned);
+
+        var sent = Play(session, view, new OfficerInput { SwitchView = true }, 120);
+
+        Assert.DoesNotContain(sent, c => c is OfficerAimCommand);
+        Assert.Equal(turned, controls.Aim);
+        Assert.Equal(turned, officer.Facing);
+    }
+
+    private static void Face(BattleOfficer officer, FixedAngle facing) =>
+        typeof(BattleOfficer).GetProperty(nameof(BattleOfficer.Facing))!.SetValue(officer, facing);
+
+    [Fact]
     public void PCH_006_CMD_001_with_no_living_Officer_the_tactical_view_opens_paused_and_is_the_only_view()
     {
         var (session, _, view) = Start();

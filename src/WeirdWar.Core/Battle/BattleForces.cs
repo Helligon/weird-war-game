@@ -222,22 +222,21 @@ namespace WeirdWar.Core.Battle
         }
 
         /// <summary>Leaves the battle if a routing Section has reached its edge, keeping at most P-VIC-01 of full health,
-        /// and at least 1 as in auto-resolve (VIC-003).</summary>
-        internal void TryEscape(Fixed routedHealth)
+        /// as in auto-resolve (VIC-003).</summary>
+        internal void TryEscape(RoutRules rules)
         {
             if (!IsRouting || Waypoints.Count > 0 || !IsOnOwnEdge(Position)) return;
-            Escape(routedHealth);
+            Escape(rules);
         }
 
         /// <summary>Out of the battle, wherever it is: on reaching the edge, or still routing at the end (VIC-001).</summary>
-        internal void Escape(Fixed routedHealth)
+        internal void Escape(RoutRules rules)
         {
             ClearWaypoints();
             IsRouting = false;
             HasEscaped = true;
             _orders.EndStop();
-            var most = MaxHealth * routedHealth;
-            if (most < Fixed.One) most = Fixed.One;
+            var most = Fixed.FromInt(rules.EscapedCap((int)(MaxHealth.Raw / Fixed.One.Raw)));
             if (Health > most) Health = most;
         }
 

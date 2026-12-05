@@ -78,7 +78,7 @@ public class SkirmishViewTests
         var officer = session.State.Sides[1 - session.OwnSide].Brigades[0].Officer;
 
         Destroy(riflemen[0]);
-        third.Escape(Fixed.One);
+        third.Escape(new WeirdWar.Core.Simulation.RoutRules(WeirdWar.Core.ParameterTable.LoadShipped()));
         officer.Hit(Fixed.FromInt(10000), Fixed.Zero);
 
         var own = session.Labels.Where(l => l.Own).Select(l => l.Text).ToList();

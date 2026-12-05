@@ -346,7 +346,10 @@ namespace WeirdWar.Screen
                 TimeRunning = false;
                 _session.Runner.Paused = true;
                 if (_controls.Officer is BattleOfficer officer && officer.IsHandedOver)
+                {
                     Command(new OfficerTakeBackCommand(officer.Id), sent);
+                    _controls.FaceAsOfficer();
+                }
                 Choose(null);
                 return;
             }

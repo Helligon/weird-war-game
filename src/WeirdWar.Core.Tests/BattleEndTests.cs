@@ -120,7 +120,7 @@ public class BattleEndTests
         Assert.True(section.HasEscaped);
         Assert.False(section.IsRouting);
         Assert.Empty(section.Waypoints);
-        Assert.Equal(Fixed.FromRatio(Full, 4), section.Health);
+        Assert.Equal(Fixed.FromInt((Full + 3) / 4), section.Health); // rounded up (DEC-175)
     }
 
     [Fact]
