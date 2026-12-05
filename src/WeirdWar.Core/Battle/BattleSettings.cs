@@ -98,6 +98,9 @@ namespace WeirdWar.Core.Battle
         /// <summary>How close to cover's edge a waypoint counts as next to it, in metres (CMD-005, P-CMD-04).</summary>
         public int CoverDistance { get; }
 
+        /// <summary>How near cover must be for a Section with no orders to take it, in metres (DAI-001, P-DAI-01).</summary>
+        public int NearbyCoverDistance { get; private set; }
+
         /// <summary>Defence low cover adds against a shot that crossed it, in percentage points (HIE-017, P-HIE-05).</summary>
         public int LowCoverDefence { get; }
 
@@ -137,7 +140,7 @@ namespace WeirdWar.Core.Battle
             void Line(params object[] parts) => text.Append(string.Join(" ",
                 parts.Select(p => Convert.ToString(p, CultureInfo.InvariantCulture)))).Append('\n');
             Line("battle", StepsPerSecond, MaxWaypoints, CoverDistance, OfficerHealth, MovingSpread,
-                TargetRadius.Raw, UnitSpacing.Raw, ProtectDistance.Raw, LowCoverDefence);
+                TargetRadius.Raw, UnitSpacing.Raw, ProtectDistance.Raw, LowCoverDefence, NearbyCoverDistance);
             Line("morale", WellSuppliedMorale, OverextendedMorale);
             Line("moraleevents", MoraleEventText());
             Line("moralerecovery", MoraleRecoveryText());
@@ -178,6 +181,7 @@ namespace WeirdWar.Core.Battle
                 Metres(values, "P-CMD-12"), Metres(values, "P-CMD-14"), Metres(values, "P-CMD-15"), stepsPerSecond, maxWaypoints, coverDistance,
                 walkSpeeds, sprintSpeeds, Number(values, "P-HIE-05", 0, 100))
             {
+                NearbyCoverDistance = Positive(values, "P-DAI-01", MaxCoverDistance),
                 WellSuppliedMorale = Number(morale, "well-supplied", 0, BattleRules.MaxMorale),
                 OverextendedMorale = Number(morale, "overextended", -BattleRules.MaxMorale, 0),
                 CasualtyMorale = Number(morale, "casualty", -BattleRules.MaxMorale, 0),
