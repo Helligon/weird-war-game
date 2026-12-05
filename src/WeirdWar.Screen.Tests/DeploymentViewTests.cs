@@ -13,7 +13,7 @@ public class DeploymentViewTests
     private static BattleMap Map => BattleMapPieces.LoadShipped().Generate(TerrainType.Open, 7);
 
     private static (SkirmishSession Session, OfficerControls Controls, TacticalView View) Open(
-        SupplyState supply = SupplyState.Supplied)
+        SupplyState supply = SupplyState.Supplied, int player = 0)
     {
         var map = Map;
         SideSetup Side(int side, string faction)
@@ -24,12 +24,12 @@ public class DeploymentViewTests
                 new BrigadeSetup(
                     new[] { new SectionSetup("riflemen", SectionTypeTable.LoadShipped().Get("riflemen").Health, places[0], default) },
                     new BattleOfficerSetup("generic", places[1], default), supply: supply),
-            }, side == 0);
+            }, side == player);
         }
 
         var state = new BattleState(BattleSettings.LoadShipped(), 1, new BattleSetup(Side(0, "west"), Side(1, "east"), map),
             SectionTypeTable.LoadShipped(), new HitRules(ParameterTable.LoadShipped()), new BattleRules(ParameterTable.LoadShipped()));
-        var session = new SkirmishSession(new BattleRunner(state, new BattleAi(1, attacking: false)), 0);
+        var session = new SkirmishSession(new BattleRunner(state, new BattleAi(1 - player, attacking: false)), player);
         var controls = new OfficerControls(session, new ThirdPersonSettings());
         return (session, controls, new TacticalView(session, controls, new TacticalSettings()));
     }
@@ -127,6 +127,17 @@ public class DeploymentViewTests
         var expected = GroundRect.Between(map.DeploymentZone(0)!.Min, map.DeploymentZone(0)!.Max);
 
         Assert.Equal(expected, view.Zone!.Value);
+    }
+
+    [Fact]
+    public void DEP_009_a_player_on_side_1_is_shown_that_sides_zone()
+    {
+        var (session, _, view) = Open(player: 1);
+        var map = session.State.Map;
+        var expected = GroundRect.Between(map.DeploymentZone(1)!.Min, map.DeploymentZone(1)!.Max);
+
+        Assert.Equal(expected, view.Zone!.Value);
+        Assert.NotEqual(GroundRect.Between(map.DeploymentZone(0)!.Min, map.DeploymentZone(0)!.Max), view.Zone!.Value);
     }
 
     [Fact]
