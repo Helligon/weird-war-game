@@ -204,6 +204,63 @@ namespace WeirdWar.Unity.Tests
         }
 
         [Test]
+        public void CMD_013_CMD_005_the_mouse_and_keys_order_the_selected_Section_which_is_drawn()
+        {
+            var session = Show(SkirmishSession.Start);
+            var screen = host.GetComponent<SkirmishScreen>();
+            screen.Choose(session.Choices[0].OfficerId);
+            var section = session.State.Sides[session.OwnSide].Brigades[0].Sections[0];
+            var camera = host.GetComponent<Camera>();
+            var system = new InputTestFixture();
+            system.Setup();
+            try
+            {
+                var keys = InputSystem.AddDevice<Keyboard>();
+                var mouse = InputSystem.AddDevice<Mouse>();
+                system.Press(keys.tabKey);
+                screen.Play(0.1);
+                system.Release(keys.tabKey);
+                screen.Play(1);
+                screen.Draw();
+                Assert.IsNull(root.Q(SkirmishScreen.OrdersName));
+                Assert.IsTrue(screen.Tactical.Select(section.Id));
+
+                var ground = camera.WorldToViewportPoint(new Vector3(-20, 0, 5));
+                system.Set(mouse.position, new Vector2(ground.x * camera.pixelWidth, ground.y * camera.pixelHeight));
+                system.Press(mouse.leftButton);
+                screen.Play(0.1);
+                system.Release(mouse.leftButton);
+                screen.Draw();
+
+                Assert.AreEqual(1, section.Waypoints.Count);
+                Assert.AreEqual(1, Drawn(SkirmishScreen.RouteName));
+                Assert.AreEqual(1, Drawn(SkirmishScreen.WaypointName));
+                CollectionAssert.AreEqual(new[] { "order-Stop", "order-ClearWaypoints", "order-FallBack" },
+                    root.Q(SkirmishScreen.OrdersName).Query<Button>().ToList().Select(b => b.name).ToList());
+
+                system.Press(keys.xKey);
+                system.Press(keys.cKey);
+                system.Press(keys.fKey);
+                screen.Play(0.1);
+
+                Assert.IsTrue(session.State.Log.Any(e => e.Command is StopCommand));
+                Assert.IsTrue(session.State.Log.Any(e => e.Command is ClearWaypointsCommand));
+                Assert.IsTrue(session.State.Log.Any(e => e.Command is FallBackCommand));
+
+                system.Press(mouse.rightButton);
+                screen.Play(0.1);
+                screen.Draw();
+
+                Assert.IsNull(screen.Tactical.SelectedSectionId);
+                Assert.IsNull(root.Q(SkirmishScreen.OrdersName));
+            }
+            finally
+            {
+                system.TearDown();
+            }
+        }
+
+        [Test]
         public void PCH_001_the_camera_sits_behind_the_players_Officer_with_an_aim_line()
         {
             var session = Show(SkirmishSession.Start);

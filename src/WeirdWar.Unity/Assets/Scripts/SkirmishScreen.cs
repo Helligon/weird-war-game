@@ -31,6 +31,14 @@ namespace WeirdWar.Unity
         public const string ResultName = "battle-result";
         public const string AimName = "aim-line";
         public const string PickerName = "officer-picker";
+        public const string OrdersName = "orders";
+        public const string OrderTextName = "order-text";
+        public const string RefusalName = "order-refusal";
+        public const string RouteName = "route";
+        public const string WaypointName = "waypoint";
+
+        /// <summary>An order button is this followed by the <see cref="TacticalOrder"/>.</summary>
+        public const string OrderName = "order-";
 
         /// <summary>A picker button is this followed by the Officer's id.</summary>
         public const string ChooseName = "choose-";
@@ -49,9 +57,13 @@ namespace WeirdWar.Unity
         // Level with the Officer's head, so it shows above the Officer on screen, and thin.
         private const float AimHeight = BattleView.OfficerHeight;
         private const float AimWidth = 0.1f;
+        private const float RouteWidth = 0.5f;
+        private const float WaypointSize = 2;
 
         private readonly Dictionary<string, Label> labels = new Dictionary<string, Label>();
         private readonly List<GameObject> figures = new List<GameObject>();
+        private readonly List<Transform> lines = new List<Transform>();
+        private readonly List<Transform> waypoints = new List<Transform>();
         private readonly Dictionary<int, Material> materials = new Dictionary<int, Material>();
         private SkirmishSession session;
         private Camera view;
@@ -146,6 +158,24 @@ namespace WeirdWar.Unity
                 Application.Quit(1);
                 yield break;
             }
+            // "-orders": two waypoints, a real click on the Stop button, then one waypoint too many.
+            if (options.Orders)
+            {
+                ClickGround(new Vector2(-30, -20));
+                ClickGround(new Vector2(-14, 0));
+                for (var i = 0; i < 5; i++) yield return null;
+                var stop = overlay.Q<Button>(OrderName + TacticalOrder.Stop);
+                var commands = session.State.Log.Count;
+                if (stop != null) yield return Click(CampaignScreen.ScriptedMouse(), stop.worldBound.center);
+                var stopped = session.State.Log.Count > commands;
+                ClickGround(new Vector2(0, 10));
+                if (!stopped || Tactical.Route.Count != 3 || Tactical.Refusal == null)
+                {
+                    Debug.LogError("The orders did not go through: " + Tactical.OrderText + " / " + Tactical.Refusal);
+                    Application.Quit(1);
+                    yield break;
+                }
+            }
             for (var i = 0; i < 5; i++) yield return null;
             yield return new WaitForEndOfFrame();
             CampaignScreen.SaveAndQuit(options.ScreenshotPath);
@@ -162,6 +192,13 @@ namespace WeirdWar.Unity
             Tactical.Update(new OfficerInput { Click = true, PointerX = at.x, PointerY = at.y }, 0, view.aspect);
             Draw();
             return Tactical.SelectedSectionId == section.Id;
+        }
+
+        private void ClickGround(Vector2 metres)
+        {
+            var at = view.WorldToViewportPoint(new Vector3(metres.x, 0, metres.y));
+            Tactical.Update(new OfficerInput { Click = true, PointerX = at.x, PointerY = at.y }, 0, view.aspect);
+            Draw();
         }
 
         private static IEnumerator Click(Mouse mouse, Vector2 at)
@@ -202,8 +239,16 @@ namespace WeirdWar.Unity
             if (session.Result != null) return;
             // From the overview there are no controls.
             if (!overviewOnly)
-                Tactical.Update(OfficerInputReader.Read(Keyboard.current, Mouse.current,
-                    new Vector2(view.pixelWidth, view.pixelHeight)), seconds, view.aspect);
+            {
+                var input = OfficerInputReader.Read(Keyboard.current, Mouse.current,
+                    new Vector2(view.pixelWidth, view.pixelHeight));
+                // A click on the order buttons is theirs, not one on the ground behind them.
+                var orders = overlay.Q(OrdersName);
+                if (orders != null && orders.worldBound.Contains(new Vector2((float)input.PointerX * overlay.layout.width,
+                        (1 - (float)input.PointerY) * overlay.layout.height)))
+                    input.Click = false;
+                Tactical.Update(input, seconds, view.aspect);
+            }
             session.Elapse(seconds);
         }
 
@@ -257,6 +302,8 @@ namespace WeirdWar.Unity
             if (!overviewOnly && Tactical.Arrived) Unstack(shown, now);
 
             DrawPicker(size.TextPixels);
+            DrawOrders(size.TextPixels);
+            DrawRoute();
 
             if (session.Result is string result && overlay.Q(ResultName) == null)
             {
@@ -321,24 +368,108 @@ namespace WeirdWar.Unity
             foreach (var choice in choices)
             {
                 var id = choice.OfficerId;
-                var button = new Button(() => Choose(id))
-                {
-                    name = ChooseName + id,
-                    text = choice.Name + ": " + choice.Sections,
-                    focusable = false,
-                };
+                var button = PickButton(ChooseName + id, choice.Name + ": " + choice.Sections, () => Choose(id));
                 button.style.fontSize = textPixels;
-                button.style.color = (Color)PixelStyle.Text;
-                button.style.backgroundColor = (Color)Colour(Background);
-                button.style.borderTopWidth = button.style.borderBottomWidth = 2;
-                button.style.borderLeftWidth = button.style.borderRightWidth = 2;
-                button.style.borderTopColor = button.style.borderBottomColor = (Color)Colour(Own);
-                button.style.borderLeftColor = button.style.borderRightColor = (Color)Colour(Own);
-                button.style.marginTop = 4;
-                button.style.paddingLeft = button.style.paddingRight = 8;
-                button.style.paddingTop = button.style.paddingBottom = 4;
                 picker.Add(button);
             }
+        }
+
+        // CMD-013: the selected Section's current order, the orders it may be given and why the last was refused.
+        private void DrawOrders(int textPixels)
+        {
+            var panel = overlay.Q(OrdersName);
+            if (overviewOnly || !Tactical.Arrived || Tactical.SelectedSectionId == null)
+            {
+                panel?.RemoveFromHierarchy();
+                return;
+            }
+            if (panel == null)
+            {
+                // At the left, clear of the map, which stands upright in the middle.
+                panel = new VisualElement { name = OrdersName, pickingMode = PickingMode.Ignore };
+                panel.style.position = Position.Absolute;
+                panel.style.left = Length.Percent(1);
+                panel.style.top = Length.Percent(35);
+                panel.style.width = Length.Percent(24);
+                panel.style.alignItems = Align.FlexStart;
+                overlay.Add(panel);
+                Line(panel, OrderTextName);
+                foreach (TacticalOrder order in Enum.GetValues(typeof(TacticalOrder)))
+                {
+                    var wanted = order;
+                    panel.Add(PickButton(OrderName + order, order == TacticalOrder.Stop ? "Stop (X)"
+                        : order == TacticalOrder.ClearWaypoints ? "Clear waypoints (C)" : "Fall back (F)",
+                        () =>
+                        {
+                            Tactical.Give(wanted);
+                            Draw();
+                        }));
+                }
+                Line(panel, "order-help").text = "Click the ground: move\nHold Shift: sprint\nRight click: deselect";
+                Line(panel, RefusalName);
+            }
+            panel.Query<TextElement>().ForEach(t => t.style.fontSize = textPixels);
+            panel.Q<Label>(OrderTextName).text = session.Labels
+                .First(l => l.Key == "section-" + Tactical.SelectedSectionId).Text + "\n" + Tactical.OrderText;
+            var refusal = panel.Q<Label>(RefusalName);
+            refusal.text = Tactical.Refusal ?? "";
+            refusal.style.display = Tactical.Refusal == null ? DisplayStyle.None : DisplayStyle.Flex;
+        }
+
+        private static Label Line(VisualElement parent, string name)
+        {
+            var line = Box(parent, name, Background);
+            line.style.position = Position.Relative;
+            line.style.whiteSpace = WhiteSpace.Normal;
+            line.style.marginTop = 4;
+            return line;
+        }
+
+        // The way from the selected Section through its queued waypoints, drawn over everything.
+        private void DrawRoute()
+        {
+            var route = overviewOnly ? Array.Empty<(float X, float Y)>() : Tactical.Route;
+            var shown = Math.Max(0, route.Count - 1);
+            while (lines.Count < shown)
+            {
+                lines.Add(Mark(RouteName));
+                waypoints.Add(Mark(WaypointName));
+            }
+            for (var i = 0; i < lines.Count; i++)
+            {
+                lines[i].gameObject.SetActive(i < shown);
+                waypoints[i].gameObject.SetActive(i < shown);
+                if (i >= shown) continue;
+                var from = new Vector3(route[i].X, 0.1f, route[i].Y);
+                var to = new Vector3(route[i + 1].X, 0.1f, route[i + 1].Y);
+                waypoints[i].localPosition = to;
+                waypoints[i].localScale = new Vector3(WaypointSize, 0.1f, WaypointSize);
+                lines[i].localPosition = (from + to) / 2;
+                if (to != from) lines[i].localRotation = Quaternion.LookRotation(to - from);
+                lines[i].localScale = new Vector3(RouteWidth, 0.1f, Vector3.Distance(from, to));
+            }
+        }
+
+        private Transform Mark(string name)
+        {
+            var mark = Shape(world, name, "Cube.fbx");
+            mark.GetComponent<MeshRenderer>().sharedMaterial = Material(AimLine, true, 0, 1);
+            return mark;
+        }
+
+        private static Button PickButton(string name, string text, Action pressed)
+        {
+            var button = new Button(pressed) { name = name, text = text, focusable = false };
+            button.style.color = (Color)PixelStyle.Text;
+            button.style.backgroundColor = (Color)Colour(Background);
+            button.style.borderTopWidth = button.style.borderBottomWidth = 2;
+            button.style.borderLeftWidth = button.style.borderRightWidth = 2;
+            button.style.borderTopColor = button.style.borderBottomColor = (Color)Colour(Own);
+            button.style.borderLeftColor = button.style.borderRightColor = (Color)Colour(Own);
+            button.style.marginTop = 4;
+            button.style.paddingLeft = button.style.paddingRight = 8;
+            button.style.paddingTop = button.style.paddingBottom = 4;
+            return button;
         }
 
         // Behind the Officer with the aim line ahead of it, or the fixed overview.
