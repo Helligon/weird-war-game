@@ -123,6 +123,7 @@ Every tunable value in one place, generated from the **Parameters** tables in th
 | P-MOR-06 | Natural morale recovery rate | 1 percentage point per second | placeholder | [[morale]] |
 | P-MOR-07 | Base morale change after a win / loss (DEC-139) | 10 percentage points, up after a win and down after a loss (DEC-140) | placeholder | [[morale]] |
 | P-MOR-08 | How near cover must be for a routing Section to detour to it (MOR-012) | 25 m | placeholder | [[morale]] |
+| P-MOR-09 | How long after a hit, or a near shot, a Section still counts as taking fire (MOR-014) | 5 s | placeholder | [[morale]] |
 | P-PCH-01 | Leaderless morale penalty: 20 percentage points, on top of the loss for the death itself | – | placeholder | [[player-character]] |
 | P-VIC-01 | Escaped-rout health (at most 25% of full) and morale penalty (open) | – | placeholder | [[victory-and-routing]] |
 | P-VIC-02 | Rout threshold (see P-MOR-02) | – | decided | [[victory-and-routing]] |
