@@ -10,18 +10,30 @@ namespace WeirdWar.Core.Battle
 {
     /// <summary>
     /// The hand-made greybox pieces battle maps are built from (BMP-009, Data/battle-pieces.json, DLV-014). Each terrain
-    /// has strips of alternative pieces, and a map takes one piece from each strip.
+    /// has strips of alternative pieces, and a map takes one piece from each strip. A location or trenches add fixed pieces
+    /// of defences in the second side's half: the defender is the second side (BMP-008).
     /// </summary>
     public sealed class BattleMapPieces
     {
+        // Keeps the map's draws off the stream a battle of the same seed rolls from. Not a tunable.
+        private const ulong MapStream = 0x6D61702D70696563UL;
+
         private readonly FixedVector2 _min;
         private readonly FixedVector2 _max;
         private readonly BattleEdge[] _edges;
         private readonly Dictionary<TerrainType, CoverObject[][][]> _terrain;
 
+        private readonly Dictionary<string, Defence> _defences;
+        private readonly Dictionary<LocationType, string[]> _locations;
+        private readonly string[] _trenched;
+
         private BattleMapPieces(FixedVector2 min, FixedVector2 max, BattleEdge[] edges,
-            Dictionary<TerrainType, CoverObject[][][]> terrain)
+            Dictionary<TerrainType, CoverObject[][][]> terrain, Dictionary<string, Defence> defences,
+            Dictionary<LocationType, string[]> locations, string[] trenched)
         {
+            _defences = defences;
+            _locations = locations;
+            _trenched = trenched;
             _min = min;
             _max = max;
             _edges = edges;
@@ -30,21 +42,34 @@ namespace WeirdWar.Core.Battle
 
         /// <summary>
         /// The map for a battle in a hex of this terrain (BMP-001), each side on its own edge (BMP-004). The same terrain
-        /// and battle seed give the same map (BMP-009).
+        /// and battle seed give the same map (BMP-009). The second side is the defender: it gets the defences of the
+        /// location on the hex (BMP-002, BMP-008, MAP-005) and the trenches of a trenched hex (CRD-028). The location itself
+        /// is off the map (BMP-007).
         /// </summary>
-        public BattleMap Generate(TerrainType terrain, ulong seed)
+        public BattleMap Generate(TerrainType terrain, ulong seed, LocationType? location = null, bool trenched = false)
         {
             if (!_terrain.TryGetValue(terrain, out var strips))
                 throw new ArgumentException("There are no battle map pieces for " + terrain + " terrain.", nameof(terrain));
-            var random = new SeededRandom(seed);
-            var cover = strips.SelectMany(strip => strip[random.NextInt(strip.Length)]).ToArray();
-            return new BattleMap(_min, _max, _edges[0], _edges[1], cover);
+            var random = new SeededRandom(new SeededRandom(seed ^ MapStream).NextUInt64());
+            var names = location is LocationType type ? _locations[type] : Array.Empty<string>();
+            // Union: a piece the location already has is not placed twice.
+            var defences = names.Union(trenched ? _trenched : Array.Empty<string>()).Select(n => _defences[n]).ToArray();
+            var cover = strips.SelectMany(strip => strip[random.NextInt(strip.Length)])
+                .Concat(defences.SelectMany(d => d.Cover)).ToArray();
+            return new BattleMap(_min, _max, _edges[0], _edges[1], defences.SelectMany(d => d.Areas).ToArray(), cover);
         }
 
         public static BattleMapPieces LoadShipped() =>
             Parse(File.ReadAllText(ParameterTable.ShippedPath("battle-pieces.json")));
 
+        /// <summary>Every piece is checked here, so bad data fails at load and not on the seed that picks it.</summary>
         public static BattleMapPieces Parse(string json)
+        {
+            try { return Read(json); }
+            catch (ArgumentException e) { throw new FormatException("Battle map pieces: " + e.Message, e); }
+        }
+
+        private static BattleMapPieces Read(string json)
         {
             var root = Object(Json.Parse(json));
             var edges = List(root, "edges").Select(Named<BattleEdge>).ToArray();
@@ -56,7 +81,32 @@ namespace WeirdWar.Core.Battle
                     Items(piece).Select(Block).ToArray()).ToArray()).ToArray());
             if (terrain.Values.Any(strips => strips.Any(strip => strip.Length == 0)))
                 throw new FormatException("Every strip of battle map pieces needs at least one piece.");
-            return new BattleMapPieces(Point(root, "min"), Point(root, "max"), edges, terrain);
+
+            var data = Object(Field(root, "defences"));
+            var defences = Object(Field(data, "pieces")).ToDictionary(entry => entry.Key, entry =>
+            {
+                var piece = Object(entry.Value);
+                return new Defence(List(piece, "cover").Select(Block).ToArray(), List(piece, "areas").Select(Area).ToArray());
+            });
+            string[] Names(object? value) => Items(value).Select(name => name is string n && defences.ContainsKey(n)
+                ? n : throw new FormatException("Battle map pieces name an unknown defence piece.")).ToArray();
+            var byLocation = Object(Field(data, "locations"));
+            var locations = Enum.GetValues(typeof(LocationType)).Cast<LocationType>()
+                .ToDictionary(type => type, type => Names(Field(byLocation, type.ToString().ToLowerInvariant())));
+
+            // The map's own checks cover the bounds and that every block and area is on the map.
+            var min = Point(root, "min");
+            var max = Point(root, "max");
+            _ = new BattleMap(min, max, edges[0], edges[1], defences.Values.SelectMany(d => d.Areas).ToArray(),
+                terrain.Values.SelectMany(strips => strips).SelectMany(strip => strip).SelectMany(piece => piece)
+                    .Concat(defences.Values.SelectMany(d => d.Cover)).ToArray());
+            return new BattleMapPieces(min, max, edges, terrain, defences, locations, Names(Field(data, "trenched")));
+        }
+
+        private static DefenceArea Area(object? value)
+        {
+            var area = Object(value);
+            return new DefenceArea(Point(area, "min"), Point(area, "max"));
         }
 
         private static CoverObject Block(object? value)
@@ -89,6 +139,18 @@ namespace WeirdWar.Core.Battle
             foreach (T option in Enum.GetValues(typeof(T)))
                 if (value is string name && name == option.ToString().ToLowerInvariant()) return option;
             throw new FormatException("Battle map pieces have an unknown " + typeof(T).Name + ".");
+        }
+
+        private sealed class Defence
+        {
+            public Defence(CoverObject[] cover, DefenceArea[] areas)
+            {
+                Cover = cover;
+                Areas = areas;
+            }
+
+            public CoverObject[] Cover { get; }
+            public DefenceArea[] Areas { get; }
         }
     }
 }
