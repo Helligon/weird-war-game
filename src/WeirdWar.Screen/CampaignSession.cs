@@ -207,6 +207,8 @@ namespace WeirdWar.Screen
             Fighting = new SkirmishSession(
                 new BattleRunner(battle, new BattleAi(_campaignBattle.AiSide, _campaignBattle.AiAttacking)),
                 1 - _campaignBattle.AiSide, station == null ? null : MapModel.ShortName(station.Type) + " ST");
+            // DEP-001: there is no deployment screen yet (#618), so the players' side is finished as it opens.
+            battle.ApplyCommand(new FinishDeployingCommand(1 - _campaignBattle.AiSide));
             _refusal = null;
             Revision++;
             return true;

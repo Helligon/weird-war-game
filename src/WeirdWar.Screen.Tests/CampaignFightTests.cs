@@ -79,6 +79,20 @@ public class CampaignFightTests
         var battle = s.Fighting!;
         Assert.Equal(pick, battle.OwnSide);
         Assert.Equal(faction, battle.State.Sides[battle.OwnSide].FactionId);
+        Assert.Equal(1 - pick, battle.Runner.AiSide);
+    }
+
+    // Until #618 there is no deployment screen, so both sides are finished as the battle opens.
+    [Fact]
+    public void DEP_001_a_campaign_battle_opens_with_both_sides_deployed_and_runs()
+    {
+        var s = Chosen();
+        s.PlaySide(0);
+        var battle = s.Fighting!;
+
+        battle.Runner.Elapse(1_000_000);
+
+        Assert.True(battle.State.Step > 0);
     }
 
     [Fact]
