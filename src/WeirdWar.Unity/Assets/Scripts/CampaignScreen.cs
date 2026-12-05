@@ -1089,7 +1089,7 @@ namespace WeirdWar.Unity
         /// A mouse of the scripted run's own, with the real ones off. The real one reports where the pointer really is,
         /// for one when the app loses focus, and that would replace the scripted position in the middle of a click.
         /// </summary>
-        private static Mouse ScriptedMouse()
+        internal static Mouse ScriptedMouse()
         {
             foreach (var real in InputSystem.devices.OfType<Mouse>().ToArray()) InputSystem.DisableDevice(real);
             var mouse = InputSystem.AddDevice<Mouse>("ScriptedMouse");
@@ -1102,7 +1102,7 @@ namespace WeirdWar.Unity
         /// setting turns that off, so a scripted run then asks its event system to read it anyway. The press still takes
         /// the usual way from the mouse to the button. These are Unity internals: a change to them fails the run at once.
         /// </summary>
-        private static IEnumerator NextFrame()
+        internal static IEnumerator NextFrame()
         {
             yield return null;
             if (Application.isFocused) yield break;

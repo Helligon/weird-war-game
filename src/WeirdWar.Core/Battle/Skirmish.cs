@@ -80,7 +80,7 @@ namespace WeirdWar.Core.Battle
                 }).ToArray();
                 return new BrigadeSetup(sections, new BattleOfficerSetup(Get<string>(officer, "id"), Point(officer, "at"),
                     Facing(officer), Get<bool>(officer, "player")));
-            }));
+            }), Get<bool>(side, "playerChooses"));
 
         private static Dictionary<string, object?> Object(object? value, string name) =>
             value as Dictionary<string, object?> ?? throw new FormatException("Skirmish \"" + name + "\" must be an object.");

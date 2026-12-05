@@ -199,7 +199,15 @@ Start with `open src/WeirdWar.Unity/Builds/WeirdWar.app --args -skirmish`. W, A,
 - [ ] The camera is behind and above the Officer, and the aim line shows where it points.
 - [ ] Movement looks smooth enough (the battle runs 30 steps a second).
 
-## 19. Notes and Feedback
+## 19. Choosing the Officer (PCH-002)
+Start with `open src/WeirdWar.Unity/Builds/WeirdWar.app --args -skirmish`.
+- [ ] Before anything moves, a panel over the whole-map view offers Officer 1 and Officer 2, each with its Brigade's Sections.
+- [ ] The picker makes it clear which Officer is which on the map.
+- [ ] Nothing moves or fires until one is chosen, however long you wait.
+- [ ] Click one: the view goes behind that Officer, and the mouse is captured without firing a shot. Again from a fresh launch with the other.
+- [ ] The other Officer is run by the AI.
+
+## 20. Notes and Feedback
 - resolution too small still - fonts aren't showing well. I am thinking a map zoom function would be good.
 - hex highlighting for movement is too much - it should be more muted.
 - the number of cards you're allowed in your hand is not visible anywhere - can we add "5/8" after where it says "CARDS"

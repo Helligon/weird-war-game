@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.Rendering;
 using UnityEngine.UIElements;
 using WeirdWar.Core.Battle;
@@ -29,6 +30,10 @@ namespace WeirdWar.Unity
         public const string LabelClass = "battle-name";
         public const string ResultName = "battle-result";
         public const string AimName = "aim-line";
+        public const string PickerName = "officer-picker";
+
+        /// <summary>A picker button is this followed by the Officer's id.</summary>
+        public const string ChooseName = "choose-";
 
         // scripts/check_screenshot.py looks for these colours.
         private const int Ground = 0x6b7a4a;
@@ -114,9 +119,44 @@ namespace WeirdWar.Unity
             // A still picture: the clock does not run, so the same position is drawn every time.
             for (var i = 0; i < 10; i++) yield return null;
             Draw();
+            // "-press name": real mouse clicks on those buttons first. The run fails if one chooses nothing.
+            if (options.Presses.Count > 0)
+            {
+                var mouse = CampaignScreen.ScriptedMouse();
+                foreach (var press in options.Presses)
+                {
+                    var button = overlay.Q<Button>(press);
+                    var commands = session.State.Log.Count;
+                    if (button != null) yield return Click(mouse, button.worldBound.center);
+                    if (session.State.Log.Count > commands) continue;
+                    Debug.LogError("Pressing " + press + " sent no accepted command");
+                    Application.Quit(1);
+                    yield break;
+                }
+            }
             for (var i = 0; i < 5; i++) yield return null;
             yield return new WaitForEndOfFrame();
             CampaignScreen.SaveAndQuit(options.ScreenshotPath);
+        }
+
+        private static IEnumerator Click(Mouse mouse, Vector2 at)
+        {
+            var position = new Vector2(at.x, UnityEngine.Screen.height - at.y);
+            InputSystem.QueueStateEvent(mouse, new MouseState { position = position });
+            yield return CampaignScreen.NextFrame();
+            InputSystem.QueueStateEvent(mouse, new MouseState { position = position }.WithButton(UnityEngine.InputSystem.LowLevel.MouseButton.Left));
+            yield return CampaignScreen.NextFrame();
+            yield return CampaignScreen.NextFrame();
+            InputSystem.QueueStateEvent(mouse, new MouseState { position = position });
+            for (var i = 0; i < 5; i++) yield return CampaignScreen.NextFrame();
+        }
+
+        /// <summary>The picker's button for this Officer was pressed (PCH-002).</summary>
+        public void Choose(int officerId)
+        {
+            if (!session.Choose(officerId)) return;
+            Controls.Follow();
+            Draw();
         }
 
         private void Update()
@@ -183,6 +223,8 @@ namespace WeirdWar.Unity
                 label.style.translate = new Translate(Length.Percent(-50), Length.Percent(-100));
             }
 
+            DrawPicker(size.TextPixels);
+
             if (session.Result is string result && overlay.Q(ResultName) == null)
             {
                 var box = Box(overlay, ResultName, Background);
@@ -193,6 +235,51 @@ namespace WeirdWar.Unity
                 box.style.translate = new Translate(Length.Percent(-50), Length.Percent(-50));
             }
             overlay.Q(ResultName)?.BringToFront();
+        }
+
+        // PCH-002: while an Officer is to be chosen, a button for each along the foot of the view, clear of the map's
+        // middle.
+        private void DrawPicker(int textPixels)
+        {
+            var choices = session.Choices;
+            var picker = overlay.Q(PickerName);
+            if (choices.Count == 0)
+            {
+                picker?.RemoveFromHierarchy();
+                return;
+            }
+            if (picker != null) return;
+            picker = new VisualElement { name = PickerName, pickingMode = PickingMode.Ignore };
+            picker.style.position = Position.Absolute;
+            picker.style.left = picker.style.right = 0;
+            picker.style.bottom = Length.Percent(3);
+            picker.style.alignItems = Align.Center;
+            overlay.Add(picker);
+            var title = Box(picker, "picker-title", Background);
+            title.style.position = Position.Relative;
+            title.text = "CHOOSE YOUR OFFICER";
+            title.style.fontSize = textPixels;
+            foreach (var choice in choices)
+            {
+                var id = choice.OfficerId;
+                var button = new Button(() => Choose(id))
+                {
+                    name = ChooseName + id,
+                    text = choice.Name + ": " + choice.Sections,
+                    focusable = false,
+                };
+                button.style.fontSize = textPixels;
+                button.style.color = (Color)PixelStyle.Text;
+                button.style.backgroundColor = (Color)Colour(Background);
+                button.style.borderTopWidth = button.style.borderBottomWidth = 2;
+                button.style.borderLeftWidth = button.style.borderRightWidth = 2;
+                button.style.borderTopColor = button.style.borderBottomColor = (Color)Colour(Own);
+                button.style.borderLeftColor = button.style.borderRightColor = (Color)Colour(Own);
+                button.style.marginTop = 4;
+                button.style.paddingLeft = button.style.paddingRight = 8;
+                button.style.paddingTop = button.style.paddingBottom = 4;
+                picker.Add(button);
+            }
         }
 
         // Behind the Officer with the aim line ahead of it, or the fixed overview.

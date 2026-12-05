@@ -38,7 +38,7 @@ namespace WeirdWar.Unity.Tests
             var session = Show(SkirmishSession.Start);
 
             Assert.AreEqual(session.Figures.Count(f => !f.Officer), Drawn(SkirmishScreen.UnitName));
-            Assert.AreEqual(2, Drawn(SkirmishScreen.OfficerName));
+            Assert.AreEqual(3, Drawn(SkirmishScreen.OfficerName));
             Assert.AreEqual(2, Drawn(SkirmishScreen.EdgeName));
             Assert.Greater(Drawn(SkirmishScreen.LowCoverName), 0);
             Assert.Greater(Drawn(SkirmishScreen.TallCoverName), 0);
@@ -103,6 +103,7 @@ namespace WeirdWar.Unity.Tests
         {
             var session = Show(SkirmishSession.Start);
             var screen = host.GetComponent<SkirmishScreen>();
+            screen.Choose(session.Choices[0].OfficerId);
             // The fixture swaps in a clean Input System with only these devices, and puts the real one back.
             var system = new InputTestFixture();
             system.Setup();
@@ -122,6 +123,7 @@ namespace WeirdWar.Unity.Tests
 
                 system.Release(keys.wKey);
                 system.Release(keys.leftShiftKey);
+                system.Set(mouse.delta, Vector2.zero);
                 system.Press(mouse.leftButton);
                 screen.Play(0.1);
 
@@ -140,10 +142,30 @@ namespace WeirdWar.Unity.Tests
         }
 
         [Test]
+        public void PCH_002_a_button_for_each_Officer_shows_until_one_is_chosen()
+        {
+            var session = Show(SkirmishSession.Start);
+            var screen = host.GetComponent<SkirmishScreen>();
+
+            var buttons = root.Query<Button>().ToList();
+            CollectionAssert.AreEqual(session.Choices.Select(c => c.Name + ": " + c.Sections).ToList(),
+                buttons.Select(b => b.text).ToList());
+            Assert.IsTrue(host.GetComponent<Camera>().orthographic);
+            screen.Play(1);
+            Assert.AreEqual(0, session.State.Step);
+
+            screen.Choose(session.Choices[0].OfficerId);
+
+            Assert.IsNull(root.Q(SkirmishScreen.PickerName));
+            Assert.IsFalse(host.GetComponent<Camera>().orthographic);
+        }
+
+        [Test]
         public void PCH_001_the_camera_sits_behind_the_players_Officer_with_an_aim_line()
         {
-            Show(SkirmishSession.Start);
+            var session = Show(SkirmishSession.Start);
             var screen = host.GetComponent<SkirmishScreen>();
+            screen.Choose(session.Choices[1].OfficerId);
             var pose = screen.Controls.Camera.Value;
             var camera = host.GetComponent<Camera>();
 

@@ -15,6 +15,9 @@ namespace WeirdWar.Core.Battle
 
         public string FactionId { get; }
         public IReadOnlyList<BattleBrigade> Brigades { get; }
+
+        /// <summary>Whether the player has yet to pick an Officer: until then the battle takes no step (PCH-002).</summary>
+        public bool AwaitsOfficerChoice { get; internal set; }
     }
 
     public sealed class BattleBrigade

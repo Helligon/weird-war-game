@@ -31,6 +31,34 @@ namespace WeirdWar.Core.Battle
         private protected string Name(string action) => action + " " + OfficerId.ToString(CultureInfo.InvariantCulture);
     }
 
+    /// <summary>Play this Officer: given once, before the first step, by a side that has a choice (PCH-002).</summary>
+    public sealed class ChooseOfficerCommand : IBattleCommand
+    {
+        public ChooseOfficerCommand(int officerId) { OfficerId = officerId; }
+
+        /// <summary><see cref="BattleOfficer.Id"/>.</summary>
+        public int OfficerId { get; }
+
+        public string Canonical => "chooseofficer " + OfficerId.ToString(CultureInfo.InvariantCulture);
+
+        public string? Validate(BattleState state)
+        {
+            if (state.Step != 0) return "The battle has started.";
+            var officer = state.Officers.FirstOrDefault(o => o.Id == OfficerId);
+            if (officer == null) return "There is no Officer " + OfficerId.ToString(CultureInfo.InvariantCulture) + ".";
+            // An enemy's side, or one that has chosen already.
+            if (!state.SideOf(officer).AwaitsOfficerChoice) return "That side has no Officer to choose.";
+            return officer.IsDead ? "That Officer is dead." : null;
+        }
+
+        public void Apply(BattleState state)
+        {
+            var officer = state.Officers.First(o => o.Id == OfficerId);
+            officer.IsPlayerControlled = true;
+            state.SideOf(officer).AwaitsOfficerChoice = false;
+        }
+    }
+
     /// <summary>Move this way until told otherwise; sprint is a mode of the move (CMD-024).</summary>
     public sealed class OfficerMoveCommand : OfficerCommand
     {

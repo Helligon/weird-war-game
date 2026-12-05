@@ -33,11 +33,17 @@ namespace WeirdWar.Core.Battle
 
     public sealed class SideSetup
     {
-        public SideSetup(string factionId, IEnumerable<BrigadeSetup> brigades)
+        public SideSetup(string factionId, IEnumerable<BrigadeSetup> brigades, bool playerChooses = false)
         {
             FactionId = BattleSetup.Id(factionId, nameof(factionId));
             Brigades = Array.AsReadOnly(brigades.ToArray());
+            PlayerChooses = playerChooses;
+            if (playerChooses && Brigades.Any(b => b.Officer.PlayerControlled))
+                throw new ArgumentException("No Officer is controlled before the player has chosen (PCH-002).");
         }
+
+        /// <summary>Whether a player picks which of this side's Officers to play before the first step (PCH-002).</summary>
+        public bool PlayerChooses { get; }
 
         public string FactionId { get; }
         public IReadOnlyList<BrigadeSetup> Brigades { get; }
