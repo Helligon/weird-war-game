@@ -336,6 +336,8 @@ public class TacticalViewTests
     {
         Assert.True(LaunchOptions.Parse(new[] { "-skirmish", "-tactical", "-orders" }).Orders);
         Assert.False(LaunchOptions.Parse(new[] { "-skirmish", "-tactical" }).Orders);
+        Assert.True(LaunchOptions.Parse(new[] { "-skirmish", "-tactical", "-target" }).Target);
+        Assert.False(LaunchOptions.Parse(new[] { "-skirmish", "-tactical" }).Target);
         Assert.True(LaunchOptions.Parse(new[] { "-skirmish", "-tactical" }).Tactical);
         Assert.False(LaunchOptions.Parse(new[] { "-skirmish" }).Tactical);
     }

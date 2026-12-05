@@ -38,6 +38,12 @@ namespace WeirdWar.Screen
         /// <summary>The Fall back key went down this frame (tactical view).</summary>
         public bool FallBackOrder;
 
+        /// <summary>The Target ground key went down this frame (tactical view, CMD-009).</summary>
+        public bool TargetGroundOrder;
+
+        /// <summary>The Protect key went down this frame (tactical view, CMD-010).</summary>
+        public bool ProtectOrder;
+
         /// <summary>Where the pointer is, 0 to 1 across the view from its left, for the tactical view.</summary>
         public double PointerX;
 
