@@ -209,6 +209,8 @@ namespace WeirdWar.Core.Battle
                 "fallback" => new FallBackCommand(id),
                 "place" => new PlaceSectionCommand(id, ReadPair(words[2])),
                 "chooseofficer" => new ChooseOfficerCommand(id),
+                "officerhandover" => new OfficerHandOverCommand(id),
+                "officertakeback" => new OfficerTakeBackCommand(id),
                 "officermove" => new OfficerMoveCommand(id, ReadAngle(words[2]), words.Length > 3),
                 "officerstop" => new OfficerStopCommand(id),
                 "officeraim" => new OfficerAimCommand(id, ReadAngle(words[2])),

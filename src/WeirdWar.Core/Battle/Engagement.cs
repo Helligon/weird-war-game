@@ -83,7 +83,7 @@ namespace WeirdWar.Core.Battle
         /// </summary>
         public static void Advance(BattleState state, BattleOfficer officer)
         {
-            if (officer.IsPlayerControlled || officer.IsDead) return;
+            if (!officer.IsAiRun || officer.IsDead) return;
             // An order whose Section is gone is no order (DAI-006).
             var ward = Present(officer.Protected);
             var distance = state.Settings.ProtectDistance;
@@ -108,7 +108,7 @@ namespace WeirdWar.Core.Battle
         /// </summary>
         public static void Fire(BattleState state, BattleOfficer officer)
         {
-            if (officer.IsPlayerControlled || officer.IsDead || officer.CannotFire(state.Step) != null) return;
+            if (!officer.IsAiRun || officer.IsDead || officer.CannotFire(state.Step) != null) return;
             if (!(Aim(state, officer) is FixedVector2 aim)) return;
             var to = aim - officer.Position;
             // An enemy on the same point is hit whichever way the Officer faces.

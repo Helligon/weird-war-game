@@ -44,6 +44,9 @@ namespace WeirdWar.Screen
         /// <summary>The Protect key went down this frame (tactical view, CMD-010).</summary>
         public bool ProtectOrder;
 
+        /// <summary>The key that resumes or pauses time went down this frame (tactical view, CMD-002).</summary>
+        public bool ToggleTime;
+
         /// <summary>Where the pointer is, 0 to 1 across the view from its left, for the tactical view.</summary>
         public double PointerX;
 

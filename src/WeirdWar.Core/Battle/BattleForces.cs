@@ -722,12 +722,22 @@ namespace WeirdWar.Core.Battle
             internal set
             {
                 _playerControlled = value;
-                if (!value) return;
+                if (!value)
+                {
+                    IsHandedOver = false;
+                    return;
+                }
                 Engage(null, null, null);
                 _orders.Clear();
                 _orders.EndStop();
             }
         }
+
+        /// <summary>Whether the AI is running the player's Officer for now (CMD-004).</summary>
+        public bool IsHandedOver { get; internal set; }
+
+        /// <summary>Whether the AI moves and fires this Officer (DAI-005, DAI-007, CMD-004).</summary>
+        internal bool IsAiRun => !IsPlayerControlled || IsHandedOver;
 
         /// <summary>Waypoints still to reach, in order (CMD-018, CMD-005).</summary>
         public IReadOnlyList<FixedVector2> Waypoints { get; }
@@ -879,7 +889,7 @@ namespace WeirdWar.Core.Battle
         {
             // Moving widens the spread (CMD-023), and so does AI control (DAI-007, PCH-014).
             var spread = Weapon.Spread + (Heading != null || IsFollowing || Order == SectionOrder.Moving ? _movingSpread : 0)
-                + (IsPlayerControlled ? 0 : _aiSpread);
+                + (IsAiRun ? _aiSpread : 0);
             for (var shot = 0; shot < Weapon.ShotsPerFiring; shot++)
             {
                 var fired = Ballistics.Shoot(state, this, Facing, spread);
@@ -888,7 +898,7 @@ namespace WeirdWar.Core.Battle
                 fired.Section?.Hit(state.Hits, fired.Damage, WeaponKind.Ordinary, fired.LowCoverDefence);
                 fired.Officer?.Hit(fired.Damage, fired.LowCoverDefence);
             }
-            NextFiringStep = checked(state.Step + (IsPlayerControlled ? FiringInterval : _aiFiringInterval));
+            NextFiringStep = checked(state.Step + (IsAiRun ? _aiFiringInterval : FiringInterval));
         }
 
         /// <summary>A hit by a shot: only low cover takes anything off it (HIE-017).</summary>

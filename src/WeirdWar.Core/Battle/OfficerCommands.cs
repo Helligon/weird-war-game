@@ -21,6 +21,7 @@ namespace WeirdWar.Core.Battle
             if (officer == null) return "There is no Officer " + OfficerId.ToString(CultureInfo.InvariantCulture) + ".";
             if (!officer.IsPlayerControlled) return "The player does not control that Officer.";
             if (officer.IsDead) return "That Officer is dead.";
+            if (officer.IsHandedOver) return "The AI has that Officer.";
             return Validate(state, officer);
         }
 
@@ -59,6 +60,53 @@ namespace WeirdWar.Core.Battle
             officer.IsPlayerControlled = true;
             state.SideOf(officer).AwaitsOfficerChoice = false;
         }
+    }
+
+    /// <summary>Gives the player's Officer to the AI while time runs in the tactical view (CMD-004).</summary>
+    public sealed class OfficerHandOverCommand : IBattleCommand
+    {
+        public OfficerHandOverCommand(int officerId) { OfficerId = officerId; }
+
+        /// <summary><see cref="BattleOfficer.Id"/>.</summary>
+        public int OfficerId { get; }
+
+        public string Canonical => "officerhandover " + OfficerId.ToString(CultureInfo.InvariantCulture);
+
+        public string? Validate(BattleState state)
+        {
+            var officer = state.Officers.FirstOrDefault(o => o.Id == OfficerId);
+            if (officer == null || !officer.IsPlayerControlled) return "The player does not control that Officer.";
+            if (officer.IsDead) return "That Officer is dead.";
+            return officer.IsHandedOver ? "The AI has that Officer." : null;
+        }
+
+        public void Apply(BattleState state)
+        {
+            var officer = state.Officers.First(o => o.Id == OfficerId);
+            // A move still held from third person is not the AI's.
+            officer.Stop();
+            officer.IsHandedOver = true;
+        }
+    }
+
+    /// <summary>Returns a handed-over Officer to the player (CMD-004).</summary>
+    public sealed class OfficerTakeBackCommand : IBattleCommand
+    {
+        public OfficerTakeBackCommand(int officerId) { OfficerId = officerId; }
+
+        /// <summary><see cref="BattleOfficer.Id"/>.</summary>
+        public int OfficerId { get; }
+
+        public string Canonical => "officertakeback " + OfficerId.ToString(CultureInfo.InvariantCulture);
+
+        public string? Validate(BattleState state)
+        {
+            var officer = state.Officers.FirstOrDefault(o => o.Id == OfficerId);
+            if (officer == null || !officer.IsHandedOver) return "The AI does not have that Officer.";
+            return officer.IsDead ? "That Officer is dead." : null;
+        }
+
+        public void Apply(BattleState state) => state.Officers.First(o => o.Id == OfficerId).IsHandedOver = false;
     }
 
     /// <summary>Move this way until told otherwise; sprint is a mode of the move (CMD-024).</summary>

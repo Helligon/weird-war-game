@@ -211,7 +211,7 @@ Start with `open src/WeirdWar.Unity/Builds/WeirdWar.app --args -skirmish`.
 Start with `open src/WeirdWar.Unity/Builds/WeirdWar.app --args -skirmish` and choose an Officer. Tab switches the view; in the tactical view a left click selects one of your Sections. With one selected, a left click on the ground adds a waypoint (hold Shift to sprint), X stops, C clears waypoints, F falls back (or use the buttons at the left) and a right click deselects. A left click on an enemy Section targets it; G then a click targets ground; P then a click on one of your Sections protects it. A left click on your other Officer (the one you did not choose) selects it; it takes the same orders as a Section.
 - [ ] The sweep feels smooth and not too slow.
 - [ ] The top-down view is easy to read, with your edge at the bottom.
-- [ ] Nothing moves while the view is up or sweeping, and the battle carries on once the camera is back.
+- [ ] Nothing moves while the view is paused or sweeping, and the battle carries on once the camera is back.
 - [ ] The selected Section's label stands out; right-clicking clears it.
 - [ ] Holding W while pressing Tab does not leave the Officer walking afterwards.
 - [ ] Selecting and ordering is quick and clear.
@@ -223,6 +223,12 @@ Start with `open src/WeirdWar.Unity/Builds/WeirdWar.app --args -skirmish` and ch
 - [ ] Your other Officer is easy to click and order; your own Officer cannot be selected.
 - [ ] An Officer is easy to pick out and click when standing among Sections.
 - [ ] The red line from your other Officer to its target is clear.
+
+In the tactical view, Space (or the button at the right) resumes and pauses time.
+- [ ] It is clear whether time is running.
+- [ ] While time runs, your Officer moves and fires on its own; Tab gives it back to you.
+- [ ] Pressing the time button does not also add a waypoint.
+- [ ] If both your Officers die (hard to force), the tactical view opens, paused, Tab does nothing, and Sections can still be ordered with time running or paused.
 
 ## 21. Notes and Feedback
 - resolution too small still - fonts aren't showing well. I am thinking a map zoom function would be good.

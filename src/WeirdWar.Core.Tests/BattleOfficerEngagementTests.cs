@@ -181,6 +181,23 @@ public class BattleOfficerEngagementTests
         Do(state, new ProtectCommand(0, 1));
     }
 
+    [Fact]
+    public void CMD_004_DAI_007_a_handed_over_officer_fires_by_itself_at_the_ai_rate()
+    {
+        var state = Armed();
+        var player = state.Officers.Single(o => o.Id == 1);
+        player.Position = At(10, 0);
+        state.Advance();
+        Assert.DoesNotContain(state.Shots, s => s.ShooterOfficerId == 1);
+
+        Do(state, new OfficerHandOverCommand(1));
+        state.Advance();
+
+        Assert.Contains(state.Shots, s => s.ShooterOfficerId == 1);
+        // P-DAI-06: slower than the weapon.
+        Assert.True(player.NextFiringStep - state.Step > player.FiringInterval);
+    }
+
     private static void Destroy(BattleSection section) => section.Damage(section.Health);
 
     [Fact]
@@ -193,11 +210,12 @@ public class BattleOfficerEngagementTests
         // Another enemy, so that the battle goes on (VIC-001).
         state.Officers.Single(o => o.Id == 2).Position = At(15, 0);
         Destroy(Section(state, 2));
+        var away = (Officer(state).Position - Section(state, 0).Position).Length;
 
         state.Advance();
 
-        // Back to DAI-005: it walks to keep in front of a friendly Section.
-        Assert.NotEqual(At(0, 0), Officer(state).Position);
+        // Back to DAI-005: it walks to keep in front of Section 0, the nearest friendly one.
+        Assert.True((Officer(state).Position - Section(state, 0).Position).Length < away);
     }
 
     [Fact]

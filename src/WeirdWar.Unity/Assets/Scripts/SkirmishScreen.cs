@@ -14,7 +14,7 @@ namespace WeirdWar.Unity
 {
     /// <summary>
     /// The greybox battle scene: flat-shaded shapes with name labels, seen from behind the player's Officer
-    /// (PCH-001), from straight above in the tactical view (CMD-001), or by a fixed camera over the whole map when asked for or when the player has no Officer (PCH-006).
+    /// (PCH-001), from straight above in the tactical view (CMD-001), or by a fixed camera over the whole map when asked for or before an Officer is chosen. With no Officer left, only the tactical view is shown (PCH-006).
     /// It reads the battle through <see cref="SkirmishSession"/>, passes input to <see cref="OfficerControls"/> and
     /// holds no rules (DLV-012). Battle X is world X and battle Y is
     /// world Z, in metres.
@@ -38,6 +38,10 @@ namespace WeirdWar.Unity
         public const string WaypointName = "waypoint";
         public const string TargetName = "target-line";
         public const string HelpName = "order-help";
+
+        public const string TimeName = "time";
+        public const string TimeTextName = "time-text";
+        public const string TimeButtonName = "time-toggle";
 
         /// <summary>An order button is this followed by the <see cref="TacticalOrder"/>.</summary>
         public const string OrderName = "order-";
@@ -266,10 +270,10 @@ namespace WeirdWar.Unity
             {
                 var input = OfficerInputReader.Read(Keyboard.current, Mouse.current,
                     new Vector2(view.pixelWidth, view.pixelHeight));
-                // A click on the order buttons is theirs, not one on the ground behind them.
-                var orders = overlay.Q(OrdersName);
-                if (orders != null && orders.worldBound.Contains(new Vector2((float)input.PointerX * overlay.layout.width,
-                        (1 - (float)input.PointerY) * overlay.layout.height)))
+                // A click on the order or time buttons is theirs, not one on the ground behind them.
+                var at = new Vector2((float)input.PointerX * overlay.layout.width,
+                    (1 - (float)input.PointerY) * overlay.layout.height);
+                if (new[] { OrdersName, TimeName }.Any(n => overlay.Q(n) is VisualElement panel && panel.worldBound.Contains(at)))
                     input.Click = false;
                 Tactical.Update(input, seconds, view.aspect);
             }
@@ -327,6 +331,7 @@ namespace WeirdWar.Unity
 
             DrawPicker(size.TextPixels);
             DrawOrders(size.TextPixels);
+            DrawTime(size.TextPixels);
             DrawRoute();
             DrawTarget();
 
@@ -449,6 +454,38 @@ namespace WeirdWar.Unity
             var refusal = panel.Q<Label>(RefusalName);
             refusal.text = Tactical.Refusal ?? "";
             refusal.style.display = Tactical.Refusal == null ? DisplayStyle.None : DisplayStyle.Flex;
+        }
+
+        // CMD-002: whether time is running, and the button for it, at the right and clear of the map.
+        private void DrawTime(int textPixels)
+        {
+            var panel = overlay.Q(TimeName);
+            if (overviewOnly || !Tactical.Arrived || session.Result != null)
+            {
+                panel?.RemoveFromHierarchy();
+                return;
+            }
+            if (panel == null)
+            {
+                panel = new VisualElement { name = TimeName, pickingMode = PickingMode.Ignore };
+                panel.style.position = Position.Absolute;
+                panel.style.right = Length.Percent(1);
+                panel.style.top = Length.Percent(35);
+                panel.style.alignItems = Align.FlexEnd;
+                overlay.Add(panel);
+                Line(panel, TimeTextName);
+                panel.Add(PickButton(TimeButtonName, "", () =>
+                {
+                    Tactical.ToggleTime();
+                    Draw();
+                }));
+            }
+            panel.Query<TextElement>().ForEach(t => t.style.fontSize = textPixels);
+            var text = panel.Q<Label>(TimeTextName);
+            text.text = Tactical.TimeRunning ? "TIME RUNNING" : "PAUSED";
+            text.style.backgroundColor = (Color)Colour(Tactical.TimeRunning ? OfficerMark : Background);
+            text.style.color = Tactical.TimeRunning ? (Color)Colour(Background) : (Color)PixelStyle.Text;
+            panel.Q<Button>(TimeButtonName).text = Tactical.TimeRunning ? "Pause (Space)" : "Resume (Space)";
         }
 
         private static Label Line(VisualElement parent, string name)
