@@ -22,6 +22,8 @@ namespace WeirdWar.Unity
                 input.StopOrder = keys.xKey.wasPressedThisFrame;
                 input.ClearOrder = keys.cKey.wasPressedThisFrame;
                 input.FallBackOrder = keys.fKey.wasPressedThisFrame;
+                input.TargetGroundOrder = keys.gKey.wasPressedThisFrame;
+                input.ProtectOrder = keys.pKey.wasPressedThisFrame;
             }
             if (mouse != null)
             {

@@ -235,7 +235,7 @@ namespace WeirdWar.Unity.Tests
                 Assert.AreEqual(1, section.Waypoints.Count);
                 Assert.AreEqual(1, Drawn(SkirmishScreen.RouteName));
                 Assert.AreEqual(1, Drawn(SkirmishScreen.WaypointName));
-                CollectionAssert.AreEqual(new[] { "order-Stop", "order-ClearWaypoints", "order-FallBack" },
+                CollectionAssert.AreEqual(new[] { "order-Stop", "order-ClearWaypoints", "order-FallBack", "order-TargetGround", "order-Protect" },
                     root.Q(SkirmishScreen.OrdersName).Query<Button>().ToList().Select(b => b.name).ToList());
 
                 foreach (var key in new[] { keys.xKey, keys.cKey, keys.fKey })
@@ -248,6 +248,29 @@ namespace WeirdWar.Unity.Tests
                 Assert.IsTrue(session.State.Log.Any(e => e.Command is StopCommand));
                 Assert.IsTrue(session.State.Log.Any(e => e.Command is ClearWaypointsCommand));
                 Assert.IsTrue(session.State.Log.Any(e => e.Command is FallBackCommand));
+
+                system.Release(mouse.rightButton);
+                var enemy = session.State.Sides[1 - session.OwnSide].Brigades[0].Sections[0];
+                var unit = enemy.UnitPositions[0];
+                var at = camera.WorldToViewportPoint(new Vector3(SkirmishSession.Metres(unit.X),
+                    BattleView.UnitHeight / 2, SkirmishSession.Metres(unit.Y)));
+                Assert.AreEqual(0, Drawn(SkirmishScreen.TargetName));
+                system.Set(mouse.position, new Vector2(at.x * camera.pixelWidth, at.y * camera.pixelHeight));
+                system.Press(mouse.leftButton);
+                screen.Play(0.1);
+                system.Release(mouse.leftButton);
+                screen.Draw();
+
+                Assert.IsTrue(session.State.Log.Any(e => e.Command is TargetCommand));
+                Assert.AreEqual(1, Drawn(SkirmishScreen.TargetName));
+
+                foreach (var (key, order) in new[] { (keys.gKey, TacticalOrder.TargetGround), (keys.pKey, TacticalOrder.Protect) })
+                {
+                    system.Press(key);
+                    screen.Play(0.1);
+                    system.Release(key);
+                    Assert.AreEqual(order, screen.Tactical.Awaiting);
+                }
 
                 system.Press(mouse.rightButton);
                 screen.Play(0.1);

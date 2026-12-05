@@ -17,6 +17,9 @@ namespace WeirdWar.Screen
 
         /// <summary>How near a Unit a click must be to select its Section, in metres.</summary>
         public double PickRadius { get; set; } = 3;
+
+        /// <summary>The radius of the area Target ground covers, in metres (CMD-009): data, from battle.json.</summary>
+        public int GroundAreaRadius { get; set; } = BattleSettings.LoadShippedGroundAreaRadius();
     }
 
     /// <summary>
@@ -45,7 +48,18 @@ namespace WeirdWar.Screen
     /// The orders given by button or key. With Move, by a click on the ground, they are all the player is offered:
     /// no ability (CMD-013, PCH-008) and no formation (CMD-015).
     /// </summary>
-    public enum TacticalOrder { Stop, ClearWaypoints, FallBack }
+    public enum TacticalOrder
+    {
+        Stop,
+        ClearWaypoints,
+        FallBack,
+
+        /// <summary>Waits for a click on the ground (CMD-009).</summary>
+        TargetGround,
+
+        /// <summary>Waits for a click on an allied Section (CMD-010).</summary>
+        Protect,
+    }
 
     /// <summary>
     /// Switches between third person and the tactical view straight above the map (CMD-001, PCH-011), where one
@@ -56,6 +70,9 @@ namespace WeirdWar.Screen
     {
         private readonly SkirmishSession _session;
         private readonly OfficerControls _controls;
+
+        // Where each Section told to fall back is going, so that its order can be named (CMD-011).
+        private readonly Dictionary<int, FixedVector2> _fallingBack = new Dictionary<int, FixedVector2>();
 
         // 0 is third person, 1 the tactical view.
         private double _progress;
@@ -84,6 +101,18 @@ namespace WeirdWar.Screen
         /// <summary>Why the battle refused the last order to the selected Section, or null.</summary>
         public string? Refusal { get; private set; }
 
+        /// <summary>The order waiting for its click, or null.</summary>
+        public TacticalOrder? Awaiting { get; private set; }
+
+        /// <summary>
+        /// From the selected Section to the enemy Section it targets, in metres, or null when there is none still in
+        /// the battle (CMD-026).
+        /// </summary>
+        public ((float X, float Y) From, (float X, float Y) To)? TargetLine =>
+            Selected() is BattleSection section && InBattle(section.Target)
+                ? (Metres(section.Position), Metres(section.Target!.Position))
+                : (((float, float), (float, float))?)null;
+
         /// <summary>The selected Section's current order in words, or null with none selected.</summary>
         public string? OrderText
         {
@@ -91,7 +120,14 @@ namespace WeirdWar.Screen
             {
                 if (!(Selected() is BattleSection section)) return null;
                 if (section.Order == SectionOrder.Holding) return "Holding";
-                if (section.Order != SectionOrder.Moving) return "No orders";
+                if (section.Order != SectionOrder.Moving)
+                    return InBattle(section.Target) ? "Targeting"
+                        : section.GroundTarget != null ? "Targeting ground"
+                        : InBattle(section.Protected) ? "Protecting"
+                        : "No orders";
+                if (section.Waypoints.Count == 1 && _fallingBack.TryGetValue(section.Id, out var edge)
+                    && section.Waypoints[0].Equals(edge))
+                    return "Falling back";
                 return string.Format(CultureInfo.InvariantCulture, "Moving: {0} of {1} waypoints{2}",
                     section.Waypoints.Count, _session.State.Settings.MaxWaypoints,
                     section.StopPending ? ", then hold" : "");
@@ -103,7 +139,7 @@ namespace WeirdWar.Screen
         /// </summary>
         public IReadOnlyList<(float X, float Y)> Route => Selected() is BattleSection section && section.Waypoints.Count > 0
             ? new[] { section.Position }.Concat(section.Waypoints)
-                .Select(p => (SkirmishSession.Metres(p.X), SkirmishSession.Metres(p.Y))).ToList()
+                .Select(Metres).ToList()
             : (IReadOnlyList<(float X, float Y)>)Array.Empty<(float X, float Y)>();
 
         /// <summary>One frame of input. Returns the commands sent.</summary>
@@ -121,6 +157,8 @@ namespace WeirdWar.Screen
             if (input.StopOrder) Give(TacticalOrder.Stop, sent);
             if (input.ClearOrder) Give(TacticalOrder.ClearWaypoints, sent);
             if (input.FallBackOrder) Give(TacticalOrder.FallBack, sent);
+            if (input.TargetGroundOrder) Give(TacticalOrder.TargetGround, sent);
+            if (input.ProtectOrder) Give(TacticalOrder.Protect, sent);
             return sent;
         }
 
@@ -143,9 +181,19 @@ namespace WeirdWar.Screen
         private void Give(TacticalOrder order, List<IBattleCommand> sent)
         {
             if (!(SelectedSectionId is int id)) return;
+            if (order == TacticalOrder.TargetGround || order == TacticalOrder.Protect)
+            {
+                Awaiting = order;
+                Refusal = null;
+                return;
+            }
+            Awaiting = null;
             Send(order == TacticalOrder.Stop ? new StopCommand(id)
                 : order == TacticalOrder.ClearWaypoints ? new ClearWaypointsCommand(id)
                 : (IBattleCommand)new FallBackCommand(id), sent);
+            if (order == TacticalOrder.FallBack && Refusal == null && Selected() is BattleSection section
+                && section.Waypoints.Count == 1)
+                _fallingBack[id] = section.Waypoints[0];
         }
 
         private void Send(IBattleCommand command, List<IBattleCommand> sent)
@@ -158,7 +206,14 @@ namespace WeirdWar.Screen
         {
             SelectedSectionId = sectionId;
             Refusal = null;
+            Awaiting = null;
         }
+
+        private static bool InBattle(BattleSection? section) =>
+            section != null && !section.IsDestroyed && !section.HasEscaped;
+
+        private static (float X, float Y) Metres(FixedVector2 point) =>
+            (SkirmishSession.Metres(point.X), SkirmishSession.Metres(point.Y));
 
         private BattleSection? Selected() => Own().FirstOrDefault(s => s.Id == SelectedSectionId);
 
@@ -216,15 +271,33 @@ namespace WeirdWar.Screen
 
         private double HalfSlope() => Math.Tan(_controls.Settings.FieldOfView * Math.PI / 360);
 
-        // A click on a friendly Unit selects its Section; elsewhere it is a waypoint for the selected one (CMD-005).
+        // With an order waiting, the click gives it. Otherwise a click on a friendly Unit selects its Section, one on an
+        // enemy Unit targets that Section (CMD-008) and elsewhere it is a waypoint (CMD-005).
         private void Click(OfficerInput input, float aspect, List<IBattleCommand> sent)
         {
-            if (Pick(input, aspect) is int picked) Choose(picked);
-            else if (SelectedSectionId is int id)
+            var picked = Awaiting == TacticalOrder.TargetGround ? null : Pick(input, aspect);
+            if (Awaiting == null && picked is BattleSection friend && Own().Contains(friend))
+            {
+                Choose(friend.Id);
+                return;
+            }
+            if (!(SelectedSectionId is int id)) return;
+            if (Awaiting == TacticalOrder.Protect)
+            {
+                // Empty ground names no Section: it goes on waiting. Who may be protected is the battle's to say.
+                if (picked == null) return;
+                Send(new ProtectCommand(id, picked.Id), sent);
+            }
+            else if (picked != null) Send(new TargetCommand(id, picked.Id), sent);
+            else
             {
                 var (east, north) = Under(input, aspect, 0);
-                Send(new MoveCommand(id, input.Sprint, new FixedVector2(ToFixed(east), ToFixed(north))), sent);
+                var point = new FixedVector2(ToFixed(east), ToFixed(north));
+                Send(Awaiting == TacticalOrder.TargetGround
+                    ? new TargetGroundCommand(id, point, Fixed.FromInt(Settings.GroundAreaRadius))
+                    : (IBattleCommand)new MoveCommand(id, input.Sprint, point), sent);
             }
+            Awaiting = null;
         }
 
         // The point at this height under the pointer, which is 0 to 1 across the view, from its left and its foot.
@@ -241,7 +314,8 @@ namespace WeirdWar.Screen
 
         private static Fixed ToFixed(double metres) => Fixed.FromRaw((long)Math.Round(metres * Fixed.One.Raw));
 
-        private int? Pick(OfficerInput input, float aspect)
+        // The Section, of either side, with the Unit nearest the pointer.
+        private BattleSection? Pick(OfficerInput input, float aspect)
         {
             var (x, y) = Under(input, aspect, BattleView.UnitHeight / 2);
 
@@ -251,16 +325,16 @@ namespace WeirdWar.Screen
                 return Math.Sqrt(dx * dx + dy * dy);
             }
 
-            return Own()
-                .SelectMany(s => s.UnitPositions.Select(p => (s.Id, Away: Away(p))))
+            return _session.State.Sides.SelectMany(side => side.Brigades).SelectMany(b => b.Sections).Where(InBattle)
+                .SelectMany(s => s.UnitPositions.Select(p => (Section: s, Away: Away(p))))
                 .Where(u => u.Away <= Settings.PickRadius)
                 .OrderBy(u => u.Away)
-                .Select(u => (int?)u.Id)
+                .Select(u => u.Section)
                 .FirstOrDefault();
         }
 
         private IEnumerable<BattleSection> Own() => _session.State.Sides[_session.OwnSide].Brigades
-            .SelectMany(b => b.Sections).Where(s => !s.IsDestroyed && !s.HasEscaped);
+            .SelectMany(b => b.Sections).Where(InBattle);
 
         private static float Degrees(double radians) => (float)(radians * 180 / Math.PI);
     }

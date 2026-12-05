@@ -36,6 +36,8 @@ namespace WeirdWar.Unity
         public const string RefusalName = "order-refusal";
         public const string RouteName = "route";
         public const string WaypointName = "waypoint";
+        public const string TargetName = "target-line";
+        public const string HelpName = "order-help";
 
         /// <summary>An order button is this followed by the <see cref="TacticalOrder"/>.</summary>
         public const string OrderName = "order-";
@@ -58,6 +60,7 @@ namespace WeirdWar.Unity
         private const float AimHeight = BattleView.OfficerHeight;
         private const float AimWidth = 0.1f;
         private const float RouteWidth = 0.5f;
+        private const int TargetLine = 0xff1010;
         private const float WaypointSize = 2;
 
         private readonly Dictionary<string, Label> labels = new Dictionary<string, Label>();
@@ -70,6 +73,7 @@ namespace WeirdWar.Unity
         private VisualElement overlay;
         private Transform world;
         private Transform aimLine;
+        private Transform targetLine;
         private bool overviewOnly;
         private bool running;
 
@@ -108,6 +112,8 @@ namespace WeirdWar.Unity
             }
             aimLine = Shape(world, AimName, "Cube.fbx");
             aimLine.GetComponent<MeshRenderer>().sharedMaterial = Material(AimLine, true, 0, 1);
+            targetLine = Shape(world, TargetName, "Cube.fbx");
+            targetLine.GetComponent<MeshRenderer>().sharedMaterial = Material(TargetLine, true, 0, 1);
             Draw();
         }
 
@@ -176,6 +182,22 @@ namespace WeirdWar.Unity
                     yield break;
                 }
             }
+            // "-target": a click on an enemy Section, then a real click on the Protect button, left waiting for its ally.
+            if (options.Target)
+            {
+                var enemy = session.State.Sides[1 - session.OwnSide].Brigades[0].Sections[0].UnitPositions[0];
+                ClickGround(new Vector2(SkirmishSession.Metres(enemy.X), SkirmishSession.Metres(enemy.Y)),
+                    BattleView.UnitHeight / 2);
+                for (var i = 0; i < 5; i++) yield return null;
+                var protect = overlay.Q<Button>(OrderName + TacticalOrder.Protect);
+                if (protect != null) yield return Click(CampaignScreen.ScriptedMouse(), protect.worldBound.center);
+                if (Tactical.TargetLine == null || Tactical.Awaiting != TacticalOrder.Protect)
+                {
+                    Debug.LogError("The target did not go through: " + Tactical.OrderText + " / " + Tactical.Refusal);
+                    Application.Quit(1);
+                    yield break;
+                }
+            }
             for (var i = 0; i < 5; i++) yield return null;
             yield return new WaitForEndOfFrame();
             CampaignScreen.SaveAndQuit(options.ScreenshotPath);
@@ -194,9 +216,9 @@ namespace WeirdWar.Unity
             return Tactical.SelectedSectionId == section.Id;
         }
 
-        private void ClickGround(Vector2 metres)
+        private void ClickGround(Vector2 metres, float height = 0)
         {
-            var at = view.WorldToViewportPoint(new Vector3(metres.x, 0, metres.y));
+            var at = view.WorldToViewportPoint(new Vector3(metres.x, height, metres.y));
             Tactical.Update(new OfficerInput { Click = true, PointerX = at.x, PointerY = at.y }, 0, view.aspect);
             Draw();
         }
@@ -304,6 +326,7 @@ namespace WeirdWar.Unity
             DrawPicker(size.TextPixels);
             DrawOrders(size.TextPixels);
             DrawRoute();
+            DrawTarget();
 
             if (session.Result is string result && overlay.Q(ResultName) == null)
             {
@@ -398,19 +421,25 @@ namespace WeirdWar.Unity
                 {
                     var wanted = order;
                     panel.Add(PickButton(OrderName + order, order == TacticalOrder.Stop ? "Stop (X)"
-                        : order == TacticalOrder.ClearWaypoints ? "Clear waypoints (C)" : "Fall back (F)",
+                        : order == TacticalOrder.ClearWaypoints ? "Clear waypoints (C)"
+                        : order == TacticalOrder.FallBack ? "Fall back (F)"
+                        : order == TacticalOrder.TargetGround ? "Target ground (G)" : "Protect (P)",
                         () =>
                         {
                             Tactical.Give(wanted);
                             Draw();
                         }));
                 }
-                Line(panel, "order-help").text = "Click the ground: move\nHold Shift: sprint\nRight click: deselect";
+                Line(panel, HelpName);
                 Line(panel, RefusalName);
             }
             panel.Query<TextElement>().ForEach(t => t.style.fontSize = textPixels);
             panel.Q<Label>(OrderTextName).text = session.Labels
                 .First(l => l.Key == "section-" + Tactical.SelectedSectionId).Text + "\n" + Tactical.OrderText;
+            panel.Q<Label>(HelpName).text =
+                Tactical.Awaiting == TacticalOrder.TargetGround ? "Click the ground to target\nRight click: cancel"
+                : Tactical.Awaiting == TacticalOrder.Protect ? "Click an ally to protect\nRight click: cancel"
+                : "Click the ground: move\nClick an enemy: target\nHold Shift: sprint\nRight click: deselect";
             var refusal = panel.Q<Label>(RefusalName);
             refusal.text = Tactical.Refusal ?? "";
             refusal.style.display = Tactical.Refusal == null ? DisplayStyle.None : DisplayStyle.Flex;
@@ -444,10 +473,24 @@ namespace WeirdWar.Unity
                 var to = new Vector3(route[i + 1].X, 0.1f, route[i + 1].Y);
                 waypoints[i].localPosition = to;
                 waypoints[i].localScale = new Vector3(WaypointSize, 0.1f, WaypointSize);
-                lines[i].localPosition = (from + to) / 2;
-                if (to != from) lines[i].localRotation = Quaternion.LookRotation(to - from);
-                lines[i].localScale = new Vector3(RouteWidth, 0.1f, Vector3.Distance(from, to));
+                Stretch(lines[i], from, to);
             }
+        }
+
+        // CMD-026: from the selected Section to the Section it targets, wherever both now are.
+        private void DrawTarget()
+        {
+            var line = overviewOnly ? null : Tactical.TargetLine;
+            targetLine.gameObject.SetActive(line != null);
+            if (!(line is var (start, end))) return;
+            Stretch(targetLine, new Vector3(start.X, 0.1f, start.Y), new Vector3(end.X, 0.1f, end.Y));
+        }
+
+        private static void Stretch(Transform line, Vector3 from, Vector3 to)
+        {
+            line.localPosition = (from + to) / 2;
+            if (to != from) line.localRotation = Quaternion.LookRotation(to - from);
+            line.localScale = new Vector3(RouteWidth, 0.1f, Vector3.Distance(from, to));
         }
 
         private Transform Mark(string name)
