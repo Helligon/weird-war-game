@@ -1,0 +1,175 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using WeirdWar.Core.Battle;
+
+namespace WeirdWar.Screen
+{
+    /// <summary>What the keyboard and mouse hold in one frame. The host reads them; this says what they mean.</summary>
+    public struct OfficerInput
+    {
+        public bool Forward;
+        public bool Back;
+        public bool Left;
+        public bool Right;
+        public bool Sprint;
+
+        /// <summary>Mouse movement sideways this frame, in pixels, right positive.</summary>
+        public double LookX;
+
+        /// <summary>The fire button went down this frame.</summary>
+        public bool Click;
+
+        /// <summary>The key that frees the mouse went down this frame.</summary>
+        public bool Free;
+    }
+
+    /// <summary>
+    /// How the third-person view looks and handles, all in one place. These have no parameter ID: they are looks and
+    /// feel, not game values. The distances and sensitivity start from Spike 2's (PCH-010).
+    /// </summary>
+    public sealed class ThirdPersonSettings
+    {
+        /// <summary>How far behind the Officer the camera sits, in metres.</summary>
+        public float Distance { get; set; } = 9;
+
+        /// <summary>How high the camera sits, in metres.</summary>
+        public float Height { get; set; } = 6;
+
+        /// <summary>How far ahead of the Officer the camera looks, which fixes its pitch, in metres.</summary>
+        public float LookAhead { get; set; } = 8;
+
+        public float FieldOfView { get; set; } = 60;
+
+        /// <summary>Turn for each pixel the mouse moves.</summary>
+        public double DegreesPerPixel { get; set; } = 0.17;
+
+        /// <summary>See <see cref="EasedTurn"/>.</summary>
+        public double EasingSeconds { get; set; } = 0.12;
+
+        public float AimLineStart { get; set; } = 1;
+        public float AimLineEnd { get; set; } = 6;
+    }
+
+    /// <summary>Where the third-person camera is and the ground point it looks at, in metres on the battlefield plane.</summary>
+    public readonly struct CameraPose
+    {
+        public CameraPose(float x, float y, float height, float lookX, float lookY)
+        {
+            X = x;
+            Y = y;
+            Height = height;
+            LookX = lookX;
+            LookY = lookY;
+        }
+
+        public float X { get; }
+        public float Y { get; }
+        public float Height { get; }
+        public float LookX { get; }
+        public float LookY { get; }
+    }
+
+    /// <summary>
+    /// Turns input into the player's Officer's commands (PCH-001, PCH-009, PCH-010) and places the camera behind it.
+    /// It only ever commands that Officer, never a Section or a Unit (PCH-004), and changes state only through
+    /// commands (DLV-013). The Officer is aimed where the eased camera points, so shots go where the player looks.
+    /// </summary>
+    public sealed class OfficerControls
+    {
+        private const double AngleUnits = 4294967296.0;
+
+        private readonly SkirmishSession _session;
+        private EasedTurn _turn;
+
+        public OfficerControls(SkirmishSession session, ThirdPersonSettings settings)
+        {
+            _session = session ?? throw new ArgumentNullException(nameof(session));
+            Settings = settings ?? throw new ArgumentNullException(nameof(settings));
+            _turn = new EasedTurn(settings.EasingSeconds);
+            Follow();
+        }
+
+        public ThirdPersonSettings Settings { get; }
+
+        /// <summary>The Officer being played, or null when no player's Officer is left (PCH-006).</summary>
+        public BattleOfficer? Officer { get; private set; }
+
+        /// <summary>Whether the mouse is held by the game. While it is not, the Officer gets no input.</summary>
+        public bool Captured { get; private set; } = true;
+
+        /// <summary>The way the camera points.</summary>
+        public FixedAngle Aim => FixedAngle.FromRaw(unchecked((uint)(long)Math.Round(_turn.Current * AngleUnits)));
+
+        public CameraPose? Camera
+        {
+            get
+            {
+                if (Officer == null) return null;
+                var x = SkirmishSession.Metres(Officer.Position.X);
+                var y = SkirmishSession.Metres(Officer.Position.Y);
+                var east = (float)Math.Cos(_turn.Current * 2 * Math.PI);
+                var north = (float)Math.Sin(_turn.Current * 2 * Math.PI);
+                return new CameraPose(x - east * Settings.Distance, y - north * Settings.Distance, Settings.Height,
+                    x + east * Settings.LookAhead, y + north * Settings.LookAhead);
+            }
+        }
+
+        /// <summary>Frees the mouse, as when the window loses focus.</summary>
+        public void Release() => Captured = false;
+
+        /// <summary>One frame of input. Returns the commands sent, whether or not the battle accepted them.</summary>
+        public IReadOnlyList<IBattleCommand> Update(OfficerInput input, double seconds)
+        {
+            var sent = new List<IBattleCommand>();
+            Follow();
+            // The click that takes the mouse back does nothing else.
+            var held = Captured;
+            if (input.Free) Captured = false;
+            else if (input.Click) Captured = true;
+            if (Officer == null || _session.State.Report != null) return sent;
+            if (!held || !Captured) input = default;
+
+            // Mouse right is clockwise.
+            _turn.Target -= input.LookX * Settings.DegreesPerPixel / 360;
+            _turn.Advance(seconds);
+            var id = Officer.Id;
+            if (!Aim.Equals(Officer.Facing)) Send(sent, new OfficerAimCommand(id, Aim));
+
+            var ahead = (input.Forward ? 1 : 0) - (input.Back ? 1 : 0);
+            var left = (input.Left ? 1 : 0) - (input.Right ? 1 : 0);
+            if (ahead == 0 && left == 0)
+            {
+                if (Officer.Heading != null) Send(sent, new OfficerStopCommand(id));
+            }
+            else
+            {
+                // The keys make eighths of a turn from the aim.
+                var eighths = (int)Math.Round(Math.Atan2(left, ahead) / (Math.PI / 4));
+                var heading = Aim + FixedAngle.FromDegrees(eighths * 45);
+                if (!heading.Equals(Officer.Heading) || input.Sprint != Officer.IsSprinting)
+                    Send(sent, new OfficerMoveCommand(id, heading, input.Sprint));
+            }
+
+            // After the aim and the move, so the shot uses both.
+            if (input.Click) Send(sent, new OfficerFireCommand(id));
+            return sent;
+        }
+
+        private void Send(List<IBattleCommand> sent, IBattleCommand command)
+        {
+            _session.State.ApplyCommand(command);
+            sent.Add(command);
+        }
+
+        // PCH-001, PCH-003: when control has passed, the view starts out facing as the new Officer does.
+        private void Follow()
+        {
+            var now = _session.State.Sides[_session.OwnSide].Brigades.Select(b => b.Officer)
+                .FirstOrDefault(o => o.IsPlayerControlled && !o.IsDead);
+            if (now == Officer) return;
+            Officer = now;
+            if (now != null) _turn = new EasedTurn(Settings.EasingSeconds, now.Facing.Raw / AngleUnits);
+        }
+    }
+}
