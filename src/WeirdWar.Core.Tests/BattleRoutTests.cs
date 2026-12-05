@@ -98,6 +98,22 @@ public class BattleRoutTests
     }
 
     [Fact]
+    public void MOR_010_an_event_that_raises_morale_below_the_threshold_does_not_roll()
+    {
+        var state = Battle();
+        Section(state, 0).ChangeMorale(-45);
+        // Section 0 fired on the enemy that is destroyed, so it gains morale (MOR-019).
+        Section(state, 3).MarkFiredOnBy(0);
+        var before = state.Random.Position;
+
+        Section(state, 3).Damage(Section(state, 3).Health);
+
+        Assert.Equal(10, Section(state, 0).Morale);
+        Assert.Equal(before, state.Random.Position);
+        Assert.False(Section(state, 0).IsRouting);
+    }
+
+    [Fact]
     public void MOR_007_MOR_010_an_event_at_the_threshold_does_not_roll()
     {
         var state = Battle();
