@@ -183,13 +183,17 @@ public class BattleTargetingTests
     public void CMD_010_a_protector_stands_between_its_moving_ward_and_the_enemy(int protector)
     {
         var ward = 1 - protector;
-        var state = Battle(new[] { Rifles(0, 0), Rifles(0, 0) }, Array.Empty<SectionSetup>(), blueOfficer: FarEast);
+        var state = Battle(new[] { Rifles(0, 0), Rifles(0, 0) }, Array.Empty<SectionSetup>(), blueOfficer: FarEast).HoldStill(ward);
         Do(state, new ProtectCommand(protector, ward));
         Run(state, 5);
         Assert.Equal(At(5, 0), Section(state, protector).Position); // P-CMD-15 from the ward, towards the enemy
 
         Do(state, new MoveCommand(ward, At(-20, 0)));
-        Run(state, 20);
+        for (var i = 0; i < 20; i++)
+        {
+            state.Advance();
+            Assert.Equal(Section(state, ward).Position + At(5, 0), Section(state, protector).Position);
+        }
         Assert.Equal(At(-15, 0), Section(state, protector).Position);
     }
 
@@ -197,7 +201,7 @@ public class BattleTargetingTests
     public void CMD_010_a_protector_moves_round_its_ward_as_the_nearest_enemy_changes()
     {
         var state = Battle(new[] { Rifles(5, 0), Rifles(0, 0) }, new[] { Rifles(100, 0), Rifles(0, 200) },
-            blueOfficer: At(-400, 400));
+            blueOfficer: At(-400, 400)).HoldStill(1, 2, 3);
         Do(state, new ProtectCommand(0, 1));
         Run(state, 3);
         Assert.Equal(At(5, 0), Section(state, 0).Position);
@@ -223,6 +227,13 @@ public class BattleTargetingTests
         Assert.Equal(At(25, 0), Section(state, 0).Position);
     }
 
+    // The step that removes the last enemy also ends the battle (VIC-001), so no step after it is taken: ask the
+    // Section for its Protect steps directly.
+    private static void NoEnemyLeft(BattleSection protector, int steps)
+    {
+        for (var i = 0; i < steps; i++) protector.Follow(Fixed.FromInt(5), Array.Empty<FixedVector2>());
+    }
+
     [Fact]
     public void CMD_010_with_no_enemy_left_a_protector_moves_to_the_nearest_cover_and_takes_it()
     {
@@ -230,11 +241,8 @@ public class BattleTargetingTests
         var state = Battle(new[] { Rifles(0, 0), Rifles(-20, 0) }, new[] { Rifles(300, 0) },
             cover: new[] { new CoverObject(At(-40, -1), At(-38, 1)), near });
         Do(state, new ProtectCommand(0, 1));
-        Section(state, 2).Damage(Section(state, 2).Health);
-        var officer = state.Officers.Last();
-        officer.Damage(officer.Health);
 
-        Run(state, 30);
+        NoEnemyLeft(Section(state, 0), 30);
         // Next to the cover (P-CMD-04, 3 m), not in it.
         Assert.Equal(At(7, 0), Section(state, 0).Position);
         Assert.Same(near, Section(state, 0).Cover);
@@ -245,17 +253,15 @@ public class BattleTargetingTests
     {
         var state = Battle(new[] { Rifles(0, 0), Rifles(20, 0) }, Array.Empty<SectionSetup>());
         Do(state, new ProtectCommand(0, 1));
-        var officer = state.Officers.Last();
-        officer.Damage(officer.Health);
 
-        Run(state, 5);
+        NoEnemyLeft(Section(state, 0), 5);
         Assert.Equal(At(0, 0), Section(state, 0).Position);
     }
 
     [Fact]
     public void CMD_010_the_place_to_stand_is_never_off_the_map()
     {
-        var state = Battle(new[] { Rifles(490, 0), Rifles(498, 0) }, new[] { Rifles(500, 0) });
+        var state = Battle(new[] { Rifles(490, 0), Rifles(498, 0) }, new[] { Rifles(500, 0) }).HoldFire().HoldStill(1, 2);
         Do(state, new ProtectCommand(0, 1));
 
         Run(state, 20);
@@ -296,7 +302,7 @@ public class BattleTargetingTests
     [Fact]
     public void CMD_010_a_heavy_protector_does_not_fire_while_keeping_up()
     {
-        var state = Battle(new[] { One("heavy-infantry", 0, 0), Rifles(10, 0) }, new[] { Rifles(40, 0) });
+        var state = Battle(new[] { One("heavy-infantry", 0, 0), Rifles(10, 0) }, new[] { Rifles(40, 0) }).HoldStill(1, 2);
         Do(state, new ProtectCommand(0, 1));
 
         Assert.Empty(Run(state, 15));
@@ -310,7 +316,8 @@ public class BattleTargetingTests
     [InlineData(23, -31)]
     public void CMD_010_a_heavy_protector_closing_diagonally_arrives_and_then_fires(int x, int y)
     {
-        var state = Battle(new[] { One("heavy-infantry", 0, 0), Rifles(x, y) }, new[] { Rifles(x, y + 30) }).HoldFire(1, 2).HoldStill(1, 2);
+        var state = Battle(new[] { One("heavy-infantry", 0, 0), Rifles(x, y) }, new[] { new SectionSetup("riflemen", SectionTypeTable.LoadShipped().Get("riflemen").Health, At(x, y + 30), default) })
+            .HoldFire(1, 2).HoldStill(1, 2);
         Do(state, new ProtectCommand(0, 1));
         var shots = Run(state, 80);
 
@@ -321,7 +328,7 @@ public class BattleTargetingTests
     [Fact]
     public void CMD_010_a_protector_engages_the_nearest_enemy_in_reach_and_does_not_chase()
     {
-        var state = Battle(new[] { Rifles(5, 0), Rifles(0, 0) }, new[] { Rifles(30, 0), Rifles(0, 40), Rifles(200, 0) });
+        var state = Battle(new[] { Rifles(5, 0), Rifles(0, 0) }, new[] { Rifles(30, 0), Rifles(0, 40), Rifles(200, 0) }).HoldFire(1, 2, 3, 4).HoldStill(1, 2, 3, 4);
         Do(state, new ProtectCommand(0, 1));
 
         Assert.Same(Section(state, 2), Assert.Single(Run(state, 1)).Section);
@@ -337,10 +344,83 @@ public class BattleTargetingTests
     [Fact]
     public void CMD_010_an_enemy_officer_in_reach_is_engaged_too()
     {
-        var state = Battle(new[] { Rifles(5, 0), Rifles(0, 0) }, Array.Empty<SectionSetup>(), blueOfficer: At(20, 0));
+        var state = Battle(new[] { Rifles(5, 0), Rifles(0, 0) }, Array.Empty<SectionSetup>(), blueOfficer: At(20, 0)).HoldStill(1);
         Do(state, new ProtectCommand(0, 1));
 
         Assert.Equal(ShotHitKind.Officer, Assert.Single(Run(state, 1)).Kind);
+    }
+
+    // Three red Sections, still and silent, so any of them can be ordered about.
+    private static BattleState Three() =>
+        Battle(new[] { Rifles(0, 0), Rifles(0, 10), Rifles(0, 20) }, new[] { Rifles(300, 0) }).HoldFire().HoldStill();
+
+    private static void Refused(BattleState state, IBattleCommand command)
+    {
+        var (hash, logged) = (state.ComputeHash(), state.Log.Count);
+        Assert.False(state.ApplyCommand(command).Accepted);
+        Assert.Equal(hash, state.ComputeHash());
+        Assert.Equal(logged, state.Log.Count);
+    }
+
+    [Theory]
+    [InlineData(0)] // back at its own protector
+    [InlineData(2)] // or at anyone else
+    public void CMD_010_a_protected_section_cannot_protect(int other)
+    {
+        var state = Three();
+        Do(state, new ProtectCommand(0, 1));
+
+        Refused(state, new ProtectCommand(1, other));
+    }
+
+    [Fact]
+    public void CMD_010_a_section_that_is_protecting_cannot_be_protected()
+    {
+        var state = Three();
+        Do(state, new ProtectCommand(1, 2));
+
+        Refused(state, new ProtectCommand(0, 1));
+    }
+
+    [Fact]
+    public void CMD_010_a_ward_can_be_shared_and_the_same_protect_given_again()
+    {
+        var state = Three();
+        Do(state, new ProtectCommand(0, 2));
+        Do(state, new ProtectCommand(1, 2));
+        Do(state, new ProtectCommand(0, 2));
+
+        Assert.Same(Section(state, 2), Section(state, 0).Protected);
+    }
+
+    [Theory]
+    [InlineData("target")]
+    [InlineData("fallback")]
+    [InlineData("destroyed")]
+    [InlineData("routs")]
+    public void CMD_010_a_section_is_no_longer_protected_once_its_protector_stops(string how)
+    {
+        var state = Three();
+        Do(state, new ProtectCommand(0, 1));
+        switch (how)
+        {
+            case "target": Do(state, new TargetCommand(0, 3)); break;
+            case "fallback": Do(state, new FallBackCommand(0)); break;
+            case "destroyed": Section(state, 0).Damage(Section(state, 0).Health); break;
+            default: Section(state, 0).Rout(); break;
+        }
+
+        Do(state, new ProtectCommand(1, 2));
+    }
+
+    [Fact]
+    public void CMD_010_a_protector_whose_ward_is_gone_can_be_protected()
+    {
+        var state = Three();
+        Do(state, new ProtectCommand(1, 2));
+        Section(state, 2).Damage(Section(state, 2).Health);
+
+        Do(state, new ProtectCommand(0, 1));
     }
 
     [Fact]
