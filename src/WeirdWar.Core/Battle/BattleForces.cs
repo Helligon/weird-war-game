@@ -88,8 +88,8 @@ namespace WeirdWar.Core.Battle
         /// <summary>One step's natural recovery at a rate in points a second (MOR-013, MOR-014).</summary>
         internal void Recover(int step, int pointsPerSecond)
         {
-            // A routing Section does not recover on the run: it needs cover (MOR-012).
-            if (IsDestroyed || IsRouting || HasEscaped || IsTakingFire(step) || Morale >= StartingMorale)
+            // A routing Section recovers only once it has stopped in cover (MOR-012).
+            if (IsDestroyed || (IsRouting && Cover == null) || HasEscaped || IsTakingFire(step) || Morale >= StartingMorale)
             {
                 RecoveryProgress = 0;
                 return;
@@ -131,13 +131,51 @@ namespace WeirdWar.Core.Battle
         /// and at least 1 as in auto-resolve (VIC-003).</summary>
         internal void TryEscape(Fixed routedHealth)
         {
-            if (!IsRouting || _waypoints.Count > 0) return;
+            if (!IsRouting || _waypoints.Count > 0 || !IsOnOwnEdge(Position)) return;
             IsRouting = false;
             HasEscaped = true;
             _stop = false;
             var most = MaxHealth * routedHealth;
             if (most < Fixed.One) most = Fixed.One;
             if (Health > most) Health = most;
+        }
+
+        private bool IsOnOwnEdge(FixedVector2 point) => _map.PointOnEdge(point, _ownEdge).Equals(point);
+
+        /// <summary>
+        /// A routing Section waits in cover it is in, or turns off for cover within <paramref name="detour"/> that is
+        /// roughly on its way: its nearest point is nearer the own edge (MOR-012, P-MOR-08). One that started at or
+        /// below the rout threshold could never rally, so it keeps running.
+        /// </summary>
+        internal void SeekCover(Fixed detour, int threshold)
+        {
+            if (IsDestroyed || !IsRouting || StartingMorale <= threshold || IsOnOwnEdge(Position)) return;
+            if (Cover != null)
+            {
+                ClearWaypoints();
+                return;
+            }
+            // Already turned off for cover.
+            if (_waypoints.Count == 0 || !IsOnOwnEdge(_waypoints[0])) return;
+            var toEdge = (_map.PointOnEdge(Position, _ownEdge) - Position).Length;
+            // Ordering keeps the map's order on a tie.
+            var near = _map.Cover.Select(c => c.NearestPoint(Position))
+                .Where(p => (p - Position).Length <= detour
+                    && (p.Equals(Position) || (_map.PointOnEdge(p, _ownEdge) - p).Length < toEdge))
+                .OrderBy(p => (p - Position).Length).Take(1).ToArray();
+            if (near.Length == 0) return;
+            ClearWaypoints();
+            Move(near, false);
+            Stop();
+        }
+
+        /// <summary>A routing Section whose morale is back above the threshold stops, with no orders (MOR-012).</summary>
+        internal void TryRally(int threshold)
+        {
+            if (IsDestroyed || !IsRouting || Morale <= threshold) return;
+            IsRouting = false;
+            ClearWaypoints();
+            _stop = false;
         }
 
         /// <summary>The Section's type data: armour, anti-armour and defence (HIE-011, HIE-013).</summary>
