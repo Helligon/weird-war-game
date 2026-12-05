@@ -107,6 +107,7 @@ public class BattleCoverTests
     [InlineData(21, 23, -6, 6)]  // behind the target
     [InlineData(18, 22, 1, 3)]   // beside the shot's line
     [InlineData(14, 16, -6, 6)]  // crossed, but more than P-CMD-04 from the target
+    [InlineData(1, 2, -6, 6)]    // next to the shooter only
     public void HIE_017_a_target_gets_no_extra_defence_from_low_cover_not_both_crossed_and_next_to_it(
         int fromX, int toX, int fromY, int toY)
     {
@@ -138,7 +139,6 @@ public class BattleCoverTests
     [Theory]
     [InlineData(-1, 1)]  // the shooter is inside it
     [InlineData(-1, 17)] // inside it, with the target next to it
-    [InlineData(1, 2)]   // next to the shooter only
     public void HIE_017_the_shooters_own_low_cover_gives_its_target_no_bonus(int fromX, int toX)
     {
         AssertRifle(1m - OwnDefence, Taken(Block(CoverHeight.Low, fromX, toX)));
