@@ -38,7 +38,7 @@ flowchart TD
 - **HIE-014** (`decided`, DEC-165): A defence value MUST take a percentage off the damage of a hit that gets through (P-HIE-04). "+10 percentage points defence" (P-MAP-08) adds to that percentage.
 - **HIE-015** (`decided`, DEC-165): Damage MUST come off the Section's shared health, whichever Unit was struck (HIE-004).
 - **HIE-016** (`decided`, DEC-165): Differences between close-range and long-range weapons MUST come only from range, rate of fire, spread and damage per shot (a shotgun fires several pellets). Damage MUST NOT fall off with distance.
-- **HIE-017** (`decided`, DEC-173): Cover MUST be either low or tall. Tall cover MUST stop every shot that reaches it, from either side. Low cover MUST NOT stop shots; a target next to it (P-CMD-04) hit by a shot that crossed it MUST get extra defence (P-HIE-05), added to its defence as HIE-014 does. (DEC-175) A target inside low cover MUST get the bonus against shots from outside it, and the shooter's own cover MUST NOT give its target the bonus.
+- **HIE-017** (`decided`, DEC-173): Cover MUST be either low or tall. Tall cover MUST stop every shot that reaches it, from either side. Low cover MUST NOT stop shots; a target next to it (P-CMD-04) hit by a shot that crossed it MUST get extra defence (P-HIE-05), added to its defence as HIE-014 does. (DEC-175) A target inside low cover MUST get the bonus against shots from outside it, and a shooter standing inside a low block MUST NOT give its target the bonus from that block. (DEC-176) A shooter only next to a block does not take that bonus away, so two sides close to one wall both keep it.
 - **HIE-018** (`decided`, DEC-173): A shot MUST pass through Units and Officers of the shooter's own side. There is no friendly fire.
 - **HIE-007** (`decided`): Commands are given to Sections, not individual Units (see [[commands]]).
 - **HIE-008** (`proposed`): Damage to a single-Unit Section SHOULD be shown on the model itself (smoke, limping, plates falling off).
@@ -50,7 +50,7 @@ flowchart TD
 | P-HIE-02 | Health per Unit, by type, and an Officer's health (`officer`) | `riflemen=2 shotgunners=2 snipers=1 sappers=2 heavy-infantry=4 medic=2 field-gun=3 officer=6` | placeholder |
 | P-HIE-03 | Share of damage an ordinary weapon does to an armoured target: 25% (DEC-166) | – | placeholder |
 | P-HIE-04 | Defence value per Section type: the share taken off a hit, as a fraction (HIE-014, TEC-018, DEC-170). Keys (TEC-017), in this order: `riflemen`, `shotgunners`, `snipers`, `sappers`, `heavy-infantry`, `medic`, `field-gun` | `riflemen=0.10 shotgunners=0.10 snipers=0.05 sappers=0.10 heavy-infantry=0.30 medic=0.05 field-gun=0.00` | placeholder |
-| P-HIE-05 | Defence added by low cover against a shot that crossed it (HIE-017), in percentage points | 20 | placeholder |
+| P-HIE-05 | Defence added by low cover against a shot that crossed it, or on a target inside it (HIE-017), in percentage points | 20 | placeholder |
 
 ## Edge cases
 - A Section whose health falls to 0 is destroyed.
