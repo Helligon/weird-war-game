@@ -40,18 +40,29 @@ namespace WeirdWar.Core.Battle
             if (rules == null) throw new ArgumentNullException(nameof(rules));
             Sides = BattleForces.Build(setup ?? throw new ArgumentNullException(nameof(setup)),
                 types ?? throw new ArgumentNullException(nameof(types)), settings, rules.DefaultMorale);
-            foreach (var section in Sections) section.Destroyed = OnDestroyed;
+            _rout = rules.Rout();
+            foreach (var section in Sections)
+            {
+                section.Destroyed = OnDestroyed;
+                section.Shaken = RollToRout;
+            }
             foreach (var officer in Officers) officer.Died = OnDied;
             Setup = setup;
             Map = setup.Map;
             Seed = seed;
             DataVersion = Sha256("weirdwar.battledata.v1\n" + settings.CanonicalText() + types.CanonicalText()
                 + "armourshare=" + hits.ArmourShare.Raw.ToString(CultureInfo.InvariantCulture) + "\n"
-                + "basemorale=" + rules.DefaultMorale.ToString(CultureInfo.InvariantCulture) + "\n");
+                + "basemorale=" + rules.DefaultMorale.ToString(CultureInfo.InvariantCulture) + "\n"
+                + "rout=" + RoutText() + "\n");
             Random = new SeededRandom(seed);
             Log = _log.AsReadOnly();
             Shots = _shots.AsReadOnly();
         }
+
+        private readonly RoutRules _rout;
+
+        private string RoutText() => string.Format(CultureInfo.InvariantCulture, "{0} {1} {2}",
+            _rout.Threshold, _rout.Slope, HitRules.ToFixed(_rout.EscapedHealth).Raw);
 
         public BattleSettings Settings { get; }
         public ulong Seed { get; }
@@ -90,6 +101,8 @@ namespace WeirdWar.Core.Battle
             // A Section that walked its own orders this step takes no follow step as well.
             var walked = Sections.Where(section => section.Walk()).ToList();
             foreach (var officer in Officers) officer.Walk();
+            // Before firing: a Section that has reached its edge is gone (VIC-003).
+            foreach (var section in walked) section.TryEscape(HitRules.ToFixed(_rout.EscapedHealth));
             // After all walking, so a protector sees where its ward now is whatever their order.
             foreach (var section in Sections.Except(walked)) section.Follow(Settings.ProtectDistance);
             foreach (var section in Sections) Engagement.Fire(this, section);
@@ -116,26 +129,39 @@ namespace WeirdWar.Core.Battle
             Sides.SelectMany(side => side.Brigades).Select(brigade => brigade.Officer);
 
         // The morale events of a Section's destruction (MOR-019).
-        private void OnDestroyed(BattleSection lost)
+        private void OnDestroyed(BattleSection lost) =>
+            OnLost(lost, Settings.FriendlyDestroyedMorale);
+
+        // One roll, from the seeded source, only when there is a chance (MOR-007, MOR-008, MOR-010).
+        private void RollToRout(BattleSection section)
+        {
+            if (section.IsRouting) return;
+            var chance = _rout.Chance(section.Morale);
+            if (chance == 0 || Random.NextInt(100) >= chance) return;
+            section.Rout();
+            OnLost(section, Settings.FriendlyRoutedMorale);
+        }
+
+        // A Section destroyed or routing: friends nearby lose, enemies that fired on it gain (MOR-019).
+        private void OnLost(BattleSection lost, int friendlyChange)
         {
             var own = SideOf(lost);
             var nearby = Fixed.FromInt(Settings.MoraleNearby);
-            foreach (var section in Sections.Where(s => !s.IsDestroyed))
+            foreach (var section in Sections.Where(s => s != lost))
                 if (SideOf(section) == own)
                 {
-                    if ((section.Position - lost.Position).Length <= nearby) section.ChangeMorale(Settings.FriendlyDestroyedMorale);
+                    if ((section.Position - lost.Position).Length <= nearby) section.Shake(friendlyChange);
                 }
-                else if (lost.FiredOnBy.Contains(section.Id)) section.ChangeMorale(Settings.EnemyDestroyedMorale);
+                else if (lost.FiredOnBy.Contains(section.Id)) section.Shake(Settings.EnemyDestroyedMorale);
         }
 
-        // An Officer's death, and the last one's (MOR-019, PCH-005).
+        // An Officer's death, and the last one's: one event (MOR-019, PCH-005).
         private void OnDied(BattleOfficer dead)
         {
             var side = Sides.First(s => s.Brigades.Any(b => b.Officer == dead));
             var change = Settings.OfficerDeathMorale;
             if (side.Brigades.All(b => b.Officer.IsDead)) change -= Settings.LeaderlessPenalty;
-            foreach (var section in side.Brigades.SelectMany(b => b.Sections).Where(s => !s.IsDestroyed))
-                section.ChangeMorale(change);
+            foreach (var section in side.Brigades.SelectMany(b => b.Sections)) section.Shake(change);
         }
 
         /// <summary>The one entry point for actions (DLV-013). A rejected command changes nothing and is not logged.</summary>
@@ -184,6 +210,7 @@ namespace WeirdWar.Core.Battle
                 Settings.MovingSpread, Settings.TargetRadius.Raw, Settings.UnitSpacing.Raw, Settings.ProtectDistance.Raw, Settings.LowCoverDefence));
             text.Append("moraleevents=").Append(Settings.MoraleEventText()).Append('\n');
             text.Append("moralerecovery=").Append(Settings.MoraleRecoveryText()).Append('\n');
+            text.Append("rout=").Append(RoutText()).Append('\n');
             text.Append("armourshare=").Append(Hits.ArmourShare.Raw).Append('\n');
             foreach (var c in Map.Cover)
                 text.Append(string.Format(CultureInfo.InvariantCulture, "cover={0},{1} {2},{3} {4}\n",
@@ -230,6 +257,8 @@ namespace WeirdWar.Core.Battle
                             s.Weapon.Damage, s.FiresWhileMoving ? 1 : 0, s.NextFiringStep));
                         text.Append(string.Format(CultureInfo.InvariantCulture, "lost={0} firedonby={1}\n",
                             s.HealthLost.Raw, string.Join(",", s.FiredOnBy)));
+                        text.Append(string.Format(CultureInfo.InvariantCulture, "routing={0} escaped={1}\n",
+                            s.IsRouting ? 1 : 0, s.HasEscaped ? 1 : 0));
                         text.Append(string.Format(CultureInfo.InvariantCulture, "startmorale={0} lastfired={1} recovery={2}\n",
                             s.StartingMorale, s.LastFiredOnStep, s.RecoveryProgress));
                     }

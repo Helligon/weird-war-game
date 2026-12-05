@@ -50,7 +50,7 @@ namespace WeirdWar.Core.Battle
                 return area.Centre + new FixedVector2(angle.Cos(), angle.Sin()) * distance;
             }
 
-            if (section.Protected == null || section.Protected.IsDestroyed) return null;
+            if (section.Protected == null || section.Protected.IsDestroyed || section.Protected.HasEscaped) return null;
             // CMD-010: the nearest enemy, Section or Officer, that can be reached from here.
             var own = state.SideOf(section);
             var enemies = state.Sides.Where(side => side != own).SelectMany(side => side.Brigades).SelectMany(brigade =>

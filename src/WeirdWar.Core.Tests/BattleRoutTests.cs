@@ -1,0 +1,344 @@
+using WeirdWar.Core.Battle;
+using WeirdWar.Core.Simulation;
+
+namespace WeirdWar.Core.Tests;
+
+public class BattleRoutTests
+{
+    // Riflemen walk 1.5 m a second, 30 steps a second.
+    private static readonly string Json =
+        "{" + TestWeapons.Json("riflemen") + "\"stepsPerSecond\":30,\"P-CMD-01\":2,\"P-CMD-04\":3,\"P-CMD-09\":{\"riflemen\":300,\"officer\":300},\"P-CMD-10\":{\"riflemen\":150,\"officer\":150}}";
+
+    private static FixedVector2 At(int x, int y) => new(Fixed.FromInt(x), Fixed.FromInt(y));
+
+    private static readonly int Full =
+        SectionTypeTable.LoadShipped().Get("riflemen").MaxUnits * SectionTypeTable.LoadShipped().Get("riflemen").HealthPerUnit;
+
+    private static BrigadeSetup Brigade(params FixedVector2[] positions) => new(
+        positions.Select(p => new SectionSetup("riflemen", Full, p, default)).ToArray(),
+        new BattleOfficerSetup("generic", At(0, 90), default), baseMorale: 50);
+
+    private static BattleRules Rules(string id, string value) => new(ParameterTable.Parse(string.Join("\n",
+        File.ReadAllLines(ParameterTable.ShippedPath("parameters.txt"))
+            .Select(line => line.StartsWith(id + " ") ? id + " = " + value : line))));
+
+    // Red (West edge): Sections 0, 1 (20 m off), 2 (21 m off). Blue (East edge): 3 and 4.
+    private static BattleState Battle(BattleRules? rules = null, ulong seed = 1) => new(BattleSettings.Parse(Json), seed,
+        new BattleSetup(
+            new SideSetup("red", new[] { Brigade(At(-97, 0), At(-97, 20), At(-97, -21)) }),
+            new SideSetup("blue", new[] { Brigade(At(-60, 0), At(50, -60)) }),
+            new BattleMap(At(-100, -100), At(100, 100), BattleEdge.West, BattleEdge.East)),
+        SectionTypeTable.LoadShipped(), TestHits.Shipped, rules ?? TestHits.Rules);
+
+    private static ulong AfterOneDraw(ulong position)
+    {
+        var random = new SeededRandom(position);
+        random.NextUInt64();
+        return random.Position;
+    }
+
+    private static BattleSection Section(BattleState state, int id) => state.Sections.Single(s => s.Id == id);
+
+    private static void Run(BattleState state, int steps)
+    {
+        for (var i = 0; i < steps; i++) state.Advance();
+    }
+
+    // Morale 0 makes the chance 100%, so the next event routs for certain.
+    private static void Rout(BattleState state, int id)
+    {
+        var section = Section(state, id);
+        section.ChangeMorale(-section.Morale);
+        section.Shake(-1);
+        Assert.True(section.IsRouting);
+    }
+
+    [Theory]
+    [InlineData(45, 0)]
+    [InlineData(20, 0)]
+    [InlineData(19, 5)]
+    [InlineData(10, 50)]
+    [InlineData(4, 80)]
+    [InlineData(0, 100)]
+    public void MOR_007_MOR_008_the_rout_chance_grows_below_the_threshold(int morale, int chance)
+    {
+        Assert.Equal(chance, new RoutRules(ParameterTable.LoadShipped()).Chance(morale));
+    }
+
+    [Fact]
+    public void MOR_011_P_MOR_02_P_MOR_03_the_chance_follows_the_data()
+    {
+        Assert.Equal(0, Rules("P-MOR-02", "10").Rout().Chance(10));
+        Assert.Equal(55, Rules("P-MOR-02", "10").Rout().Chance(9));
+        Assert.Equal(62, Rules("P-MOR-03", "2").Rout().Chance(19));
+    }
+
+    [Fact]
+    public void MOR_010_an_event_below_the_threshold_rolls_once()
+    {
+        var state = Battle();
+        Section(state, 0).ChangeMorale(-31);
+        var before = state.Random.Position;
+
+        Section(state, 0).Shake(-1);
+
+        Assert.Equal(AfterOneDraw(before), state.Random.Position);
+    }
+
+    [Fact]
+    public void MOR_010_casualties_below_the_threshold_roll_once()
+    {
+        var state = Battle();
+        Section(state, 0).ChangeMorale(-31);
+        var before = state.Random.Position;
+
+        Section(state, 0).Damage(Fixed.FromInt(Full / 10));
+
+        Assert.Equal(AfterOneDraw(before), state.Random.Position);
+    }
+
+    [Fact]
+    public void MOR_007_MOR_010_an_event_at_the_threshold_does_not_roll()
+    {
+        var state = Battle();
+        Section(state, 0).ChangeMorale(-29);
+        var before = state.Random.Position;
+
+        Section(state, 0).Shake(-1);
+
+        Assert.Equal(before, state.Random.Position);
+        Assert.False(Section(state, 0).IsRouting);
+    }
+
+    [Fact]
+    public void MOR_010_time_and_natural_recovery_do_not_roll()
+    {
+        var state = Battle();
+        Section(state, 0).ChangeMorale(-50);
+        var before = state.Random.Position;
+
+        Run(state, 90);
+
+        Assert.Equal(3, Section(state, 0).Morale);
+        Assert.Equal(before, state.Random.Position);
+        Assert.False(Section(state, 0).IsRouting);
+    }
+
+    [Fact]
+    public void MOR_009_VIC_002_a_routing_section_leaves_by_its_own_edge()
+    {
+        var state = Battle();
+        Assert.True(state.ApplyCommand(new MoveCommand(0, At(0, 0))).Accepted);
+        Assert.True(state.ApplyCommand(new TargetCommand(0, 3)).Accepted);
+
+        Rout(state, 0);
+
+        Assert.Equal(new[] { At(-100, 0) }, Section(state, 0).Waypoints);
+        Assert.Null(Section(state, 0).Target);
+        Assert.NotNull(Section(state, 0).CannotFire(state.Step));
+        Run(state, 59);
+        Assert.False(Section(state, 0).HasEscaped);
+        Run(state, 2);
+        Assert.True(Section(state, 0).HasEscaped);
+        Assert.False(Section(state, 0).IsRouting);
+        Assert.Equal(At(-100, 0), Section(state, 0).Position);
+    }
+
+    [Fact]
+    public void MOR_009_a_routing_section_takes_no_orders()
+    {
+        var state = Battle();
+        Rout(state, 0);
+
+        foreach (var order in new SectionCommand[]
+            { new MoveCommand(0, At(0, 0)), new StopCommand(0), new ClearWaypointsCommand(0), new FireCommand(0, At(-60, 0)) })
+            Assert.False(state.ApplyCommand(order).Accepted);
+        Assert.Empty(state.Log);
+    }
+
+    [Fact]
+    public void MOR_012_a_routing_section_does_not_recover_on_the_run()
+    {
+        var state = Battle();
+        Rout(state, 0);
+
+        Run(state, 45);
+
+        Assert.Equal(0, Section(state, 0).Morale);
+    }
+
+    [Fact]
+    public void VIC_002_a_routing_section_can_be_destroyed_on_the_way()
+    {
+        var state = Battle();
+        Rout(state, 0);
+
+        Section(state, 0).Damage(Section(state, 0).Health);
+        Run(state, 90);
+
+        Assert.True(Section(state, 0).IsDestroyed);
+        Assert.False(Section(state, 0).IsRouting);
+        Assert.False(Section(state, 0).HasEscaped);
+        Assert.Equal(At(-97, 0), Section(state, 0).Position);
+    }
+
+    [Theory]
+    [InlineData("0.25", 4)]
+    [InlineData("0.5", 2)]
+    public void VIC_003_P_VIC_01_an_escaped_section_keeps_at_most_that_share_of_full_health(string share, int divisor)
+    {
+        var state = Battle(Rules("P-VIC-01", share));
+        Rout(state, 0);
+
+        Run(state, 90);
+
+        Assert.True(Section(state, 0).HasEscaped);
+        Assert.False(Section(state, 0).IsDestroyed);
+        Assert.Equal(Fixed.FromRatio(Full, divisor), Section(state, 0).Health);
+    }
+
+    [Fact]
+    public void VIC_003_an_escaped_section_already_below_the_share_keeps_what_it_has()
+    {
+        var state = Battle();
+        Section(state, 0).Damage(Section(state, 0).Health - Fixed.One);
+        if (!Section(state, 0).IsRouting) Rout(state, 0);
+
+        Run(state, 90);
+
+        Assert.Equal(Fixed.One, Section(state, 0).Health);
+    }
+
+    [Fact]
+    public void VIC_003_an_escaped_section_is_out_of_the_battle()
+    {
+        var state = Battle();
+        Rout(state, 0);
+        Run(state, 90);
+        var section = Section(state, 0);
+        var morale = section.Morale;
+        var health = section.Health;
+
+        Assert.Empty(section.UnitPositions);
+        Assert.False(state.ApplyCommand(new MoveCommand(0, At(0, 0))).Accepted);
+        Assert.False(state.ApplyCommand(new TargetCommand(3, 0)).Accepted);
+        Assert.False(state.ApplyCommand(new ProtectCommand(1, 0)).Accepted);
+        var officer = state.Sides[0].Brigades[0].Officer;
+        officer.Damage(officer.Health);
+        section.Damage(Fixed.One);
+
+        Assert.Equal(morale, section.Morale);
+        Assert.Equal(health, section.Health);
+    }
+
+    [Fact]
+    public void VIC_003_a_protector_does_not_follow_a_ward_that_has_escaped()
+    {
+        var state = Battle();
+        Assert.True(state.ApplyCommand(new ProtectCommand(1, 0)).Accepted);
+        Rout(state, 0);
+        Run(state, 90);
+        var position = Section(state, 1).Position;
+
+        Run(state, 30);
+
+        Assert.Equal(position, Section(state, 1).Position);
+    }
+
+    [Fact]
+    public void MUL_015_a_battle_with_a_rout_replays_to_the_same_hash()
+    {
+        // Threshold 100 and slope 1: any casualty may now rout, so firing soon does.
+        var parameters = File.ReadAllText(ParameterTable.ShippedPath("parameters.txt"))
+            .Replace("P-MOR-02 = 20", "P-MOR-02 = 100").Replace("P-MOR-03 = 5", "P-MOR-03 = 1");
+        var rules = new BattleRules(ParameterTable.Parse(parameters));
+        var state = Battle(rules);
+        for (var i = 0; i < 3000 && !Section(state, 0).HasEscaped; i++)
+        {
+            state.ApplyCommand(new FireCommand(3, At(-97, 0)));
+            state.Advance();
+        }
+        Assert.True(Section(state, 0).HasEscaped);
+
+        var replayed = BattleLogFile.Replay(BattleLogFile.Write(state), BattleSettings.Parse(Json),
+            SectionTypeTable.LoadShipped(), TestHits.Shipped, rules);
+
+        Assert.Equal(state.ComputeHash(), replayed.ComputeHash());
+    }
+
+    [Fact]
+    public void MOR_019_a_rout_costs_friends_within_20_m_5_and_pays_those_who_fired_on_it_5()
+    {
+        var state = Battle();
+        Assert.True(state.ApplyCommand(new FireCommand(3, At(-97, 0))).Accepted);
+        var before = state.Sections.Select(s => s.Morale).ToArray();
+
+        Rout(state, 0);
+
+        Assert.Equal(before[1] - 5, Section(state, 1).Morale);
+        Assert.Equal(before[2], Section(state, 2).Morale);
+        Assert.Equal(before[3] + 5, Section(state, 3).Morale);
+        Assert.Equal(before[4], Section(state, 4).Morale);
+    }
+
+    [Fact]
+    public void MOR_010_a_rout_makes_a_shaken_friend_nearby_roll()
+    {
+        var state = Battle();
+        Section(state, 1).ChangeMorale(-45);
+
+        Rout(state, 0);
+
+        // 5 less 5 is 0, so the chance is 100%.
+        Assert.True(Section(state, 1).IsRouting);
+    }
+
+    [Fact]
+    public void MOR_010_an_officers_death_rolls_for_each_shaken_section()
+    {
+        var state = Battle();
+        foreach (var id in new[] { 0, 1, 2 }) Section(state, id).ChangeMorale(-50);
+        var officer = state.Sides[0].Brigades[0].Officer;
+
+        officer.Damage(officer.Health);
+
+        Assert.All(new[] { 0, 1, 2 }, id => Assert.True(Section(state, id).IsRouting));
+    }
+
+    [Fact]
+    public void P_MOR_05_a_missing_rout_value_is_refused()
+    {
+        Assert.Throws<FormatException>(() => BattleSettings.Parse(Json.Replace("\"friendly-routed\":-5", "\"other\":-5")));
+    }
+
+    [Fact]
+    public void MUL_015_a_log_made_with_other_rout_values_is_refused()
+    {
+        var log = BattleLogFile.Write(Battle());
+
+        foreach (var (settings, rules) in new[]
+        {
+            (Json.Replace("\"friendly-routed\":-5", "\"friendly-routed\":-6"), TestHits.Rules),
+            (Json, Rules("P-MOR-02", "21")),
+            (Json, Rules("P-MOR-03", "4")),
+            (Json, Rules("P-VIC-01", "0.5")),
+        })
+        {
+            var error = Assert.Throws<BattleLogException>(() => BattleLogFile.Replay(log,
+                BattleSettings.Parse(settings), SectionTypeTable.LoadShipped(), TestHits.Shipped, rules));
+            Assert.Equal(BattleLogError.DataMismatch, error.Error);
+        }
+    }
+
+    [Fact]
+    public void MUL_017_the_hash_covers_routing_and_escape()
+    {
+        var calm = Battle();
+        var routed = Battle();
+        Section(calm, 0).ChangeMorale(-50);
+        Section(routed, 0).ChangeMorale(-50);
+        Section(routed, 0).Rout();
+
+        Assert.NotEqual(calm.ComputeHash(), routed.ComputeHash());
+    }
+}

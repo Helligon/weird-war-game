@@ -19,12 +19,16 @@ public class BattleMoraleEventTests
         new BattleOfficerSetup("generic", At(0, 90), default), baseMorale: 50);
 
     // Red: Sections 0 (origin), 1 (20 m off), 2 (21 m off) and, in a second Brigade, 3 (far). Blue: 4 and 5.
-    private static BattleState Battle(string? json = null) => new(BattleSettings.Parse(json ?? Json), 1,
+    private static BattleState Battle(string? json = null, BattleRules? rules = null) => new(BattleSettings.Parse(json ?? Json), 1,
         new BattleSetup(
             new SideSetup("red", new[] { Brigade(At(0, 0), At(0, 20), At(-21, 0)), Brigade(At(-90, -90)) }),
             new SideSetup("blue", new[] { Brigade(At(10, 0), At(10, -60)) }),
             new BattleMap(At(-100, -100), At(100, 100), BattleEdge.West, BattleEdge.East)),
-        SectionTypeTable.LoadShipped(), TestHits.Shipped, TestHits.Rules);
+        SectionTypeTable.LoadShipped(), TestHits.Shipped, rules ?? TestHits.Rules);
+
+    // A threshold of 0: nothing routs, so only the events under test change morale.
+    private static BattleRules NoRouts() => new(ParameterTable.Parse(
+        File.ReadAllText(ParameterTable.ShippedPath("parameters.txt")).Replace("P-MOR-02 = 20", "P-MOR-02 = 0")));
 
     private static BattleSection Section(BattleState state, int id) => state.Sections.Single(s => s.Id == id);
 
@@ -141,7 +145,7 @@ public class BattleMoraleEventTests
     [Fact]
     public void PCH_005_MOR_019_the_last_officers_death_costs_P_PCH_01_more()
     {
-        var state = Battle(Json.Replace("\"P-PCH-01\":20", "\"P-PCH-01\":17"));
+        var state = Battle(Json.Replace("\"P-PCH-01\":20", "\"P-PCH-01\":17"), NoRouts());
         Destroy(state, 3);
 
         foreach (var brigade in state.Sides[0].Brigades) brigade.Officer.Damage(brigade.Officer.Health);

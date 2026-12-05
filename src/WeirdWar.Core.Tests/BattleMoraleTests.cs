@@ -91,7 +91,7 @@ public class BattleMoraleTests
     public void P_MOR_05_the_supply_values_come_from_the_battle_data()
     {
         var shipped = File.ReadAllText(ParameterTable.ShippedPath("battle.json"));
-        Assert.Contains("\"P-MOR-05\": { \"well-supplied\": 10, \"overextended\": -10, \"casualty\": -1, \"casualty-health-percent\": 2, \"friendly-destroyed\": -10, \"enemy-destroyed\": 5, \"officer-death\": -10, \"nearby\": 20, \"cover-recovery-factor\": 2 }", shipped);
+        Assert.Contains("\"P-MOR-05\": { \"well-supplied\": 10, \"overextended\": -10, \"casualty\": -1, \"casualty-health-percent\": 2, \"friendly-destroyed\": -10, \"friendly-routed\": -5, \"enemy-destroyed\": 5, \"officer-death\": -10, \"nearby\": 20, \"cover-recovery-factor\": 2 }", shipped);
         Assert.Contains("\"P-MOR-06\": 1", shipped);
         Assert.Contains("\"P-MOR-09\": 5", shipped);
         Assert.Contains("\"P-PCH-01\": 20", shipped);
