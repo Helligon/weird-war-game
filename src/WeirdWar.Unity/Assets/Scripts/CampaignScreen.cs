@@ -3,6 +3,7 @@ using System.Collections;
 using System.Linq;
 using System.Collections.Generic;
 using System.IO;
+using System.Reflection;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.Controls;
@@ -129,7 +130,13 @@ namespace WeirdWar.Unity
                 var display = Display.main;
                 UnityEngine.Screen.SetResolution(display.systemWidth, display.systemHeight, FullScreenMode.FullScreenWindow);
             }
-            else UnityEngine.Screen.SetResolution(options.Window.Width, options.Window.Height, FullScreenMode.Windowed);
+            else
+            {
+                // A scripted run's clicks must land whether or not the app has macOS focus. Set before anything can take
+                // it: losing focus disables the mouse, and setting this afterwards does not enable it again.
+                InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+                UnityEngine.Screen.SetResolution(options.Window.Width, options.Window.Height, FullScreenMode.Windowed);
+            }
             for (var i = 0; i < 10; i++) yield return null;
 
             try
@@ -1054,21 +1061,80 @@ namespace WeirdWar.Unity
         /// <summary>A left click at a layout point.</summary>
         private IEnumerator ClickAt(float x, float y)
         {
-            InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
-            var mouse = Mouse.current ?? InputSystem.AddDevice<Mouse>();
+            clicked = new Vector2(x, y);
+            var mouse = scripted ??= ScriptedMouse();
             var scale = session.Size.Scale;
             var position = new Vector2(x * scale, UnityEngine.Screen.height - y * scale);
             InputSystem.QueueStateEvent(mouse, new MouseState { position = position });
-            yield return null;
+            yield return NextFrame();
             InputSystem.QueueStateEvent(mouse, new MouseState { position = position }.WithButton(UnityEngine.InputSystem.LowLevel.MouseButton.Left));
-            yield return null;
-            yield return null;
+            yield return NextFrame();
+            yield return NextFrame();
             InputSystem.QueueStateEvent(mouse, new MouseState { position = position });
-            for (var i = 0; i < 5; i++) yield return null;
+            for (var i = 0; i < 5; i++) yield return NextFrame();
+        }
+
+        private Mouse scripted;
+
+        /// <summary>
+        /// A mouse of the scripted run's own, with the real ones off. The real one reports where the pointer really is,
+        /// for one when the app loses focus, and that would replace the scripted position in the middle of a click.
+        /// </summary>
+        private static Mouse ScriptedMouse()
+        {
+            foreach (var real in InputSystem.devices.OfType<Mouse>().ToArray()) InputSystem.DisableDevice(real);
+            var mouse = InputSystem.AddDevice<Mouse>("ScriptedMouse");
+            mouse.MakeCurrent();
+            return mouse;
+        }
+
+        /// <summary>
+        /// One frame of a scripted click. On macOS, UI Toolkit reads no input while the app is not focused, and no
+        /// setting turns that off, so a scripted run then asks its event system to read it anyway. The press still takes
+        /// the usual way from the mouse to the button. These are Unity internals: a change to them fails the run at once.
+        /// </summary>
+        private static IEnumerator NextFrame()
+        {
+            yield return null;
+            if (Application.isFocused) yield break;
+            try
+            {
+                const BindingFlags any = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+                var utility = typeof(VisualElement).Assembly.GetType("UnityEngine.UIElements.UIElementsRuntimeUtility", true);
+                var events = utility.GetProperty("defaultEventSystem", any).GetValue(null);
+                var update = events.GetType().GetMethod("Update", any, null,
+                    new[] { events.GetType().GetNestedType("UpdateMode", any) }, null);
+                update.Invoke(events, new[] { Enum.Parse(update.GetParameters()[0].ParameterType, "Always") });
+            }
+            catch (Exception e)
+            {
+                // Thrown out of here, it would stop only the coroutines and leave the app up until the script's alarm.
+                Debug.LogException(e);
+                Application.Quit(1);
+            }
+        }
+
+        private Vector2? clicked;
+
+        /// <summary>What a failed scripted click needs to be explained: focus, the point and what is under it.</summary>
+        private string ClickReport()
+        {
+            var report = "; focused=" + Application.isFocused;
+            if (!(clicked is Vector2 at)) return report + ", nothing was clicked";
+            var panel = GetComponent<UIDocument>().rootVisualElement.panel;
+            var under = panel.Pick(at * session.Size.Scale);
+            // The nearest named element says more than a bare label or border.
+            var named = under;
+            while (named != null && string.IsNullOrEmpty(named.name)) named = named.parent;
+            return report + ", clicked layout point " + at.x + "," + at.y + ", element under it: "
+                + (under == null ? "none" : under.GetType().Name + " in '" + named?.name + "'")
+                + ", mouse=" + Mouse.current?.name + " enabled=" + Mouse.current?.enabled;
         }
 
         private IEnumerator Capture(LaunchOptions options)
         {
+            Application.focusChanged += focused => Debug.Log("Focus changed: focused=" + focused + " at frame " + Time.frameCount);
+            Debug.Log("Scripted run starts: focused=" + Application.isFocused + " at frame " + Time.frameCount);
             var path = options.ScreenshotPath;
             for (var i = 0; i < 10; i++) yield return null;
             foreach (var (column, row) in options.Clicks)
@@ -1076,7 +1142,7 @@ namespace WeirdWar.Unity
                 yield return Click((column, row));
                 if (session.SelectedHex != (column, row))
                 {
-                    Debug.LogError("The click on hex " + column + "," + row + " selected " + session.SelectedHex);
+                    Debug.LogError("The click on hex " + column + "," + row + " selected " + session.SelectedHex + ClickReport());
                     Application.Quit(1);
                     yield break;
                 }
@@ -1086,6 +1152,8 @@ namespace WeirdWar.Unity
                 // "ok:name" is a button whose command the core must accept, not merely one that does something.
                 var mustAccept = press.StartsWith("ok:", StringComparison.Ordinal);
                 var name = mustAccept ? press.Substring(3) : press;
+                // A step that makes no click must not report an earlier one's point.
+                clicked = null;
                 // "hex:column,row" clicks the map in among the presses, as when picking a Card's target.
                 if (name.StartsWith("hex:", StringComparison.Ordinal))
                 {
@@ -1097,7 +1165,7 @@ namespace WeirdWar.Unity
                     var revisionBefore = session.Revision;
                     if (marked) yield return Click(hex);
                     if (session.Revision != revisionBefore) continue;
-                    Debug.LogError("Clicking " + name + " did nothing, or it is not a marked hex");
+                    Debug.LogError("Clicking " + name + " did nothing, or it is not a marked hex" + ClickReport());
                     Application.Quit(1);
                     yield break;
                 }
@@ -1107,13 +1175,13 @@ namespace WeirdWar.Unity
                 if (button != null) yield return ClickAt(button.worldBound.center.x / session.Size.Scale, button.worldBound.center.y / session.Size.Scale);
                 if (session == before && session.Revision == revision)
                 {
-                    Debug.LogError("Pressing " + name + " did nothing");
+                    Debug.LogError("Pressing " + name + " did nothing" + (button == null ? ", there is no such button" : ClickReport()));
                     Application.Quit(1);
                     yield break;
                 }
                 if (mustAccept && session.State.Log.Count == commands)
                 {
-                    Debug.LogError("Pressing " + name + " sent no accepted command: " + session.BottomLine);
+                    Debug.LogError("Pressing " + name + " sent no accepted command: " + session.BottomLine + ClickReport());
                     Application.Quit(1);
                     yield break;
                 }

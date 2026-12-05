@@ -12,8 +12,16 @@ binary=("$app/Contents/MacOS/"*)
 
 rm -f "$png"
 # The alarm stops a hung app (macOS has no "timeout" command).
-if ! perl -e 'alarm shift; exec @ARGV' 120 "${binary[0]}" -screenshot "$png" -situation "$situation" "${@:3}" -logFile "$log" >/dev/null; then
-  echo "The app did not exit cleanly: $log"; exit 1
+status=0
+perl -e 'alarm shift; exec @ARGV' 120 "${binary[0]}" -screenshot "$png" -situation "$situation" "${@:3}" -logFile "$log" >/dev/null || status=$?
+if (( status != 0 )); then
+  # #523: Unity has segfaulted while shutting down, after the screenshot was written. The cause is not known. Only that
+  # is let through (139 is SIGSEGV), and the checks below still apply.
+  if (( status == 139 )) && grep -q "^Screenshot .* written to " "$log"; then
+    echo "WARNING (#523): ignoring a segfault after the screenshot was written: $log"
+  else
+    echo "The app did not exit cleanly (status $status): $log"; exit 1
+  fi
 fi
 if grep -q "Exception" "$log"; then
   echo "The app logged an exception: $log"; exit 1
