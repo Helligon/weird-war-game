@@ -291,8 +291,12 @@ namespace WeirdWar.Core.Battle
                             s.Id, s.TypeId, s.Health.Raw, s.MaxHealth.Raw, s.HealthPerUnit.Raw, s.Position.X.Raw, s.Position.Y.Raw, s.Facing.Raw));
                         // Cover is hashed by its place in the map's list, or -1 for none.
                         var cover = -1;
+                        var headingFor = -1;
                         for (var i = 0; i < Map.Cover.Count; i++)
+                        {
                             if (Map.Cover[i] == s.Cover) cover = i;
+                            if (Map.Cover[i] == s.HeadingFor) headingFor = i;
+                        }
                         text.Append(string.Format(CultureInfo.InvariantCulture,
                             "order={0} stoppending={1} stepdistance={2} sprintdistance={3} cover={4}",
                             s.Order, s.StopPending ? 1 : 0, s.StepDistance.Raw, s.SprintDistance.Raw, cover));
@@ -300,8 +304,8 @@ namespace WeirdWar.Core.Battle
                             text.Append(string.Format(CultureInfo.InvariantCulture, " {0},{1},{2}",
                                 s.Waypoints[i].X.Raw, s.Waypoints[i].Y.Raw, s.Sprints[i] ? 1 : 0));
                         text.Append('\n');
-                        text.Append(string.Format(CultureInfo.InvariantCulture, "attack={0} ground={1} protect={2} following={3} advancing={4}\n",
-                            s.Target?.Id ?? -1, s.GroundTarget?.Canonical ?? "-", s.Protected?.Id ?? -1, s.IsFollowing ? 1 : 0, s.IsAdvancing ? 1 : 0));
+                        text.Append(string.Format(CultureInfo.InvariantCulture, "attack={0} ground={1} protect={2} following={3} advancing={4} headingfor={5}\n",
+                            s.Target?.Id ?? -1, s.GroundTarget?.Canonical ?? "-", s.Protected?.Id ?? -1, s.IsFollowing ? 1 : 0, s.IsAdvancing ? 1 : 0, headingFor));
                         text.Append(string.Format(CultureInfo.InvariantCulture, "target={0} weaponkind={1} defence={2} morale={3}\n",
                             s.Type.Target, s.Type.Weapon, s.Defence.Raw, s.Morale));
                         text.Append(string.Format(CultureInfo.InvariantCulture,

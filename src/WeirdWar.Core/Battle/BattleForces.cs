@@ -251,6 +251,9 @@ namespace WeirdWar.Core.Battle
         // Whether the last step moved the Section by default behaviour (DAI-001).
         internal bool IsAdvancing { get; private set; }
 
+        // The cover a default walk is making for, kept until it is reached or can no longer be taken (DAI-001).
+        internal CoverObject? HeadingFor { get; private set; }
+
         private bool IsMoving => Order == SectionOrder.Moving || IsFollowing || IsAdvancing;
 
         /// <summary>The enemy Section to attack, or null (CMD-008).</summary>
@@ -469,6 +472,7 @@ namespace WeirdWar.Core.Battle
             Position = arrives ? point
                 : Position + new FixedVector2(Part(delta.X, length, StepDistance), Part(delta.Y, length, StepDistance));
             Cover = arrives ? cover : null;
+            HeadingFor = arrives ? null : cover;
             IsAdvancing = true;
         }
 

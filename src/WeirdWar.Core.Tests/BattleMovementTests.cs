@@ -200,7 +200,7 @@ public class BattleMovementTests
 
         Assert.Equal(3, shipped.CoverDistance);
         Assert.All(SectionTypeTable.LoadShipped().All, t => Assert.True(shipped.SprintSpeed(t.Id) > shipped.WalkSpeed(t.Id)));
-        Assert.Throws<FormatException>(() => BattleSettings.Parse(Json.Replace("\"P-CMD-04\":3,\"P-DAI-01\":25,", "")));
+        Assert.Throws<FormatException>(() => BattleSettings.Parse(Json.Replace("\"P-CMD-04\":3,", "")));
         Assert.Throws<FormatException>(() => BattleSettings.Parse(Json.Replace("P-CMD-09", "other")));
         Assert.Throws<FormatException>(() => shipped.SprintSpeed("nothing"));
         Assert.Throws<FormatException>(() => new BattleState(

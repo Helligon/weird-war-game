@@ -55,12 +55,14 @@ namespace WeirdWar.Core.Battle
                 return;
             }
             var nearby = Fixed.FromInt(state.Settings.NearbyCoverDistance);
+            // The cover already being made for comes first, so that cover passed on the way does not turn it back.
             // Ordering keeps the map's order on a tie. Out of range, cover it is already walking over is passed.
             var cover = state.Map.Cover
                 .Select(c => (Block: c, Point: c.NearestPoint(section.Position)))
                 .Where(c => (c.Point - section.Position).Length <= nearby
                     && (c.Point.Equals(section.Position) ? inRange : !BacksAway(section.Position, c.Point, enemy)))
-                .OrderBy(c => (c.Point - section.Position).Length)
+                .OrderBy(c => c.Block == section.HeadingFor ? 0 : 1)
+                .ThenBy(c => (c.Point - section.Position).Length)
                 .FirstOrDefault();
             if (cover.Block == null)
             {

@@ -154,6 +154,23 @@ public class BattleDefaultMovementTests
         Assert.Null(Section(state, 0).Cover);
     }
 
+    [Fact]
+    public void DAI_001_a_section_heading_for_cover_does_not_turn_back_to_cover_it_has_left()
+    {
+        var state = Battle(new[] { Rifles(0, 1) }, new[] { Rifles(100, -2) },
+            new[] { Block(-5, -4, 10, 0), Block(12, 12, 16, 16) }).HoldFire().HoldStill(1);
+        var visits = new List<CoverObject?> { null };
+        for (var i = 0; i < 40; i++)
+        {
+            state.Advance();
+            if (Section(state, 0).Cover != visits[^1]) visits.Add(Section(state, 0).Cover);
+        }
+
+        // Into the first block, out of it, into the second and out again: neither is taken twice.
+        var (first, second) = (state.Map.Cover[0], state.Map.Cover[1]);
+        Assert.Equal(new[] { null, first, null, second, null }, visits);
+    }
+
     [Theory]
     [InlineData("move")]
     [InlineData("stop")]
@@ -170,7 +187,7 @@ public class BattleDefaultMovementTests
 
         Do(state, order switch
         {
-            "move" => new MoveCommand(0, before),
+            "move" => new MoveCommand(0, new FixedVector2(before.X, Fixed.FromInt(20))),
             "stop" => new StopCommand(0),
             "target" => new TargetCommand(0, 2),
             "ground" => new TargetGroundCommand(0, At(100, 0), Fixed.One),
@@ -183,6 +200,8 @@ public class BattleDefaultMovementTests
         // Fall back walks west and Protect to the ward; none carries on towards the enemy.
         if (order == "fallback") Assert.True(after.X < before.X);
         else if (order == "protect") Assert.True(after.X <= before.X);
+        // The Move is off the line to the enemy, so only the order can explain the step north.
+        else if (order == "move") Assert.Equal(new FixedVector2(before.X, before.Y + Fixed.One), after);
         else Assert.Equal(before, after);
     }
 
