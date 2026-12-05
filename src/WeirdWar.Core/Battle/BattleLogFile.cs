@@ -49,7 +49,8 @@ namespace WeirdWar.Core.Battle
                     ["min"] = Point(map.Min),
                     ["max"] = Point(map.Max),
                     ["edges"] = map.SideEdges.Select(e => e.ToString()).ToList(),
-                    ["cover"] = map.Cover.Select(c => new object[] { Point(c.Min), Point(c.Max) }).ToList(),
+                    ["cover"] = map.Cover.Select(c => new object[] { Point(c.Min), Point(c.Max), c.Height.ToString() }).ToList(),
+                    ["defences"] = map.Defences.Select(d => new object[] { Point(d.Min), Point(d.Max) }).ToList(),
                 },
                 ["sides"] = state.Setup.Sides.Select(side => new Dictionary<string, object?>
                 {
@@ -58,11 +59,15 @@ namespace WeirdWar.Core.Battle
                     {
                         ["moraleBonus"] = brigade.DefenderBonus.MoralePoints,
                         ["defenceBonus"] = brigade.DefenderBonus.DefencePoints,
+                        // Null where the setup gave none, so P-MOR-01 applies.
+                        ["baseMorale"] = brigade.BaseMorale,
+                        ["supply"] = brigade.Supply.ToString(),
                         ["officer"] = new Dictionary<string, object?>
                         {
                             ["id"] = brigade.Officer.OfficerId,
                             ["position"] = Point(brigade.Officer.Position),
                             ["facing"] = (long)brigade.Officer.Facing.Raw,
+                            ["player"] = brigade.Officer.PlayerControlled,
                         },
                         ["sections"] = brigade.Sections.Select(s => new Dictionary<string, object?>
                         {
@@ -86,7 +91,8 @@ namespace WeirdWar.Core.Battle
         /// The battle rebuilt from the log and the data, by replaying it (<see cref="BattleState.Replay"/>). Throws
         /// <see cref="BattleLogException"/>, and returns no battle, if it cannot.
         /// </summary>
-        public static BattleState Replay(string text, BattleSettings settings, SectionTypeTable types, HitRules hits)
+        public static BattleState Replay(string text, BattleSettings settings, SectionTypeTable types, HitRules hits,
+            BattleRules rules)
         {
             if (text == null) throw new ArgumentNullException(nameof(text));
             ulong seed;
@@ -118,7 +124,7 @@ namespace WeirdWar.Core.Battle
             BattleState empty;
             try
             {
-                empty = new BattleState(settings, seed, setup, types, hits);
+                empty = new BattleState(settings, seed, setup, types, hits, rules);
             }
             catch (Exception e) when (IsBadInput(e))
             {
@@ -130,7 +136,7 @@ namespace WeirdWar.Core.Battle
 
             try
             {
-                return BattleState.Replay(settings, seed, setup, types, hits, entries, steps);
+                return BattleState.Replay(settings, seed, setup, types, hits, rules, entries, steps);
             }
             catch (ReplayDivergenceException e)
             {
@@ -149,8 +155,10 @@ namespace WeirdWar.Core.Battle
             var edges = List(Field(map, "edges")).Select(e => (BattleEdge)Enum.Parse(typeof(BattleEdge), (e as string)!)).ToList();
             if (edges.Count != 2) throw new FormatException("A map has an edge for each of two sides.");
             var cover = List(Field(map, "cover")).Select(List)
-                .Select(c => new CoverObject(ReadPoint(c[0]), ReadPoint(c[1]))).ToArray();
-            return new BattleMap(ReadPoint(Field(map, "min")), ReadPoint(Field(map, "max")), edges[0], edges[1], cover);
+                .Select(c => new CoverObject(ReadPoint(c[0]), ReadPoint(c[1]), ReadHeight(c[2]))).ToArray();
+            var defences = List(Field(map, "defences")).Select(List)
+                .Select(d => new DefenceArea(ReadPoint(d[0]), ReadPoint(d[1]))).ToArray();
+            return new BattleMap(ReadPoint(Field(map, "min")), ReadPoint(Field(map, "max")), edges[0], edges[1], defences, cover);
         }
 
         private static SideSetup ReadSide(Dictionary<string, object?> side) =>
@@ -160,9 +168,26 @@ namespace WeirdWar.Core.Battle
                 var sections = List(Field(brigade, "sections")).Select(Object).Select(s => new SectionSetup(
                     Text(s, "type"), Int(Field(s, "health")), ReadPoint(Field(s, "position")), ReadAngle(Field(s, "facing"))));
                 return new BrigadeSetup(sections,
-                    new BattleOfficerSetup(Text(officer, "id"), ReadPoint(Field(officer, "position")), ReadAngle(Field(officer, "facing"))),
-                    new DefenderBonus(Int(Field(brigade, "moraleBonus")), Int(Field(brigade, "defenceBonus"))));
+                    new BattleOfficerSetup(Text(officer, "id"), ReadPoint(Field(officer, "position")), ReadAngle(Field(officer, "facing")),
+                        Flag(officer, "player")),
+                    new DefenderBonus(Int(Field(brigade, "moraleBonus")), Int(Field(brigade, "defenceBonus"))),
+                    Field(brigade, "baseMorale") is object morale ? Int(morale) : (int?)null, ReadSupply(Text(brigade, "supply")));
             }));
+
+        private static SupplyState ReadSupply(string text) => text switch
+        {
+            nameof(SupplyState.Overextended) => SupplyState.Overextended,
+            nameof(SupplyState.Supplied) => SupplyState.Supplied,
+            nameof(SupplyState.WellSupplied) => SupplyState.WellSupplied,
+            _ => throw new FormatException("Unknown supply state."),
+        };
+
+        private static CoverHeight ReadHeight(object? value) => value as string switch
+        {
+            nameof(CoverHeight.Low) => CoverHeight.Low,
+            nameof(CoverHeight.Tall) => CoverHeight.Tall,
+            _ => throw new FormatException("Cover must be Low or Tall."),
+        };
 
         // The reverse of each command's Canonical text.
         private static IBattleCommand ReadCommand(string text)
@@ -223,6 +248,9 @@ namespace WeirdWar.Core.Battle
 
         private static string Text(Dictionary<string, object?> d, string name) =>
             Field(d, name) as string ?? throw new FormatException("Field \"" + name + "\" must be text.");
+
+        private static bool Flag(Dictionary<string, object?> d, string name) =>
+            Field(d, name) is bool value ? value : throw new FormatException("Field \"" + name + "\" must be true or false.");
 
         private static Dictionary<string, object?> Object(object? value) =>
             value as Dictionary<string, object?> ?? throw new FormatException("Expected a JSON object.");

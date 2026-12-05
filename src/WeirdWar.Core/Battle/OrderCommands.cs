@@ -19,6 +19,8 @@ namespace WeirdWar.Core.Battle
             var section = state.Sections.FirstOrDefault(s => s.Id == SectionId);
             if (section == null) return "There is no Section " + SectionId.ToString(CultureInfo.InvariantCulture) + ".";
             if (section.IsDestroyed) return "That Section has been destroyed.";
+            if (section.HasEscaped) return "That Section has left the battle.";
+            if (section.IsRouting) return "A routing Section takes no orders.";
             return Validate(state, section);
         }
 
@@ -120,6 +122,7 @@ namespace WeirdWar.Core.Battle
             var target = state.Sections.FirstOrDefault(s => s.Id == TargetSectionId);
             if (target == null) return "There is no Section " + TargetSectionId.ToString(CultureInfo.InvariantCulture) + ".";
             if (target.IsDestroyed) return "That Section has been destroyed.";
+            if (target.HasEscaped) return "That Section has left the battle.";
             return state.SideOf(target) == state.SideOf(section) ? "Only an enemy Section can be targeted." : null;
         }
 
@@ -165,6 +168,7 @@ namespace WeirdWar.Core.Battle
             var ally = state.Sections.FirstOrDefault(s => s.Id == AllySectionId);
             if (ally == null) return "There is no Section " + AllySectionId.ToString(CultureInfo.InvariantCulture) + ".";
             if (ally.IsDestroyed) return "That Section has been destroyed.";
+            if (ally.HasEscaped) return "That Section has left the battle.";
             if (ally == section) return "A Section cannot protect itself.";
             return state.SideOf(ally) != state.SideOf(section) ? "Only an allied Section can be protected." : null;
         }

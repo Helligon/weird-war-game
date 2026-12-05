@@ -24,7 +24,13 @@ namespace WeirdWar.Core.Simulation
                 throw new ParameterFormatException("P-MOR-01 = " + DefaultMorale + " must be from 0 to " + MaxMorale + " (MOR-002, MOR-016).");
             MoraleChange = parameters.GetInt("P-MOR-07");
             if (MoraleChange < 0) throw new ParameterFormatException("P-MOR-07 = " + MoraleChange + " must not be negative (MOR-015).");
+            _parameters = parameters;
         }
+
+        private readonly ParameterTable _parameters;
+
+        /// <summary>The rout values. Read when a battle starts, not with the campaign, which has no use for them.</summary>
+        internal RoutRules Rout() => new RoutRules(_parameters);
 
         /// <summary>Morale is a percentage, capped at 100 (MOR-016).</summary>
         public const int MaxMorale = 100;

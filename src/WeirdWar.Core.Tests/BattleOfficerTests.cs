@@ -7,13 +7,13 @@ public class BattleOfficerTests
 {
     // 10 steps a second: the Officer walks 1 m and sprints 2 m a step, and may fire every 10 steps. No spread.
     private const string Json =
-        "{\"stepsPerSecond\":10,\"P-CMD-01\":2,\"P-CMD-04\":3," +
+        "{\"stepsPerSecond\":10,\"P-CMD-01\":2,\"P-CMD-04\":3,\"P-DAI-01\":25," +
         "\"P-CMD-09\":{\"riflemen\":2000,\"officer\":2000},\"P-CMD-10\":{\"riflemen\":1000,\"officer\":1000}," +
         "\"weapons\":{\"riflemen\":\"rifle\",\"officer\":\"officer-rifle\"}," +
         "\"P-CMD-05\":{\"rifle\":100,\"officer-rifle\":100},\"P-CMD-06\":{\"rifle\":60,\"officer-rifle\":60}," +
         "\"P-CMD-07\":{\"rifle\":0,\"officer-rifle\":0},\"P-CMD-08\":0," +
         "\"P-CMD-11\":{\"rifle\":1,\"officer-rifle\":1},\"P-CMD-12\":50,\"P-CMD-13\":{\"rifle\":3,\"officer-rifle\":3}," +
-        "\"P-CMD-14\":200,\"P-CMD-15\":500,\"P-HIE-02\":{\"officer\":6}}";
+        "\"P-CMD-14\":200,\"P-CMD-15\":500,\"P-DAI-02\":6,\"P-DAI-03\":2,\"P-DAI-05\":30,\"P-DAI-06\":200,\"P-HIE-05\":20,\"P-MOR-05\":{\"well-supplied\":10,\"overextended\":-10,\"casualty\":-1,\"casualty-health-percent\":2,\"friendly-destroyed\":-10,\"friendly-routed\":-5,\"enemy-destroyed\":5,\"officer-death\":-10,\"nearby\":20,\"cover-recovery-factor\":2},\"P-MOR-06\":1,\"P-MOR-09\":5,\"P-PCH-01\":20,\"P-ROS-02\":{\"health-per-minute\":60,\"reach\":10},\"P-HIE-02\":{\"officer\":6}}";
 
     private static FixedVector2 At(int x, int y) => new(Fixed.FromInt(x), Fixed.FromInt(y));
 
@@ -25,7 +25,7 @@ public class BattleOfficerTests
         params CoverObject[] cover)
     {
         BrigadeSetup Brigade(SectionSetup[]? sections, FixedVector2 officer) =>
-            new(sections ?? Array.Empty<SectionSetup>(), new BattleOfficerSetup("generic", officer, East));
+            new(sections ?? Array.Empty<SectionSetup>(), new BattleOfficerSetup("generic", officer, East, playerControlled: true));
         return new BattleSetup(
             new SideSetup("red", new[] { Brigade(red, At(0, 0)) }),
             new SideSetup("blue", new[] { Brigade(blue, blueOfficer ?? At(0, 400)) }),
@@ -33,7 +33,7 @@ public class BattleOfficerTests
     }
 
     private static BattleState Battle(BattleSetup? setup = null) =>
-        new(BattleSettings.Parse(Json), 1, setup ?? Setup(), SectionTypeTable.LoadShipped(), TestHits.Shipped);
+        new(BattleSettings.Parse(Json), 1, setup ?? Setup(), SectionTypeTable.LoadShipped(), TestHits.Shipped, TestHits.Rules);
 
     private static BattleOfficer Officer(BattleState state, int id) => state.Sides[id].Brigades[0].Officer;
 
@@ -85,7 +85,7 @@ public class BattleOfficerTests
         Assert.Equal(North, Officer(played, 0).Facing);
         Assert.Equal(Fixed.FromInt(3), Officer(played, 1).Health);
 
-        var replayed = BattleState.Replay(played.Settings, 1, setup, SectionTypeTable.LoadShipped(), TestHits.Shipped,
+        var replayed = BattleState.Replay(played.Settings, 1, setup, SectionTypeTable.LoadShipped(), TestHits.Shipped, TestHits.Rules,
             played.Log, played.Step);
         Assert.Equal(played.ComputeHash(), replayed.ComputeHash());
         Assert.Equal(Officer(played, 0).Position, Officer(replayed, 0).Position);
@@ -125,7 +125,7 @@ public class BattleOfficerTests
     [Fact]
     public void HIE_012_shots_kill_an_officer_who_then_stops_no_more_shots_and_walks_no_further()
     {
-        var state = Battle(Setup(blueOfficer: At(20, 0), blue: new[] { new SectionSetup("riflemen", 10, At(40, 0), East) }));
+        var state = Battle(Setup(blueOfficer: At(20, 0), blue: new[] { new SectionSetup("riflemen", 10, At(40, 0), East) })).HoldFire();
         Do(state, new OfficerFireCommand(0));
         Steps(state, 10);
         Do(state, new OfficerFireCommand(0));
@@ -148,11 +148,13 @@ public class BattleOfficerTests
         var officer = Battle(Setup(blue: target, cover: cover));
         // A one-Unit Section at the same place as the Officer; the Officer is moved out of its way.
         var setup = Setup(red: new[] { new SectionSetup("riflemen", 2, At(0, 0), East) }, blue: target, cover: cover);
-        var section = Battle(setup);
+        var section = Battle(setup).HoldFire().HoldStill();
+        officer.HoldFire();
         Do(section, new OfficerMoveCommand(0, North, false));
         Steps(section, 5);
 
         Do(officer, new OfficerFireCommand(0));
+        section.Ready(0);
         Do(section, new FireCommand(0, At(20, 0)));
         var mine = Assert.Single(officer.Shots);
         var theirs = Assert.Single(section.Shots);
@@ -221,5 +223,5 @@ public class BattleOfficerTests
     }
 
     private static BattleState Battle2(string json) =>
-        new(BattleSettings.Parse(json), 1, Setup(), SectionTypeTable.LoadShipped(), TestHits.Shipped);
+        new(BattleSettings.Parse(json), 1, Setup(), SectionTypeTable.LoadShipped(), TestHits.Shipped, TestHits.Rules);
 }

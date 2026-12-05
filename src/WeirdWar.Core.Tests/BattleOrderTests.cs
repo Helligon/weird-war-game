@@ -7,7 +7,7 @@ public class BattleOrderTests
 {
     // 10 steps a second at 1000 cm/s: one whole unit of distance per step.
     private static BattleSettings Settings() =>
-        BattleSettings.Parse("{" + TestWeapons.Json("riflemen") + "\"stepsPerSecond\":10,\"P-CMD-01\":2,\"P-CMD-04\":3,\"P-CMD-09\":{\"riflemen\":2000,\"officer\":2000},\"P-CMD-10\":{\"riflemen\":1000,\"officer\":1000}}");
+        BattleSettings.Parse("{" + TestWeapons.Json("riflemen") + "\"stepsPerSecond\":10,\"P-CMD-01\":2,\"P-CMD-04\":3,\"P-DAI-01\":25,\"P-CMD-09\":{\"riflemen\":2000,\"officer\":2000},\"P-CMD-10\":{\"riflemen\":1000,\"officer\":1000}}");
 
     private static FixedVector2 At(int x, int y) => new(Fixed.FromInt(x), Fixed.FromInt(y));
 
@@ -15,13 +15,13 @@ public class BattleOrderTests
     {
         BrigadeSetup Brigade() => new(
             new[] { new SectionSetup("riflemen", 10, start, default) },
-            new BattleOfficerSetup("generic", default, default));
+            new BattleOfficerSetup("generic", default, default, playerControlled: true));
         return new BattleSetup(new SideSetup("red", new[] { Brigade() }), new SideSetup("blue", new[] { Brigade() }),
             new BattleMap(new(Fixed.FromInt(-16384), Fixed.FromInt(-16384)), new(Fixed.FromInt(16384), Fixed.FromInt(16384)), BattleEdge.West, BattleEdge.East));
     }
 
     private static BattleState Battle(FixedVector2 start = default) =>
-        new(Settings(), 1, Setup(start), SectionTypeTable.LoadShipped(), TestHits.Shipped);
+        new(Settings(), 1, Setup(start), SectionTypeTable.LoadShipped(), TestHits.Shipped, TestHits.Rules);
 
     private static BattleSection First(BattleState state) => state.Sides[0].Brigades[0].Sections[0];
 
@@ -237,7 +237,7 @@ public class BattleOrderTests
         Assert.NotEqual(moving, state.ComputeHash());
         Steps(state, 3);
 
-        var replayed = BattleState.Replay(Settings(), 1, Setup(), SectionTypeTable.LoadShipped(), TestHits.Shipped, state.Log, state.Step);
+        var replayed = BattleState.Replay(Settings(), 1, Setup(), SectionTypeTable.LoadShipped(), TestHits.Shipped, TestHits.Rules, state.Log, state.Step);
 
         Assert.Equal(state.ComputeHash(), replayed.ComputeHash());
         Assert.NotEqual(new MoveCommand(0, At(1, 0)).Canonical, new MoveCommand(0, At(0, 1)).Canonical);
@@ -247,12 +247,12 @@ public class BattleOrderTests
     public void DLV_014_P_CMD_10_a_speed_too_slow_to_move_a_section_each_step_is_rejected()
     {
         static BattleSettings Slowest(int stepsPerSecond) => BattleSettings.Parse(
-            "{" + TestWeapons.Json("riflemen") + "\"stepsPerSecond\":" + stepsPerSecond + ",\"P-CMD-01\":2,\"P-CMD-04\":3,\"P-CMD-09\":{\"riflemen\":300,\"officer\":300},\"P-CMD-10\":{\"riflemen\":1,\"officer\":150}}");
+            "{" + TestWeapons.Json("riflemen") + "\"stepsPerSecond\":" + stepsPerSecond + ",\"P-CMD-01\":2,\"P-CMD-04\":3,\"P-DAI-01\":25,\"P-CMD-09\":{\"riflemen\":300,\"officer\":300},\"P-CMD-10\":{\"riflemen\":1,\"officer\":150}}");
 
         Assert.Throws<FormatException>(() => Slowest(1000)); // rounds down to no movement
         Assert.Throws<FormatException>(() => Slowest(400)); // too small to move on a diagonal
 
-        var state = new BattleState(Slowest(300), 1, Setup(), SectionTypeTable.LoadShipped(), TestHits.Shipped);
+        var state = new BattleState(Slowest(300), 1, Setup(), SectionTypeTable.LoadShipped(), TestHits.Shipped, TestHits.Rules);
         Do(state, new MoveCommand(0, At(5, 5)));
         Steps(state, 1);
         Assert.NotEqual(default, First(state).Position);

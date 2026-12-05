@@ -7,13 +7,13 @@ public class BattleTargetingTests
 {
     // 10 steps a second: one unit of distance per step walking, one firing every 10 steps, no spread.
     private const string Json =
-        "{\"stepsPerSecond\":10,\"P-CMD-01\":2,\"P-CMD-04\":3," +
+        "{\"stepsPerSecond\":10,\"P-CMD-01\":2,\"P-CMD-04\":3,\"P-DAI-01\":25," +
         "\"P-CMD-09\":{\"riflemen\":2000,\"heavy-infantry\":2000,\"field-gun\":2000,\"officer\":2000}," +
         "\"P-CMD-10\":{\"riflemen\":1000,\"heavy-infantry\":1000,\"field-gun\":1000,\"officer\":1000}," +
         "\"weapons\":{\"riflemen\":\"rifle\",\"heavy-infantry\":\"rifle\",\"field-gun\":\"rifle\",\"officer\":\"rifle\"}," +
         "\"P-CMD-05\":{\"rifle\":50},\"P-CMD-06\":{\"rifle\":60},\"P-CMD-07\":{\"rifle\":0},\"P-CMD-08\":0," +
-        "\"P-CMD-11\":{\"rifle\":1},\"P-CMD-12\":50,\"P-CMD-13\":{\"rifle\":1},\"P-CMD-14\":200,\"P-CMD-15\":500," +
-        "\"P-HIE-02\":{\"officer\":6}}";
+        "\"P-CMD-11\":{\"rifle\":1},\"P-CMD-12\":50,\"P-CMD-13\":{\"rifle\":1},\"P-CMD-14\":200,\"P-CMD-15\":500,\"P-DAI-02\":6,\"P-DAI-03\":2,\"P-DAI-05\":30,\"P-DAI-06\":200," +
+        "\"P-HIE-05\":20,\"P-MOR-05\":{\"well-supplied\":10,\"overextended\":-10,\"casualty\":-1,\"casualty-health-percent\":2,\"friendly-destroyed\":-10,\"friendly-routed\":-5,\"enemy-destroyed\":5,\"officer-death\":-10,\"nearby\":20,\"cover-recovery-factor\":2},\"P-MOR-06\":1,\"P-MOR-09\":5,\"P-PCH-01\":20,\"P-ROS-02\":{\"health-per-minute\":60,\"reach\":10},\"P-HIE-02\":{\"officer\":6}}";
 
     private static FixedVector2 At(int x, int y) => new(Fixed.FromInt(x), Fixed.FromInt(y));
 
@@ -28,10 +28,10 @@ public class BattleTargetingTests
     {
         var map = new BattleMap(At(-500, -500), At(500, 500), BattleEdge.West, BattleEdge.East);
         var setup = new BattleSetup(
-            new SideSetup("red", new[] { new BrigadeSetup(red, new BattleOfficerSetup("generic", At(-400, -400), default)) }),
-            new SideSetup("blue", new[] { new BrigadeSetup(blue, new BattleOfficerSetup("generic", blueOfficer ?? At(400, 400), default)) }),
+            new SideSetup("red", new[] { new BrigadeSetup(red, new BattleOfficerSetup("generic", At(-400, -400), default, playerControlled: true)) }),
+            new SideSetup("blue", new[] { new BrigadeSetup(blue, new BattleOfficerSetup("generic", blueOfficer ?? At(400, 400), default, playerControlled: true)) }),
             map);
-        return new BattleState(BattleSettings.Parse(Json), seed, setup, SectionTypeTable.LoadShipped(), TestHits.Shipped);
+        return new BattleState(BattleSettings.Parse(Json), seed, setup, SectionTypeTable.LoadShipped(), TestHits.Shipped, TestHits.Rules);
     }
 
     private static BattleSection Section(BattleState state, int id) => state.Sections.Single(s => s.Id == id);
@@ -66,13 +66,14 @@ public class BattleTargetingTests
     public void CMD_008_a_section_fires_at_its_target_whenever_it_can()
     {
         // The nearer Section is not the target and is off the line of fire.
-        var state = Battle(new[] { Rifles(0, 0) }, new[] { Rifles(0, 20), One("heavy-infantry", 30, 0) });
-        Assert.Empty(Run(state, 5));
+        var state = Battle(new[] { Rifles(0, 0) }, new[] { Rifles(0, 20), One("heavy-infantry", 30, 0) }).HoldFire(1, 2);
+        // With no order it takes the nearest (DAI-006).
+        Assert.Same(Section(state, 1), Assert.Single(Run(state, 5)).Section);
 
         Do(state, new TargetCommand(0, 2));
         var shots = Run(state, 21);
 
-        Assert.Equal(3, shots.Count); // at steps 6, 16 and 26
+        Assert.Equal(2, shots.Count); // at steps 11 and 21
         Assert.All(shots, s => Assert.Same(Section(state, 2), s.Section));
         Assert.Same(Section(state, 2), Section(state, 0).Target);
         Assert.Equal(At(0, 0), Section(state, 0).Position);
@@ -90,7 +91,7 @@ public class BattleTargetingTests
     [Fact]
     public void CMD_008_a_target_out_of_range_is_not_fired_at_until_it_is_in_range()
     {
-        var state = Battle(new[] { Rifles(0, 0) }, new[] { Rifles(60, 0) });
+        var state = Battle(new[] { Rifles(0, 0) }, new[] { Rifles(60, 0) }).HoldStill(1);
         Do(state, new TargetCommand(0, 1));
         Assert.Empty(Run(state, 20));
         Assert.Equal(At(0, 0), Section(state, 0).Position);
@@ -193,7 +194,7 @@ public class BattleTargetingTests
     [Fact]
     public void CMD_010_a_protector_ends_a_hold_to_follow_but_a_later_stop_or_move_comes_first()
     {
-        var state = Battle(new[] { Rifles(0, 0), Rifles(20, 0) }, Array.Empty<SectionSetup>());
+        var state = Battle(new[] { Rifles(0, 0), Rifles(20, 0) }, Array.Empty<SectionSetup>()).HoldStill(1);
         Do(state, new StopCommand(0));
         Do(state, new ProtectCommand(0, 1));
         Run(state, 3);
@@ -211,7 +212,7 @@ public class BattleTargetingTests
     [Fact]
     public void CMD_010_protect_clears_a_pending_stop_so_the_section_follows_after_its_waypoints()
     {
-        var state = Battle(new[] { Rifles(0, 0), Rifles(20, 0) }, Array.Empty<SectionSetup>());
+        var state = Battle(new[] { Rifles(0, 0), Rifles(20, 0) }, Array.Empty<SectionSetup>()).HoldStill(1);
         Do(state, new MoveCommand(0, At(2, 0)));
         Do(state, new StopCommand(0));
         Do(state, new ProtectCommand(0, 1));
@@ -238,7 +239,7 @@ public class BattleTargetingTests
     [InlineData(23, -31)]
     public void CMD_010_a_heavy_protector_closing_diagonally_arrives_and_then_fires(int x, int y)
     {
-        var state = Battle(new[] { One("heavy-infantry", 0, 0), Rifles(x, y) }, new[] { Rifles(x, y + 30) });
+        var state = Battle(new[] { One("heavy-infantry", 0, 0), Rifles(x, y) }, new[] { Rifles(x, y + 30) }).HoldFire(1, 2).HoldStill(1, 2);
         Do(state, new ProtectCommand(0, 1));
         var shots = Run(state, 80);
 
