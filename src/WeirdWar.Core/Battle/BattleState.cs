@@ -76,8 +76,8 @@ namespace WeirdWar.Core.Battle
 
         internal void Record(BattleShot shot) => _shots.Add(shot);
 
-        /// <summary>Takes one fixed step, in which Sections (CMD-005) and Officers walk, protectors keep up
-        /// (CMD-010) and Sections with an engagement order fire when they can. Nothing else moves the clock.</summary>
+        /// <summary>Takes one fixed step, in which Sections (CMD-005) and Officers walk, protectors move to their
+        /// place (CMD-010) and Sections with an engagement order fire when they can. Nothing else moves the clock.</summary>
         public void Advance()
         {
             Step = checked(Step + 1);
@@ -86,7 +86,7 @@ namespace WeirdWar.Core.Battle
             var walked = Sections.Where(section => section.Walk()).ToList();
             foreach (var officer in Officers) officer.Walk();
             // After all walking, so a protector sees where its ward now is whatever their order.
-            foreach (var section in Sections.Except(walked)) section.Follow(Settings.ProtectDistance);
+            foreach (var section in Sections.Except(walked)) section.Follow(Settings.ProtectDistance, EnemiesOf(section));
             foreach (var section in Sections) Engagement.Fire(this, section);
         }
 
@@ -95,6 +95,15 @@ namespace WeirdWar.Core.Battle
 
         internal BattleSide SideOf(BattleSection section) =>
             Sides.First(side => side.Brigades.Any(brigade => brigade.Sections.Contains(section)));
+
+        /// <summary>Where each living enemy Section and Officer stands (CMD-010).</summary>
+        private IReadOnlyList<FixedVector2> EnemiesOf(BattleSection section)
+        {
+            var own = SideOf(section);
+            return Sides.Where(side => side != own).SelectMany(side => side.Brigades).SelectMany(brigade =>
+                brigade.Sections.Where(s => !s.IsDestroyed).Select(s => s.Position)
+                    .Concat(brigade.Officer.IsDead ? Enumerable.Empty<FixedVector2>() : new[] { brigade.Officer.Position })).ToList();
+        }
 
         internal IEnumerable<BattleOfficer> Officers =>
             Sides.SelectMany(side => side.Brigades).Select(brigade => brigade.Officer);

@@ -309,7 +309,7 @@ public class BattleTargetingTests
     [InlineData(23, -31)]
     public void CMD_010_a_heavy_protector_closing_diagonally_arrives_and_then_fires(int x, int y)
     {
-        var state = Battle(new[] { One("heavy-infantry", 0, 0), Rifles(x, y) }, new[] { Rifles(x, y + 30) });
+        var state = Battle(new[] { One("heavy-infantry", 0, 0), Rifles(x, y) }, new[] { new SectionSetup("riflemen", SectionTypeTable.LoadShipped().Get("riflemen").Health, At(x, y + 30), default) });
         Do(state, new ProtectCommand(0, 1));
         var shots = Run(state, 80);
 

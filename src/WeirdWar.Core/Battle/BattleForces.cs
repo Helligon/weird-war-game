@@ -71,7 +71,7 @@ namespace WeirdWar.Core.Battle
         // A Stop was given: pending while there are waypoints, holding once there are none (CMD-006).
         private bool _stop;
 
-        // Whether the last step moved the Section to keep up with the one it protects (CMD-010).
+        // Whether the last step moved the Section to its Protect place or to cover (CMD-010).
         internal bool IsFollowing { get; private set; }
 
         private bool IsMoving => Order == SectionOrder.Moving || IsFollowing;
@@ -237,18 +237,46 @@ namespace WeirdWar.Core.Battle
         }
 
         /// <summary>
-        /// One step's walk towards the protected Section, no nearer than <paramref name="distance"/> (CMD-010).
+        /// One step's walk towards the place in front of the protected Section: <paramref name="distance"/> from it, on
+        /// the line to the enemy nearest it. With no enemy left, towards the nearest cover (CMD-010). It never sprints.
         /// Waypoints and Stop come first.
         /// </summary>
-        internal void Follow(Fixed distance)
+        internal void Follow(Fixed distance, IReadOnlyList<FixedVector2> enemies)
         {
             if (IsDestroyed || Order != SectionOrder.DefaultBehaviour || Protected == null || Protected.IsDestroyed) return;
-            var delta = Protected.Position - Position;
-            var length = delta.Length;
-            if (length <= distance) return;
-            var step = length - distance < StepDistance ? length - distance : StepDistance;
+            if (enemies.Count == 0)
+            {
+                TakeNearestCover();
+                return;
+            }
+            var ward = Protected.Position;
+            // OrderBy is stable, so the first listed wins a tie.
+            var towards = enemies.OrderBy(e => (e - ward).Length).First() - ward;
+            var length = towards.Length;
+            var place = length == Fixed.Zero ? ward
+                : _map.Clamp(ward + new FixedVector2(Part(towards.X, length, distance), Part(towards.Y, length, distance)));
+            if (place.Equals(Position)) return;
             Cover = null;
-            Position += new FixedVector2(PartUp(delta.X, length, step), PartUp(delta.Y, length, step));
+            StepTowards(place);
+        }
+
+        // Stops next to the cover (P-CMD-04), as a waypoint there would, not inside it.
+        private void TakeNearestCover()
+        {
+            var cover = _map.Cover.OrderBy(c => c.DistanceToEdge(Position)).FirstOrDefault();
+            if (cover == null) return;
+            if (cover.DistanceToEdge(Position) > _coverDistance) StepTowards(cover.Clamp(Position));
+            if (cover.DistanceToEdge(Position) <= _coverDistance) Cover = cover;
+        }
+
+        // One walking step; a point within it is reached exactly.
+        private void StepTowards(FixedVector2 point)
+        {
+            var delta = point - Position;
+            var length = delta.Length;
+            if (delta.Equals(default)) return;
+            Position = length <= StepDistance ? point
+                : Position + new FixedVector2(Part(delta.X, length, StepDistance), Part(delta.Y, length, StepDistance));
             IsFollowing = true;
         }
 
@@ -276,14 +304,6 @@ namespace WeirdWar.Core.Battle
 
         private static Fixed Part(Fixed component, Fixed length, Fixed step) =>
             Fixed.FromRaw(checked(component.Raw * step.Raw) / length.Raw);
-
-        // Rounded away from zero: rounding down can stop a follow 1 raw unit short for good, as both parts of so
-        // small a gap come to 0. A walk to a waypoint needs no such thing: it moves straight onto it at the end.
-        private static Fixed PartUp(Fixed component, Fixed length, Fixed step)
-        {
-            var away = component.Raw < 0 ? 1 - length.Raw : length.Raw - 1;
-            return Fixed.FromRaw(checked(component.Raw * step.Raw + away) / length.Raw);
-        }
 
         /// <summary>
         /// A hit on any Unit comes off the shared health (HIE-015), after armour (HIE-013) and defence (HIE-014),

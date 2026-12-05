@@ -35,6 +35,9 @@ namespace WeirdWar.Core.Battle
             return new FixedVector2(Larger(x, Fixed.Zero), Larger(y, Fixed.Zero)).Length;
         }
 
+        /// <summary>The point of the block nearest a point; the point itself if it is inside.</summary>
+        internal FixedVector2 Clamp(FixedVector2 point) => BattleMap.Within(point, Min, Max);
+
         private static Fixed Larger(Fixed a, Fixed b) => a > b ? a : b;
     }
 
@@ -67,6 +70,13 @@ namespace WeirdWar.Core.Battle
 
         public bool Contains(FixedVector2 point) =>
             point.X >= Min.X && point.X <= Max.X && point.Y >= Min.Y && point.Y <= Max.Y;
+
+        /// <summary>The point of the map nearest a point.</summary>
+        internal FixedVector2 Clamp(FixedVector2 point) => Within(point, Min, Max);
+
+        internal static FixedVector2 Within(FixedVector2 point, FixedVector2 min, FixedVector2 max) => new FixedVector2(
+            point.X < min.X ? min.X : point.X > max.X ? max.X : point.X,
+            point.Y < min.Y ? min.Y : point.Y > max.Y ? max.Y : point.Y);
 
         /// <summary>The point on an edge straight across from a point on the map.</summary>
         internal FixedVector2 PointOnEdge(FixedVector2 from, BattleEdge edge) => edge switch

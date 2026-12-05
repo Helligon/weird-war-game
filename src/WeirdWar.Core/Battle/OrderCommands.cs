@@ -151,7 +151,7 @@ namespace WeirdWar.Core.Battle
         private protected override void Apply(BattleSection section) => section.Engage(null, Area, null);
     }
 
-    /// <summary>Protect (CMD-010): stay with an allied Section and engage enemies in reach of there.</summary>
+    /// <summary>Protect (CMD-010): keep in front of an allied Section and engage enemies in reach of there.</summary>
     public sealed class ProtectCommand : SectionCommand
     {
         public ProtectCommand(int sectionId, int allySectionId) : base(sectionId) { AllySectionId = allySectionId; }
