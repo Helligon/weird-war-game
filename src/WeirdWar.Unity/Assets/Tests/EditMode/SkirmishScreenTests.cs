@@ -161,6 +161,49 @@ namespace WeirdWar.Unity.Tests
         }
 
         [Test]
+        public void CMD_001_PCH_011_Tab_sweeps_to_the_paused_tactical_view_and_back()
+        {
+            var session = Show(SkirmishSession.Start);
+            var screen = host.GetComponent<SkirmishScreen>();
+            screen.Choose(session.Choices[0].OfficerId);
+            var camera = host.GetComponent<Camera>();
+            var behind = camera.transform.position;
+            var system = new InputTestFixture();
+            system.Setup();
+            try
+            {
+                var keys = InputSystem.AddDevice<Keyboard>();
+                system.Press(keys.tabKey);
+                screen.Play(0.1);
+                system.Release(keys.tabKey);
+                screen.Play(1);
+                screen.Draw();
+
+                Assert.IsTrue(screen.Tactical.IsOpen);
+                Assert.Less(Vector3.Distance(Vector3.down, camera.transform.forward), 0.01f);
+                // The own edge, west, is at the bottom.
+                Assert.Less(Vector3.Distance(Vector3.right, camera.transform.up), 0.01f);
+                Assert.AreEqual(0, Drawn(SkirmishScreen.AimName));
+                Assert.AreEqual(0, session.State.Step);
+
+                system.Press(keys.tabKey);
+                screen.Play(0.1);
+                system.Release(keys.tabKey);
+                screen.Play(1);
+                screen.Draw();
+
+                Assert.IsFalse(screen.Tactical.Active);
+                Assert.Less(Vector3.Distance(behind, camera.transform.position), 0.01f);
+                screen.Play(0.1);
+                Assert.Greater(session.State.Step, 0);
+            }
+            finally
+            {
+                system.TearDown();
+            }
+        }
+
+        [Test]
         public void PCH_001_the_camera_sits_behind_the_players_Officer_with_an_aim_line()
         {
             var session = Show(SkirmishSession.Start);

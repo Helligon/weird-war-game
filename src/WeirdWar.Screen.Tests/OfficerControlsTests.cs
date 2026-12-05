@@ -138,6 +138,20 @@ public class OfficerControlsTests
     }
 
     [Fact]
+    public void PCH_010_Esc_drops_a_click_still_waiting_for_the_aim()
+    {
+        var (session, controls) = Start();
+        controls.Update(new OfficerInput { LookX = 400 }, Frame);
+        Assert.Empty(controls.Update(new OfficerInput { Click = true }, Frame));
+
+        controls.Update(new OfficerInput { Free = true }, Frame);
+        var sent = Settle(session, controls, default);
+
+        Assert.DoesNotContain(sent, c => c is OfficerFireCommand);
+        Assert.Empty(session.State.Shots);
+    }
+
+    [Fact]
     public void PCH_012_a_sudden_turn_speeds_up_slows_down_and_does_not_overshoot()
     {
         var turn = new EasedTurn(0.12);

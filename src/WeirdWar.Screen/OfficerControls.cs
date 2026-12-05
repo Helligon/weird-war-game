@@ -22,6 +22,15 @@ namespace WeirdWar.Screen
 
         /// <summary>The key that frees the mouse went down this frame.</summary>
         public bool Free;
+
+        /// <summary>The key that switches between third person and the tactical view went down this frame.</summary>
+        public bool SwitchView;
+
+        /// <summary>Where the pointer is, 0 to 1 across the view from its left, for the tactical view.</summary>
+        public double PointerX;
+
+        /// <summary>Where the pointer is, 0 to 1 up the view from its foot.</summary>
+        public double PointerY;
     }
 
     /// <summary>
@@ -125,6 +134,20 @@ namespace WeirdWar.Screen
         /// <summary>Frees the mouse, as when the window loses focus.</summary>
         public void Release() => Captured = false;
 
+        /// <summary>
+        /// Drops what is held or waiting, as when the tactical view opens: the Officer is stopped and a click not yet
+        /// fired is forgotten. Returns the commands sent.
+        /// </summary>
+        public IReadOnlyList<IBattleCommand> Suspend()
+        {
+            var sent = new List<IBattleCommand>();
+            Follow();
+            _fire = false;
+            _moveStep = -1;
+            if (Officer?.Heading != null) Send(sent, new OfficerStopCommand(Officer.Id));
+            return sent;
+        }
+
         /// <summary>One frame of input. Returns the commands sent, whether or not the battle accepted them.</summary>
         public IReadOnlyList<IBattleCommand> Update(OfficerInput input, double seconds)
         {
@@ -134,7 +157,11 @@ namespace WeirdWar.Screen
             if (_session.State.AwaitsOfficerChoice) return sent;
             // The click that takes the mouse back does nothing else.
             var held = Captured;
-            if (input.Free) Captured = false;
+            if (input.Free)
+            {
+                Captured = false;
+                _fire = false;
+            }
             else if (input.Click) Captured = true;
             if (Officer == null || _session.State.Report != null) return sent;
             if (!held || !Captured) input = default;

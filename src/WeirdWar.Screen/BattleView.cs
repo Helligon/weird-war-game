@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using WeirdWar.Core.Battle;
 
 namespace WeirdWar.Screen
@@ -27,6 +29,26 @@ namespace WeirdWar.Screen
         }
     }
 
+    /// <summary>A box on the screen in pixels, from its top left corner, y down.</summary>
+    public readonly struct ScreenBox
+    {
+        public ScreenBox(float x, float y, float width, float height)
+        {
+            X = x;
+            Y = y;
+            Width = width;
+            Height = height;
+        }
+
+        public float X { get; }
+        public float Y { get; }
+        public float Width { get; }
+        public float Height { get; }
+
+        public bool Overlaps(ScreenBox other) => X < other.X + other.Width && other.X < X + Width
+            && Y < other.Y + other.Height && other.Y < Y + Height;
+    }
+
     /// <summary>Layout and camera maths of the greybox battle scene. These are looks, not game values.</summary>
     public static class BattleView
     {
@@ -41,6 +63,30 @@ namespace WeirdWar.Screen
 
         // Room round the map, for the edge strips and for labels at the far side.
         private const float Margin = 1.1f;
+
+        /// <summary>
+        /// Where the labels go so that none covers a Unit or another label (CMD-017): each moves up or down, towards the
+        /// middle of the screen, until clear. Those farthest from the middle are placed first. In the order given.
+        /// </summary>
+        public static IReadOnlyList<ScreenBox> Unstack(IReadOnlyList<ScreenBox> labels, IReadOnlyList<ScreenBox> units,
+            float middle)
+        {
+            var taken = units.ToList();
+            var placed = labels.ToArray();
+            foreach (var i in Enumerable.Range(0, placed.Length)
+                         .OrderByDescending(i => Math.Abs(placed[i].Y + placed[i].Height / 2 - middle)))
+            {
+                var box = placed[i];
+                var down = box.Y + box.Height / 2 < middle;
+                // Each move clears one box for good, so this ends.
+                for (var hit = taken.FindIndex(box.Overlaps); hit >= 0; hit = taken.FindIndex(box.Overlaps))
+                    box = new ScreenBox(box.X, down ? taken[hit].Y + taken[hit].Height : taken[hit].Y - box.Height,
+                        box.Width, box.Height);
+                taken.Add(box);
+                placed[i] = box;
+            }
+            return placed;
+        }
 
         /// <summary>A strip just outside a side's own edge (BMP-004).</summary>
         public static GroundRect Edge(BattleMap map, BattleEdge edge)
