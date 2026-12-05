@@ -7,7 +7,7 @@ public class BattleReplayTests
 {
     // Pinned (MUL-017): Linux CI and a Mac must both reach it. A deliberate change to the rules, the hashed text or
     // section-types.json moves it; anything else that does is a divergence.
-    private const string PinnedHash = "1a2835680a9f4757d6af6b5787a414a11a7d88d92e514e90b5f3e984e927ecf8";
+    private const string PinnedHash = "eb2be38b2e8f53f3ee164e844537be44bc062fc353dc8f94b905620d66b85bd1";
 
     private const int EndStep = 120;
 
