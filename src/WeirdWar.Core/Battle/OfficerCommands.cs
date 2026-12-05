@@ -108,7 +108,8 @@ namespace WeirdWar.Core.Battle
 
         public override string Canonical => Name("officerfire");
 
-        private protected override string? Validate(BattleState state, BattleOfficer officer) => officer.CannotFire(state.Step);
+        private protected override string? Validate(BattleState state, BattleOfficer officer) =>
+            state.AwaitsDeployment ? BattleState.NotStarted : officer.CannotFire(state.Step);
 
         private protected override void Apply(BattleState state, BattleOfficer officer) => officer.Fire(state);
     }

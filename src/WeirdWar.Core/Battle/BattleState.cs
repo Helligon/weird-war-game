@@ -135,6 +135,11 @@ namespace WeirdWar.Core.Battle
         /// <summary>Whether a player has yet to pick an Officer, which holds the clock (PCH-002).</summary>
         public bool AwaitsOfficerChoice => Sides.Any(side => side.AwaitsOfficerChoice);
 
+        // DEP-001: on a map with zones, sides may still be placing until the first step, so nothing is fired before it.
+        internal bool AwaitsDeployment => Step == 0 && Map.DeploymentPercent > 0;
+
+        internal const string NotStarted = "The battle has not started.";
+
         /// <summary>How the battle ended, or null while it goes on: there is no time limit (VIC-004).</summary>
         public BattleReport? Report { get; private set; }
 
