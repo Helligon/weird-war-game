@@ -286,7 +286,7 @@ namespace WeirdWar.Unity.Tests
         }
 
         [Test]
-        public void CMD_018_a_selected_Officer_is_offered_movement_orders_only_and_its_waypoints_are_drawn()
+        public void CMD_018_CMD_026_a_selected_Officer_is_offered_every_order_and_its_waypoints_and_target_line_are_drawn()
         {
             var session = Show(SkirmishSession.Start);
             var screen = host.GetComponent<SkirmishScreen>();
@@ -298,9 +298,12 @@ namespace WeirdWar.Unity.Tests
             screen.Draw();
             var panel = root.Q(SkirmishScreen.OrdersName);
 
-            CollectionAssert.AreEqual(new[] { "order-Stop", "order-ClearWaypoints", "order-FallBack" },
-                panel.Query<Button>().ToList().Where(b => b.style.display != DisplayStyle.None).Select(b => b.name).ToList());
-            StringAssert.DoesNotContain("target", panel.Q<Label>(SkirmishScreen.HelpName).text);
+            Assert.AreEqual(5, panel.Query<Button>().ToList().Count(b => b.style.display != DisplayStyle.None));
+            StringAssert.Contains("target", panel.Q<Label>(SkirmishScreen.HelpName).text);
+            var enemy = session.State.Sides[1 - session.OwnSide].Brigades[0].Sections[0];
+            Assert.IsTrue(session.State.ApplyCommand(new OfficerTargetCommand(officer.Id, enemy.Id)).Accepted);
+            screen.Draw();
+            Assert.AreEqual(1, Drawn(SkirmishScreen.TargetName));
 
             screen.Tactical.Give(TacticalOrder.FallBack);
             screen.Draw();

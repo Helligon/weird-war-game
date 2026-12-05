@@ -6,7 +6,7 @@ namespace WeirdWar.Screen
     /// <summary>The app's own command-line arguments. Others (Unity's) are ignored.</summary>
     public sealed class LaunchOptions
     {
-        private LaunchOptions(bool skirmish, bool overview, bool tactical, bool orders, bool target, string? screenshotPath, string situation, bool reveal, bool zoom, IReadOnlyList<(int Column, int Row)> clicks,
+        private LaunchOptions(bool skirmish, bool overview, bool tactical, bool orders, bool target, bool officer, string? screenshotPath, string situation, bool reveal, bool zoom, IReadOnlyList<(int Column, int Row)> clicks,
             IReadOnlyList<string> presses, (int Width, int Height) window)
         {
             Skirmish = skirmish;
@@ -14,6 +14,7 @@ namespace WeirdWar.Screen
             Tactical = tactical;
             Orders = orders;
             Target = target;
+            Officer = officer;
             Presses = presses;
             Window = window;
             Clicks = clicks;
@@ -37,6 +38,9 @@ namespace WeirdWar.Screen
 
         /// <summary>"-target": with -tactical, the run also targets an enemy Section and presses Protect.</summary>
         public bool Target { get; }
+
+        /// <summary>"-officer": with -tactical, the run selects the uncontrolled Officer instead of a Section.</summary>
+        public bool Officer { get; }
 
         /// <summary>"-screenshot path": render, save a PNG there and quit. Null for a normal start.</summary>
         public string? ScreenshotPath { get; }
@@ -66,6 +70,7 @@ namespace WeirdWar.Screen
             var tactical = false;
             var orders = false;
             var target = false;
+            var officer = false;
             string? screenshot = null;
             var situation = Situations.Start;
             var reveal = false;
@@ -81,6 +86,7 @@ namespace WeirdWar.Screen
                 else if (args[i] == "-tactical") tactical = true;
                 else if (args[i] == "-orders") orders = true;
                 else if (args[i] == "-target") target = true;
+                else if (args[i] == "-officer") officer = true;
                 else if (args[i] == "-situation") situation = Value(args, ref i);
                 else if (args[i] == "-reveal") reveal = true;
                 else if (args[i] == "-zoom") zoom = true;
@@ -88,7 +94,7 @@ namespace WeirdWar.Screen
                 else if (args[i] == "-press") presses.Add(Value(args, ref i));
                 else if (args[i] == "-window") window = Size(Value(args, ref i));
             }
-            return new LaunchOptions(skirmish, overview, tactical, orders, target, screenshot, situation, reveal, zoom, clicks, presses, window);
+            return new LaunchOptions(skirmish, overview, tactical, orders, target, officer, screenshot, situation, reveal, zoom, clicks, presses, window);
         }
 
         private static (int, int) Size(string value)
