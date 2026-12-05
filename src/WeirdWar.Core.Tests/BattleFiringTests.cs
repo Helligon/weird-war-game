@@ -29,7 +29,7 @@ public class BattleFiringTests
         var map = new BattleMap(At(-500, -500), At(500, 500), BattleEdge.West, BattleEdge.East, cover);
         var setup = new BattleSetup(
             new SideSetup("red", new[] { new BrigadeSetup(red, new BattleOfficerSetup("generic", redOfficer ?? At(-400, -400), default, playerControlled: true)) }),
-            new SideSetup("blue", new[] { new BrigadeSetup(blue, new BattleOfficerSetup("generic", blueOfficer ?? At(400, 400), default, playerControlled: true)) }),
+            new SideSetup("blue", new[] { new BrigadeSetup(blue.OrBystander(500, -500), new BattleOfficerSetup("generic", blueOfficer ?? At(400, 400), default, playerControlled: true)) }),
             map);
         return new BattleState(BattleSettings.Parse(json ?? Json()), seed, setup, SectionTypeTable.LoadShipped(), TestHits.Shipped, TestHits.Rules);
     }
@@ -495,7 +495,7 @@ public class BattleFiringTests
         var replayed = BattleState.Replay(BattleSettings.Parse(Json()), 5,
             new BattleSetup(
                 new SideSetup("red", new[] { new BrigadeSetup(new[] { One("shotgunners", 0, 0) }, new BattleOfficerSetup("generic", At(-400, -400), default, playerControlled: true)) }),
-                new SideSetup("blue", new[] { new BrigadeSetup(None, new BattleOfficerSetup("generic", At(400, 400), default, playerControlled: true)) }),
+                new SideSetup("blue", new[] { new BrigadeSetup(None.OrBystander(500, -500), new BattleOfficerSetup("generic", At(400, 400), default, playerControlled: true)) }),
                 one.Map),
             SectionTypeTable.LoadShipped(), TestHits.Shipped, TestHits.Rules, one.Log, 0);
 

@@ -65,7 +65,8 @@ public class BattleOrderTests
     [Fact]
     public void CMD_005_a_diagonal_walk_arrives_exactly_at_walking_speed()
     {
-        var state = Battle();
+        // The two Sections start together: silenced, so neither side loses on the way (VIC-001).
+        var state = Battle().HoldFire();
         Do(state, new MoveCommand(0, At(30, 40)));
 
         Steps(state, 25);

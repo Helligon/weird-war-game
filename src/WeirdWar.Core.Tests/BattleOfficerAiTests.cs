@@ -162,8 +162,10 @@ public class BattleOfficerAiTests
         var json = With("\"P-DAI-03\":2", interval);
         // Nothing but the Officers fire.
         var blue = new[] { Riflemen(40, 0) };
-        var ai = Battle(Setup(blue: blue), json);
-        var player = Battle(Setup(blue: blue, player: true), json);
+        // VIC-001: red needs a Section, placed so that the Officer is already where it protects it from.
+        var red = new[] { Riflemen(-6, 0) };
+        var ai = Battle(Setup(red, blue), json);
+        var player = Battle(Setup(red, blue, player: true), json);
 
         var aiSteps = Run(ai, 61).Select(s => s.Step).ToList();
         var playerShots = Enumerable.Range(0, 61).Count(_ =>

@@ -33,7 +33,7 @@ public class BattleDefaultMovementTests
             defences ?? Array.Empty<DefenceArea>(), cover ?? Array.Empty<CoverObject>());
         var setup = new BattleSetup(
             new SideSetup("red", new[] { new BrigadeSetup(red, new BattleOfficerSetup("generic", At(-400, 0), default, playerControlled: true)) }),
-            new SideSetup("blue", new[] { new BrigadeSetup(blue, new BattleOfficerSetup("generic", blueOfficer ?? At(400, 0), default, playerControlled: true)) }),
+            new SideSetup("blue", new[] { new BrigadeSetup(blue.OrBystander(500, -500), new BattleOfficerSetup("generic", blueOfficer ?? At(400, 0), default, playerControlled: true)) }),
             map);
         return new BattleState(BattleSettings.Parse(json), 1, setup, SectionTypeTable.LoadShipped(), TestHits.Shipped, TestHits.Rules);
     }
