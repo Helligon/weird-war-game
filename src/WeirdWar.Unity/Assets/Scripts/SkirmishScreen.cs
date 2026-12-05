@@ -14,7 +14,7 @@ namespace WeirdWar.Unity
 {
     /// <summary>
     /// The greybox battle scene: flat-shaded shapes with name labels, seen from behind the player's Officer
-    /// (PCH-001), or by a fixed camera over the whole map when asked for or when the player has no Officer (PCH-006).
+    /// (PCH-001), from straight above in the tactical view (CMD-001), or by a fixed camera over the whole map when asked for or when the player has no Officer (PCH-006).
     /// It reads the battle through <see cref="SkirmishSession"/>, passes input to <see cref="OfficerControls"/> and
     /// holds no rules (DLV-012). Battle X is world X and battle Y is
     /// world Z, in metres.
@@ -64,12 +64,16 @@ namespace WeirdWar.Unity
         /// <summary>The player's controls of the battle shown.</summary>
         public OfficerControls Controls { get; private set; }
 
+        /// <summary>The switch to and from the tactical view.</summary>
+        public TacticalView Tactical { get; private set; }
+
         /// <summary>Builds the ground, cover and edges, then draws the battle as it stands.</summary>
         public void Show(SkirmishSession battle, Camera camera, VisualElement root, bool overview = false)
         {
             session = battle;
             overviewOnly = overview;
             Controls = new OfficerControls(battle, new ThirdPersonSettings());
+            Tactical = new TacticalView(battle, Controls, new TacticalSettings());
             view = camera;
             overlay = root;
             overlay.Clear();
@@ -134,9 +138,30 @@ namespace WeirdWar.Unity
                     yield break;
                 }
             }
+            // "-tactical": the switch, the whole sweep, then a click on the first own Section. The key and the mouse
+            // themselves are the EditMode tests'.
+            if (options.Tactical && !ShowTactical())
+            {
+                Debug.LogError("The tactical view selected no Section");
+                Application.Quit(1);
+                yield break;
+            }
             for (var i = 0; i < 5; i++) yield return null;
             yield return new WaitForEndOfFrame();
             CampaignScreen.SaveAndQuit(options.ScreenshotPath);
+        }
+
+        private bool ShowTactical()
+        {
+            Tactical.Update(new OfficerInput { SwitchView = true }, 0, view.aspect);
+            Tactical.Update(default, Tactical.Settings.SweepSeconds, view.aspect);
+            Draw();
+            var section = session.State.Sides[session.OwnSide].Brigades[0].Sections[0];
+            var at = view.WorldToViewportPoint(new Vector3(SkirmishSession.Metres(section.Position.X),
+                BattleView.UnitHeight / 2, SkirmishSession.Metres(section.Position.Y)));
+            Tactical.Update(new OfficerInput { Click = true, PointerX = at.x, PointerY = at.y }, 0, view.aspect);
+            Draw();
+            return Tactical.SelectedSectionId == section.Id;
         }
 
         private static IEnumerator Click(Mouse mouse, Vector2 at)
@@ -165,7 +190,7 @@ namespace WeirdWar.Unity
             if (running) Play(Time.unscaledDeltaTime);
             Draw();
             if (!running) return;
-            var held = !overviewOnly && Controls.Captured && Controls.Officer != null && session.Result == null;
+            var held = !overviewOnly && !Tactical.Active && Controls.Captured && Controls.Officer != null && session.Result == null;
             UnityEngine.Cursor.lockState = held ? CursorLockMode.Locked : CursorLockMode.None;
             UnityEngine.Cursor.visible = !held;
         }
@@ -176,7 +201,9 @@ namespace WeirdWar.Unity
             // VIC-001: once there is a result the battle stops.
             if (session.Result != null) return;
             // From the overview there are no controls.
-            if (!overviewOnly) Controls.Update(OfficerInputReader.Read(Keyboard.current, Mouse.current), seconds);
+            if (!overviewOnly)
+                Tactical.Update(OfficerInputReader.Read(Keyboard.current, Mouse.current,
+                    new Vector2(view.pixelWidth, view.pixelHeight)), seconds, view.aspect);
             session.Elapse(seconds);
         }
 
@@ -212,6 +239,10 @@ namespace WeirdWar.Unity
                     labels[wanted.Key] = label = Box(overlay, wanted.Key, wanted.Own ? Own : Enemy);
                 label.AddToClassList(LabelClass);
                 label.text = wanted.Text;
+                // CMD-016: the one selected Section stands out.
+                var selected = wanted.Key == "section-" + Tactical.SelectedSectionId;
+                label.style.backgroundColor = (Color)Colour(selected ? OfficerMark : Background);
+                label.style.color = selected ? (Color)Colour(Background) : (Color)PixelStyle.Text;
                 label.style.fontSize = size.TextPixels;
                 // Above the heads of what it names, whatever the window's shape.
                 var head = (wanted.Officer ? BattleView.OfficerHeight : BattleView.UnitHeight) + 0.8f;
@@ -287,17 +318,20 @@ namespace WeirdWar.Unity
         {
             view.clearFlags = CameraClearFlags.SolidColor;
             view.backgroundColor = Colour(Background);
-            var pose = overviewOnly ? null : Controls.Camera;
-            aimLine.gameObject.SetActive(pose != null);
-            if (pose is CameraPose at)
+            var pose = overviewOnly ? null : Tactical.Camera(view.aspect);
+            var aiming = pose != null && !Tactical.Active;
+            aimLine.gameObject.SetActive(aiming);
+            if (pose is ViewPose at)
             {
                 view.orthographic = false;
                 view.fieldOfView = Controls.Settings.FieldOfView;
                 view.transform.position = new Vector3(at.X, at.Height, at.Y);
-                view.transform.LookAt(new Vector3(at.LookX, 0, at.LookY));
+                // Unity's yaw is clockwise from north.
+                view.transform.rotation = Quaternion.Euler(at.Pitch, 90 - at.Yaw, 0);
+                if (!aiming) return;
 
                 var officer = Controls.Officer.Position;
-                var along = new Vector3(at.LookX - at.X, 0, at.LookY - at.Y).normalized;
+                var along = Quaternion.Euler(0, 90 - at.Yaw, 0) * Vector3.forward;
                 var (from, to) = (Controls.Settings.AimLineStart, Controls.Settings.AimLineEnd);
                 aimLine.localPosition = new Vector3(SkirmishSession.Metres(officer.X), AimHeight,
                     SkirmishSession.Metres(officer.Y)) + along * ((from + to) / 2);
