@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using WeirdWar.Core.Battle;
 using WeirdWar.Core.Maps;
@@ -140,6 +141,90 @@ public class DeploymentPatternTests
         Assert.Equal(Pieces.PatternPlaces(Map(), 0, DeploymentPattern.Scattered, Largest, 11),
             BattleMapPieces.LoadShipped().PatternPlaces(Map(), 0, DeploymentPattern.Scattered, Largest, 11));
 
+    private static string Shipped => File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Data", "battle-pieces.json"));
+
+    private static string Changed(string from, string to)
+    {
+        Assert.Contains(from, Shipped);
+        return Shipped.Replace(from, to);
+    }
+
+    // The largest that fits 13 places in the shipped zone, 80 m along the edge and 21.6 m deep, then one metre more.
+    [Theory]
+    [InlineData("\"column-spacing\": 5", "\"column-spacing\": 6", "\"column-spacing\": 7")]
+    [InlineData("\"scattered-gap\": 3", "\"scattered-gap\": 6", "\"scattered-gap\": 7")]
+    [InlineData("\"bunched-spacing\": 3", "\"bunched-spacing\": 7", "\"bunched-spacing\": 8")]
+    [InlineData("\"split-gap\": 30", "\"split-gap\": 68", "\"split-gap\": 69")]
+    public void DEP_002_a_pattern_too_large_for_the_zone_is_an_error_at_load(string from, string fits, string over)
+    {
+        var pieces = BattleMapPieces.Parse(Changed(from, fits));
+        var map = pieces.Generate(TerrainType.Open, 7);
+        var zone = map.DeploymentZone(0)!;
+        foreach (var pattern in Enum.GetValues<DeploymentPattern>())
+            for (var count = 1; count <= Largest; count++)
+                Assert.All(pieces.PatternPlaces(map, 0, pattern, count, 3), p => Assert.True(p.X >= zone.Min.X
+                    && p.X <= zone.Max.X && p.Y >= zone.Min.Y && p.Y <= zone.Max.Y));
+
+        Assert.Throws<FormatException>(() => BattleMapPieces.Parse(Changed(from, over)));
+    }
+
+    [Theory]
+    [InlineData("\"column-spacing\": 5, ", "")]
+    [InlineData("\"scattered-gap\": 3, ", "")]
+    [InlineData("\"bunched-spacing\": 3, ", "")]
+    [InlineData(", \"split-gap\": 30", "")]
+    [InlineData("\"split-gap\": 30", "\"split-gap\": 0")]
+    [InlineData("\"P-CMD-02\": 12,", "")]
+    [InlineData("\"P-DEP-01\": { \"match\": 70, \"other\": 10 },", "")]
+    [InlineData("\"match\": 70, ", "")]
+    [InlineData("\"match\": 70", "\"match\": 71")]
+    public void DLV_014_a_missing_or_bad_pattern_value_is_an_error_at_load(string from, string to) =>
+        Assert.Throws<FormatException>(() => BattleMapPieces.Parse(Changed(from, to)));
+
+    [Fact]
+    public void DEP_002_the_zone_is_checked_for_the_most_Sections_a_side_may_have() =>
+        Assert.Contains("\"P-CMD-02\": " + (Largest - 1) + ",",
+            File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Data", "skirmish.json")));
+
+    private static Dictionary<DeploymentPattern, int> Drawn(TerrainType terrain, bool trenched) =>
+        Enumerable.Range(0, 4000).GroupBy(seed => Pieces.ChoosePattern(terrain, trenched, 0, (ulong)seed))
+            .ToDictionary(g => g.Key, g => g.Count());
+
+    // P-DEP-01: 70% for the match and 10% for each other, over 4000 seeds.
+    private static void AssertWeighted(DeploymentPattern match, Dictionary<DeploymentPattern, int> drawn) =>
+        Assert.All(Enum.GetValues<DeploymentPattern>(), pattern =>
+            Assert.InRange(drawn[pattern], pattern == match ? 2650 : 320, pattern == match ? 2950 : 480));
+
+    [Theory]
+    [InlineData(TerrainType.Open, false, DeploymentPattern.Scattered)]
+    [InlineData(TerrainType.River, false, DeploymentPattern.Split)]
+    [InlineData(TerrainType.Open, true, DeploymentPattern.Bunched)]
+    [InlineData(TerrainType.River, true, DeploymentPattern.Bunched)]
+    public void BMP_003_the_pattern_matching_the_terrain_has_the_main_weight(
+        TerrainType terrain, bool trenched, DeploymentPattern match) => AssertWeighted(match, Drawn(terrain, trenched));
+
+    [Fact]
+    public void DEP_003_the_weights_come_from_the_data()
+    {
+        var pieces = BattleMapPieces.Parse(Changed("\"match\": 70, \"other\": 10", "\"match\": 100, \"other\": 0"));
+
+        Assert.All(Enumerable.Range(0, 100), seed =>
+            Assert.Equal(DeploymentPattern.Split, pieces.ChoosePattern(TerrainType.River, false, 1, (ulong)seed)));
+    }
+
+    [Fact]
+    public void DEP_003_the_same_seed_gives_the_same_pattern()
+    {
+        var other = BattleMapPieces.LoadShipped();
+
+        Assert.All(Enumerable.Range(0, 100), seed => Assert.Equal(
+            Pieces.ChoosePattern(TerrainType.Open, false, 0, (ulong)seed),
+            other.ChoosePattern(TerrainType.Open, false, 0, (ulong)seed)));
+        // Each side draws its own.
+        Assert.Contains(Enumerable.Range(0, 100), seed => Pieces.ChoosePattern(TerrainType.Open, false, 0, (ulong)seed)
+            != Pieces.ChoosePattern(TerrainType.Open, false, 1, (ulong)seed));
+    }
+
     [Fact]
     public void DEP_002_a_placement_command_for_an_Overextended_Brigade_is_rejected()
     {
@@ -161,6 +246,7 @@ public class DeploymentPatternTests
         var result = state.ApplyCommand(new PlaceSectionCommand(0, map.DefaultDeployment(0, 1)[0]));
 
         Assert.False(result.Accepted);
+        Assert.Equal("An Overextended Brigade does not choose where it deploys.", result.Reason);
         Assert.Equal(before, state.ComputeHash());
         Assert.Empty(state.Log);
     }
