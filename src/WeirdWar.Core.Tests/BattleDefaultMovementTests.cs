@@ -197,7 +197,7 @@ public class BattleDefaultMovementTests
         Steps(state, 1);
         var after = Section(state, 0).Position;
 
-        // Fall back walks west and Protect to its place in front of the ward; none carries on towards the enemy.
+        // Fall back walks west and Protect to its place in front of the ward, not along the default's line to the enemy.
         if (order == "fallback") Assert.True(after.X < before.X);
         // The ward is off the line to the enemy too.
         else if (order == "protect") Assert.True(after.Y > before.Y);

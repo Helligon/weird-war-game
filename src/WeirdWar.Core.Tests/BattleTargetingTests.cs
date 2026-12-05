@@ -483,4 +483,77 @@ public class BattleTargetingTests
         Assert.True(BattleSettings.LoadShipped().ProtectDistance > Fixed.Zero);
         Assert.Throws<FormatException>(() => BattleSettings.Parse(Json.Replace("\"P-CMD-15\"", "\"other\"")));
     }
+
+    [Fact]
+    public void CMD_010_opposing_Sections_on_the_same_point_both_fire_and_hit()
+    {
+        var state = Battle(new[] { Rifles(0, 0) }, new[] { Rifles(0, 0) });
+        var (red, blue) = (Section(state, 0), Section(state, 1));
+        var (redHealth, blueHealth) = (red.Health, blue.Health);
+
+        state.Advance();
+
+        Assert.Equal(new[] { 0, 1 }, state.Shots.Select(s => s.ShooterSectionId).OrderBy(id => id));
+        Assert.True(red.Health < redHealth);
+        Assert.True(blue.Health < blueHealth);
+    }
+
+    [Fact]
+    public void CMD_010_a_Unit_standing_on_the_aim_point_at_its_Sections_centre_fires_the_way_the_Section_faces()
+    {
+        var west = FixedAngle.FromDegrees(180);
+        var shooter = new SectionSetup("riflemen", Rifles(0, 0).Health, At(0, 0), west);
+        var state = Battle(new[] { shooter }, new[] { Rifles(0, 0) }).HoldFire(1);
+
+        Assert.Equal(west, Assert.Single(Run(state, 1)).Direction);
+    }
+
+    [Fact]
+    public void CMD_010_a_protector_whose_place_is_an_enemys_point_fires_on_it()
+    {
+        // The edge of the map puts the protector on the enemy (500,0).
+        var state = Battle(new[] { Rifles(490, 0), Rifles(498, 0) }, new[] { Rifles(500, 0) }).HoldFire(1, 2).HoldStill(1, 2);
+        Do(state, new ProtectCommand(0, 1));
+        Run(state, 20);
+        Assert.Equal(At(500, 0), Section(state, 0).Position);
+
+        var health = Section(state, 2).Health;
+        var shots = Run(state, 20);
+
+        Assert.NotEmpty(shots);
+        Assert.True(Section(state, 2).IsDestroyed || Section(state, 2).Health < health);
+    }
+
+    [Fact]
+    public void VIC_001_a_battle_between_Sections_on_the_same_point_ends_and_replays_the_same()
+    {
+        BattleState Fought()
+        {
+            var state = Battle(new[] { Rifles(0, 0) }, new[] { Rifles(0, 0) });
+            for (var i = 0; i < 600 && state.Report == null; i++) state.Advance();
+            return state;
+        }
+
+        var first = Fought();
+        Assert.NotNull(first.Report);
+        Assert.Equal(first.ComputeHash(), Fought().ComputeHash());
+    }
+
+    [Fact]
+    public void DAI_005_an_uncontrolled_Officer_fires_on_an_enemy_on_the_same_point()
+    {
+        var map = new BattleMap(At(-500, -500), At(500, 500), BattleEdge.West, BattleEdge.East, Array.Empty<CoverObject>());
+        var setup = new BattleSetup(
+            new SideSetup("red", new[] { new BrigadeSetup(Array.Empty<SectionSetup>(), new BattleOfficerSetup("generic", At(0, 0), default)) }),
+            new SideSetup("blue", new[] { new BrigadeSetup(new[] { Rifles(0, 0) }, new BattleOfficerSetup("generic", At(400, 400), default, playerControlled: true)) }),
+            map);
+        var state = new BattleState(BattleSettings.Parse(Json), 1, setup, SectionTypeTable.LoadShipped(), TestHits.Shipped, TestHits.Rules)
+            .HoldFire(0);
+        var health = Section(state, 0).Health;
+
+        state.Advance();
+
+        Assert.Single(state.Shots);
+        Assert.True(Section(state, 0).IsDestroyed || Section(state, 0).Health < health);
+    }
 }
