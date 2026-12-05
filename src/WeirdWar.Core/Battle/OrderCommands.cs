@@ -150,13 +150,17 @@ namespace WeirdWar.Core.Battle
 
         public override string Canonical => Name("target") + " " + TargetSectionId.ToString(CultureInfo.InvariantCulture);
 
-        private protected override string? Validate(BattleState state, BattleSection section)
+        private protected override string? Validate(BattleState state, BattleSection section) =>
+            Refusal(state, state.SideOf(section), TargetSectionId);
+
+        // Shared with an Officer's Target (CMD-018).
+        internal static string? Refusal(BattleState state, BattleSide own, int targetSectionId)
         {
-            var target = state.Sections.FirstOrDefault(s => s.Id == TargetSectionId);
-            if (target == null) return "There is no Section " + TargetSectionId.ToString(CultureInfo.InvariantCulture) + ".";
+            var target = state.Sections.FirstOrDefault(s => s.Id == targetSectionId);
+            if (target == null) return "There is no Section " + targetSectionId.ToString(CultureInfo.InvariantCulture) + ".";
             if (target.IsDestroyed) return "That Section has been destroyed.";
             if (target.HasEscaped) return "That Section has left the battle.";
-            return state.SideOf(target) == state.SideOf(section) ? "Only an enemy Section can be targeted." : null;
+            return state.SideOf(target) == own ? "Only an enemy Section can be targeted." : null;
         }
 
         private protected override void Apply(BattleState state, BattleSection section) =>
@@ -175,11 +179,15 @@ namespace WeirdWar.Core.Battle
 
         public override string Canonical => Name("targetground") + " " + Area.Canonical;
 
-        private protected override string? Validate(BattleState state, BattleSection section)
+        private protected override string? Validate(BattleState state, BattleSection section) =>
+            Refusal(state, section.Weapon, Area);
+
+        // Shared with an Officer's Target ground (CMD-018).
+        internal static string? Refusal(BattleState state, Weapon weapon, GroundArea area)
         {
-            if (!state.Map.Contains(Area.Centre)) return "That is off the battlefield.";
+            if (!state.Map.Contains(area.Centre)) return "That is off the battlefield.";
             // The upper limit also keeps every aim point within Fixed.
-            return Area.Radius < Fixed.Zero || Area.Radius > Fixed.FromInt(section.Weapon.Range)
+            return area.Radius < Fixed.Zero || area.Radius > Fixed.FromInt(weapon.Range)
                 ? "The area's radius must be from 0 to the weapon's range."
                 : null;
         }
@@ -198,14 +206,23 @@ namespace WeirdWar.Core.Battle
 
         private protected override string? Validate(BattleState state, BattleSection section)
         {
-            var ally = state.Sections.FirstOrDefault(s => s.Id == AllySectionId);
-            if (ally == null) return "There is no Section " + AllySectionId.ToString(CultureInfo.InvariantCulture) + ".";
+            if (section.Id == AllySectionId) return "A Section cannot protect itself.";
+            var refusal = Refusal(state, state.SideOf(section), AllySectionId);
+            if (refusal != null) return refusal;
+            // No protected Section is ever a protector, so Protects cannot form a ring.
+            return state.Sections.Any(s => s.IsProtecting(section)) || state.Officers.Any(o => o.IsProtecting(section))
+                ? "A protected Section cannot protect another."
+                : null;
+        }
+
+        // Shared with an Officer's Protect (CMD-018).
+        internal static string? Refusal(BattleState state, BattleSide own, int allySectionId)
+        {
+            var ally = state.Sections.FirstOrDefault(s => s.Id == allySectionId);
+            if (ally == null) return "There is no Section " + allySectionId.ToString(CultureInfo.InvariantCulture) + ".";
             if (ally.IsDestroyed) return "That Section has been destroyed.";
             if (ally.HasEscaped) return "That Section has left the battle.";
-            if (ally == section) return "A Section cannot protect itself.";
-            if (state.SideOf(ally) != state.SideOf(section)) return "Only an allied Section can be protected.";
-            // No protected Section is ever a protector, so Protects cannot form a ring.
-            if (state.Sections.Any(s => s.IsProtecting(section))) return "A protected Section cannot protect another.";
+            if (state.SideOf(ally) != own) return "Only an allied Section can be protected.";
             return state.Sections.Any(ally.IsProtecting) ? "A Section that is protecting another cannot be protected." : null;
         }
 

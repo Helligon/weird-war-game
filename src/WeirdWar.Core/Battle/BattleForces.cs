@@ -723,6 +723,7 @@ namespace WeirdWar.Core.Battle
             {
                 _playerControlled = value;
                 if (!value) return;
+                Engage(null, null, null);
                 _orders.Clear();
                 _orders.EndStop();
             }
@@ -748,7 +749,38 @@ namespace WeirdWar.Core.Battle
 
         internal void ClearWaypoints() => _orders.Clear();
 
-        internal void FallBack() => _orders.FallBack(_map.PointOnEdge(Position, _ownEdge));
+        internal void FallBack()
+        {
+            Engage(null, null, null);
+            _orders.FallBack(_map.PointOnEdge(Position, _ownEdge));
+        }
+
+        /// <summary>The enemy Section to attack, or null (CMD-018, CMD-008).</summary>
+        public BattleSection? Target { get; private set; }
+
+        /// <summary>The area of ground to fire into, or null (CMD-018, CMD-009).</summary>
+        public GroundArea? GroundTarget { get; private set; }
+
+        /// <summary>The allied Section being guarded by order, or null (CMD-018, CMD-010).</summary>
+        public BattleSection? Protected { get; private set; }
+
+        /// <summary>Replaces the engagement order, as a Section's.</summary>
+        internal void Engage(BattleSection? target, GroundArea? ground, BattleSection? ward)
+        {
+            Target = target;
+            GroundTarget = ground;
+            Protected = ward;
+        }
+
+        /// <summary>As a Section's, Protect clears a hold, now or pending (CMD-010).</summary>
+        internal void Protect(BattleSection ward)
+        {
+            _orders.EndStop();
+            Engage(null, null, ward);
+        }
+
+        /// <summary>Whether it has a live Protect order on that Section (CMD-010).</summary>
+        internal bool IsProtecting(BattleSection ward) => !IsDead && Protected == ward && !ward.IsDestroyed && !ward.HasEscaped;
 
         // Whether this step moved the Officer to keep up with a Section (DAI-005).
         internal bool IsFollowing { get; private set; }

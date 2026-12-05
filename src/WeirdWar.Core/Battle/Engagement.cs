@@ -77,32 +77,67 @@ namespace WeirdWar.Core.Battle
             FixedVector2.Dot(to - from, enemy - to) < Fixed.Zero;
 
         /// <summary>
-        /// One step of an uncontrolled Officer's Protect (DAI-005): it keeps in front of the nearest friendly Section,
-        /// as CMD-010 does, at P-DAI-02. With none left it stays where it is.
+        /// One step of an uncontrolled Officer's movement without waypoints. Ordered to Protect, it keeps in front of
+        /// that Section at P-CMD-15 (CMD-018, CMD-010); with a Target or Target ground order it stays, as a Section does.
+        /// Otherwise it protects the nearest friendly Section at P-DAI-02 (DAI-005). With none left it stays.
         /// </summary>
         public static void Advance(BattleState state, BattleOfficer officer)
         {
             if (officer.IsPlayerControlled || officer.IsDead) return;
-            // Ordering keeps setup order on a tie.
-            var ward = state.SideOf(officer).Brigades.SelectMany(brigade => brigade.Sections)
-                .Where(s => !s.IsDestroyed && !s.HasEscaped)
-                .OrderBy(s => (s.Position - officer.Position).Length)
-                .FirstOrDefault();
+            // An order whose Section is gone is no order (DAI-006).
+            var ward = Present(officer.Protected);
+            var distance = state.Settings.ProtectDistance;
+            if (ward == null)
+            {
+                if (officer.GroundTarget != null || Present(officer.Target) != null) return;
+                // Ordering keeps setup order on a tie.
+                ward = state.SideOf(officer).Brigades.SelectMany(brigade => brigade.Sections)
+                    .Where(s => !s.IsDestroyed && !s.HasEscaped)
+                    .OrderBy(s => (s.Position - officer.Position).Length)
+                    .FirstOrDefault();
+                distance = state.Settings.OfficerProtectDistance;
+            }
             if (ward != null)
-                officer.Follow(ward.Position, state.Settings.OfficerProtectDistance, state.EnemiesOf(state.SideOf(officer)),
+                officer.Follow(ward.Position, distance, state.EnemiesOf(state.SideOf(officer)),
                     Fixed.FromInt(state.Settings.CoverDistance));
         }
 
-        /// <summary>An uncontrolled Officer fires at the nearest enemy it can reach from here (DAI-005, CMD-010).</summary>
+        /// <summary>
+        /// An uncontrolled Officer fires at what it was ordered to (CMD-018), or else at the nearest enemy it can reach
+        /// from here (DAI-005, CMD-010).
+        /// </summary>
         public static void Fire(BattleState state, BattleOfficer officer)
         {
             if (officer.IsPlayerControlled || officer.IsDead || officer.CannotFire(state.Step) != null) return;
-            var points = Enemies(state, state.SideOf(officer)).SelectMany(enemy => enemy.Points);
-            if (!(InReach(officer.Position, officer.Weapon, points) is FixedVector2 aim)) return;
+            if (!(Aim(state, officer) is FixedVector2 aim)) return;
             var to = aim - officer.Position;
             // An enemy on the same point is hit whichever way the Officer faces.
             if (!to.Equals(default)) officer.Facing = FixedAngle.Atan2(to.Y, to.X);
             officer.Fire(state);
+        }
+
+        private static BattleSection? Present(BattleSection? section) =>
+            section == null || section.IsDestroyed || section.HasEscaped ? null : section;
+
+        private static FixedVector2? Aim(BattleState state, BattleOfficer officer)
+        {
+            FixedVector2? Nearest(IEnumerable<FixedVector2> points) => InReach(officer.Position, officer.Weapon, points);
+            FixedVector2? Any() => Nearest(Enemies(state, state.SideOf(officer)).SelectMany(enemy => enemy.Points));
+            // Out of reach, only a holding Officer fires at others (DAI-004).
+            FixedVector2? Holding() => officer.Order == SectionOrder.Holding ? Any() : null;
+
+            if (Present(officer.Target) is BattleSection target) return Nearest(target.UnitPositions) ?? Holding();
+            if (officer.GroundTarget is GroundArea area)
+                return Nearest(new[] { area.Centre }) == null ? Holding() : PointIn(state, area);
+            return Any();
+        }
+
+        // Each firing goes at a new point in the area, from the seeded random source (MUL-015).
+        private static FixedVector2 PointIn(BattleState state, GroundArea area)
+        {
+            var angle = FixedAngle.FromRaw(unchecked((uint)(state.Random.NextInt(1 << 16) << 16)));
+            var distance = Fixed.FromRaw(area.Radius.Raw * state.Random.NextInt(DistanceSteps + 1) / DistanceSteps);
+            return area.Centre + new FixedVector2(angle.Cos(), angle.Sin()) * distance;
         }
 
         private static FixedVector2? Aim(BattleState state, BattleSection section)
@@ -114,10 +149,7 @@ namespace WeirdWar.Core.Battle
             if (section.GroundTarget is GroundArea area)
             {
                 if (InReach(section, new[] { area.Centre }) == null) return WhileHolding(state, section);
-                // Each firing goes at a new point in the area, from the seeded random source (MUL-015).
-                var angle = FixedAngle.FromRaw(unchecked((uint)(state.Random.NextInt(1 << 16) << 16)));
-                var distance = Fixed.FromRaw(area.Radius.Raw * state.Random.NextInt(DistanceSteps + 1) / DistanceSteps);
-                return area.Centre + new FixedVector2(angle.Cos(), angle.Sin()) * distance;
+                return PointIn(state, area);
             }
 
             if (section.Protected == null || section.Protected.IsDestroyed || section.Protected.HasEscaped)

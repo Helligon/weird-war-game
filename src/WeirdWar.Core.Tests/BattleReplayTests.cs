@@ -7,7 +7,7 @@ public class BattleReplayTests
 {
     // Pinned (MUL-017): Linux CI and a Mac must both reach it. A deliberate change to the rules, the hashed text or
     // section-types.json moves it; anything else that does is a divergence.
-    private const string PinnedHash = "8925ded1db38c4ea20db06f28e0fa29c8c0e32bdc2b90bdf99907562057a6c51";
+    private const string PinnedHash = "138eaaa8553977b766e1508c91ec272e886fb82c249bd5884a5de7fab045a03b";
 
     private const int EndStep = 120;
 
@@ -90,6 +90,9 @@ public class BattleReplayTests
         (102, new OfficerHoldCommand(1)),
         (105, new OfficerClearWaypointsCommand(1)),
         (106, new OfficerFallBackCommand(1)),
+        (107, new OfficerTargetCommand(1, 4)),
+        (108, new OfficerTargetGroundCommand(1, At(0, 30), Fixed.FromInt(2))),
+        (109, new OfficerProtectCommand(1, 0)),
     };
 
     private static BattleState Run()

@@ -331,6 +331,8 @@ namespace WeirdWar.Core.Battle
                         text.Append(string.Format(CultureInfo.InvariantCulture, " {0},{1},{2}",
                             officer.Waypoints[i].X.Raw, officer.Waypoints[i].Y.Raw, officer.Sprints[i] ? 1 : 0));
                     text.Append('\n');
+                    text.Append(string.Format(CultureInfo.InvariantCulture, "attack={0} ground={1} protect={2}\n",
+                        officer.Target?.Id ?? -1, officer.GroundTarget?.Canonical ?? "-", officer.Protected?.Id ?? -1));
                     text.Append(string.Format(CultureInfo.InvariantCulture,
                         "weapon={0} range={1} interval={2} spread={3} shots={4} damage={5} next={6}\n",
                         officer.Weapon.Id, officer.Weapon.Range, officer.FiringInterval, officer.Weapon.Spread,
