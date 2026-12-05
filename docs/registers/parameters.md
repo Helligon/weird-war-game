@@ -110,7 +110,6 @@ Every tunable value in one place, generated from the **Parameters** tables in th
 | P-DAI-01 | Nearby cover distance (DAI-001) | 25 m (Spike 2 placeholder) | proposed | [[default-ai-behaviour]] |
 | P-DAI-02 | Protect distance: how far in front of the protected Section an uncontrolled officer stands (DAI-005, DEC-102) | 6 m (Spike 2 placeholder) | proposed | [[default-ai-behaviour]] |
 | P-DAI-03 | Time between an uncontrolled officer's shots (DAI-005, DEC-102) | 2 s (Spike 2 placeholder) | proposed | [[default-ai-behaviour]] |
-| P-DAI-04 | Hit chance of an uncontrolled officer's shot, rolled on the battle's seeded random source (DAI-005, DEC-102) | 0.5 (Spike 2 placeholder) | proposed | [[default-ai-behaviour]] |
 | P-DEP-01 | Terrain → pattern weights | – | open | [[deployment]] |
 | P-DEP-02 | Max Brigades per side (= 2) | – | decided | [[deployment]] |
 | P-DEP-03 | Overextended reinforcement timer (longer than P-DEP-05; DEC-111 removed the separate Low tier and the longest-timer row; its number, 04, is not reused) | – | open | [[deployment]] |
@@ -123,6 +122,7 @@ Every tunable value in one place, generated from the **Parameters** tables in th
 | P-MOR-05 | Morale change per event (catalogue) | The event table above; "nearby" is 20 m | placeholder | [[morale]] |
 | P-MOR-06 | Natural morale recovery rate | 1 percentage point per second | placeholder | [[morale]] |
 | P-MOR-07 | Base morale change after a win / loss (DEC-139) | 10 percentage points, up after a win and down after a loss (DEC-140) | placeholder | [[morale]] |
+| P-MOR-08 | How near cover must be for a routing Section to detour to it (MOR-012) | 25 m | placeholder | [[morale]] |
 | P-PCH-01 | Leaderless morale penalty: 20 percentage points, on top of the loss for the death itself | – | placeholder | [[player-character]] |
 | P-VIC-01 | Escaped-rout health (at most 25% of full) and morale penalty (open) | – | placeholder | [[victory-and-routing]] |
 | P-VIC-02 | Rout threshold (see P-MOR-02) | – | decided | [[victory-and-routing]] |

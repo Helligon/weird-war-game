@@ -5,7 +5,7 @@ status: decided
 phase: unassigned
 tags: [battle]
 related: ["[[commands]]", "[[veterancy]]", "[[cross-faction-units]]"]
-updated: 2026-12-04
+updated: 2026-12-05
 ---
 
 # Victory and routing
@@ -14,7 +14,7 @@ updated: 2026-12-04
 A battle is won by destroying or routing every enemy Unit. There is no time limit.
 
 ## Rules
-- **VIC-001** (`decided`): A side MUST win when every enemy Unit is destroyed or routed.
+- **VIC-001** (`decided`): A side MUST win when every enemy Unit is destroyed or routed. (DEC-174) A Section counts as routed as soon as it starts routing; any still routing when the battle ends count as escaped.
 - **VIC-002** (`decided`): Routing Units MUST try to leave the map by their own side's edge, or die trying.
 - **VIC-003** (`decided`): Routed Units that escape MUST survive with low health and a morale penalty (P-VIC-01). They are not destroyed.
 - **VIC-004** (`decided`): Battles MUST have no time limit (the only timer is for reinforcements; see [[deployment]]).
