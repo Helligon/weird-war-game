@@ -206,8 +206,11 @@ public class SectionTypeTests
         var markers = root.GetProperty("placeholders");
 
         Assert.Contains("placeholder (open)", root.GetProperty("status").GetString());
-        foreach (var field in new[] { "spCost", "healthPerUnit", "maxUnits", "health", "sight", "capacityContribution", "consumptionPerHex" })
+        foreach (var field in new[] { "spCost", "health", "sight", "capacityContribution", "consumptionPerHex" })
             Assert.Contains("placeholder (open)", markers.GetProperty(field).GetString());
+        // DEC-170: these two have the parameter status "placeholder" in hierarchy.md.
+        Assert.StartsWith("placeholder: P-HIE-01", markers.GetProperty("maxUnits").GetString());
+        Assert.StartsWith("placeholder: P-HIE-02", markers.GetProperty("healthPerUnit").GetString());
         Assert.Contains("placeholder (proposed)", markers.GetProperty("class.sappers").GetString());
         Assert.Contains("P-ROS-01", markers.GetProperty("type.field-gun").GetString());
         // Every field used by a type is covered by a marker, so a new value cannot slip in unmarked.

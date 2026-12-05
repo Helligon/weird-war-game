@@ -1,0 +1,19 @@
+{
+  "stepsPerSecond": 30,
+  "P-CMD-01": 2,
+  "status": "P-CMD-09 and P-CMD-10 are placeholders (DEC-170): sprint and walking speed per Section type, in centimetres per second. P-CMD-04 is a placeholder (proposed): next-to-cover distance, in metres. P-CMD-05 to P-CMD-08 and P-CMD-11 to P-CMD-15 are placeholders (DEC-170): weapon and Protect values, with range in metres, rate in firings a minute, spread in tenths of a degree and sizes in centimetres. The officer entries (speeds, officer-rifle, P-HIE-02 health) are placeholders (DEC-170)",
+  "P-CMD-04": 3,
+  "P-CMD-09": { "riflemen": 300, "shotgunners": 300, "snipers": 280, "sappers": 280, "heavy-infantry": 200, "medic": 300, "field-gun": 150, "officer": 300 },
+  "P-CMD-10": { "riflemen": 150, "shotgunners": 150, "snipers": 150, "sappers": 150, "heavy-infantry": 120, "medic": 150, "field-gun": 100, "officer": 150 },
+  "weapons": { "riflemen": "rifle", "shotgunners": "shotgun", "snipers": "sniper-rifle", "sappers": "rifle", "heavy-infantry": "machine-gun", "medic": "pistol", "field-gun": "gun", "officer": "officer-rifle" },
+  "P-CMD-05": { "rifle": 100, "shotgun": 30, "sniper-rifle": 200, "machine-gun": 80, "pistol": 25, "gun": 250, "officer-rifle": 100 },
+  "P-CMD-06": { "rifle": 15, "shotgun": 20, "sniper-rifle": 8, "machine-gun": 120, "pistol": 30, "gun": 6, "officer-rifle": 15 },
+  "P-CMD-07": { "rifle": 15, "shotgun": 60, "sniper-rifle": 3, "machine-gun": 40, "pistol": 40, "gun": 10, "officer-rifle": 15 },
+  "P-CMD-08": 50,
+  "P-CMD-11": { "rifle": 1, "shotgun": 6, "sniper-rifle": 1, "machine-gun": 1, "pistol": 1, "gun": 1, "officer-rifle": 1 },
+  "P-CMD-12": 40,
+  "P-CMD-13": { "rifle": 2, "shotgun": 1, "sniper-rifle": 3, "machine-gun": 1, "pistol": 1, "gun": 6, "officer-rifle": 2 },
+  "P-CMD-14": 200,
+  "P-CMD-15": 500,
+  "P-HIE-02": { "officer": 6 }
+}

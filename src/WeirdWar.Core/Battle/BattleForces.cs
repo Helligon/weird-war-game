@@ -1,0 +1,426 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using WeirdWar.Core.Simulation;
+
+namespace WeirdWar.Core.Battle
+{
+    public sealed class BattleSide
+    {
+        internal BattleSide(string factionId, IReadOnlyList<BattleBrigade> brigades)
+        {
+            FactionId = factionId;
+            Brigades = brigades;
+        }
+
+        public string FactionId { get; }
+        public IReadOnlyList<BattleBrigade> Brigades { get; }
+    }
+
+    public sealed class BattleBrigade
+    {
+        internal BattleBrigade(IReadOnlyList<BattleSection> sections, BattleOfficer officer, DefenderBonus defenderBonus)
+        {
+            DefenderBonus = defenderBonus;
+            Sections = sections;
+            Officer = officer;
+        }
+
+        public IReadOnlyList<BattleSection> Sections { get; }
+
+        /// <summary>Held by the Brigade, not by a Section (HIE-006).</summary>
+        public BattleOfficer Officer { get; }
+
+        public DefenderBonus DefenderBonus { get; }
+    }
+
+    /// <summary>
+    /// A Section in battle: Units of one type (HIE-002) sharing one health, from which the Unit count follows (HIE-004).
+    /// </summary>
+    public sealed class BattleSection
+    {
+        private readonly List<FixedVector2> _waypoints = new List<FixedVector2>();
+
+        // Whether each waypoint is sprinted to, in step with _waypoints (CMD-024).
+        private readonly List<bool> _sprints = new List<bool>();
+
+        private readonly BattleMap _map;
+        private readonly BattleEdge _ownEdge;
+        private readonly Fixed _coverDistance;
+
+        private readonly Fixed _unitSpacing;
+        private readonly int _movingSpread;
+
+        internal Weapon Weapon { get; }
+
+        /// <summary>The Section's type data: armour, anti-armour and defence (HIE-011, HIE-013).</summary>
+        internal SectionType Type { get; }
+
+        /// <summary>The share taken off a hit: the defence value plus the Brigade's defender bonus, at most all (HIE-014).</summary>
+        internal Fixed Defence { get; }
+
+        /// <summary>Steps from one firing to the next, rounded up so it is never faster than P-CMD-06.</summary>
+        internal int FiringInterval { get; }
+
+        /// <summary>Heavy and Artillery Sections do not (CMD-019).</summary>
+        internal bool FiresWhileMoving { get; }
+
+        /// <summary>The first clock step at which the Section may fire again (CMD-022).</summary>
+        internal int NextFiringStep { get; private set; }
+
+        // A Stop was given: pending while there are waypoints, holding once there are none (CMD-006).
+        private bool _stop;
+
+        // Whether the last step moved the Section to keep up with the one it protects (CMD-010).
+        internal bool IsFollowing { get; private set; }
+
+        private bool IsMoving => Order == SectionOrder.Moving || IsFollowing;
+
+        /// <summary>The enemy Section to attack, or null (CMD-008).</summary>
+        public BattleSection? Target { get; private set; }
+
+        /// <summary>The area of ground to fire into, or null (CMD-009).</summary>
+        public GroundArea? GroundTarget { get; private set; }
+
+        /// <summary>The allied Section being guarded, or null (CMD-010).</summary>
+        public BattleSection? Protected { get; private set; }
+
+        internal Fixed HealthPerUnit { get; }
+
+        /// <summary>How far the Section walks in one step.</summary>
+        internal Fixed StepDistance { get; }
+
+        /// <summary>How far the Section sprints in one step (CMD-024).</summary>
+        internal Fixed SprintDistance { get; }
+
+        internal BattleSection(int id, SectionSetup setup, SectionType type, BattleSettings settings, BattleMap map, BattleEdge ownEdge,
+            int defenceBonusPoints)
+        {
+            Type = type;
+            var defence = HitRules.ToFixed(type.Defence) + Fixed.FromRatio(defenceBonusPoints, 100);
+            Defence = defence > Fixed.One ? Fixed.One : defence;
+            _map = map;
+            Weapon = settings.Weapon(type.Id);
+            FiringInterval = Weapon.FiringInterval(settings.StepsPerSecond);
+            FiresWhileMoving = type.Class != SectionClass.Heavy && type.Class != SectionClass.Artillery;
+            _movingSpread = settings.MovingSpread;
+            _unitSpacing = settings.UnitSpacing;
+            _ownEdge = ownEdge;
+            _coverDistance = Fixed.FromInt(settings.CoverDistance);
+            SprintDistance = BattleSettings.StepDistance(settings.SprintSpeed(type.Id), settings.StepsPerSecond);
+            // Centimetres per second to distance per step (P-CMD-10).
+            StepDistance = BattleSettings.StepDistance(settings.WalkSpeed(type.Id), settings.StepsPerSecond);
+            Waypoints = _waypoints.AsReadOnly();
+            // P-HIE-01 and P-HIE-02, from the Section type data (DLV-014).
+            MaxHealth = Fixed.FromInt(checked(type.MaxUnits * type.HealthPerUnit));
+            HealthPerUnit = Fixed.FromInt(type.HealthPerUnit);
+            Health = Fixed.FromInt(setup.Health);
+            if (Health <= Fixed.Zero || Health > MaxHealth)
+                throw new ArgumentException("A \"" + type.Id + "\" Section needs health above 0 and no more than its full size (HIE-002, HIE-004).");
+            Id = id;
+            TypeId = type.Id;
+            Position = setup.Position;
+            Facing = setup.Facing;
+        }
+
+        /// <summary>The Section's number in this battle, from 0 in setup order.</summary>
+        public int Id { get; }
+        public string TypeId { get; }
+        public Fixed Health { get; private set; }
+        public Fixed MaxHealth { get; }
+        public FixedVector2 Position { get; internal set; }
+        public FixedAngle Facing { get; internal set; }
+
+        /// <summary>Health rounded up to whole Units (HIE-010).</summary>
+        public int UnitCount => (int)((Health.Raw + HealthPerUnit.Raw - 1) / HealthPerUnit.Raw);
+
+        public bool IsDestroyed => Health == Fixed.Zero;
+
+        /// <summary>
+        /// Where each Unit stands (HIE-001): a line across the Section's facing, centred on its position,
+        /// P-CMD-14 apart. It closes up as Units are lost (HIE-004).
+        /// </summary>
+        public IReadOnlyList<FixedVector2> UnitPositions
+        {
+            get
+            {
+                var across = new FixedVector2(-Facing.Sin(), Facing.Cos());
+                var positions = new FixedVector2[UnitCount];
+                for (var i = 0; i < positions.Length; i++)
+                    positions[i] = Position + across * Fixed.FromRaw(_unitSpacing.Raw * (2 * i - (positions.Length - 1)) / 2);
+                return positions;
+            }
+        }
+
+        private bool IsSprinting => _waypoints.Count > 0 && _sprints[0];
+
+        /// <summary>Why the Section may not fire at this step, or null (CMD-019, CMD-022, CMD-025).</summary>
+        internal string? CannotFire(int step)
+        {
+            if (IsSprinting) return "A sprinting Section does not fire.";
+            if (IsMoving && !FiresWhileMoving) return "That Section does not fire while moving.";
+            if (step < NextFiringStep) return "That Section is not ready to fire again.";
+            return null;
+        }
+
+        /// <summary>Every Unit fires its weapon at the aim point, each shot resolved on its own (HIE-012, HIE-016).</summary>
+        internal void Fire(BattleState state, FixedVector2 aim)
+        {
+            // Moving widens the spread and does nothing else (CMD-023).
+            var spread = Weapon.Spread + (IsMoving ? _movingSpread : 0);
+            var positions = UnitPositions;
+            for (var unit = 0; unit < positions.Count; unit++)
+                for (var shot = 0; shot < Weapon.ShotsPerFiring; shot++)
+                {
+                    var fired = Ballistics.Shoot(state, this, unit, positions[unit], aim, spread);
+                    state.Record(fired);
+                    // Each shot lands before the next is resolved, so a Unit it removes no longer stands in the way.
+                    fired.Section?.Hit(state.Hits, fired.Damage, Type.Weapon);
+                    fired.Officer?.Damage(fired.Damage);
+                }
+            NextFiringStep = checked(state.Step + FiringInterval);
+        }
+
+        /// <summary>Waypoints still to reach, in order (CMD-005).</summary>
+        public IReadOnlyList<FixedVector2> Waypoints { get; }
+
+        public SectionOrder Order => _waypoints.Count > 0 ? SectionOrder.Moving
+            : _stop ? SectionOrder.Holding : SectionOrder.DefaultBehaviour;
+
+        /// <summary>The cover taken on arriving at a waypoint, until the Section moves again (CMD-005).</summary>
+        public CoverObject? Cover { get; private set; }
+
+        internal IReadOnlyList<bool> Sprints => _sprints;
+
+        /// <summary>A Stop that applies after the last waypoint (CMD-006).</summary>
+        public bool StopPending => _stop && _waypoints.Count > 0;
+
+        /// <summary>Appends to the queue (CMD-020). A Move ends a hold; a pending Stop stays the final order.</summary>
+        internal void Move(IReadOnlyList<FixedVector2> waypoints, bool sprint)
+        {
+            if (_waypoints.Count == 0) _stop = false;
+            _waypoints.AddRange(waypoints);
+            _sprints.AddRange(Enumerable.Repeat(sprint, waypoints.Count));
+        }
+
+        internal void Stop() => _stop = true;
+
+        /// <summary>A pending Stop or a hold stays, so the Section holds where it is (CMD-007).</summary>
+        internal void ClearWaypoints()
+        {
+            _waypoints.Clear();
+            _sprints.Clear();
+        }
+
+        /// <summary>Walk straight to the own side's edge and hold there (CMD-011).</summary>
+        internal void FallBack()
+        {
+            Engage(null, null, null);
+            ClearWaypoints();
+            Move(new[] { _map.PointOnEdge(Position, _ownEdge) }, false);
+            Stop();
+        }
+
+        /// <summary>Replaces the engagement order: a Section has at most one (CMD-008, CMD-009, CMD-010).</summary>
+        internal void Engage(BattleSection? target, GroundArea? ground, BattleSection? ward)
+        {
+            Target = target;
+            GroundTarget = ground;
+            Protected = ward;
+        }
+
+        /// <summary>A hold, now or pending, would keep the Section from its ward, so Protect clears it (CMD-010).</summary>
+        internal void Protect(BattleSection ward)
+        {
+            _stop = false;
+            Engage(null, null, ward);
+        }
+
+        /// <summary>
+        /// One step's walk towards the protected Section, no nearer than <paramref name="distance"/> (CMD-010).
+        /// Waypoints and Stop come first.
+        /// </summary>
+        internal void Follow(Fixed distance)
+        {
+            if (IsDestroyed || Order != SectionOrder.DefaultBehaviour || Protected == null || Protected.IsDestroyed) return;
+            var delta = Protected.Position - Position;
+            var length = delta.Length;
+            if (length <= distance) return;
+            var step = length - distance < StepDistance ? length - distance : StepDistance;
+            Cover = null;
+            Position += new FixedVector2(PartUp(delta.X, length, step), PartUp(delta.Y, length, step));
+            IsFollowing = true;
+        }
+
+        /// <summary>One step's walk or sprint towards the next waypoint. Distance left over on arrival is not carried on.</summary>
+        internal bool Walk()
+        {
+            IsFollowing = false;
+            if (IsDestroyed || _waypoints.Count == 0) return false;
+            var target = _waypoints[0];
+            var delta = target - Position;
+            var length = delta.Length;
+            var step = _sprints[0] ? SprintDistance : StepDistance;
+            if (length <= step)
+            {
+                Position = target;
+                _waypoints.RemoveAt(0);
+                _sprints.RemoveAt(0);
+                Cover = _map.CoverNear(target, _coverDistance);
+                return true;
+            }
+            Cover = null;
+            Position += new FixedVector2(Part(delta.X, length, step), Part(delta.Y, length, step));
+            return true;
+        }
+
+        private static Fixed Part(Fixed component, Fixed length, Fixed step) =>
+            Fixed.FromRaw(checked(component.Raw * step.Raw) / length.Raw);
+
+        // Rounded away from zero: rounding down can stop a follow 1 raw unit short for good, as both parts of so
+        // small a gap come to 0. A walk to a waypoint needs no such thing: it moves straight onto it at the end.
+        private static Fixed PartUp(Fixed component, Fixed length, Fixed step)
+        {
+            var away = component.Raw < 0 ? 1 - length.Raw : length.Raw - 1;
+            return Fixed.FromRaw(checked(component.Raw * step.Raw + away) / length.Raw);
+        }
+
+        /// <summary>
+        /// A hit on any Unit comes off the shared health (HIE-015), after armour (HIE-013) and defence (HIE-014).
+        /// </summary>
+        internal void Hit(HitRules hits, Fixed damage, WeaponKind weapon)
+        {
+            if (weapon == WeaponKind.Ordinary && Type.Target == TargetKind.Armoured) damage *= hits.ArmourShare;
+            Damage(damage * (Fixed.One - Defence));
+        }
+
+        internal void Damage(Fixed amount)
+        {
+            if (amount < Fixed.Zero) throw new ArgumentOutOfRangeException(nameof(amount));
+            Health = amount >= Health ? Fixed.Zero : Health - amount;
+        }
+
+        /// <summary>Returns Units up to the full size; a destroyed Section stays destroyed.</summary>
+        internal void Restore(Fixed amount)
+        {
+            if (amount < Fixed.Zero) throw new ArgumentOutOfRangeException(nameof(amount));
+            if (IsDestroyed) return;
+            Health = amount >= MaxHealth - Health ? MaxHealth : Health + amount;
+        }
+    }
+
+    /// <summary>What a Section's orders have it doing. Default behaviour itself is the DAI rules' (CMD-012).</summary>
+    public enum SectionOrder { DefaultBehaviour, Moving, Holding }
+
+    /// <summary>An Officer: one Unit of its own, in no Section (HIE-006).</summary>
+    public sealed class BattleOfficer
+    {
+        private readonly BattleMap _map;
+
+        internal BattleOfficer(int id, BattleOfficerSetup setup, BattleSettings settings, BattleMap map)
+        {
+            Id = id;
+            OfficerId = setup.OfficerId;
+            Position = setup.Position;
+            Facing = setup.Facing;
+            _map = map;
+            Health = Fixed.FromInt(settings.OfficerHealth);
+            Weapon = settings.Weapon(BattleSettings.OfficerKey);
+            FiringInterval = Weapon.FiringInterval(settings.StepsPerSecond);
+            _movingSpread = settings.MovingSpread;
+            StepDistance = BattleSettings.StepDistance(settings.WalkSpeed(BattleSettings.OfficerKey), settings.StepsPerSecond);
+            SprintDistance = BattleSettings.StepDistance(settings.SprintSpeed(BattleSettings.OfficerKey), settings.StepsPerSecond);
+        }
+
+        private readonly int _movingSpread;
+
+        /// <summary>The Officer's number in this battle, from 0 in setup order.</summary>
+        public int Id { get; }
+        public string OfficerId { get; }
+        public FixedVector2 Position { get; internal set; }
+
+        /// <summary>Where the Officer is aiming.</summary>
+        public FixedAngle Facing { get; internal set; }
+
+        public Fixed Health { get; private set; }
+        public bool IsDead => Health == Fixed.Zero;
+
+        /// <summary>The way the Officer is moving, or null when standing.</summary>
+        public FixedAngle? Heading { get; private set; }
+
+        /// <summary>Whether the move is a sprint (CMD-024).</summary>
+        public bool IsSprinting { get; private set; }
+
+        internal Weapon Weapon { get; }
+        internal int FiringInterval { get; }
+        internal int NextFiringStep { get; private set; }
+        internal Fixed StepDistance { get; }
+        internal Fixed SprintDistance { get; }
+
+        internal void Move(FixedAngle heading, bool sprint)
+        {
+            Heading = heading;
+            IsSprinting = sprint;
+        }
+
+        internal void Stop()
+        {
+            Heading = null;
+            IsSprinting = false;
+        }
+
+        /// <summary>One step's walk or sprint, stopping at the map's edge.</summary>
+        internal void Walk()
+        {
+            if (IsDead || !(Heading is FixedAngle heading)) return;
+            var moved = Position + new FixedVector2(heading.Cos(), heading.Sin()) * (IsSprinting ? SprintDistance : StepDistance);
+            Position = new FixedVector2(Within(moved.X, _map.Min.X, _map.Max.X), Within(moved.Y, _map.Min.Y, _map.Max.Y));
+        }
+
+        private static Fixed Within(Fixed value, Fixed low, Fixed high) => value < low ? low : value > high ? high : value;
+
+        /// <summary>Why the Officer may not fire at this step, or null (CMD-022, CMD-025).</summary>
+        internal string? CannotFire(int step)
+        {
+            if (IsSprinting) return "A sprinting Officer does not fire.";
+            if (step < NextFiringStep) return "That Officer is not ready to fire again.";
+            return null;
+        }
+
+        /// <summary>Fires along the aim, with the same shot model as a Section's Units (HIE-012, HIE-016).</summary>
+        internal void Fire(BattleState state)
+        {
+            // Moving widens the spread (CMD-023).
+            var spread = Weapon.Spread + (Heading != null ? _movingSpread : 0);
+            for (var shot = 0; shot < Weapon.ShotsPerFiring; shot++)
+            {
+                var fired = Ballistics.Shoot(state, this, Facing, spread);
+                state.Record(fired);
+                fired.Section?.Hit(state.Hits, fired.Damage, WeaponKind.Ordinary);
+                fired.Officer?.Damage(fired.Damage);
+            }
+            NextFiringStep = checked(state.Step + FiringInterval);
+        }
+
+        /// <summary>An Officer has no defence value: HIE-011 and P-HIE-04 give them to Sections only.</summary>
+        internal void Damage(Fixed amount)
+        {
+            if (amount < Fixed.Zero) throw new ArgumentOutOfRangeException(nameof(amount));
+            Health = amount >= Health ? Fixed.Zero : Health - amount;
+        }
+    }
+
+    internal static class BattleForces
+    {
+        public static IReadOnlyList<BattleSide> Build(BattleSetup setup, SectionTypeTable types, BattleSettings settings)
+        {
+            var nextId = 0;
+            var nextOfficer = 0;
+            return Array.AsReadOnly(setup.Sides.Select((side, sideIndex) => new BattleSide(side.FactionId,
+                Array.AsReadOnly(side.Brigades.Select(brigade => new BattleBrigade(
+                    Array.AsReadOnly(brigade.Sections.Select(s => new BattleSection(nextId++, s, types.Get(s.TypeId), settings,
+                        setup.Map, setup.Map.SideEdges[sideIndex], brigade.DefenderBonus.DefencePoints)).ToArray()),
+                    new BattleOfficer(nextOfficer++, brigade.Officer, settings, setup.Map), brigade.DefenderBonus)).ToArray()))).ToArray());
+        }
+    }
+}

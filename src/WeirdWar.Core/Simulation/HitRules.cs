@@ -7,6 +7,12 @@ namespace WeirdWar.Core.Simulation
     {
         private readonly decimal _ordinaryAgainstArmoured;
 
+        /// <summary>P-HIE-03 as the battle's number type (MUL-016).</summary>
+        internal Battle.Fixed ArmourShare => ToFixed(_ordinaryAgainstArmoured);
+
+        /// <summary>A data fraction as fixed-point, rounded toward zero. Decimal arithmetic is the same on every platform.</summary>
+        internal static Battle.Fixed ToFixed(decimal fraction) => Battle.Fixed.FromRaw((long)(fraction * Battle.Fixed.One.Raw));
+
         public HitRules(ParameterTable parameters)
         {
             if (parameters == null) throw new ArgumentNullException(nameof(parameters));

@@ -1,0 +1,186 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Text;
+using WeirdWar.Core.Serialization;
+
+namespace WeirdWar.Core.Battle
+{
+    /// <summary>
+    /// The battle's fixed set-up values, read from Data/battle.json (DLV-014). A missing value is an error.
+    /// </summary>
+    public sealed class BattleSettings
+    {
+        private readonly SortedDictionary<string, int> _walkSpeeds;
+
+        private readonly SortedDictionary<string, int> _sprintSpeeds;
+
+        private readonly SortedDictionary<string, Weapon> _weapons;
+
+        private BattleSettings(int officerHealth, SortedDictionary<string, Weapon> weapons, int movingSpread, Fixed targetRadius,
+            Fixed unitSpacing, Fixed protectDistance, int stepsPerSecond, int maxWaypoints, int coverDistance,
+            SortedDictionary<string, int> walkSpeeds, SortedDictionary<string, int> sprintSpeeds)
+        {
+            OfficerHealth = officerHealth;
+            _weapons = weapons;
+            MovingSpread = movingSpread;
+            TargetRadius = targetRadius;
+            UnitSpacing = unitSpacing;
+            ProtectDistance = protectDistance;
+            CoverDistance = coverDistance;
+            _sprintSpeeds = sprintSpeeds;
+            StepsPerSecond = stepsPerSecond;
+            MaxWaypoints = maxWaypoints;
+            _walkSpeeds = walkSpeeds;
+        }
+
+        /// <summary>The key for Officers in the values listed by type: an Officer is not a Section type (HIE-006).</summary>
+        internal const string OfficerKey = "officer";
+
+        /// <summary>An Officer's health at the start of a battle (P-HIE-02).</summary>
+        public int OfficerHealth { get; }
+
+        /// <summary>How many fixed steps make one second of battle time: the step length (MUL-015).</summary>
+        public int StepsPerSecond { get; }
+
+        /// <summary>Most waypoints a Section has queued (CMD-005, CMD-020, P-CMD-01).</summary>
+        public int MaxWaypoints { get; }
+
+        /// <summary>How close to cover's edge a waypoint counts as next to it, in metres (CMD-005, P-CMD-04).</summary>
+        public int CoverDistance { get; }
+
+        /// <summary>Spread added while moving, in tenths of a degree (CMD-023, P-CMD-08).</summary>
+        public int MovingSpread { get; }
+
+        /// <summary>The radius of a Unit or Officer as something to hit, in metres (HIE-012, P-CMD-12).</summary>
+        public Fixed TargetRadius { get; }
+
+        /// <summary>The gap between neighbouring Units of a Section, in metres (P-CMD-14).</summary>
+        public Fixed UnitSpacing { get; }
+
+        /// <summary>How near a protecting Section keeps to the Section it guards, in metres (CMD-010, P-CMD-15).</summary>
+        public Fixed ProtectDistance { get; }
+
+        /// <summary>The weapon a Section type's Units carry.</summary>
+        public Weapon Weapon(string typeId) =>
+            _weapons.TryGetValue(typeId, out var weapon)
+                ? weapon
+                : throw new FormatException("Battle settings have no weapon for Section type \"" + typeId + "\".");
+
+        /// <summary>Walking speed of a Section type, in centimetres per second (P-CMD-10).</summary>
+        public int WalkSpeed(string typeId) => Speed(_walkSpeeds, "P-CMD-10 walking", typeId);
+
+        /// <summary>Sprint speed of a Section type, in centimetres per second (CMD-024, P-CMD-09).</summary>
+        public int SprintSpeed(string typeId) => Speed(_sprintSpeeds, "P-CMD-09 sprint", typeId);
+
+        private static int Speed(SortedDictionary<string, int> speeds, string name, string typeId) =>
+            speeds.TryGetValue(typeId, out var speed)
+                ? speed
+                : throw new FormatException("Battle settings have no " + name + " speed for Section type \"" + typeId + "\".");
+
+        /// <summary>Every value as stable text, for the data version. Comments in the data are not part of it.</summary>
+        internal string CanonicalText()
+        {
+            var text = new StringBuilder();
+            void Line(params object[] parts) => text.Append(string.Join(" ",
+                parts.Select(p => Convert.ToString(p, CultureInfo.InvariantCulture)))).Append('\n');
+            Line("battle", StepsPerSecond, MaxWaypoints, CoverDistance, OfficerHealth, MovingSpread,
+                TargetRadius.Raw, UnitSpacing.Raw, ProtectDistance.Raw);
+            foreach (var speed in _walkSpeeds) Line("walk", speed.Key, speed.Value);
+            foreach (var speed in _sprintSpeeds) Line("sprint", speed.Key, speed.Value);
+            foreach (var carried in _weapons)
+            {
+                var w = carried.Value;
+                Line("weapon", carried.Key, w.Id, w.Range, w.RoundsPerMinute, w.Spread, w.ShotsPerFiring, w.Damage);
+            }
+            return text.ToString();
+        }
+
+        public static BattleSettings Parse(string json)
+        {
+            var values = Json.Parse(json) as Dictionary<string, object?>
+                ?? throw new FormatException("Battle settings must be a JSON object.");
+            var stepsPerSecond = Positive(values, "stepsPerSecond", MaxStepsPerSecond);
+            var maxWaypoints = Positive(values, "P-CMD-01", int.MaxValue);
+            var coverDistance = Positive(values, "P-CMD-04", MaxCoverDistance);
+            var walkSpeeds = Speeds(values, "P-CMD-10", stepsPerSecond);
+            var sprintSpeeds = Speeds(values, "P-CMD-09", stepsPerSecond);
+            return new BattleSettings(Positive(Group(values, "P-HIE-02"), OfficerKey, MaxHealth), Weapons(values), Number(values, "P-CMD-08", 0, MaxSpread),
+                Metres(values, "P-CMD-12"), Metres(values, "P-CMD-14"), Metres(values, "P-CMD-15"), stepsPerSecond, maxWaypoints, coverDistance,
+                walkSpeeds, sprintSpeeds);
+        }
+
+        private static Dictionary<string, object?> Group(Dictionary<string, object?> values, string key) =>
+            values.TryGetValue(key, out var value) && value is Dictionary<string, object?> group
+                ? group
+                : throw new FormatException("Battle settings need \"" + key + "\": a list of values by name.");
+
+        // Which weapon each Section type carries; every weapon carried needs every value (DLV-014).
+        private static SortedDictionary<string, Weapon> Weapons(Dictionary<string, object?> values)
+        {
+            var carried = Group(values, "weapons");
+            var range = Group(values, "P-CMD-05");
+            var rate = Group(values, "P-CMD-06");
+            var spread = Group(values, "P-CMD-07");
+            var shots = Group(values, "P-CMD-11");
+            var damage = Group(values, "P-CMD-13");
+            var weapons = new SortedDictionary<string, Weapon>(StringComparer.Ordinal);
+            foreach (var type in carried)
+            {
+                var id = type.Value as string
+                    ?? throw new FormatException("Battle settings: \"weapons\" must name a weapon for \"" + type.Key + "\".");
+                weapons[type.Key] = new Weapon(id, Positive(range, id, MaxRange), Positive(rate, id, MaxRate),
+                    Number(spread, id, 0, MaxSpread), Positive(shots, id, MaxShots), Positive(damage, id, MaxDamage));
+            }
+            return weapons;
+        }
+
+        // Centimetres in the data, metres in the simulation.
+        private static Fixed Metres(Dictionary<string, object?> values, string key) =>
+            Fixed.FromInt(Positive(values, key, MaxSize)) / Fixed.FromInt(100);
+
+        private static SortedDictionary<string, int> Speeds(Dictionary<string, object?> values, string id, int stepsPerSecond)
+        {
+            if (!values.TryGetValue(id, out var list) || !(list is Dictionary<string, object?> byType))
+                throw new FormatException("Battle settings need \"" + id + "\": a speed for each Section type.");
+            var speeds = new SortedDictionary<string, int>(StringComparer.Ordinal);
+            foreach (var type in byType.Keys)
+            {
+                speeds[type] = Positive(byType, type, MaxSpeed);
+                // Under 2 raw units a step, both parts of a diagonal step can round down to 0.
+                if (StepDistance(speeds[type], stepsPerSecond).Raw < 2)
+                    throw new FormatException("Battle settings: " + id + " for \"" + type + "\" is too slow to move it each step.");
+            }
+            return speeds;
+        }
+
+        /// <summary>The distance per step for a speed in centimetres per second, rounded down.</summary>
+        internal static Fixed StepDistance(int speed, int stepsPerSecond) =>
+            Fixed.FromRaw(Fixed.FromInt(speed).Raw / (100 * stepsPerSecond));
+
+        // Range limits, not tunables: they keep every step's movement within Fixed.
+        private const int MaxStepsPerSecond = 1000;
+        private const int MaxSpeed = 10000;
+        private const int MaxCoverDistance = 16384;
+        private const int MaxRange = 16384;
+        private const int MaxRate = 60000;
+        private const int MaxSpread = 300;
+        private const int MaxShots = 100;
+        private const int MaxDamage = 10000;
+        private const int MaxSize = 10000;
+        private const int MaxHealth = 10000;
+
+        private static int Positive(Dictionary<string, object?> values, string key, int max) => Number(values, key, 1, max);
+
+        private static int Number(Dictionary<string, object?> values, string key, int min, int max)
+        {
+            if (!values.TryGetValue(key, out var value) || !(value is long number) || number < min || number > max)
+                throw new FormatException("Battle settings need \"" + key + "\": a whole number from " + min + " to " + max + ".");
+            return (int)number;
+        }
+
+        public static BattleSettings LoadShipped() => Parse(File.ReadAllText(ParameterTable.ShippedPath("battle.json")));
+    }
+}

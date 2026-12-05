@@ -1,0 +1,211 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
+using WeirdWar.Core.Simulation;
+
+namespace WeirdWar.Core.Battle
+{
+    /// <summary>One accepted command and the clock step it was applied at.</summary>
+    public sealed class BattleLogEntry
+    {
+        public BattleLogEntry(int step, IBattleCommand command)
+        {
+            Step = step;
+            Command = command ?? throw new ArgumentNullException(nameof(command));
+        }
+
+        public int Step { get; }
+        public IBattleCommand Command { get; }
+    }
+
+    /// <summary>
+    /// A deterministic, command-driven battle (MUL-015): one clock in fixed steps, one entry point for commands,
+    /// a step-numbered log and a seeded random source. All numbers are integers or fixed-point (MUL-016).
+    /// Later Stories add fields, and MUST add each one to <see cref="ComputeHash"/>.
+    /// </summary>
+    public sealed class BattleState
+    {
+        private readonly List<BattleLogEntry> _log = new List<BattleLogEntry>();
+        private string _logDigest = "";
+        private readonly List<BattleShot> _shots = new List<BattleShot>();
+
+        public BattleState(BattleSettings settings, ulong seed, BattleSetup setup, SectionTypeTable types, HitRules hits)
+        {
+            Hits = hits ?? throw new ArgumentNullException(nameof(hits));
+            Settings = settings ?? throw new ArgumentNullException(nameof(settings));
+            Sides = BattleForces.Build(setup ?? throw new ArgumentNullException(nameof(setup)),
+                types ?? throw new ArgumentNullException(nameof(types)), settings);
+            Setup = setup;
+            Map = setup.Map;
+            Seed = seed;
+            DataVersion = Sha256("weirdwar.battledata.v1\n" + settings.CanonicalText() + types.CanonicalText()
+                + "armourshare=" + hits.ArmourShare.Raw.ToString(CultureInfo.InvariantCulture) + "\n");
+            Random = new SeededRandom(seed);
+            Log = _log.AsReadOnly();
+            Shots = _shots.AsReadOnly();
+        }
+
+        public BattleSettings Settings { get; }
+        public ulong Seed { get; }
+        public BattleMap Map { get; }
+
+        /// <summary>What the battle started from, kept for the written log (MUL-015).</summary>
+        internal BattleSetup Setup { get; }
+
+        /// <summary>A digest of the battle values, Section types and P-HIE-03 in use: a log replays only on the same (MUL-015).</summary>
+        internal string DataVersion { get; }
+
+        /// <summary>The two sides, in setup order.</summary>
+        public IReadOnlyList<BattleSide> Sides { get; }
+
+        /// <summary>The game clock: fixed steps taken since the battle started.</summary>
+        public int Step { get; private set; }
+
+        /// <summary>Accepted commands only (TEC-021), in the order applied.</summary>
+        public IReadOnlyList<BattleLogEntry> Log { get; }
+
+        internal SeededRandom Random { get; }
+
+        internal HitRules Hits { get; }
+
+        /// <summary>The shots fired since the last step was taken, in the order fired, with what each hit.</summary>
+        public IReadOnlyList<BattleShot> Shots { get; }
+
+        internal void Record(BattleShot shot) => _shots.Add(shot);
+
+        /// <summary>Takes one fixed step, in which Sections (CMD-005) and Officers walk, protectors keep up
+        /// (CMD-010) and Sections with an engagement order fire when they can. Nothing else moves the clock.</summary>
+        public void Advance()
+        {
+            Step = checked(Step + 1);
+            _shots.Clear();
+            // A Section that walked its own orders this step takes no follow step as well.
+            var walked = Sections.Where(section => section.Walk()).ToList();
+            foreach (var officer in Officers) officer.Walk();
+            // After all walking, so a protector sees where its ward now is whatever their order.
+            foreach (var section in Sections.Except(walked)) section.Follow(Settings.ProtectDistance);
+            foreach (var section in Sections) Engagement.Fire(this, section);
+        }
+
+        internal IEnumerable<BattleSection> Sections =>
+            Sides.SelectMany(side => side.Brigades).SelectMany(brigade => brigade.Sections);
+
+        internal BattleSide SideOf(BattleSection section) =>
+            Sides.First(side => side.Brigades.Any(brigade => brigade.Sections.Contains(section)));
+
+        internal IEnumerable<BattleOfficer> Officers =>
+            Sides.SelectMany(side => side.Brigades).Select(brigade => brigade.Officer);
+
+        /// <summary>The one entry point for actions (DLV-013). A rejected command changes nothing and is not logged.</summary>
+        public CommandResult ApplyCommand(IBattleCommand command)
+        {
+            if (command == null) throw new ArgumentNullException(nameof(command));
+            var reason = command.Validate(this);
+            if (reason != null) return CommandResult.Reject(reason);
+            var canonical = command.Canonical;
+            command.Apply(this);
+            _log.Add(new BattleLogEntry(Step, command));
+            _logDigest = Sha256(_logDigest + "\n" + Step.ToString(CultureInfo.InvariantCulture) + " " + canonical);
+            return CommandResult.Accept();
+        }
+
+        /// <summary>
+        /// A new battle with the same setup and seed, with each logged command applied at its step, run on to
+        /// <paramref name="endStep"/>. Throws <see cref="ReplayDivergenceException"/> if the log does not reproduce.
+        /// </summary>
+        public static BattleState Replay(BattleSettings settings, ulong seed, BattleSetup setup, SectionTypeTable types,
+            HitRules hits, IEnumerable<BattleLogEntry> log, int endStep)
+        {
+            var state = new BattleState(settings, seed, setup, types, hits);
+            foreach (var entry in log)
+            {
+                if (entry.Step < state.Step || entry.Step > endStep)
+                    throw new ReplayDivergenceException("Log entry out of order or after the end: step " + entry.Step);
+                while (state.Step < entry.Step) state.Advance();
+                var result = state.ApplyCommand(entry.Command);
+                if (!result.Accepted)
+                    throw new ReplayDivergenceException("Command at step " + entry.Step + " was rejected: " + result.Reason);
+            }
+            while (state.Step < endStep) state.Advance();
+            return state;
+        }
+
+        /// <summary>SHA-256 (lowercase hex) of the state as canonical text; the chained log digest stands in for the log.</summary>
+        public string ComputeHash()
+        {
+            var text = new StringBuilder(string.Format(CultureInfo.InvariantCulture,
+                "weirdwar.battle.v1\nstepspersecond={0}\nmaxwaypoints={6}\nseed={1}\nstep={2}\nrandom={3}\nlog={4}\ndigest={5}\n",
+                Settings.StepsPerSecond, Seed, Step, Random.Position, _log.Count, _logDigest, Settings.MaxWaypoints));
+            text.Append(string.Format(CultureInfo.InvariantCulture, "coverdistance={0}\nmap={1},{2} {3},{4} edges={5},{6}\n",
+                Settings.CoverDistance, Map.Min.X.Raw, Map.Min.Y.Raw, Map.Max.X.Raw, Map.Max.Y.Raw, Map.SideEdges[0], Map.SideEdges[1]));
+            text.Append(string.Format(CultureInfo.InvariantCulture, "movingspread={0} radius={1} spacing={2} protect={3}\n",
+                Settings.MovingSpread, Settings.TargetRadius.Raw, Settings.UnitSpacing.Raw, Settings.ProtectDistance.Raw));
+            text.Append("armourshare=").Append(Hits.ArmourShare.Raw).Append('\n');
+            foreach (var c in Map.Cover)
+                text.Append(string.Format(CultureInfo.InvariantCulture, "cover={0},{1} {2},{3}\n",
+                    c.Min.X.Raw, c.Min.Y.Raw, c.Max.X.Raw, c.Max.Y.Raw));
+            foreach (var side in Sides)
+            {
+                text.Append("side=").Append(side.FactionId).Append('\n');
+                foreach (var brigade in side.Brigades)
+                {
+                    var officer = brigade.Officer;
+                    text.Append(string.Format(CultureInfo.InvariantCulture, "brigade officer={0} x={1} y={2} facing={3}\n",
+                        officer.OfficerId, officer.Position.X.Raw, officer.Position.Y.Raw, officer.Facing.Raw));
+                    text.Append(string.Format(CultureInfo.InvariantCulture,
+                        "health={0} heading={1} sprint={2} stepdistance={3} sprintdistance={4}\n",
+                        officer.Health.Raw, officer.Heading?.Raw.ToString(CultureInfo.InvariantCulture) ?? "-",
+                        officer.IsSprinting ? 1 : 0, officer.StepDistance.Raw, officer.SprintDistance.Raw));
+                    text.Append(string.Format(CultureInfo.InvariantCulture,
+                        "weapon={0} range={1} interval={2} spread={3} shots={4} damage={5} next={6}\n",
+                        officer.Weapon.Id, officer.Weapon.Range, officer.FiringInterval, officer.Weapon.Spread,
+                        officer.Weapon.ShotsPerFiring, officer.Weapon.Damage, officer.NextFiringStep));
+                    foreach (var s in brigade.Sections)
+                    {
+                        text.Append(string.Format(CultureInfo.InvariantCulture,
+                            "section={0} type={1} health={2} max={3} hpu={4} x={5} y={6} facing={7}\n",
+                            s.Id, s.TypeId, s.Health.Raw, s.MaxHealth.Raw, s.HealthPerUnit.Raw, s.Position.X.Raw, s.Position.Y.Raw, s.Facing.Raw));
+                        // Cover is hashed by its place in the map's list, or -1 for none.
+                        var cover = -1;
+                        for (var i = 0; i < Map.Cover.Count; i++)
+                            if (Map.Cover[i] == s.Cover) cover = i;
+                        text.Append(string.Format(CultureInfo.InvariantCulture,
+                            "order={0} stoppending={1} stepdistance={2} sprintdistance={3} cover={4}",
+                            s.Order, s.StopPending ? 1 : 0, s.StepDistance.Raw, s.SprintDistance.Raw, cover));
+                        for (var i = 0; i < s.Waypoints.Count; i++)
+                            text.Append(string.Format(CultureInfo.InvariantCulture, " {0},{1},{2}",
+                                s.Waypoints[i].X.Raw, s.Waypoints[i].Y.Raw, s.Sprints[i] ? 1 : 0));
+                        text.Append('\n');
+                        text.Append(string.Format(CultureInfo.InvariantCulture, "attack={0} ground={1} protect={2} following={3}\n",
+                            s.Target?.Id ?? -1, s.GroundTarget?.Canonical ?? "-", s.Protected?.Id ?? -1, s.IsFollowing ? 1 : 0));
+                        text.Append(string.Format(CultureInfo.InvariantCulture, "target={0} weaponkind={1} defence={2}\n",
+                            s.Type.Target, s.Type.Weapon, s.Defence.Raw));
+                        text.Append(string.Format(CultureInfo.InvariantCulture,
+                            "weapon={0} range={1} interval={2} spread={3} shots={4} damage={5} movingfire={6} next={7}\n",
+                            s.Weapon.Id, s.Weapon.Range, s.FiringInterval, s.Weapon.Spread, s.Weapon.ShotsPerFiring,
+                            s.Weapon.Damage, s.FiresWhileMoving ? 1 : 0, s.NextFiringStep));
+                    }
+                }
+            }
+            foreach (var shot in _shots)
+                text.Append(string.Format(CultureInfo.InvariantCulture, "shot={0},{1} direction={2} end={3},{4} hit={5} section={6} unit={7} officer={8} hitofficer={9}\n",
+                    shot.ShooterSectionId, shot.ShooterUnit, shot.Direction.Raw, shot.End.X.Raw, shot.End.Y.Raw, shot.Kind,
+                    shot.Section?.Id ?? -1, shot.Unit, shot.ShooterOfficerId, shot.Officer?.Id ?? -1));
+            return Sha256(text.ToString());
+        }
+
+        private static string Sha256(string text)
+        {
+            using (var sha = SHA256.Create())
+            {
+                var hex = new StringBuilder();
+                foreach (var b in sha.ComputeHash(Encoding.UTF8.GetBytes(text)))
+                    hex.Append(b.ToString("x2", CultureInfo.InvariantCulture));
+                return hex.ToString();
+            }
+        }
+    }
+}
