@@ -61,8 +61,8 @@ namespace WeirdWar.Core.Battle
 
         private readonly RoutRules _rout;
 
-        private string RoutText() => string.Format(CultureInfo.InvariantCulture, "{0} {1} {2} {3}",
-            _rout.Threshold, _rout.Slope, HitRules.ToFixed(_rout.EscapedHealth).Raw, _rout.CoverDetour);
+        private string RoutText() => string.Format(CultureInfo.InvariantCulture, "{0} {1} {2} {3} {4}",
+            _rout.Threshold, _rout.Slope, HitRules.ToFixed(_rout.EscapedHealth).Raw, _rout.CoverDetour, _rout.EscapedMoraleLoss);
 
         public BattleSettings Settings { get; }
         public ulong Seed { get; }
@@ -96,6 +96,7 @@ namespace WeirdWar.Core.Battle
         /// (CMD-010) and Sections with an engagement order fire when they can. Nothing else moves the clock.</summary>
         public void Advance()
         {
+            if (Report != null) return;
             Step = checked(Step + 1);
             _shots.Clear();
             foreach (var section in Sections)
@@ -112,7 +113,29 @@ namespace WeirdWar.Core.Battle
             foreach (var section in Sections) section.Recover(Step, RecoveryRate(section));
             // After recovery, so it rallies on the step its morale climbs back (MOR-012).
             foreach (var section in Sections) section.TryRally(_rout.Threshold);
+            // Once the whole step is done, so both sides can go in it (VIC-007).
+            Judge();
         }
+
+        /// <summary>How the battle ended, or null while it goes on: there is no time limit (VIC-004).</summary>
+        public BattleReport? Report { get; private set; }
+
+        // A side is out when every Officer is dead and every Section destroyed, routing or escaped (VIC-001).
+        private void Judge()
+        {
+            var out0 = IsOut(Sides[0]);
+            var out1 = IsOut(Sides[1]);
+            if (!out0 && !out1) return;
+            // Those still routing count as escaped (VIC-001, VIC-003).
+            foreach (var section in Sections.Where(s => s.IsRouting))
+                section.Escape(HitRules.ToFixed(_rout.EscapedHealth));
+            var winner = out0 && out1 ? BattleWinner.Draw : out0 ? BattleWinner.Second : BattleWinner.First;
+            Report = new BattleReport(winner, Sides.SelectMany((side, i) =>
+                side.Brigades.Select((brigade, j) => new BrigadeReport(i, j, brigade, _rout.EscapedMoraleLoss))));
+        }
+
+        private static bool IsOut(BattleSide side) => side.Brigades.All(brigade =>
+            brigade.Officer.IsDead && brigade.Sections.All(s => s.IsDestroyed || s.IsRouting || s.HasEscaped));
 
         // Doubled (P-MOR-05) in cover near a living friendly Officer (MOR-019).
         private int RecoveryRate(BattleSection section)
@@ -172,12 +195,15 @@ namespace WeirdWar.Core.Battle
         public CommandResult ApplyCommand(IBattleCommand command)
         {
             if (command == null) throw new ArgumentNullException(nameof(command));
+            if (Report != null) return CommandResult.Reject("The battle is over.");
             var reason = command.Validate(this);
             if (reason != null) return CommandResult.Reject(reason);
             var canonical = command.Canonical;
             command.Apply(this);
             _log.Add(new BattleLogEntry(Step, command));
             _logDigest = Sha256(_logDigest + "\n" + Step.ToString(CultureInfo.InvariantCulture) + " " + canonical);
+            // A command that fires can remove the last enemy (VIC-006).
+            Judge();
             return CommandResult.Accept();
         }
 
@@ -193,12 +219,14 @@ namespace WeirdWar.Core.Battle
             {
                 if (entry.Step < state.Step || entry.Step > endStep)
                     throw new ReplayDivergenceException("Log entry out of order or after the end: step " + entry.Step);
-                while (state.Step < entry.Step) state.Advance();
+                while (state.Step < entry.Step && state.Report == null) state.Advance();
                 var result = state.ApplyCommand(entry.Command);
                 if (!result.Accepted)
                     throw new ReplayDivergenceException("Command at step " + entry.Step + " was rejected: " + result.Reason);
             }
-            while (state.Step < endStep) state.Advance();
+            while (state.Step < endStep && state.Report == null) state.Advance();
+            if (state.Step < endStep)
+                throw new ReplayDivergenceException("The battle ended at step " + state.Step + ", before the log did.");
             return state;
         }
 
@@ -216,6 +244,8 @@ namespace WeirdWar.Core.Battle
             text.Append("moralerecovery=").Append(Settings.MoraleRecoveryText()).Append('\n');
             text.Append("rout=").Append(RoutText()).Append('\n');
             text.Append("armourshare=").Append(Hits.ArmourShare.Raw).Append('\n');
+            // The rest of the report follows from the Sections and Officers below.
+            text.Append("winner=").Append(Report?.Winner.ToString() ?? "-").Append('\n');
             foreach (var c in Map.Cover)
                 text.Append(string.Format(CultureInfo.InvariantCulture, "cover={0},{1} {2},{3} {4}\n",
                     c.Min.X.Raw, c.Min.Y.Raw, c.Max.X.Raw, c.Max.Y.Raw, c.Height));

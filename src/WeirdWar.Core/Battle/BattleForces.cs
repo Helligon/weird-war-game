@@ -132,6 +132,13 @@ namespace WeirdWar.Core.Battle
         internal void TryEscape(Fixed routedHealth)
         {
             if (!IsRouting || _waypoints.Count > 0 || !IsOnOwnEdge(Position)) return;
+            Escape(routedHealth);
+        }
+
+        /// <summary>Out of the battle, wherever it is: on reaching the edge, or still routing at the end (VIC-001).</summary>
+        internal void Escape(Fixed routedHealth)
+        {
+            ClearWaypoints();
             IsRouting = false;
             HasEscaped = true;
             _stop = false;
