@@ -31,8 +31,8 @@ namespace WeirdWar.Core.Commands
     /// moves nobody and changes no capture (TRN-012, TRN-015, VIC-008). Every Brigade in the battle has then fought this turn (TRN-031, BIN-018).
     /// With a winner, base morale rises on the winning side and falls as much on the losing side (MOR-015, MOR-016); a draw changes none
     /// (VIC-008). Interim: reinforcing Brigades change with their side.
-    /// Each Section named as escaped then costs its Brigade P-VIC-03, win, loss or draw (VIC-009). Gains are health a Section ends
-    /// above where it started, from a Medic in a real-time battle (ROS-009).
+    /// Each Section named as escaped then costs its Brigade P-VIC-03, win, loss or draw (VIC-009). A Medic heals no higher than the
+    /// starting health (ROS-009), so a real battle yields no gains; they are kept for the log format.
     /// When the attacker wins, the defender retreats or, with no usable hex, is destroyed (TRN-013, TRN-014), and the attacker moves
     /// into the vacated hex for no SP (TRN-011); a wiped-out attacker moves nowhere. Reinforcing Brigades never move (BIN-015).
     /// </summary>

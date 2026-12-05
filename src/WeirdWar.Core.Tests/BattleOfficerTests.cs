@@ -24,11 +24,11 @@ public class BattleOfficerTests
     private static BattleSetup Setup(FixedVector2? blueOfficer = null, SectionSetup[]? red = null, SectionSetup[]? blue = null,
         params CoverObject[] cover)
     {
-        BrigadeSetup Brigade(SectionSetup[]? sections, FixedVector2 officer) =>
-            new(sections ?? Array.Empty<SectionSetup>(), new BattleOfficerSetup("generic", officer, East, playerControlled: true));
+        BrigadeSetup Brigade(SectionSetup[]? sections, FixedVector2 officer, int bystanderX) =>
+            new(sections.OrBystander(bystanderX, -500), new BattleOfficerSetup("generic", officer, East, playerControlled: true));
         return new BattleSetup(
-            new SideSetup("red", new[] { Brigade(red, At(0, 0)) }),
-            new SideSetup("blue", new[] { Brigade(blue, blueOfficer ?? At(0, 400)) }),
+            new SideSetup("red", new[] { Brigade(red, At(0, 0), -500) }),
+            new SideSetup("blue", new[] { Brigade(blue, blueOfficer ?? At(0, 400), 500) }),
             new BattleMap(At(-500, -500), At(500, 500), BattleEdge.West, BattleEdge.East, cover));
     }
 

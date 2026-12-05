@@ -174,13 +174,15 @@ public class BattleRoutTests
 
     // Red Section 0 starts at the middle, 100 m from its own West edge.
     private static BattleState Field(CoverObject[]? cover = null, int baseMorale = 50, FixedVector2? officer = null,
-        BattleRules? rules = null) => new(BattleSettings.Parse(Json), 1,
+        BattleRules? rules = null) => new BattleState(BattleSettings.Parse(Json), 1,
         new BattleSetup(
-            new SideSetup("red", new[] { new BrigadeSetup(new[] { new SectionSetup("riflemen", Full, At(0, 0), default) },
+            // Section 1 stays out of it, so that red is still in the battle when Section 0 routs (VIC-001).
+            new SideSetup("red", new[] { new BrigadeSetup(new[]
+                { new SectionSetup("riflemen", Full, At(0, 0), default), new SectionSetup("riflemen", Full, At(90, 90), default) },
                 new BattleOfficerSetup("generic", officer ?? At(0, 90), default, playerControlled: true), baseMorale: baseMorale) }),
             new SideSetup("blue", new[] { Brigade(At(90, -90)) }),
             new BattleMap(At(-100, -100), At(100, 100), BattleEdge.West, BattleEdge.East, cover ?? Array.Empty<CoverObject>())),
-        SectionTypeTable.LoadShipped(), TestHits.Shipped, rules ?? TestHits.Rules);
+        SectionTypeTable.LoadShipped(), TestHits.Shipped, rules ?? TestHits.Rules).HoldFire(1).HoldStill(1);
 
     private static CoverObject Block(int x, int y) => new(At(x, y), At(x + 4, y + 4));
 

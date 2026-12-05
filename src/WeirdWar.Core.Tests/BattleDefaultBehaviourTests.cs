@@ -28,7 +28,7 @@ public class BattleDefaultBehaviourTests
         var map = new BattleMap(At(-500, -500), At(500, 500), BattleEdge.West, BattleEdge.East, defences);
         var setup = new BattleSetup(
             new SideSetup("red", new[] { new BrigadeSetup(red, new BattleOfficerSetup("generic", At(-400, -400), default, playerControlled: true)) }),
-            new SideSetup("blue", new[] { new BrigadeSetup(blue, new BattleOfficerSetup("generic", blueOfficer ?? At(400, 400), default, playerControlled: true)) }),
+            new SideSetup("blue", new[] { new BrigadeSetup(blue.OrBystander(500, -500), new BattleOfficerSetup("generic", blueOfficer ?? At(400, 400), default, playerControlled: true)) }),
             map);
         return new BattleState(BattleSettings.Parse(Json), 1, setup, SectionTypeTable.LoadShipped(), TestHits.Shipped, TestHits.Rules);
     }
@@ -119,13 +119,14 @@ public class BattleDefaultBehaviourTests
     [Fact]
     public void DAI_004_a_section_holding_after_stop_does_not_move_and_fires_at_enemies_in_range()
     {
-        var state = Battle(new[] { Rifles(0, 0) }, new[] { Rifles(30, 0) });
+        var state = Battle(new[] { Rifles(0, 0) }, new[] { Rifles(30, 0), TestBystander.At(500, -500) });
         Do(state, new StopCommand(0));
 
         Assert.Same(Section(state, 1), Shot(state).Section);
         Wait(state, 20);
         Assert.Equal(At(0, 0), Section(state, 0).Position);
         Assert.Equal(SectionOrder.Holding, Section(state, 0).Order);
+        Assert.Null(state.Report);
     }
 
     [Theory]
@@ -144,7 +145,7 @@ public class BattleDefaultBehaviourTests
     [Fact]
     public void DAI_003_a_section_with_no_orders_in_defences_holds_its_position()
     {
-        var state = Battle(new[] { Rifles(0, 0), Rifles(0, 100) }, new[] { Rifles(80, 0) },
+        var state = Battle(new[] { Rifles(0, 0), Rifles(0, 100) }, new[] { Rifles(80, 0), TestBystander.At(500, -500) },
             defences: new DefenceArea(At(-5, -5), At(5, 5)));
         Assert.True(Section(state, 0).HoldsByDefault);
         Assert.False(Section(state, 1).HoldsByDefault);
@@ -152,6 +153,7 @@ public class BattleDefaultBehaviourTests
         Wait(state, 50);
 
         Assert.Equal(At(0, 0), Section(state, 0).Position);
+        Assert.Null(state.Report);
     }
 
     [Fact]
@@ -185,7 +187,7 @@ public class BattleDefaultBehaviourTests
     [Fact]
     public void DAI_002_a_section_with_no_orders_under_fire_does_not_move_or_gain_orders()
     {
-        var state = Battle(new[] { Rifles(0, 0), Rifles(0, 10) }, new[] { Rifles(30, 0), Rifles(30, 5), Rifles(30, -5) });
+        var state = Battle(new[] { Rifles(0, 0), Rifles(0, 10), TestBystander.At(-500, 500) }, new[] { Rifles(30, 0), Rifles(30, 5), Rifles(30, -5) });
 
         for (var i = 0; i < 30; i++)
         {
@@ -197,5 +199,6 @@ public class BattleDefaultBehaviourTests
             Assert.Null(section.Protected);
             if (section.IsDestroyed || section.IsRouting) break;
         }
+        Assert.Null(state.Report);
     }
 }

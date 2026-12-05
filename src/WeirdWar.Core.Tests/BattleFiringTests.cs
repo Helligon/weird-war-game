@@ -29,7 +29,7 @@ public class BattleFiringTests
         var map = new BattleMap(At(-500, -500), At(500, 500), BattleEdge.West, BattleEdge.East, cover);
         var setup = new BattleSetup(
             new SideSetup("red", new[] { new BrigadeSetup(red, new BattleOfficerSetup("generic", redOfficer ?? At(-400, -400), default, playerControlled: true)) }),
-            new SideSetup("blue", new[] { new BrigadeSetup(blue, new BattleOfficerSetup("generic", blueOfficer ?? At(400, 400), default, playerControlled: true)) }),
+            new SideSetup("blue", new[] { new BrigadeSetup(blue.OrBystander(500, -500), new BattleOfficerSetup("generic", blueOfficer ?? At(400, 400), default, playerControlled: true)) }),
             map);
         return new BattleState(BattleSettings.Parse(json ?? Json()), seed, setup, SectionTypeTable.LoadShipped(), TestHits.Shipped, TestHits.Rules);
     }
@@ -459,7 +459,7 @@ public class BattleFiringTests
     [Fact]
     public void HIE_015_at_health_0_the_section_is_destroyed_and_stops_no_more_shots()
     {
-        var state = Battle(new[] { One("shotgunners", 0, 0) }, new[] { One("riflemen", 10, 0), One("riflemen", 20, 0) },
+        var state = Battle(new[] { One("shotgunners", 0, 0) }, new[] { One("riflemen", 10, 0), One("riflemen", 20, 0), TestBystander.At(500, -500) },
             Json().Replace("\"shotgun\":80", "\"shotgun\":0"));
         Do(state, new FireCommand(0, At(10, 0)));
         var front = Section(state, 1);
@@ -469,6 +469,7 @@ public class BattleFiringTests
         Assert.Equal(0, front.UnitCount);
         Assert.Equal(3, state.Shots.Count(s => s.Section == front));
         Assert.Contains(state.Shots, s => s.Section == Section(state, 2));
+        Assert.Null(state.Report);
         Assert.False(state.ApplyCommand(new StopCommand(1)).Accepted);
     }
 
@@ -495,7 +496,7 @@ public class BattleFiringTests
         var replayed = BattleState.Replay(BattleSettings.Parse(Json()), 5,
             new BattleSetup(
                 new SideSetup("red", new[] { new BrigadeSetup(new[] { One("shotgunners", 0, 0) }, new BattleOfficerSetup("generic", At(-400, -400), default, playerControlled: true)) }),
-                new SideSetup("blue", new[] { new BrigadeSetup(None, new BattleOfficerSetup("generic", At(400, 400), default, playerControlled: true)) }),
+                new SideSetup("blue", new[] { new BrigadeSetup(None.OrBystander(500, -500), new BattleOfficerSetup("generic", At(400, 400), default, playerControlled: true)) }),
                 one.Map),
             SectionTypeTable.LoadShipped(), TestHits.Shipped, TestHits.Rules, one.Log, 0);
 

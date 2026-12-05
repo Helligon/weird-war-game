@@ -23,7 +23,7 @@ public class BattleControlTransferTests
             Brigade(20, 0, true),
             Brigade(40, 0),
         }),
-        new SideSetup("blue", new[] { Brigade(400, 400) }),
+        new SideSetup("blue", new[] { Brigade(400, 400, false, TestBystander.At(-500, -500)) }),
         new BattleMap(At(-500, -500), At(500, 500), BattleEdge.West, BattleEdge.East));
 
     private static BattleState Battle() =>

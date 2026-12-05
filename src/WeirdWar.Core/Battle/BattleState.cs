@@ -143,7 +143,7 @@ namespace WeirdWar.Core.Battle
         /// <summary>How the battle ended, or null while it goes on: there is no time limit (VIC-004).</summary>
         public BattleReport? Report { get; private set; }
 
-        // A side is out when every Officer is dead and every Section destroyed, routing or escaped (VIC-001).
+        // A side is out when every Section is destroyed, routing or escaped, whatever Officers are alive (VIC-001).
         private void Judge()
         {
             var out0 = IsOut(Sides[0]);
@@ -158,7 +158,7 @@ namespace WeirdWar.Core.Battle
         }
 
         private static bool IsOut(BattleSide side) => side.Brigades.All(brigade =>
-            brigade.Officer.IsDead && brigade.Sections.All(s => s.IsDestroyed || s.IsRouting || s.HasEscaped));
+            brigade.Sections.All(s => s.IsDestroyed || s.IsRouting || s.HasEscaped));
 
         // A Medic Section of its own side, itself included, that is still in the battle (ROS-009).
         private bool IsNearMedic(BattleSection section)

@@ -64,7 +64,7 @@ public class SkirmishTests
         var setup = new BattleSetup(
             new SideSetup("west", new[] { new BrigadeSetup(new[] { new SectionSetup("riflemen", 10, start, default) },
                 new BattleOfficerSetup("generic", start, default, true)) }),
-            new SideSetup("east", new[] { new BrigadeSetup(Array.Empty<SectionSetup>(),
+            new SideSetup("east", new[] { new BrigadeSetup(new[] { new SectionSetup("riflemen", 10, map.Max, default) },
                 new BattleOfficerSetup("generic", map.Max, default)) }),
             map);
         // Every weapon reaches 1 m, so nothing but walking happens.

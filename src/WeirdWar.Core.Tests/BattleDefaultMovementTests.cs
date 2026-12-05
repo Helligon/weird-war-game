@@ -33,7 +33,7 @@ public class BattleDefaultMovementTests
             defences ?? Array.Empty<DefenceArea>(), cover ?? Array.Empty<CoverObject>());
         var setup = new BattleSetup(
             new SideSetup("red", new[] { new BrigadeSetup(red, new BattleOfficerSetup("generic", At(-400, 0), default, playerControlled: true)) }),
-            new SideSetup("blue", new[] { new BrigadeSetup(blue, new BattleOfficerSetup("generic", blueOfficer ?? At(400, 0), default, playerControlled: true)) }),
+            new SideSetup("blue", new[] { new BrigadeSetup(blue.OrBystander(500, -500), new BattleOfficerSetup("generic", blueOfficer ?? At(400, 0), default, playerControlled: true)) }),
             map);
         return new BattleState(BattleSettings.Parse(json), 1, setup, SectionTypeTable.LoadShipped(), TestHits.Shipped, TestHits.Rules);
     }
@@ -292,11 +292,13 @@ public class BattleDefaultMovementTests
     [Fact]
     public void MUL_015_a_battle_with_default_movement_replays_to_the_same_hash()
     {
-        BattleState Play() => Battle(new[] { Rifles(0, 0) }, new[] { Rifles(83, 17) }, new[] { Block(10, 5, 14, 9) });
+        BattleState Play() => Battle(new[] { Rifles(0, 0), TestBystander.At(-500, 500) },
+            new[] { Rifles(83, 17), TestBystander.At(500, -500) }, new[] { Block(10, 5, 14, 9) });
         var played = Play();
         Steps(played, 5);
-        Do(played, new StopCommand(1));
+        Do(played, new StopCommand(2));
         Steps(played, 60);
+        Assert.Null(played.Report);
 
         var replayed = BattleLogFile.Replay(BattleLogFile.Write(played), BattleSettings.Parse(Json),
             SectionTypeTable.LoadShipped(), TestHits.Shipped, TestHits.Rules);

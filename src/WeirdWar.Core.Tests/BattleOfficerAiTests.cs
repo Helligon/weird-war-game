@@ -66,7 +66,7 @@ public class BattleOfficerAiTests
     }
 
     [Fact]
-    public void DAI_005_with_the_nearest_friendly_section_gone_it_goes_to_the_next_and_with_none_it_stays()
+    public void DAI_005_with_the_nearest_friendly_section_gone_it_goes_to_the_next()
     {
         var state = Battle(Setup(red: new[] { Riflemen(10, 0), Riflemen(0, 30) }, blue: new[] { Riflemen(0, 300) }), NoStray).HoldFire();
         var sections = state.Sides[0].Brigades[0].Sections;
@@ -75,10 +75,8 @@ public class BattleOfficerAiTests
         Run(state, 50);
         Near(At(0, 36), Officer(state).Position);
 
-        sections[1].Damage(sections[1].Health);
-        var stayed = Officer(state).Position;
-        Run(state, 5);
-        Assert.Equal(stayed, Officer(state).Position);
+        // "With none it stays" cannot happen in a running battle: a side with no Section has lost (VIC-001).
+        Assert.Null(state.Report);
     }
 
     [Fact]
@@ -98,7 +96,7 @@ public class BattleOfficerAiTests
     [Fact]
     public void DAI_005_an_uncontrolled_officer_faces_and_fires_at_the_nearest_enemy_in_reach()
     {
-        var state = Battle(Setup(blue: new[] { Riflemen(0, 40), Riflemen(-30, 0) }), NoStray);
+        var state = Battle(Setup(new[] { Riflemen(-6, 0) }, new[] { Riflemen(0, 40), Riflemen(-30, 0) }), NoStray);
 
         var shot = Assert.Single(Run(state, 1)).Shot;
 
@@ -109,9 +107,10 @@ public class BattleOfficerAiTests
     [Fact]
     public void DAI_005_an_uncontrolled_officer_does_not_fire_at_enemies_out_of_reach()
     {
-        var state = Battle(Setup(blue: new[] { Riflemen(60, 0) }));
+        var state = Battle(Setup(new[] { Riflemen(-6, 0) }, new[] { Riflemen(60, 0) }));
 
         Assert.Empty(Run(state, 40));
+        Assert.Null(state.Report);
     }
 
     [Fact]
@@ -162,8 +161,10 @@ public class BattleOfficerAiTests
         var json = With("\"P-DAI-03\":2", interval);
         // Nothing but the Officers fire.
         var blue = new[] { Riflemen(40, 0) };
-        var ai = Battle(Setup(blue: blue), json);
-        var player = Battle(Setup(blue: blue, player: true), json);
+        // VIC-001: red needs a Section, placed so that the Officer is already where it protects it from.
+        var red = new[] { Riflemen(-6, 0) };
+        var ai = Battle(Setup(red, blue), json);
+        var player = Battle(Setup(red, blue, player: true), json);
 
         var aiSteps = Run(ai, 61).Select(s => s.Step).ToList();
         var playerShots = Enumerable.Range(0, 61).Count(_ =>
@@ -182,8 +183,9 @@ public class BattleOfficerAiTests
     {
         var json = NoStray.Replace("\"P-DAI-05\":30", "\"P-DAI-05\":100");
         var blue = new[] { new SectionSetup("riflemen", 2, At(40, 0), default) };
-        var ai = Battle(Setup(blue: blue), json);
-        var player = Battle(Setup(blue: blue, player: true), json);
+        var red = new[] { Riflemen(-6, 0) };
+        var ai = Battle(Setup(red, blue), json);
+        var player = Battle(Setup(red, blue, player: true), json);
 
         // Aimed at where the one Unit stands, whether or not it is still there to be hit.
         var shot = Assert.Single(Run(ai, 1)).Shot;
@@ -258,9 +260,11 @@ public class BattleOfficerAiTests
     [Fact]
     public void MUL_015_a_battle_with_an_uncontrolled_officer_replays_from_its_log()
     {
-        var setup = Setup(red: new[] { Riflemen(0, 30) }, blue: new[] { Riflemen(40, 20) });
+        // The far Sections keep the battle running for all the steps (VIC-001).
+        var setup = Setup(red: new[] { Riflemen(0, 30), Riflemen(-500, 500) }, blue: new[] { Riflemen(40, 20), Riflemen(500, -500) });
         var played = new BattleState(BattleSettings.Parse(Json), 1, setup, SectionTypeTable.LoadShipped(), TestHits.Shipped, TestHits.Rules);
         Assert.NotEmpty(Run(played, 60));
+        Assert.Null(played.Report);
 
         var replayed = BattleLogFile.Replay(BattleLogFile.Write(played), BattleSettings.Parse(Json),
             SectionTypeTable.LoadShipped(), TestHits.Shipped, TestHits.Rules);

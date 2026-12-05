@@ -30,7 +30,7 @@ public class BattleTargetingTests
         var map = new BattleMap(At(-500, -500), At(500, 500), BattleEdge.West, BattleEdge.East, cover ?? Array.Empty<CoverObject>());
         var setup = new BattleSetup(
             new SideSetup("red", new[] { new BrigadeSetup(red, new BattleOfficerSetup("generic", At(-400, -400), default, playerControlled: true)) }),
-            new SideSetup("blue", new[] { new BrigadeSetup(blue, new BattleOfficerSetup("generic", blueOfficer ?? At(400, 400), default, playerControlled: true)) }),
+            new SideSetup("blue", new[] { new BrigadeSetup(blue.OrBystander(500, -500), new BattleOfficerSetup("generic", blueOfficer ?? At(400, 400), default, playerControlled: true)) }),
             map);
         return new BattleState(BattleSettings.Parse(Json), seed, setup, SectionTypeTable.LoadShipped(), TestHits.Shipped, TestHits.Rules);
     }
@@ -462,7 +462,7 @@ public class BattleTargetingTests
     [Fact]
     public void MUL_015_engagement_orders_replay_and_are_hashed()
     {
-        BattleState Start(ulong seed) => Battle(new[] { Rifles(0, 0), Rifles(0, 10) }, new[] { Rifles(30, 0) }, seed: seed);
+        BattleState Start(ulong seed) => Battle(new[] { Rifles(0, 0), Rifles(0, 10) }, new[] { Rifles(30, 0), TestBystander.At(500, -500) }, seed: seed);
         var state = Start(3);
         var unordered = state.ComputeHash();
         Do(state, new TargetGroundCommand(0, At(30, 0), Fixed.FromInt(5)));
@@ -473,6 +473,7 @@ public class BattleTargetingTests
         var again = Start(3);
         foreach (var entry in state.Log) Do(again, entry.Command);
         Run(again, 25);
+        Assert.Null(again.Report);
 
         Assert.Equal(state.ComputeHash(), again.ComputeHash());
     }
@@ -512,7 +513,7 @@ public class BattleTargetingTests
     public void CMD_010_a_protector_whose_place_is_an_enemys_point_fires_on_it()
     {
         // The edge of the map puts the protector on the enemy (500,0).
-        var state = Battle(new[] { Rifles(490, 0), Rifles(498, 0) }, new[] { Rifles(500, 0) }).HoldFire(1, 2).HoldStill(1, 2);
+        var state = Battle(new[] { Rifles(490, 0), Rifles(498, 0) }, new[] { Rifles(500, 0), TestBystander.At(-500, -500) }).HoldFire(1, 2).HoldStill(1, 2);
         Do(state, new ProtectCommand(0, 1));
         Run(state, 20);
         Assert.Equal(At(500, 0), Section(state, 0).Position);
@@ -522,6 +523,7 @@ public class BattleTargetingTests
 
         Assert.NotEmpty(shots);
         Assert.True(Section(state, 2).IsDestroyed || Section(state, 2).Health < health);
+        Assert.Null(state.Report);
     }
 
     [Fact]
