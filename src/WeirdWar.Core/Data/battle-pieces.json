@@ -1,0 +1,37 @@
+{
+  "status": "Greybox battle-map pieces (BMP-009, DEC-170): sizes and positions are placeholders to tune. Distances are in metres. Each terrain lists strips, and a map takes one piece, a list of cover blocks, from each strip. The width keeps infantry crossing within P-BMP-01 (60 to 90 s) at the P-CMD-10 walking speeds",
+  "min": [-54, -40],
+  "max": [54, 40],
+  "edges": ["west", "east"],
+  "terrain": {
+    "open": [
+      [
+        [{"min": [-38, -30], "max": [-36, -22], "height": "low"}, {"min": [-30, -6], "max": [-28, 2], "height": "tall"}, {"min": [-36, 18], "max": [-34, 26], "height": "low"}],
+        [{"min": [-34, -24], "max": [-30, -18], "height": "tall"}, {"min": [-24, -4], "max": [-22, 4], "height": "low"}, {"min": [-34, 14], "max": [-30, 20], "height": "tall"}]
+      ],
+      [
+        [{"min": [-10, -24], "max": [-6, -18], "height": "tall"}, {"min": [-3, -3], "max": [3, 3], "height": "low"}, {"min": [6, 18], "max": [10, 24], "height": "tall"}],
+        [{"min": [-6, 18], "max": [-4, 28], "height": "low"}, {"min": [-4, -8], "max": [4, -6], "height": "low"}, {"min": [-4, 6], "max": [4, 8], "height": "low"}, {"min": [4, -28], "max": [6, -18], "height": "low"}]
+      ],
+      [
+        [{"min": [36, -30], "max": [38, -22], "height": "low"}, {"min": [28, -6], "max": [30, 2], "height": "tall"}, {"min": [34, 18], "max": [36, 26], "height": "low"}],
+        [{"min": [30, -24], "max": [34, -18], "height": "tall"}, {"min": [22, -4], "max": [24, 4], "height": "low"}, {"min": [30, 14], "max": [34, 20], "height": "tall"}]
+      ]
+    ],
+    "river": [
+      [
+        [{"min": [-38, -30], "max": [-36, -22], "height": "low"}, {"min": [-30, -6], "max": [-28, 2], "height": "tall"}, {"min": [-36, 18], "max": [-34, 26], "height": "low"}],
+        [{"min": [-34, -24], "max": [-30, -18], "height": "tall"}, {"min": [-24, -4], "max": [-22, 4], "height": "low"}, {"min": [-34, 14], "max": [-30, 20], "height": "tall"}]
+      ],
+      [
+        [{"min": [-8, -36], "max": [-6, -22], "height": "low"}, {"min": [-8, -14], "max": [-6, 36], "height": "low"}, {"min": [6, -36], "max": [8, -22], "height": "low"}, {"min": [6, -14], "max": [8, 36], "height": "low"}, {"min": [-6, -22], "max": [6, -21], "height": "low"}, {"min": [-6, -15], "max": [6, -14], "height": "low"}],
+        [{"min": [-8, -36], "max": [-6, -4], "height": "low"}, {"min": [-8, 4], "max": [-6, 36], "height": "low"}, {"min": [6, -36], "max": [8, -4], "height": "low"}, {"min": [6, 4], "max": [8, 36], "height": "low"}, {"min": [-6, -4], "max": [6, -3], "height": "low"}, {"min": [-6, 3], "max": [6, 4], "height": "low"}],
+        [{"min": [-8, -36], "max": [-6, 14], "height": "low"}, {"min": [-8, 22], "max": [-6, 36], "height": "low"}, {"min": [6, -36], "max": [8, 14], "height": "low"}, {"min": [6, 22], "max": [8, 36], "height": "low"}, {"min": [-6, 14], "max": [6, 15], "height": "low"}, {"min": [-6, 21], "max": [6, 22], "height": "low"}]
+      ],
+      [
+        [{"min": [36, -30], "max": [38, -22], "height": "low"}, {"min": [28, -6], "max": [30, 2], "height": "tall"}, {"min": [34, 18], "max": [36, 26], "height": "low"}],
+        [{"min": [30, -24], "max": [34, -18], "height": "tall"}, {"min": [22, -4], "max": [24, 4], "height": "low"}, {"min": [30, 14], "max": [34, 20], "height": "tall"}]
+      ]
+    ]
+  }
+}
