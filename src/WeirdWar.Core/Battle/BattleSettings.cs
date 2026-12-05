@@ -65,6 +65,15 @@ namespace WeirdWar.Core.Battle
         /// <summary>Points lost on top when a side's last Officer dies (PCH-005, P-PCH-01).</summary>
         public int LeaderlessPenalty { get; private set; }
 
+        /// <summary>Morale recovered each second while not taking fire (MOR-013, P-MOR-06).</summary>
+        public int MoraleRecovery { get; private set; }
+
+        /// <summary>What recovery is multiplied by in cover near a friendly Officer (MOR-019, P-MOR-05).</summary>
+        public int CoverRecoveryFactor { get; private set; }
+
+        /// <summary>Seconds after the last shot that a Section still counts as taking fire (MOR-014, P-MOR-09).</summary>
+        public int TakingFireSeconds { get; private set; }
+
         /// <summary>The key for Officers in the values listed by type: an Officer is not a Section type (HIE-006).</summary>
         internal const string OfficerKey = "officer";
 
@@ -122,6 +131,7 @@ namespace WeirdWar.Core.Battle
                 TargetRadius.Raw, UnitSpacing.Raw, ProtectDistance.Raw, LowCoverDefence);
             Line("morale", WellSuppliedMorale, OverextendedMorale);
             Line("moraleevents", MoraleEventText());
+            Line("moralerecovery", MoraleRecoveryText());
             foreach (var speed in _walkSpeeds) Line("walk", speed.Key, speed.Value);
             foreach (var speed in _sprintSpeeds) Line("sprint", speed.Key, speed.Value);
             foreach (var carried in _weapons)
@@ -137,6 +147,9 @@ namespace WeirdWar.Core.Battle
                 CasualtyMorale, CasualtyHealthPercent, FriendlyDestroyedMorale, EnemyDestroyedMorale, OfficerDeathMorale,
                 MoraleNearby, LeaderlessPenalty,
             }.Select(v => v.ToString(CultureInfo.InvariantCulture)));
+
+        internal string MoraleRecoveryText() => string.Format(CultureInfo.InvariantCulture, "{0} {1} {2}",
+            MoraleRecovery, CoverRecoveryFactor, TakingFireSeconds);
 
         public static BattleSettings Parse(string json)
         {
@@ -161,6 +174,9 @@ namespace WeirdWar.Core.Battle
                 OfficerDeathMorale = Number(morale, "officer-death", -BattleRules.MaxMorale, 0),
                 MoraleNearby = Positive(morale, "nearby", MaxRange),
                 LeaderlessPenalty = Number(values, "P-PCH-01", 0, BattleRules.MaxMorale),
+                MoraleRecovery = Number(values, "P-MOR-06", 0, BattleRules.MaxMorale),
+                CoverRecoveryFactor = Number(morale, "cover-recovery-factor", 1, MaxRecoveryFactor),
+                TakingFireSeconds = Number(values, "P-MOR-09", 0, MaxTakingFireSeconds),
             };
         }
 
@@ -223,6 +239,8 @@ namespace WeirdWar.Core.Battle
         private const int MaxDamage = 10000;
         private const int MaxSize = 10000;
         private const int MaxHealth = 10000;
+        private const int MaxRecoveryFactor = 10;
+        private const int MaxTakingFireSeconds = 3600;
 
         private static int Positive(Dictionary<string, object?> values, string key, int max) => Number(values, key, 1, max);
 
