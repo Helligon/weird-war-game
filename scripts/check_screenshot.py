@@ -31,6 +31,9 @@ def read_pixels(data, points=()):
     colours = set()
     scale = max(width // WIDTH, 1)
     sampled = {}
+    rows = {}
+    for point in points:
+        rows.setdefault(point[1] * scale, []).append(point)
     for y in range(height):
         start = y * (stride + 1)
         method = raw[start]
@@ -51,10 +54,9 @@ def read_pixels(data, points=()):
                 line[i] = (line[i] + (left if pa <= pb and pa <= pc else up if pb <= pc else corner)) & 255
         if len(colours) < 2:
             colours.update(bytes(line[i:i + 3]) for i in range(0, stride, bpp))
-        for point in points:
-            if point[1] * scale == y:
-                i = point[0] * scale * bpp
-                sampled[point] = bytes(line[i:i + 3])
+        for point in rows.get(y, ()):
+            i = point[0] * scale * bpp
+            sampled[point] = bytes(line[i:i + 3])
         previous = line
     return width, height, colours, sampled
 
@@ -101,10 +103,35 @@ def frame_problem(data, points=FRAME_POINTS):
     return None
 
 
+# The greybox battle scene's colours (SkirmishScreen.cs): the two sides' Units, then low and tall cover. The side edges
+# are darker shades, so they don't count as Units.
+BATTLE_COLOURS = {"own Units": 0x3c78d8, "enemy Units": 0xd0453a, "low cover": 0xc8b27c, "tall cover": 0x55453a}
+BATTLE_PIXELS = 100  # at 1280x720; each shows far more than this
+
+
+def battle_problem(data, names=tuple(BATTLE_COLOURS)):
+    """Why the battle picture does not show both sides and both kinds of cover, or None (FOW-011).
+    A decided battle may have a side with nobody left, so there only the cover is asked for."""
+    every = [(x, y) for y in range(HEIGHT) for x in range(WIDTH)]
+    sampled = read_pixels(data, every)[3]
+    for name in names:
+        colour = BATTLE_COLOURS[name]
+        wanted = colour.to_bytes(3, "big")
+        seen = sum(all(abs(a - b) <= 12 for a, b in zip(pixel, wanted)) for pixel in sampled.values())
+        if seen < BATTLE_PIXELS:
+            return f"too little of the {name} colour #{wanted.hex()}: {seen} pixels"
+    return None
+
+
 def main(argv):
     with open(argv[1], "rb") as file:
         data = file.read()
-    error = problem(data) or frame_problem(data, RESULT_POINTS if "--result" in argv[2:] else FRAME_POINTS)
+    if "--battle" in argv[2:]:
+        error = problem(data) or battle_problem(data)
+    elif "--battle-over" in argv[2:]:
+        error = problem(data) or battle_problem(data, ("low cover", "tall cover"))
+    else:
+        error = problem(data) or frame_problem(data, RESULT_POINTS if "--result" in argv[2:] else FRAME_POINTS)
     print(f"{argv[1]}: {error or 'OK'}")
     return 1 if error else 0
 

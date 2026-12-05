@@ -114,7 +114,8 @@ namespace WeirdWar.Unity
             try
             {
                 options = LaunchOptions.Parse(Environment.GetCommandLineArgs());
-                state = Situations.Build(options.Situation);
+                // A skirmish's situation is a battle position, which the battle scene reads itself.
+                if (!options.Skirmish) state = Situations.Build(options.Situation);
             }
             catch (Exception e)
             {
@@ -139,6 +140,14 @@ namespace WeirdWar.Unity
             }
             for (var i = 0; i < 10; i++) yield return null;
 
+            // The battle scene takes over; this screen draws nothing.
+            if (options.Skirmish)
+            {
+                var battle = gameObject.AddComponent<SkirmishScreen>();
+                battle.StartCoroutine(battle.Run(options));
+                yield break;
+            }
+
             try
             {
                 var started = new CampaignSession(state, options.Reveal,
@@ -162,7 +171,7 @@ namespace WeirdWar.Unity
             yield return Capture(options);
         }
 
-        private static void Fail(Exception e)
+        internal static void Fail(Exception e)
         {
             Debug.LogException(e);
             // A scripted run must fail loudly, not sit on an empty screen.
@@ -1188,6 +1197,11 @@ namespace WeirdWar.Unity
             }
             yield return new WaitForEndOfFrame();
 
+            SaveAndQuit(path);
+        }
+
+        internal static void SaveAndQuit(string path)
+        {
             var code = 1;
             try
             {

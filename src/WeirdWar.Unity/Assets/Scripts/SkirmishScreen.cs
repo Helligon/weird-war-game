@@ -1,0 +1,252 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.UIElements;
+using WeirdWar.Core.Battle;
+using WeirdWar.Screen;
+
+namespace WeirdWar.Unity
+{
+    /// <summary>
+    /// The greybox battle scene: flat-shaded shapes seen by a fixed overview camera, with name labels. It reads the
+    /// battle through <see cref="SkirmishSession"/> and holds no rules (DLV-012). Battle X is world X and battle Y is
+    /// world Z, in metres.
+    /// </summary>
+    public sealed class SkirmishScreen : MonoBehaviour
+    {
+        public const string GroundName = "ground";
+        public const string LowCoverName = "cover-low";
+        public const string TallCoverName = "cover-tall";
+        public const string EdgeName = "edge";
+        public const string UnitName = "unit";
+        public const string OfficerName = "officer";
+        public const string LabelClass = "battle-name";
+        public const string ResultName = "battle-result";
+
+        // scripts/check_screenshot.py looks for these colours.
+        private const int Ground = 0x6b7a4a;
+        private const int LowCover = 0xc8b27c;
+        private const int TallCover = 0x55453a;
+        private const int Own = 0x3c78d8;
+        private const int Enemy = 0xd0453a;
+        private const int OwnEdge = 0x23447a;
+        private const int EnemyEdge = 0x7a2822;
+        private const int OfficerMark = 0xf4e070;
+        private const int Background = 0x121218;
+
+        private readonly Dictionary<string, Label> labels = new Dictionary<string, Label>();
+        private readonly List<GameObject> figures = new List<GameObject>();
+        private readonly Dictionary<int, Material> materials = new Dictionary<int, Material>();
+        private SkirmishSession session;
+        private Camera view;
+        private VisualElement overlay;
+        private Transform world;
+        private bool running;
+
+        /// <summary>Builds the ground, cover and edges, then draws the battle as it stands.</summary>
+        public void Show(SkirmishSession battle, Camera camera, VisualElement root)
+        {
+            session = battle;
+            view = camera;
+            overlay = root;
+            overlay.Clear();
+            overlay.pickingMode = PickingMode.Ignore;
+            overlay.style.flexGrow = 1;
+            overlay.style.unityFontDefinition = FontDefinition.FromSDFFont(PixelStyle.Font);
+            world = new GameObject("battlefield").transform;
+            world.SetParent(transform, false);
+
+            var map = session.State.Map;
+            Slab(GroundName, GroundRect.Between(map.Min, map.Max), -1, 1, Ground);
+            for (var side = 0; side < map.SideEdges.Count; side++)
+                Slab(EdgeName, BattleView.Edge(map, map.SideEdges[side]), -1, 1.2f,
+                    side == session.OwnSide ? OwnEdge : EnemyEdge);
+            foreach (var cover in map.Cover)
+            {
+                var low = cover.Height == CoverHeight.Low;
+                Slab(low ? LowCoverName : TallCoverName, GroundRect.Between(cover.Min, cover.Max), 0,
+                    low ? BattleView.LowCoverHeight : BattleView.TallCoverHeight, low ? LowCover : TallCover);
+            }
+            Draw();
+        }
+
+        /// <summary>The app's run: shows the battle and lets the clock go, or saves a still picture and quits.</summary>
+        public IEnumerator Run(LaunchOptions options)
+        {
+            try
+            {
+                Show(SkirmishSession.Load(options.Situation), FindAnyObjectByType<Camera>(),
+                    GetComponent<UIDocument>().rootVisualElement);
+            }
+            catch (Exception e)
+            {
+                CampaignScreen.Fail(e);
+                yield break;
+            }
+
+            if (options.ScreenshotPath == null)
+            {
+                running = true;
+                Debug.Log("Skirmish started");
+                yield break;
+            }
+
+            // A still picture: the clock does not run, so the same position is drawn every time.
+            for (var i = 0; i < 10; i++) yield return null;
+            Draw();
+            for (var i = 0; i < 5; i++) yield return null;
+            yield return new WaitForEndOfFrame();
+            CampaignScreen.SaveAndQuit(options.ScreenshotPath);
+        }
+
+        private void Update()
+        {
+            if (session == null) return;
+            // VIC-001: once there is a result the battle stops.
+            if (running && session.Result == null) session.Elapse(Time.unscaledDeltaTime);
+            Draw();
+        }
+
+        /// <summary>Puts the Units, Officers, labels and any result where the battle now has them.</summary>
+        public void Draw()
+        {
+            var size = ScreenLayout.Fit(UnityEngine.Screen.width, UnityEngine.Screen.height);
+            Aim();
+
+            var now = session.Figures;
+            var used = 0;
+            foreach (var figure in now)
+            {
+                if (used == figures.Count) figures.Add(Figure());
+                Dress(figures[used++], figure);
+            }
+            for (var i = 0; i < figures.Count; i++) figures[i].SetActive(i < used);
+
+            var shown = session.Labels;
+            foreach (var gone in labels.Keys.Except(shown.Select(l => l.Key)).ToList())
+            {
+                labels[gone].RemoveFromHierarchy();
+                labels.Remove(gone);
+            }
+            foreach (var wanted in shown)
+            {
+                if (!labels.TryGetValue(wanted.Key, out var label))
+                    labels[wanted.Key] = label = Box(overlay, wanted.Key, wanted.Own ? Own : Enemy);
+                label.AddToClassList(LabelClass);
+                label.text = wanted.Text;
+                label.style.fontSize = size.TextPixels;
+                // Above the heads of what it names, whatever the window's shape.
+                var head = (wanted.Officer ? BattleView.OfficerHeight : BattleView.UnitHeight) + 0.8f;
+                var at = view.WorldToViewportPoint(new Vector3(wanted.X, head, wanted.Y));
+                label.style.left = Length.Percent(at.x * 100);
+                label.style.top = Length.Percent((1 - at.y) * 100);
+                label.style.translate = new Translate(Length.Percent(-50), Length.Percent(-100));
+            }
+
+            if (session.Result is string result && overlay.Q(ResultName) == null)
+            {
+                var box = Box(overlay, ResultName, Background);
+                box.text = result;
+                box.style.fontSize = size.TextPixels * 3;
+                box.style.left = Length.Percent(50);
+                box.style.top = Length.Percent(50);
+                box.style.translate = new Translate(Length.Percent(-50), Length.Percent(-50));
+            }
+            overlay.Q(ResultName)?.BringToFront();
+        }
+
+        // The fixed overview camera.
+        private void Aim()
+        {
+            var map = session.State.Map;
+            var middle = GroundRect.Between(map.Min, map.Max);
+            view.orthographic = true;
+            view.orthographicSize = BattleView.CameraHalfHeight(map, view.aspect);
+            view.clearFlags = CameraClearFlags.SolidColor;
+            view.backgroundColor = Colour(Background);
+            view.transform.rotation = Quaternion.Euler(BattleView.CameraPitch, 0, 0);
+            view.transform.position = new Vector3(middle.X, 0, middle.Y) - view.transform.forward * 200;
+        }
+
+        private GameObject Figure()
+        {
+            var figure = new GameObject();
+            figure.transform.SetParent(world, false);
+            Shape(figure.transform, "body", "Capsule.fbx");
+            Shape(figure.transform, "mark", "Cube.fbx");
+            return figure;
+        }
+
+        // A capsule per Unit; an Officer's is taller, with a marker on top.
+        private void Dress(GameObject figure, SkirmishFigure shown)
+        {
+            figure.name = shown.Officer ? OfficerName : UnitName;
+            figure.transform.localPosition = new Vector3(shown.X, 0, shown.Y);
+            var height = shown.Officer ? BattleView.OfficerHeight : BattleView.UnitHeight;
+            // P-CMD-12 is the size a shot can hit, and the size drawn. The built-in capsule is 1 across and 2 high.
+            var across = session.UnitRadius * 2;
+            var body = figure.transform.GetChild(0);
+            body.localPosition = new Vector3(0, height / 2, 0);
+            body.localScale = new Vector3(across, height / 2, across);
+            body.GetComponent<MeshRenderer>().sharedMaterial = Material(shown.Own ? Own : Enemy, true);
+            var mark = figure.transform.GetChild(1);
+            mark.gameObject.SetActive(shown.Officer);
+            mark.localPosition = new Vector3(0, height + across / 2, 0);
+            mark.localScale = Vector3.one * across * 1.25f;
+            mark.GetComponent<MeshRenderer>().sharedMaterial = Material(OfficerMark, true);
+        }
+
+        private void Slab(string name, GroundRect rect, float bottom, float height, int colour)
+        {
+            var slab = Shape(world, name, "Cube.fbx");
+            slab.localPosition = new Vector3(rect.X, bottom + height / 2, rect.Y);
+            slab.localScale = new Vector3(rect.Width, height, rect.Depth);
+            slab.GetComponent<MeshRenderer>().sharedMaterial = Material(colour);
+        }
+
+        // Built from meshes rather than CreatePrimitive, which wants the physics module for its colliders.
+        private static Transform Shape(Transform parent, string name, string mesh)
+        {
+            var shape = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
+            shape.transform.SetParent(parent, false);
+            shape.GetComponent<MeshFilter>().sharedMesh = Resources.GetBuiltinResource<Mesh>(mesh);
+            return shape.transform;
+        }
+
+        // FOW-011: nothing hides a Unit or an Officer, so they are drawn after the ground and cover, over them, the
+        // farthest first.
+        private Material Material(int colour, bool onTop = false)
+        {
+            if (materials.TryGetValue(colour, out var material)) return material;
+            material = new Material(Resources.Load<Shader>("Shaders/Greybox")) { color = Colour(colour) };
+            if (onTop)
+            {
+                material.SetFloat("_ZTest", (float)CompareFunction.Always);
+                material.renderQueue = (int)RenderQueue.Transparent;
+            }
+            return materials[colour] = material;
+        }
+
+        private static Label Box(VisualElement parent, string name, int colour)
+        {
+            var label = new Label { name = name, pickingMode = PickingMode.Ignore };
+            label.style.position = Position.Absolute;
+            label.style.color = (Color)PixelStyle.Text;
+            label.style.backgroundColor = (Color)Colour(Background);
+            label.style.borderBottomWidth = 2;
+            label.style.borderBottomColor = (Color)Colour(colour);
+            label.style.paddingLeft = label.style.paddingRight = 3;
+            label.style.paddingTop = label.style.paddingBottom = 0;
+            label.style.marginLeft = label.style.marginRight = 0;
+            label.style.marginTop = label.style.marginBottom = 0;
+            label.style.whiteSpace = WhiteSpace.NoWrap;
+            parent.Add(label);
+            return label;
+        }
+
+        private static Color32 Colour(int rgb) => new Color32((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, 0xff);
+    }
+}
