@@ -279,7 +279,10 @@ public class CampaignBattleTests
     public void ROS_009_a_Section_healed_in_the_battle_comes_back_no_higher_than_it_started()
     {
         var (game, built, battle) = Played(g => Brigade(g, Defender).Sections[0].Health = 2);
-        Sections(battle, 1)[0].Restore(Fixed.FromInt(3));
+        var healed = Sections(battle, 1)[0];
+        healed.Damage(Fixed.FromInt(1));
+        healed.Restore(Fixed.FromInt(3));
+        Assert.Equal(Fixed.FromInt(2), healed.Health);
         foreach (var section in Sections(battle, 0)) Kill(section);
 
         Accept(game, Finish(built, battle, 0));
