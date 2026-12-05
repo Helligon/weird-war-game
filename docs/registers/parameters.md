@@ -71,7 +71,7 @@ Every tunable value in one place, generated from the **Parameters** tables in th
 | P-HIE-02 | Health per Unit, by type, and an Officer's health (`officer`) | `riflemen=2 shotgunners=2 snipers=1 sappers=2 heavy-infantry=4 medic=2 field-gun=3 officer=6` | placeholder | [[hierarchy]] |
 | P-HIE-03 | Share of damage an ordinary weapon does to an armoured target: 25% (DEC-166) | – | placeholder | [[hierarchy]] |
 | P-HIE-04 | Defence value per Section type: the share taken off a hit, as a fraction (HIE-014, TEC-018, DEC-170). Keys (TEC-017), in this order: `riflemen`, `shotgunners`, `snipers`, `sappers`, `heavy-infantry`, `medic`, `field-gun` | `riflemen=0.10 shotgunners=0.10 snipers=0.05 sappers=0.10 heavy-infantry=0.30 medic=0.05 field-gun=0.00` | placeholder | [[hierarchy]] |
-| P-HIE-05 | Defence added by low cover against a shot that crossed it (HIE-017), in percentage points | 20 | placeholder | [[hierarchy]] |
+| P-HIE-05 | Defence added by low cover against a shot that crossed it, or on a target inside it (HIE-017), in percentage points | 20 | placeholder | [[hierarchy]] |
 | P-ROS-01 | Field gun Section values (TEC-017; keys in the order `cost`, `guns`, `health`, `sight`, `capacity`, `consumption`): SP cost, guns per Section, Section health (3 per gun), sight, supply capacity, supply per hex | cost=20 guns=3 health=9 sight=1 capacity=30 consumption=2 | placeholder | [[standard-roster]] |
 | P-ROS-02 | Medic healing rate and reach | Auto-resolve: 1 health per round, own Brigade. Battle: 6 health a minute within 15 m | placeholder | [[standard-roster]] |
 | P-TAG-01 | Threshold for "Strange Brigade" | – | 4 Sections (decided) | [[unit-tags]] |
