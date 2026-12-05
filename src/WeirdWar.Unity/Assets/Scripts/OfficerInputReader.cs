@@ -1,0 +1,29 @@
+using UnityEngine.InputSystem;
+using WeirdWar.Screen;
+
+namespace WeirdWar.Unity
+{
+    /// <summary>Reads the keys and mouse through the Input System (TEC-020). What they do is OfficerControls'.</summary>
+    public static class OfficerInputReader
+    {
+        public static OfficerInput Read(Keyboard keys, Mouse mouse)
+        {
+            var input = new OfficerInput();
+            if (keys != null)
+            {
+                input.Forward = keys.wKey.isPressed;
+                input.Back = keys.sKey.isPressed;
+                input.Left = keys.aKey.isPressed;
+                input.Right = keys.dKey.isPressed;
+                input.Sprint = keys.leftShiftKey.isPressed;
+                input.Free = keys.escapeKey.wasPressedThisFrame;
+            }
+            if (mouse != null)
+            {
+                input.LookX = mouse.delta.ReadValue().x;
+                input.Click = mouse.leftButton.wasPressedThisFrame;
+            }
+            return input;
+        }
+    }
+}

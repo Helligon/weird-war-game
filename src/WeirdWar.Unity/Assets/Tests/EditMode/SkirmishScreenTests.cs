@@ -1,7 +1,10 @@
 using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.UIElements;
+using WeirdWar.Core.Battle;
 using WeirdWar.Screen;
 
 namespace WeirdWar.Unity.Tests
@@ -75,6 +78,61 @@ namespace WeirdWar.Unity.Tests
 
             Assert.AreEqual(session.Result, root.Q<Label>(SkirmishScreen.ResultName).text);
             Assert.AreEqual(session.Labels.Count, root.Query<Label>(className: SkirmishScreen.LabelClass).ToList().Count);
+        }
+
+        [Test]
+        public void TEC_020_PCH_010_simulated_keys_and_mouse_drive_the_players_Officer()
+        {
+            var session = Show(SkirmishSession.Start);
+            var screen = host.GetComponent<SkirmishScreen>();
+            var keys = InputSystem.AddDevice<Keyboard>();
+            var mouse = InputSystem.AddDevice<Mouse>();
+            try
+            {
+                keys.MakeCurrent();
+                mouse.MakeCurrent();
+                InputSystem.QueueStateEvent(keys, new KeyboardState(Key.W, Key.LeftShift));
+                InputSystem.QueueStateEvent(mouse, new MouseState { delta = new Vector2(100, 0) });
+                InputSystem.Update();
+                screen.Play(0.1);
+
+                var officer = screen.Controls.Officer;
+                Assert.IsNotNull(officer.Heading);
+                Assert.IsTrue(officer.IsSprinting);
+                Assert.IsTrue(session.State.Log.Any(e => e.Command is OfficerAimCommand));
+
+                InputSystem.QueueStateEvent(keys, new KeyboardState());
+                InputSystem.QueueStateEvent(mouse, new MouseState().WithButton(UnityEngine.InputSystem.LowLevel.MouseButton.Left));
+                InputSystem.Update();
+                screen.Play(0.1);
+
+                Assert.IsNull(officer.Heading);
+                Assert.AreEqual(1, session.State.Log.Count(e => e.Command is OfficerFireCommand));
+
+                InputSystem.QueueStateEvent(keys, new KeyboardState(Key.Escape));
+                InputSystem.Update();
+                screen.Play(0.1);
+
+                Assert.IsFalse(screen.Controls.Captured);
+            }
+            finally
+            {
+                InputSystem.RemoveDevice(keys);
+                InputSystem.RemoveDevice(mouse);
+            }
+        }
+
+        [Test]
+        public void PCH_001_the_camera_sits_behind_the_players_Officer_with_an_aim_line()
+        {
+            Show(SkirmishSession.Start);
+            var screen = host.GetComponent<SkirmishScreen>();
+            var pose = screen.Controls.Camera.Value;
+            var camera = host.GetComponent<Camera>();
+
+            Assert.IsFalse(camera.orthographic);
+            Assert.Less(Vector3.Distance(new Vector3(pose.X, pose.Height, pose.Y), camera.transform.position), 0.01f);
+            Assert.AreEqual(1, Drawn(SkirmishScreen.AimName));
         }
     }
 }

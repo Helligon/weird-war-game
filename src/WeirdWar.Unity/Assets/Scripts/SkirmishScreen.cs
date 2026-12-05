@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
 using UnityEngine.UIElements;
 using WeirdWar.Core.Battle;
@@ -11,8 +12,10 @@ using WeirdWar.Screen;
 namespace WeirdWar.Unity
 {
     /// <summary>
-    /// The greybox battle scene: flat-shaded shapes seen by a fixed overview camera, with name labels. It reads the
-    /// battle through <see cref="SkirmishSession"/> and holds no rules (DLV-012). Battle X is world X and battle Y is
+    /// The greybox battle scene: flat-shaded shapes with name labels, seen from behind the player's Officer
+    /// (PCH-001), or by a fixed camera over the whole map when asked for or when the player has no Officer (PCH-006).
+    /// It reads the battle through <see cref="SkirmishSession"/>, passes input to <see cref="OfficerControls"/> and
+    /// holds no rules (DLV-012). Battle X is world X and battle Y is
     /// world Z, in metres.
     /// </summary>
     public sealed class SkirmishScreen : MonoBehaviour
@@ -25,6 +28,7 @@ namespace WeirdWar.Unity
         public const string OfficerName = "officer";
         public const string LabelClass = "battle-name";
         public const string ResultName = "battle-result";
+        public const string AimName = "aim-line";
 
         // scripts/check_screenshot.py looks for these colours.
         private const int Ground = 0x6b7a4a;
@@ -36,6 +40,10 @@ namespace WeirdWar.Unity
         private const int EnemyEdge = 0x7a2822;
         private const int OfficerMark = 0xf4e070;
         private const int Background = 0x121218;
+        private const int AimLine = 0x40f0f0;
+        // About the height a rifle is held at, and thin.
+        private const float AimHeight = 1.4f;
+        private const float AimWidth = 0.1f;
 
         private readonly Dictionary<string, Label> labels = new Dictionary<string, Label>();
         private readonly List<GameObject> figures = new List<GameObject>();
@@ -44,12 +52,19 @@ namespace WeirdWar.Unity
         private Camera view;
         private VisualElement overlay;
         private Transform world;
+        private Transform aimLine;
+        private bool overviewOnly;
         private bool running;
 
+        /// <summary>The player's controls of the battle shown.</summary>
+        public OfficerControls Controls { get; private set; }
+
         /// <summary>Builds the ground, cover and edges, then draws the battle as it stands.</summary>
-        public void Show(SkirmishSession battle, Camera camera, VisualElement root)
+        public void Show(SkirmishSession battle, Camera camera, VisualElement root, bool overview = false)
         {
             session = battle;
+            overviewOnly = overview;
+            Controls = new OfficerControls(battle, new ThirdPersonSettings());
             view = camera;
             overlay = root;
             overlay.Clear();
@@ -70,6 +85,8 @@ namespace WeirdWar.Unity
                 Slab(low ? LowCoverName : TallCoverName, GroundRect.Between(cover.Min, cover.Max), 0,
                     low ? BattleView.LowCoverHeight : BattleView.TallCoverHeight, low ? LowCover : TallCover);
             }
+            aimLine = Shape(world, AimName, "Cube.fbx");
+            aimLine.GetComponent<MeshRenderer>().sharedMaterial = Material(AimLine, true);
             Draw();
         }
 
@@ -79,7 +96,7 @@ namespace WeirdWar.Unity
             try
             {
                 Show(SkirmishSession.Load(options.Situation), FindAnyObjectByType<Camera>(),
-                    GetComponent<UIDocument>().rootVisualElement);
+                    GetComponent<UIDocument>().rootVisualElement, options.Overview);
             }
             catch (Exception e)
             {
@@ -105,16 +122,34 @@ namespace WeirdWar.Unity
         private void Update()
         {
             if (session == null) return;
-            // VIC-001: once there is a result the battle stops.
-            if (running && session.Result == null) session.Elapse(Time.unscaledDeltaTime);
+            if (running) Play(Time.unscaledDeltaTime);
             Draw();
+            if (!running) return;
+            var held = !overviewOnly && Controls.Captured && Controls.Officer != null && session.Result == null;
+            UnityEngine.Cursor.lockState = held ? CursorLockMode.Locked : CursorLockMode.None;
+            UnityEngine.Cursor.visible = !held;
+        }
+
+        /// <summary>One frame of play: the input as it now is, then the time passed.</summary>
+        public void Play(double seconds)
+        {
+            // VIC-001: once there is a result the battle stops.
+            if (session.Result != null) return;
+            // From the overview there are no controls.
+            if (!overviewOnly) Controls.Update(OfficerInputReader.Read(Keyboard.current, Mouse.current), seconds);
+            session.Elapse(seconds);
+        }
+
+        private void OnApplicationFocus(bool focused)
+        {
+            if (!focused) Controls?.Release();
         }
 
         /// <summary>Puts the Units, Officers, labels and any result where the battle now has them.</summary>
         public void Draw()
         {
             var size = ScreenLayout.Fit(UnityEngine.Screen.width, UnityEngine.Screen.height);
-            Aim();
+            PlaceCamera();
 
             var now = session.Figures;
             var used = 0;
@@ -141,6 +176,8 @@ namespace WeirdWar.Unity
                 // Above the heads of what it names, whatever the window's shape.
                 var head = (wanted.Officer ? BattleView.OfficerHeight : BattleView.UnitHeight) + 0.8f;
                 var at = view.WorldToViewportPoint(new Vector3(wanted.X, head, wanted.Y));
+                // Behind the camera, a point would otherwise show mirrored in front.
+                label.style.display = at.z > 0 ? DisplayStyle.Flex : DisplayStyle.None;
                 label.style.left = Length.Percent(at.x * 100);
                 label.style.top = Length.Percent((1 - at.y) * 100);
                 label.style.translate = new Translate(Length.Percent(-50), Length.Percent(-100));
@@ -158,15 +195,33 @@ namespace WeirdWar.Unity
             overlay.Q(ResultName)?.BringToFront();
         }
 
-        // The fixed overview camera.
-        private void Aim()
+        // Behind the Officer with the aim line ahead of it, or the fixed overview.
+        private void PlaceCamera()
         {
+            view.clearFlags = CameraClearFlags.SolidColor;
+            view.backgroundColor = Colour(Background);
+            var pose = overviewOnly ? null : Controls.Camera;
+            aimLine.gameObject.SetActive(pose != null);
+            if (pose is CameraPose at)
+            {
+                view.orthographic = false;
+                view.fieldOfView = Controls.Settings.FieldOfView;
+                view.transform.position = new Vector3(at.X, at.Height, at.Y);
+                view.transform.LookAt(new Vector3(at.LookX, 0, at.LookY));
+
+                var officer = Controls.Officer.Position;
+                var along = new Vector3(at.LookX - at.X, 0, at.LookY - at.Y).normalized;
+                var (from, to) = (Controls.Settings.AimLineStart, Controls.Settings.AimLineEnd);
+                aimLine.localPosition = new Vector3(SkirmishSession.Metres(officer.X), AimHeight,
+                    SkirmishSession.Metres(officer.Y)) + along * ((from + to) / 2);
+                aimLine.localRotation = Quaternion.LookRotation(along);
+                aimLine.localScale = new Vector3(AimWidth, AimWidth, to - from);
+                return;
+            }
             var map = session.State.Map;
             var middle = GroundRect.Between(map.Min, map.Max);
             view.orthographic = true;
             view.orthographicSize = BattleView.CameraHalfHeight(map, view.aspect);
-            view.clearFlags = CameraClearFlags.SolidColor;
-            view.backgroundColor = Colour(Background);
             view.transform.rotation = Quaternion.Euler(BattleView.CameraPitch, 0, 0);
             view.transform.position = new Vector3(middle.X, 0, middle.Y) - view.transform.forward * 200;
         }
