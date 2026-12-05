@@ -10,6 +10,7 @@
 
   <ItemGroup>
     <Content Include="Data/battle.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Data/skirmish.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Data/parameters.txt" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Data/demo-parameters.txt" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Data/section-types.json" CopyToOutputDirectory="PreserveNewest" />
