@@ -286,6 +286,35 @@ namespace WeirdWar.Unity.Tests
         }
 
         [Test]
+        public void CMD_018_a_selected_Officer_is_offered_movement_orders_only_and_its_waypoints_are_drawn()
+        {
+            var session = Show(SkirmishSession.Start);
+            var screen = host.GetComponent<SkirmishScreen>();
+            screen.Choose(session.Choices[0].OfficerId);
+            var officer = session.State.Sides[session.OwnSide].Brigades.Select(b => b.Officer).Single(o => !o.IsPlayerControlled);
+            screen.Tactical.Update(new OfficerInput { SwitchView = true }, 0, 1);
+            screen.Tactical.Update(default, 1, 1);
+            Assert.IsTrue(screen.Tactical.SelectOfficer(officer.Id));
+            screen.Draw();
+            var panel = root.Q(SkirmishScreen.OrdersName);
+
+            CollectionAssert.AreEqual(new[] { "order-Stop", "order-ClearWaypoints", "order-FallBack" },
+                panel.Query<Button>().ToList().Where(b => b.style.display != DisplayStyle.None).Select(b => b.name).ToList());
+            StringAssert.DoesNotContain("target", panel.Q<Label>(SkirmishScreen.HelpName).text);
+
+            screen.Tactical.Give(TacticalOrder.FallBack);
+            screen.Draw();
+
+            Assert.AreEqual(1, Drawn(SkirmishScreen.RouteName));
+            Assert.AreEqual(1, Drawn(SkirmishScreen.WaypointName));
+            StringAssert.Contains("Falling back", panel.Q<Label>(SkirmishScreen.OrderTextName).text);
+
+            Assert.IsTrue(screen.Tactical.Select(session.State.Sides[session.OwnSide].Brigades[0].Sections[0].Id));
+            screen.Draw();
+            Assert.AreEqual(5, panel.Query<Button>().ToList().Count(b => b.style.display != DisplayStyle.None));
+        }
+
+        [Test]
         public void PCH_001_the_camera_sits_behind_the_players_Officer_with_an_aim_line()
         {
             var session = Show(SkirmishSession.Start);
