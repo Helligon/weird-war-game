@@ -49,6 +49,12 @@ class ScreenshotCheckTests(unittest.TestCase):
         colours = [c for n, c in check_screenshot.BATTLE_COLOURS.items() if n != "enemy Units"]
         self.assertIn("enemy Units", check_screenshot.battle_problem(png(1280, 720, bands=tuple(colours))))
 
+    def test_PCH_001_rejects_a_third_person_picture_without_the_aim_line(self):
+        wanted = check_screenshot.OFFICER_COLOURS
+        self.assertIsNone(check_screenshot.battle_problem(png(1280, 720, bands=tuple(wanted.values())), tuple(wanted)))
+        without = tuple(c for n, c in wanted.items() if n != "aim line")
+        self.assertIn("aim line", check_screenshot.battle_problem(png(1280, 720, bands=without), tuple(wanted)))
+
 
 if __name__ == "__main__":
     unittest.main()

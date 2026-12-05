@@ -1,7 +1,9 @@
 using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
+using WeirdWar.Core.Battle;
 using WeirdWar.Screen;
 
 namespace WeirdWar.Unity.Tests
@@ -58,6 +60,25 @@ namespace WeirdWar.Unity.Tests
         }
 
         [Test]
+        public void CMD_027_Units_and_Officers_are_drawn_at_their_size_standing_on_the_ground()
+        {
+            var session = Show(SkirmishSession.Start);
+            var bodies = host.GetComponentsInChildren<MeshRenderer>().Where(r => r.name == "body").ToList();
+
+            foreach (var body in bodies)
+            {
+                var officer = body.transform.parent.name == SkirmishScreen.OfficerName;
+                // From the mesh itself: the built-in one is not the size its name suggests.
+                var mesh = body.GetComponent<MeshFilter>().sharedMesh.bounds;
+                var size = Vector3.Scale(mesh.size, body.transform.lossyScale);
+                Assert.AreEqual(session.UnitRadius * 2, size.x, 0.01f);
+                Assert.AreEqual(session.UnitRadius * 2, size.z, 0.01f);
+                Assert.AreEqual(officer ? BattleView.OfficerHeight : BattleView.UnitHeight, size.y, 0.01f);
+                Assert.AreEqual(0, body.transform.localPosition.y + mesh.min.y * body.transform.localScale.y, 0.01f);
+            }
+        }
+
+        [Test]
         public void CMD_027_the_scene_has_one_label_for_each_Section_and_Officer()
         {
             var session = Show(SkirmishSession.Start);
@@ -75,6 +96,60 @@ namespace WeirdWar.Unity.Tests
 
             Assert.AreEqual(session.Result, root.Q<Label>(SkirmishScreen.ResultName).text);
             Assert.AreEqual(session.Labels.Count, root.Query<Label>(className: SkirmishScreen.LabelClass).ToList().Count);
+        }
+
+        [Test]
+        public void TEC_020_PCH_010_simulated_keys_and_mouse_drive_the_players_Officer()
+        {
+            var session = Show(SkirmishSession.Start);
+            var screen = host.GetComponent<SkirmishScreen>();
+            // The fixture swaps in a clean Input System with only these devices, and puts the real one back.
+            var system = new InputTestFixture();
+            system.Setup();
+            try
+            {
+                var keys = InputSystem.AddDevice<Keyboard>();
+                var mouse = InputSystem.AddDevice<Mouse>();
+                system.Press(keys.wKey);
+                system.Press(keys.leftShiftKey);
+                system.Set(mouse.delta, new Vector2(100, 0));
+                screen.Play(0.1);
+
+                var officer = screen.Controls.Officer;
+                Assert.IsNotNull(officer.Heading);
+                Assert.IsTrue(officer.IsSprinting);
+                Assert.IsTrue(session.State.Log.Any(e => e.Command is OfficerAimCommand));
+
+                system.Release(keys.wKey);
+                system.Release(keys.leftShiftKey);
+                system.Press(mouse.leftButton);
+                screen.Play(0.1);
+
+                Assert.IsNull(officer.Heading);
+                Assert.AreEqual(1, session.State.Log.Count(e => e.Command is OfficerFireCommand));
+
+                system.Press(keys.escapeKey);
+                screen.Play(0.1);
+
+                Assert.IsFalse(screen.Controls.Captured);
+            }
+            finally
+            {
+                system.TearDown();
+            }
+        }
+
+        [Test]
+        public void PCH_001_the_camera_sits_behind_the_players_Officer_with_an_aim_line()
+        {
+            Show(SkirmishSession.Start);
+            var screen = host.GetComponent<SkirmishScreen>();
+            var pose = screen.Controls.Camera.Value;
+            var camera = host.GetComponent<Camera>();
+
+            Assert.IsFalse(camera.orthographic);
+            Assert.Less(Vector3.Distance(new Vector3(pose.X, pose.Height, pose.Y), camera.transform.position), 0.01f);
+            Assert.AreEqual(1, Drawn(SkirmishScreen.AimName));
         }
     }
 }
