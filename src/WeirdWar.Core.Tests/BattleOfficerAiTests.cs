@@ -54,31 +54,45 @@ public class BattleOfficerAiTests
         Assert.InRange((actual - expected).Length.Raw, 0, 200);
 
     [Fact]
-    public void DAI_005_an_uncontrolled_officer_walks_to_the_nearest_friendly_section_and_keeps_P_DAI_02_from_it()
+    public void DAI_005_an_uncontrolled_officer_keeps_P_DAI_02_in_front_of_the_nearest_friendly_section()
     {
-        var state = Battle(Setup(red: new[] { Riflemen(0, 60), Riflemen(30, 0) }, blue: new[] { Riflemen(0, -300) }));
+        var state = Battle(Setup(red: new[] { Riflemen(0, 60), Riflemen(30, 0) }, blue: new[] { Riflemen(300, 0) }));
 
         Run(state, 1);
         Near(At(1, 0), Officer(state).Position);
         Run(state, 50);
 
-        Near(At(24, 0), Officer(state).Position);
+        Near(At(36, 0), Officer(state).Position);
     }
 
     [Fact]
     public void DAI_005_with_the_nearest_friendly_section_gone_it_goes_to_the_next_and_with_none_it_stays()
     {
-        var state = Battle(Setup(red: new[] { Riflemen(10, 0), Riflemen(0, 30) }));
+        var state = Battle(Setup(red: new[] { Riflemen(10, 0), Riflemen(0, 30) }, blue: new[] { Riflemen(0, 300) }), NoStray).HoldFire();
         var sections = state.Sides[0].Brigades[0].Sections;
 
         sections[0].Damage(sections[0].Health);
         Run(state, 50);
-        Near(At(0, 24), Officer(state).Position);
+        Near(At(0, 36), Officer(state).Position);
 
         sections[1].Damage(sections[1].Health);
         var stayed = Officer(state).Position;
         Run(state, 5);
         Assert.Equal(stayed, Officer(state).Position);
+    }
+
+    [Fact]
+    public void DAI_005_with_no_enemy_left_an_uncontrolled_officer_moves_to_the_nearest_cover()
+    {
+        var setup = Setup();
+        var map = new BattleMap(At(-500, -500), At(500, 500), BattleEdge.West, BattleEdge.East,
+            new CoverObject(At(10, -1), At(12, 1)));
+        var state = Battle(new BattleSetup(setup.Sides[0], setup.Sides[1], map));
+        // The battle takes no step once the last enemy is gone (VIC-001), so ask for the Protect steps directly.
+        for (var i = 0; i < 30; i++)
+            Officer(state).Follow(At(-20, 0), Fixed.FromInt(6), Array.Empty<FixedVector2>(), Fixed.FromInt(3));
+
+        Assert.Equal(At(7, 0), Officer(state).Position); // P-CMD-04 from it
     }
 
     [Fact]

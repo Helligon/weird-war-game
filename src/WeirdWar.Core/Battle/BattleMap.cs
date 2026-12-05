@@ -161,6 +161,26 @@ namespace WeirdWar.Core.Battle
             }).ToArray();
         }
 
+        /// <summary>
+        /// Where a protector stands: <paramref name="distance"/> from its ward, on the line to the enemy nearest the
+        /// ward, the first listed on a tie, and never off the map (CMD-010, DAI-005). There must be an enemy.
+        /// </summary>
+        internal FixedVector2 ProtectPlace(FixedVector2 ward, Fixed distance, IReadOnlyList<FixedVector2> enemies)
+        {
+            // OrderBy is stable.
+            var towards = enemies.OrderBy(e => (e - ward).Length).First() - ward;
+            var length = towards.Length;
+            if (length == Fixed.Zero) return ward;
+            var place = ward + new FixedVector2(BattleSection.Part(towards.X, length, distance), BattleSection.Part(towards.Y, length, distance));
+            return new FixedVector2(
+                place.X < Min.X ? Min.X : place.X > Max.X ? Max.X : place.X,
+                place.Y < Min.Y ? Min.Y : place.Y > Max.Y ? Max.Y : place.Y);
+        }
+
+        /// <summary>The cover whose edge is nearest a point, the first listed on a tie, or null.</summary>
+        internal CoverObject? NearestCover(FixedVector2 point) =>
+            Cover.OrderBy(c => c.DistanceToEdge(point)).FirstOrDefault();
+
         /// <summary>The point on an edge straight across from a point on the map.</summary>
         internal FixedVector2 PointOnEdge(FixedVector2 from, BattleEdge edge) => edge switch
         {

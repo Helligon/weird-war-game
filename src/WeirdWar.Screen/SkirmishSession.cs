@@ -81,7 +81,7 @@ namespace WeirdWar.Screen
 
         private const int AdvanceSeconds = 20;
         private const int OverLimitSeconds = 600;
-        private const int OverOrderSeconds = 5;
+        private const int OverOrderSeconds = 4;
 
         private readonly List<(BattleSection Section, string Name, bool Own)> _sections =
             new List<(BattleSection, string, bool)>();

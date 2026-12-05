@@ -187,7 +187,7 @@ namespace WeirdWar.Core.Battle
         private protected override void Apply(BattleSection section) => section.Engage(null, Area, null);
     }
 
-    /// <summary>Protect (CMD-010): stay with an allied Section and engage enemies in reach of there.</summary>
+    /// <summary>Protect (CMD-010): keep in front of an allied Section and engage enemies in reach of there.</summary>
     public sealed class ProtectCommand : SectionCommand
     {
         public ProtectCommand(int sectionId, int allySectionId) : base(sectionId) { AllySectionId = allySectionId; }
@@ -203,7 +203,10 @@ namespace WeirdWar.Core.Battle
             if (ally.IsDestroyed) return "That Section has been destroyed.";
             if (ally.HasEscaped) return "That Section has left the battle.";
             if (ally == section) return "A Section cannot protect itself.";
-            return state.SideOf(ally) != state.SideOf(section) ? "Only an allied Section can be protected." : null;
+            if (state.SideOf(ally) != state.SideOf(section)) return "Only an allied Section can be protected.";
+            // No protected Section is ever a protector, so Protects cannot form a ring.
+            if (state.Sections.Any(s => s.IsProtecting(section))) return "A protected Section cannot protect another.";
+            return state.Sections.Any(ally.IsProtecting) ? "A Section that is protecting another cannot be protected." : null;
         }
 
         private protected override void Apply(BattleState state, BattleSection section) =>

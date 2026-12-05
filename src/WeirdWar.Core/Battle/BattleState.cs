@@ -99,8 +99,8 @@ namespace WeirdWar.Core.Battle
 
         internal void Record(BattleShot shot) => _shots.Add(shot);
 
-        /// <summary>Takes one fixed step, in which Sections (CMD-005) and Officers (CMD-018) walk, protectors keep up
-        /// (CMD-010), Sections with no orders move (DAI-001), uncontrolled Officers keep up and fire (DAI-005) and
+        /// <summary>Takes one fixed step, in which Sections (CMD-005) and Officers (CMD-018) walk, protectors move to their
+        /// place (CMD-010), Sections with no orders move (DAI-001), uncontrolled Officers protect and fire (DAI-005) and
         /// Sections fire when they can (DAI-006). Nothing else moves the clock.</summary>
         public void Advance()
         {
@@ -115,7 +115,7 @@ namespace WeirdWar.Core.Battle
             // Before firing: a Section that has reached its edge is gone (VIC-003).
             foreach (var section in walked) section.TryEscape(HitRules.ToFixed(_rout.EscapedHealth));
             // After all walking, so a protector sees where its ward now is whatever their order.
-            foreach (var section in Sections.Except(walked)) section.Follow(Settings.ProtectDistance);
+            foreach (var section in Sections.Except(walked)) if (section.Protected != null) section.Follow(Settings.ProtectDistance, EnemiesOf(SideOf(section)));
             // Last, so Sections with no orders head for where the enemy now is (DAI-001).
             foreach (var section in Sections.Except(walked)) Engagement.Advance(this, section);
             foreach (var officer in Officers) Engagement.Advance(this, officer);
@@ -186,6 +186,12 @@ namespace WeirdWar.Core.Battle
 
         internal BattleSide SideOf(BattleOfficer officer) =>
             Sides.First(side => side.Brigades.Any(brigade => brigade.Officer == officer));
+
+        /// <summary>Where each enemy Section and living Officer still in the battle stands (CMD-010).</summary>
+        internal IReadOnlyList<FixedVector2> EnemiesOf(BattleSide own) =>
+            Sides.Where(side => side != own).SelectMany(side => side.Brigades).SelectMany(brigade =>
+                brigade.Sections.Where(s => !s.IsDestroyed && !s.HasEscaped).Select(s => s.Position)
+                    .Concat(brigade.Officer.IsDead ? Enumerable.Empty<FixedVector2>() : new[] { brigade.Officer.Position })).ToList();
 
         internal IEnumerable<BattleOfficer> Officers =>
             Sides.SelectMany(side => side.Brigades).Select(brigade => brigade.Officer);

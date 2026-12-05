@@ -77,8 +77,8 @@ namespace WeirdWar.Core.Battle
             FixedVector2.Dot(to - from, enemy - to) < Fixed.Zero;
 
         /// <summary>
-        /// One step of an uncontrolled Officer's Protect (DAI-005): towards the nearest friendly Section, as
-        /// CMD-010's walk, to within P-DAI-02 of it. With none left it stays where it is.
+        /// One step of an uncontrolled Officer's Protect (DAI-005): it keeps in front of the nearest friendly Section,
+        /// as CMD-010 does, at P-DAI-02. With none left it stays where it is.
         /// </summary>
         public static void Advance(BattleState state, BattleOfficer officer)
         {
@@ -88,7 +88,9 @@ namespace WeirdWar.Core.Battle
                 .Where(s => !s.IsDestroyed && !s.HasEscaped)
                 .OrderBy(s => (s.Position - officer.Position).Length)
                 .FirstOrDefault();
-            if (ward != null) officer.Follow(ward.Position, state.Settings.OfficerProtectDistance);
+            if (ward != null)
+                officer.Follow(ward.Position, state.Settings.OfficerProtectDistance, state.EnemiesOf(state.SideOf(officer)),
+                    Fixed.FromInt(state.Settings.CoverDistance));
         }
 
         /// <summary>An uncontrolled Officer fires at the nearest enemy it can reach from here (DAI-005, CMD-010).</summary>

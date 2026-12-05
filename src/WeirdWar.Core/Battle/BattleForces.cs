@@ -110,6 +110,12 @@ namespace WeirdWar.Core.Battle
         private static bool IsGone(BattleSection? other) => other == null || other.IsDestroyed || other.HasEscaped;
 
         /// <summary>
+        /// Whether it has a live Protect order on that Section (CMD-010). Another order or a rout drops the order, and a
+        /// Section destroyed or gone neither protects nor is protected.
+        /// </summary>
+        internal bool IsProtecting(BattleSection ward) => !IsGone(this) && Protected == ward && !IsGone(ward);
+
+        /// <summary>
         /// The one meaning of "taking fire" (MOR-014): an enemy shot hit the Section, or an enemy Section fired
         /// at it, no more than P-MOR-09 seconds ago.
         /// </summary>
@@ -247,7 +253,7 @@ namespace WeirdWar.Core.Battle
         /// <summary>The first clock step at which the Section may fire again (CMD-022).</summary>
         internal int NextFiringStep { get; set; }
 
-        // Whether the last step moved the Section to keep up with the one it protects (CMD-010).
+        // Whether the last step moved the Section to its Protect place or to cover (CMD-010).
         internal bool IsFollowing { get; private set; }
 
         // Whether the last step moved the Section by default behaviour (DAI-001).
@@ -431,18 +437,41 @@ namespace WeirdWar.Core.Battle
         }
 
         /// <summary>
-        /// One step's walk towards the protected Section, no nearer than <paramref name="distance"/> (CMD-010).
+        /// One step's walk towards the place in front of the protected Section: <paramref name="distance"/> from it, on
+        /// the line to the enemy nearest it. With no enemy left, towards the nearest cover (CMD-010). It never sprints.
         /// Waypoints and Stop come first.
         /// </summary>
-        internal void Follow(Fixed distance)
+        internal void Follow(Fixed distance, IReadOnlyList<FixedVector2> enemies)
         {
             if (IsDestroyed || Order != SectionOrder.DefaultBehaviour || Protected == null || Protected.IsDestroyed || Protected.HasEscaped) return;
-            var delta = Protected.Position - Position;
-            var length = delta.Length;
-            if (length <= distance) return;
-            var step = length - distance < StepDistance ? length - distance : StepDistance;
+            if (enemies.Count == 0)
+            {
+                TakeNearestCover();
+                return;
+            }
+            var place = _map.ProtectPlace(Protected.Position, distance, enemies);
+            if (place.Equals(Position)) return;
             Cover = null;
-            Position += new FixedVector2(PartUp(delta.X, length, step), PartUp(delta.Y, length, step));
+            StepTowards(place);
+        }
+
+        // Stops next to the cover (P-CMD-04), as a waypoint there would, not inside it.
+        private void TakeNearestCover()
+        {
+            var cover = _map.NearestCover(Position);
+            if (cover == null) return;
+            if (cover.DistanceToEdge(Position) > _coverDistance) StepTowards(cover.NearestPoint(Position));
+            if (cover.DistanceToEdge(Position) <= _coverDistance) Cover = cover;
+        }
+
+        // One walking step; a point within it is reached exactly.
+        private void StepTowards(FixedVector2 point)
+        {
+            var delta = point - Position;
+            var length = delta.Length;
+            if (delta.Equals(default)) return;
+            Position = length <= StepDistance ? point
+                : Position + new FixedVector2(Part(delta.X, length, StepDistance), Part(delta.Y, length, StepDistance));
             IsFollowing = true;
         }
 
@@ -478,14 +507,6 @@ namespace WeirdWar.Core.Battle
 
         internal static Fixed Part(Fixed component, Fixed length, Fixed step) =>
             Fixed.FromRaw(checked(component.Raw * step.Raw) / length.Raw);
-
-        // Rounded away from zero: rounding down can stop a follow 1 raw unit short for good, as both parts of so
-        // small a gap come to 0. A walk to a waypoint needs no such thing: it moves straight onto it at the end.
-        internal static Fixed PartUp(Fixed component, Fixed length, Fixed step)
-        {
-            var away = component.Raw < 0 ? 1 - length.Raw : length.Raw - 1;
-            return Fixed.FromRaw(checked(component.Raw * step.Raw + away) / length.Raw);
-        }
 
         /// <summary>
         /// A hit on any Unit comes off the shared health (HIE-015), after armour (HIE-013) and defence (HIE-014),
@@ -741,16 +762,27 @@ namespace WeirdWar.Core.Battle
             Position = new FixedVector2(Within(moved.X, _map.Min.X, _map.Max.X), Within(moved.Y, _map.Min.Y, _map.Max.Y));
         }
 
-        /// <summary>One step's walk towards a Section, no nearer than <paramref name="distance"/> (DAI-005, CMD-010).</summary>
-        internal void Follow(FixedVector2 ward, Fixed distance)
+        /// <summary>
+        /// One step's walk towards the place in front of a Section, as CMD-010's Protect (DAI-005). With no enemy left,
+        /// towards the nearest cover, to within <paramref name="coverDistance"/> of it.
+        /// </summary>
+        internal void Follow(FixedVector2 ward, Fixed distance, IReadOnlyList<FixedVector2> enemies, Fixed coverDistance)
         {
             // Orders come first, and a step that walked them takes no follow step as well (CMD-018).
             if (_walked || Order != SectionOrder.DefaultBehaviour) return;
-            var delta = ward - Position;
+            FixedVector2 place;
+            if (enemies.Count > 0) place = _map.ProtectPlace(ward, distance, enemies);
+            else
+            {
+                var cover = _map.NearestCover(Position);
+                if (cover == null || cover.DistanceToEdge(Position) <= coverDistance) return;
+                place = cover.NearestPoint(Position);
+            }
+            var delta = place - Position;
             var length = delta.Length;
-            if (length <= distance) return;
-            var step = length - distance < StepDistance ? length - distance : StepDistance;
-            Position += new FixedVector2(BattleSection.PartUp(delta.X, length, step), BattleSection.PartUp(delta.Y, length, step));
+            if (delta.Equals(default)) return;
+            Position = length <= StepDistance ? place
+                : Position + new FixedVector2(BattleSection.Part(delta.X, length, StepDistance), BattleSection.Part(delta.Y, length, StepDistance));
             IsFollowing = true;
         }
 
