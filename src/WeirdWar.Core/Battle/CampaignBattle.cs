@@ -51,17 +51,23 @@ namespace WeirdWar.Core.Battle
                 ^ ((ulong)state.TurnNumber << 32 | (uint)attackerBrigadeId)).NextUInt64();
             var hex = defender.Position;
             // DEP-007: the attacker's edge faces the hex it attacked from, which it still stands on (TRN-008).
+            var terrain = state.Map!.TerrainAt(hex);
+            var trenched = state.HasTrenches(hex);
             // TRN-010: the map of whatever is on the defender's hex (BMP-001, BMP-002, CRD-028).
-            var map = pieces.Generate(state.Map!.TerrainAt(hex), seed,
-                state.Locations.FirstOrDefault(l => l.Position == hex)?.Type, state.HasTrenches(hex),
+            var map = pieces.Generate(terrain, seed,
+                state.Locations.FirstOrDefault(l => l.Position == hex)?.Type, trenched,
                 EdgeTowards(hex, attacker.Position));
             // Defence only: the morale part of the bonus is not applied here (HIE-014, MAP-030).
             var bonus = new DefenderBonus(0, state.DefenderBonusRules.For(state, pending, defender.Id).DefencePoints);
 
             SideSetup Side(int side, Brigade brigade, SupplyState supply, DefenderBonus defenderBonus)
             {
-                // DEP-001: the default layout, one place for each Section and one for the Officer.
-                var places = map.DefaultDeployment(side, brigade.Sections.Count + 1);
+                // One place for each Section and one for the Officer. An Overextended Brigade is put in a pattern drawn from
+                // the battle seed (DEP-002, DEP-003, BMP-003); any other starts in the default layout (DEP-001).
+                var count = brigade.Sections.Count + 1;
+                var places = supply == SupplyState.Overextended
+                    ? pieces.PatternPlaces(map, side, pieces.ChoosePattern(terrain, trenched, side, seed), count, seed)
+                    : map.DefaultDeployment(side, count);
                 var facing = Facing(map.SideEdges[side]);
                 var sections = brigade.Sections.Select((s, i) => new SectionSetup(s.TypeId, s.Health, places[i], facing));
                 return new SideSetup(brigade.Faction, new[]

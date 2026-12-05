@@ -38,10 +38,19 @@ namespace WeirdWar.Core.Battle
 
         private readonly PatternSizes _patterns;
 
-        private BattleMapPieces(PatternSizes patterns, int deploymentPercent, FixedVector2 min, FixedVector2 max, BattleEdge[] edges,
+        // Keeps the choice of pattern off the other draws of the same seed. Not a tunable.
+        private const ulong ChoiceStream = 0x63686F6F73657061UL;
+
+        // P-DEP-01, in percent: the matching pattern's weight and each of the other three's.
+        private readonly int _matchWeight;
+        private readonly int _otherWeight;
+
+        private BattleMapPieces(int matchWeight, int otherWeight, PatternSizes patterns, int deploymentPercent, FixedVector2 min, FixedVector2 max, BattleEdge[] edges,
             Dictionary<TerrainType, CoverObject[][][]> terrain, Dictionary<string, Defence> defences,
             Dictionary<LocationType, string[]> locations, string[] trenched)
         {
+            _matchWeight = matchWeight;
+            _otherWeight = otherWeight;
             _patterns = patterns;
             _deploymentPercent = deploymentPercent;
             _defences = defences;
@@ -88,6 +97,24 @@ namespace WeirdWar.Core.Battle
                 defences.SelectMany(d => d.Areas).Select(a => Turned(a.Min, a.Max))
                     .Select(a => new DefenceArea(a.Min, a.Max)).ToArray(),
                 cover.Select(c => { var t = Turned(c.Min, c.Max); return new CoverObject(t.Min, t.Max, c.Height); }).ToArray());
+        }
+
+        /// <summary>
+        /// The pattern an Overextended Brigade is placed in, drawn with the P-DEP-01 weights (DEP-003): the one matching
+        /// the battle map's terrain has the main weight (BMP-003). Trenches match before the terrain under them. No terrain
+        /// is a road, town or woods yet, so nothing matches Caught on the march. The same arguments give the same pattern.
+        /// </summary>
+        /// <param name="side">The side's place in setup order.</param>
+        public DeploymentPattern ChoosePattern(TerrainType terrain, bool trenched, int side, ulong seed)
+        {
+            var match = trenched ? DeploymentPattern.Bunched
+                : terrain == TerrainType.River ? DeploymentPattern.Split
+                : terrain == TerrainType.Open ? DeploymentPattern.Scattered
+                : throw new ArgumentException("No deployment pattern matches " + terrain + " terrain.", nameof(terrain));
+            var draw = new SeededRandom(new SeededRandom(seed ^ ChoiceStream ^ (ulong)side).NextUInt64()).NextInt(100);
+            if (draw < _matchWeight) return match;
+            var others = Enum.GetValues(typeof(DeploymentPattern)).Cast<DeploymentPattern>().Where(p => p != match).ToArray();
+            return others[(draw - _matchWeight) / _otherWeight];
         }
 
         /// <summary>
@@ -154,7 +181,8 @@ namespace WeirdWar.Core.Battle
                 case DeploymentPattern.Split:
                 {
                     var first = (count + 1) / 2;
-                    // The wider half's width, so that the gap between the halves is the data's.
+                    // The centres are the data's gap plus the wider half's width apart. The gap between the halves is then
+                    // the data's, or half a spacing more when one half is narrower than the other.
                     var wide = 1;
                     while (wide * wide < first) wide++;
                     var apart = Fixed.FromInt(_patterns.SplitGap + _patterns.BunchedSpacing * (wide - 1));
@@ -213,7 +241,44 @@ namespace WeirdWar.Core.Battle
             int Size(string key) => Field(sizes, key) is long metres && metres >= 1 && metres <= 1000
                 ? (int)metres : throw new FormatException("Battle map pieces: \"" + key + "\" must be a whole number of metres.");
             var patterns = new PatternSizes(Size("column-spacing"), Size("scattered-gap"), Size("bunched-spacing"), Size("split-gap"));
-            return new BattleMapPieces(patterns, (int)depth, min, max, edges, terrain, defences, locations, Names(Field(data, "trenched")));
+            if (!(Field(root, "P-CMD-02") is long most) || most < 1 || most > 100)
+                throw new FormatException("Battle map pieces need \"P-CMD-02\": the most Sections a side, from 1 to 100.");
+            CheckFit(patterns, (int)most + 1, min, max, edges[0], (int)depth);
+            var weights = Object(Field(root, "P-DEP-01"));
+            if (!(Field(weights, "match") is long match) || !(Field(weights, "other") is long other)
+                || match < 0 || match > 100 || other < 0 || other > 100 || match + 3 * other != 100)
+                throw new FormatException("Battle map pieces: \"P-DEP-01\" must be a match and three other percentages adding to 100.");
+            return new BattleMapPieces((int)match, (int)other, patterns, (int)depth, min, max, edges, terrain, defences, locations, Names(Field(data, "trenched")));
+        }
+
+        // Every pattern of the largest Brigade must lie inside a zone, or the seed that picks it would fail (DEP-002).
+        // Turning the map keeps each zone's size, so one check covers every edge. Smaller Brigades need less room.
+        private static void CheckFit(PatternSizes sizes, int count, FixedVector2 min, FixedVector2 max, BattleEdge edge, int percent)
+        {
+            var alongY = edge == BattleEdge.West || edge == BattleEdge.East;
+            var length = (alongY ? max.Y - min.Y : max.X - min.X).Raw;
+            var depth = (alongY ? max.X - min.X : max.Y - min.Y).Raw * percent / 100;
+            long Metres(int value) => Fixed.FromInt(value).Raw;
+            int Wide(int places)
+            {
+                var wide = 1;
+                while (wide * wide < places) wide++;
+                return wide;
+            }
+            void Fits(string key, bool fits)
+            {
+                if (!fits) throw new FormatException("Battle map pieces: \"" + key + "\" is too large for " + count
+                    + " places in a deployment zone.");
+            }
+
+            var wide = Wide(count);
+            var rows = (count + wide - 1) / wide;
+            Fits("column-spacing", Metres(sizes.ColumnSpacing) * (count - 1) <= length);
+            Fits("scattered-gap", Metres(sizes.ScatteredGap) <= length / count);
+            Fits("bunched-spacing", Metres(sizes.BunchedSpacing) * (wide - 1) <= length
+                && Metres(sizes.BunchedSpacing) * (rows - 1) <= depth);
+            Fits("split-gap", Metres(sizes.SplitGap)
+                + 2 * Metres(sizes.BunchedSpacing) * (Wide((count + 1) / 2) - 1) <= length);
         }
 
         private static DefenceArea Area(object? value)

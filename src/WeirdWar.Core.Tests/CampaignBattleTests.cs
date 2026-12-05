@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using WeirdWar.Core.Battle;
 using WeirdWar.Core.Commands;
@@ -25,10 +26,12 @@ public class CampaignBattleTests
 
     private static readonly BattleMapPieces Pieces = BattleMapPieces.LoadShipped();
 
-    private static GameState Pending(string location = "")
+    private static GameState Pending(string location = "", int? defenderSp = null)
     {
         var game = StartedGame.New(7, MapImporter.Parse(MapJson(location)), SectionTypeTable.LoadShipped(), ParameterTable.LoadShipped());
         Brigade(game, Defender).Position = HexCoord.FromOffset(0, 1);
+        // Supply is fixed when the battle starts (BIN-002).
+        if (defenderSp is int sp) Brigade(game, Defender).SP = sp;
         Assert.Equal("west", game.ActiveFaction);
         Accept(game, new MoveBrigadeCommand("west", Attacker, new[] { HexCoord.FromOffset(0, 1) }));
         Assert.Single(game.Battles);
@@ -175,6 +178,42 @@ public class CampaignBattleTests
             Assert.Equal(layout, brigade.Sections.Select(s => s.Position).Append(brigade.Officer.Position));
             Assert.All(brigade.Sections, s => Assert.Equal(FixedAngle.FromDegrees(side == 0 ? 270 : 90), s.Facing));
         }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void DEP_003_an_Overextended_Brigade_starts_in_the_pattern_drawn_from_the_battle_seed(bool trenched)
+    {
+        var drawn = new HashSet<DeploymentPattern>();
+        for (var attacker = 0; attacker < 6; attacker++)
+            for (var turn = 0; turn < 8; turn++)
+            {
+                var (q, r) = new[] { (1, 0), (1, -1), (0, -1), (-1, 0), (-1, 1), (0, 1) }[attacker];
+                var game = Pending(defenderSp: 0);
+                Accept(game, new ChooseBattleCommand("east", Attacker, DefenderChoice.Fight));
+                var hex = Brigade(game, Defender).Position;
+                Brigade(game, Attacker).Position = new HexCoord(hex.Q + q, hex.R + r);
+                game.TurnNumber += turn;
+                if (trenched) game.AddTrenches(hex);
+
+                var built = Build(game);
+
+                var map = built.Setup.Map;
+                var brigade = built.Setup.Sides[1].Brigades[0];
+                Assert.Equal(SupplyState.Overextended, brigade.Supply);
+                var pattern = Pieces.ChoosePattern(TerrainType.Open, trenched, 1, built.Seed);
+                drawn.Add(pattern);
+                var count = brigade.Sections.Count + 1;
+                Assert.Equal(Pieces.PatternPlaces(map, 1, pattern, count, built.Seed),
+                    brigade.Sections.Select(s => s.Position).Append(brigade.Officer.Position));
+                // The other side is not Overextended, so it keeps the default layout (DEP-001).
+                var other = built.Setup.Sides[0].Brigades[0];
+                Assert.Equal(map.DefaultDeployment(0, other.Sections.Count + 1),
+                    other.Sections.Select(s => s.Position).Append(other.Officer.Position));
+                Start(game, built.Setup, built.Seed);
+            }
+        Assert.True(drawn.Count > 1);
     }
 
     // The six steps in axial (q, r): south-east, north-east, north, north-west, south-west and south.
