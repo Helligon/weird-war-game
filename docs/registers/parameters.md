@@ -107,6 +107,7 @@ Every tunable value in one place, generated from the **Parameters** tables in th
 | P-CMD-13 | Damage per shot, per weapon (HIE-016). Keys as P-CMD-05 | `rifle=2 shotgun=1 sniper-rifle=3 machine-gun=1 pistol=1 gun=6 officer-rifle=2` | placeholder | [[commands]] |
 | P-CMD-14 | Gap between neighbouring Units of a Section, which stand in a line across its facing, in centimetres (HIE-001, HIE-012) | `200` | placeholder | [[commands]] |
 | P-CMD-15 | Protect distance: how near a protecting Section keeps to the Section it guards, centre to centre, in centimetres (CMD-010, DEC-170) | `500` | placeholder | [[commands]] |
+| P-CMD-16 | Radius of a ground area targeted from the tactical view, in metres; weapon range limits it (CMD-009). Data key: `ground-area-radius` | `10` | placeholder | [[commands]] |
 | P-DAI-01 | Nearby cover distance (DAI-001) | 25 m (Spike 2 placeholder) | proposed | [[default-ai-behaviour]] |
 | P-DAI-02 | Protect distance: how far in front of the protected Section an uncontrolled officer stands (DAI-005, DEC-102) | 6 m (Spike 2 placeholder) | proposed | [[default-ai-behaviour]] |
 | P-DAI-03 | Time between an uncontrolled officer's shots (DAI-005, DEC-102) | 2 s (Spike 2 placeholder) | proposed | [[default-ai-behaviour]] |
