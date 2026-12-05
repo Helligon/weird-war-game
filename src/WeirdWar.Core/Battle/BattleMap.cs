@@ -43,7 +43,24 @@ namespace WeirdWar.Core.Battle
         private static Fixed Larger(Fixed a, Fixed b) => a > b ? a : b;
     }
 
-    /// <summary>The battlefield as immutable data: its bounds, each side's own edge (CMD-011) and its cover.</summary>
+    /// <summary>A rectangle of defences, e.g. a trench: a Section in it with no orders holds (DAI-003).</summary>
+    public sealed class DefenceArea
+    {
+        public DefenceArea(FixedVector2 min, FixedVector2 max)
+        {
+            if (min.X >= max.X || min.Y >= max.Y) throw new ArgumentException("Defences need their low corner below their high corner.");
+            Min = min;
+            Max = max;
+        }
+
+        public FixedVector2 Min { get; }
+        public FixedVector2 Max { get; }
+
+        internal bool Contains(FixedVector2 point) =>
+            point.X >= Min.X && point.X <= Max.X && point.Y >= Min.Y && point.Y <= Max.Y;
+    }
+
+    /// <summary>The battlefield as immutable data: its bounds, each side's own edge (CMD-011), its cover and its defences.</summary>
     public sealed class BattleMap
     {
         // A range limit, not a tunable: no distance between two points inside it overflows Fixed.
@@ -51,6 +68,10 @@ namespace WeirdWar.Core.Battle
 
         public BattleMap(FixedVector2 min, FixedVector2 max, BattleEdge firstSideEdge, BattleEdge secondSideEdge,
             params CoverObject[] cover)
+            : this(min, max, firstSideEdge, secondSideEdge, Array.Empty<DefenceArea>(), cover) { }
+
+        public BattleMap(FixedVector2 min, FixedVector2 max, BattleEdge firstSideEdge, BattleEdge secondSideEdge,
+            IReadOnlyList<DefenceArea> defences, params CoverObject[] cover)
         {
             var limit = Fixed.FromInt(CoordinateLimit);
             if (min.X < -limit || min.Y < -limit || max.X > limit || max.Y > limit || min.X >= max.X || min.Y >= max.Y)
@@ -60,6 +81,8 @@ namespace WeirdWar.Core.Battle
             SideEdges = Array.AsReadOnly(new[] { firstSideEdge, secondSideEdge });
             Cover = Array.AsReadOnly((CoverObject[])cover.Clone());
             if (!Cover.All(c => Contains(c.Min) && Contains(c.Max))) throw new ArgumentException("Cover must be on the map.");
+            Defences = Array.AsReadOnly(defences.ToArray());
+            if (!Defences.All(d => Contains(d.Min) && Contains(d.Max))) throw new ArgumentException("Defences must be on the map.");
         }
 
         public FixedVector2 Min { get; }
@@ -69,6 +92,8 @@ namespace WeirdWar.Core.Battle
         public IReadOnlyList<BattleEdge> SideEdges { get; }
 
         public IReadOnlyList<CoverObject> Cover { get; }
+
+        public IReadOnlyList<DefenceArea> Defences { get; }
 
         public bool Contains(FixedVector2 point) =>
             point.X >= Min.X && point.X <= Max.X && point.Y >= Min.Y && point.Y <= Max.Y;

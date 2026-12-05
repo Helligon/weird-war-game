@@ -93,7 +93,7 @@ namespace WeirdWar.Core.Battle
         internal void Record(BattleShot shot) => _shots.Add(shot);
 
         /// <summary>Takes one fixed step, in which Sections (CMD-005) and Officers walk, protectors keep up
-        /// (CMD-010) and Sections with an engagement order fire when they can. Nothing else moves the clock.</summary>
+        /// (CMD-010) and Sections fire when they can (DAI-006). Nothing else moves the clock.</summary>
         public void Advance()
         {
             if (Report != null) return;
@@ -262,6 +262,9 @@ namespace WeirdWar.Core.Battle
             foreach (var c in Map.Cover)
                 text.Append(string.Format(CultureInfo.InvariantCulture, "cover={0},{1} {2},{3} {4}\n",
                     c.Min.X.Raw, c.Min.Y.Raw, c.Max.X.Raw, c.Max.Y.Raw, c.Height));
+            foreach (var d in Map.Defences)
+                text.Append(string.Format(CultureInfo.InvariantCulture, "defences={0},{1} {2},{3}\n",
+                    d.Min.X.Raw, d.Min.Y.Raw, d.Max.X.Raw, d.Max.Y.Raw));
             foreach (var side in Sides)
             {
                 text.Append("side=").Append(side.FactionId).Append('\n');
@@ -309,6 +312,8 @@ namespace WeirdWar.Core.Battle
                         text.Append(string.Format(CultureInfo.InvariantCulture, "startmorale={0} lastfired={1} recovery={2}\n",
                             s.StartingMorale, s.LastFiredOnStep, s.RecoveryProgress));
                         text.Append("healing=").Append(s.HealingProgress).Append('\n');
+                        text.Append("attackers=").Append(string.Join(" ", s.Attackers.Select(a =>
+                            a.Key.ToString(CultureInfo.InvariantCulture) + ":" + a.Value.ToString(CultureInfo.InvariantCulture)))).Append('\n');
                     }
                 }
             }

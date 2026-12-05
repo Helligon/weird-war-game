@@ -50,6 +50,7 @@ namespace WeirdWar.Core.Battle
                     ["max"] = Point(map.Max),
                     ["edges"] = map.SideEdges.Select(e => e.ToString()).ToList(),
                     ["cover"] = map.Cover.Select(c => new object[] { Point(c.Min), Point(c.Max), c.Height.ToString() }).ToList(),
+                    ["defences"] = map.Defences.Select(d => new object[] { Point(d.Min), Point(d.Max) }).ToList(),
                 },
                 ["sides"] = state.Setup.Sides.Select(side => new Dictionary<string, object?>
                 {
@@ -154,7 +155,9 @@ namespace WeirdWar.Core.Battle
             if (edges.Count != 2) throw new FormatException("A map has an edge for each of two sides.");
             var cover = List(Field(map, "cover")).Select(List)
                 .Select(c => new CoverObject(ReadPoint(c[0]), ReadPoint(c[1]), ReadHeight(c[2]))).ToArray();
-            return new BattleMap(ReadPoint(Field(map, "min")), ReadPoint(Field(map, "max")), edges[0], edges[1], cover);
+            var defences = List(Field(map, "defences")).Select(List)
+                .Select(d => new DefenceArea(ReadPoint(d[0]), ReadPoint(d[1]))).ToArray();
+            return new BattleMap(ReadPoint(Field(map, "min")), ReadPoint(Field(map, "max")), edges[0], edges[1], defences, cover);
         }
 
         private static SideSetup ReadSide(Dictionary<string, object?> side) =>

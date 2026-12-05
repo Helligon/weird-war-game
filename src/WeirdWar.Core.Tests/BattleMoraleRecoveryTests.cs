@@ -21,7 +21,7 @@ public class BattleMoraleRecoveryTests
 
     // Red Section 0 stands by cover at the origin; blue Section 1 is 30 m off. Only the red Officer's place varies.
     private static BattleState Battle(int officerDistance = 90, string? json = null,
-        SupplyState supply = SupplyState.Supplied) => new(BattleSettings.Parse(json ?? Json), 1,
+        SupplyState supply = SupplyState.Supplied) => new BattleState(BattleSettings.Parse(json ?? Json), 1,
         new BattleSetup(
             new SideSetup("red", new[]
             {
@@ -35,7 +35,7 @@ public class BattleMoraleRecoveryTests
             }),
             new BattleMap(At(-100, -100), At(100, 100), BattleEdge.West, BattleEdge.East,
                 new CoverObject(At(1, -1), At(2, 1)))),
-        SectionTypeTable.LoadShipped(), TestHits.Shipped, TestHits.Rules);
+        SectionTypeTable.LoadShipped(), TestHits.Shipped, TestHits.Rules).HoldFire();
 
     private static BattleSection Section(BattleState state, int id) => state.Sections.Single(s => s.Id == id);
 
@@ -113,7 +113,9 @@ public class BattleMoraleRecoveryTests
         Run(state, Second - 1);
 
         // Fired at, hit or miss.
+        state.Ready(1);
         Assert.True(state.ApplyCommand(new FireCommand(1, At(0, 0))).Accepted);
+        state.HoldFire();
         var morale = Section(state, 0).Morale;
         Assert.True(Section(state, 0).IsTakingFire(state.Step));
         Run(state, Window);
@@ -133,6 +135,7 @@ public class BattleMoraleRecoveryTests
     {
         var state = Battle();
 
+        state.Ready(0);
         Assert.True(state.ApplyCommand(new FireCommand(0, At(30, 0))).Accepted);
 
         Assert.False(Section(state, 0).IsTakingFire(state.Step));
@@ -144,6 +147,7 @@ public class BattleMoraleRecoveryTests
     {
         var state = Battle();
 
+        state.Ready(1);
         Assert.True(state.ApplyCommand(new FireCommand(1, At(30, 40))).Accepted);
 
         Assert.False(Section(state, 0).IsTakingFire(state.Step));

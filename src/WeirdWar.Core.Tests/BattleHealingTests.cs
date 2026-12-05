@@ -18,7 +18,7 @@ public class BattleHealingTests
 
     // Red: Section 0 riflemen at the origin, Section 1 a Medic at (medicX, 0), plus any others. Blue: far off.
     private static BattleState Battle(int medicX = 5, int medicHealth = 6, string? json = null, params SectionSetup[] others) =>
-        new(BattleSettings.Parse(json ?? Json), 1,
+        new BattleState(BattleSettings.Parse(json ?? Json), 1,
             new BattleSetup(
                 new SideSetup("red", new[]
                 {
@@ -30,7 +30,7 @@ public class BattleHealingTests
                     new BrigadeSetup(new[] { Setup("riflemen", 6, 40) }, new BattleOfficerSetup("generic", At(90, 0), default)),
                 }),
                 new BattleMap(At(-100, -100), At(100, 100), BattleEdge.West, BattleEdge.East)),
-            SectionTypeTable.LoadShipped(), TestHits.Shipped, TestHits.Rules);
+            SectionTypeTable.LoadShipped(), TestHits.Shipped, TestHits.Rules).HoldFire();
 
     private static BattleSection Section(BattleState state, int id) => state.Sections.Single(s => s.Id == id);
 

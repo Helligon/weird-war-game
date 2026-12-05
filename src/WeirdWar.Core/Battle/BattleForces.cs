@@ -77,7 +77,27 @@ namespace WeirdWar.Core.Battle
         /// <summary>Recovery towards the next point, in points times steps a second.</summary>
         internal int RecoveryProgress { get; private set; }
 
-        internal void TakeFire(int step) => LastFiredOnStep = step;
+        // The last step each enemy hit or fired at the Section: a Section by its Id, an Officer by OfficerAttacker.
+        private readonly SortedDictionary<int, int> _attackers = new SortedDictionary<int, int>();
+
+        internal IReadOnlyDictionary<int, int> Attackers => _attackers;
+
+        // Officers are numbered below 0, so they never meet a Section's Id.
+        internal static int OfficerAttacker(int officerId) => -1 - officerId;
+
+        internal void TakeFire(int step, int? attacker = null)
+        {
+            LastFiredOnStep = step;
+            if (attacker is int by) _attackers[by] = step;
+        }
+
+        /// <summary>Whether that enemy is attacking it: "taking fire" (MOR-014), from that one (DAI-006).</summary>
+        internal bool IsAttackedBy(int attacker, int step) =>
+            _attackers.TryGetValue(attacker, out var last) && step - last <= _takingFireSteps;
+
+        /// <summary>With no orders and in defences, the Section holds its position (DAI-003).</summary>
+        public bool HoldsByDefault => Order == SectionOrder.DefaultBehaviour && Target == null && GroundTarget == null
+            && Protected == null && _map.Defences.Any(d => d.Contains(Position));
 
         /// <summary>
         /// The one meaning of "taking fire" (MOR-014): an enemy shot hit the Section, or an enemy Section fired
@@ -215,7 +235,7 @@ namespace WeirdWar.Core.Battle
         internal bool FiresWhileMoving { get; }
 
         /// <summary>The first clock step at which the Section may fire again (CMD-022).</summary>
-        internal int NextFiringStep { get; private set; }
+        internal int NextFiringStep { get; set; }
 
         // A Stop was given: pending while there are waypoints, holding once there are none (CMD-006).
         private bool _stop;
@@ -341,7 +361,7 @@ namespace WeirdWar.Core.Battle
                 if (enemy.UnitPositions.Any(p => (p - aim).Length <= state.Settings.TargetRadius))
                 {
                     enemy.MarkFiredOnBy(Id);
-                    enemy.TakeFire(state.Step);
+                    enemy.TakeFire(state.Step, Id);
                 }
             for (var unit = 0; unit < positions.Count; unit++)
                 for (var shot = 0; shot < Weapon.ShotsPerFiring; shot++)
@@ -351,7 +371,7 @@ namespace WeirdWar.Core.Battle
                     // Each shot lands before the next is resolved, so a Unit it removes no longer stands in the way.
                     // So is hitting it, whatever was aimed at.
                     fired.Section?.MarkFiredOnBy(Id);
-                    fired.Section?.TakeFire(state.Step);
+                    fired.Section?.TakeFire(state.Step, Id);
                     fired.Section?.Hit(state.Hits, fired.Damage, Type.Weapon, fired.LowCoverDefence);
                     fired.Officer?.Hit(fired.Damage, fired.LowCoverDefence);
                 }
@@ -594,7 +614,7 @@ namespace WeirdWar.Core.Battle
             {
                 var fired = Ballistics.Shoot(state, this, Facing, spread);
                 state.Record(fired);
-                fired.Section?.TakeFire(state.Step);
+                fired.Section?.TakeFire(state.Step, BattleSection.OfficerAttacker(Id));
                 fired.Section?.Hit(state.Hits, fired.Damage, WeaponKind.Ordinary, fired.LowCoverDefence);
                 fired.Officer?.Hit(fired.Damage, fired.LowCoverDefence);
             }
