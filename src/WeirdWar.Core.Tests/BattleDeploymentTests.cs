@@ -201,8 +201,12 @@ public class BattleDeploymentTests
         var state = Start(new BattleSetup(new SideSetup("west", new[] { Gun(0) }), new SideSetup("east", new[] { Gun(1) }), map));
         var before = state.ComputeHash();
 
-        Assert.False(state.ApplyCommand(new FireCommand(0, At(0, 0))).Accepted);
-        Assert.False(state.ApplyCommand(new OfficerFireCommand(0)).Accepted);
+        foreach (IBattleCommand command in new IBattleCommand[] { new FireCommand(0, At(0, 0)), new OfficerFireCommand(0) })
+        {
+            var result = state.ApplyCommand(command);
+            Assert.False(result.Accepted);
+            Assert.Equal(BattleState.NotStarted, result.Reason);
+        }
         Assert.Equal(before, state.ComputeHash());
         Assert.Empty(state.Log);
     }
