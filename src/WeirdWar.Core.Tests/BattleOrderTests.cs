@@ -15,7 +15,7 @@ public class BattleOrderTests
     {
         BrigadeSetup Brigade() => new(
             new[] { new SectionSetup("riflemen", 10, start, default) },
-            new BattleOfficerSetup("generic", default, default));
+            new BattleOfficerSetup("generic", default, default, playerControlled: true));
         return new BattleSetup(new SideSetup("red", new[] { Brigade() }), new SideSetup("blue", new[] { Brigade() }),
             new BattleMap(new(Fixed.FromInt(-16384), Fixed.FromInt(-16384)), new(Fixed.FromInt(16384), Fixed.FromInt(16384)), BattleEdge.West, BattleEdge.East));
     }

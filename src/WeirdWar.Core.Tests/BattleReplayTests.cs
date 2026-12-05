@@ -7,7 +7,7 @@ public class BattleReplayTests
 {
     // Pinned (MUL-017): Linux CI and a Mac must both reach it. A deliberate change to the rules, the hashed text or
     // section-types.json moves it; anything else that does is a divergence.
-    private const string PinnedHash = "1ef41fa4a12f33486c457144470a28694e5c0e5f3dd7af57ee564314ecede352";
+    private const string PinnedHash = "771bc8512fc8211290090eda8237ea26714c11cbb28a4f5b1fb2008e5b2a99bb";
 
     private const int EndStep = 120;
 
@@ -23,7 +23,7 @@ public class BattleReplayTests
         "\"P-CMD-06\":{\"rifle\":90,\"mg\":240,\"gun\":40,\"pistol\":120}," +
         "\"P-CMD-07\":{\"rifle\":17,\"mg\":43,\"gun\":11,\"pistol\":13},\"P-CMD-08\":29," +
         "\"P-CMD-11\":{\"rifle\":1,\"mg\":2,\"gun\":1,\"pistol\":1},\"P-CMD-12\":70," +
-        "\"P-CMD-13\":{\"rifle\":1,\"mg\":1,\"gun\":3,\"pistol\":1},\"P-CMD-14\":170,\"P-CMD-15\":600," +
+        "\"P-CMD-13\":{\"rifle\":1,\"mg\":1,\"gun\":3,\"pistol\":1},\"P-CMD-14\":170,\"P-CMD-15\":600,\"P-DAI-02\":6,\"P-DAI-03\":2,\"P-DAI-05\":30,\"P-DAI-06\":200," +
         "\"P-HIE-05\":20,\"P-MOR-05\":{\"well-supplied\":10,\"overextended\":-10,\"casualty\":-1,\"casualty-health-percent\":2,\"friendly-destroyed\":-10,\"friendly-routed\":-5,\"enemy-destroyed\":5,\"officer-death\":-10,\"nearby\":20,\"cover-recovery-factor\":2},\"P-MOR-06\":1,\"P-MOR-09\":5,\"P-PCH-01\":20,\"P-ROS-02\":{\"health-per-minute\":60,\"reach\":10},\"P-HIE-02\":{\"officer\":30}}";
 
     private static BattleSettings Settings(string json = Json) => BattleSettings.Parse(json);
@@ -45,13 +45,13 @@ public class BattleReplayTests
             {
                 new BrigadeSetup(
                     new[] { Section("riflemen", -25, -10, 0), Section("heavy-infantry", -25, 5, 0), Section("field-gun", -40, 0, 0) },
-                    new BattleOfficerSetup("generic", At(-20, 14), default)),
+                    new BattleOfficerSetup("generic", At(-20, 14), default, playerControlled: true)),
             }),
             new SideSetup("blue", new[]
             {
                 new BrigadeSetup(
                     new[] { Section("riflemen", 25, -10, 180), Section("heavy-infantry", 25, 5, 180), Section("riflemen", 38, 12, 180) },
-                    new BattleOfficerSetup("generic", At(20, 14), FixedAngle.FromDegrees(180)), new DefenderBonus(10, 10)),
+                    new BattleOfficerSetup("generic", At(20, 14), FixedAngle.FromDegrees(180), playerControlled: true), new DefenderBonus(10, 10)),
             }),
             map);
     }

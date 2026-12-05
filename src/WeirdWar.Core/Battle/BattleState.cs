@@ -93,7 +93,8 @@ namespace WeirdWar.Core.Battle
         internal void Record(BattleShot shot) => _shots.Add(shot);
 
         /// <summary>Takes one fixed step, in which Sections (CMD-005) and Officers walk, protectors keep up
-        /// (CMD-010), Sections with no orders move (DAI-001) and Sections fire when they can (DAI-006). Nothing else moves the clock.</summary>
+        /// (CMD-010), Sections with no orders move (DAI-001), uncontrolled Officers keep up and fire (DAI-005) and
+        /// Sections fire when they can (DAI-006). Nothing else moves the clock.</summary>
         public void Advance()
         {
             if (Report != null) return;
@@ -110,7 +111,9 @@ namespace WeirdWar.Core.Battle
             foreach (var section in Sections.Except(walked)) section.Follow(Settings.ProtectDistance);
             // Last, so Sections with no orders head for where the enemy now is (DAI-001).
             foreach (var section in Sections.Except(walked)) Engagement.Advance(this, section);
+            foreach (var officer in Officers) Engagement.Advance(this, officer);
             foreach (var section in Sections) Engagement.Fire(this, section);
+            foreach (var officer in Officers) Engagement.Fire(this, officer);
             // After all firing, so a Section fired on this step does not recover in it.
             foreach (var section in Sections) section.Recover(Step, RecoveryRate(section));
             // After all firing too. A Medic nearby heals, however many there are (ROS-004, ROS-009).
@@ -166,6 +169,9 @@ namespace WeirdWar.Core.Battle
         internal BattleSide SideOf(BattleSection section) =>
             Sides.First(side => side.Brigades.Any(brigade => brigade.Sections.Contains(section)));
 
+        internal BattleSide SideOf(BattleOfficer officer) =>
+            Sides.First(side => side.Brigades.Any(brigade => brigade.Officer == officer));
+
         internal IEnumerable<BattleOfficer> Officers =>
             Sides.SelectMany(side => side.Brigades).Select(brigade => brigade.Officer);
 
@@ -199,7 +205,7 @@ namespace WeirdWar.Core.Battle
         // An Officer's death, and the last one's: one event (MOR-019, PCH-005).
         private void OnDied(BattleOfficer dead)
         {
-            var side = Sides.First(s => s.Brigades.Any(b => b.Officer == dead));
+            var side = SideOf(dead);
             var change = Settings.OfficerDeathMorale;
             if (side.Brigades.All(b => b.Officer.IsDead)) change -= Settings.LeaderlessPenalty;
             foreach (var section in side.Brigades.SelectMany(b => b.Sections)) section.Shake(change);
@@ -260,6 +266,7 @@ namespace WeirdWar.Core.Battle
             text.Append("healing=").Append(Settings.HealingText()).Append('\n');
             text.Append("nearbycover=").Append(Settings.NearbyCoverDistance).Append('\n');
             text.Append("armourshare=").Append(Hits.ArmourShare.Raw).Append('\n');
+            text.Append("officerai=").Append(Settings.OfficerAiText()).Append('\n');
             // The rest of the report follows from the Sections and Officers below.
             text.Append("winner=").Append(Report?.Winner.ToString() ?? "-").Append('\n');
             foreach (var c in Map.Cover)
@@ -280,6 +287,8 @@ namespace WeirdWar.Core.Battle
                         "health={0} heading={1} sprint={2} stepdistance={3} sprintdistance={4}\n",
                         officer.Health.Raw, officer.Heading?.Raw.ToString(CultureInfo.InvariantCulture) ?? "-",
                         officer.IsSprinting ? 1 : 0, officer.StepDistance.Raw, officer.SprintDistance.Raw));
+                    text.Append(string.Format(CultureInfo.InvariantCulture, "player={0} following={1}\n",
+                        officer.IsPlayerControlled ? 1 : 0, officer.IsFollowing ? 1 : 0));
                     text.Append(string.Format(CultureInfo.InvariantCulture,
                         "weapon={0} range={1} interval={2} spread={3} shots={4} damage={5} next={6}\n",
                         officer.Weapon.Id, officer.Weapon.Range, officer.FiringInterval, officer.Weapon.Spread,

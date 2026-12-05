@@ -11,7 +11,7 @@ public class BattleCoverTests
         "\"P-CMD-09\":{\"riflemen\":300,\"officer\":300},\"P-CMD-10\":{\"riflemen\":150,\"officer\":150}," +
         "\"weapons\":{\"riflemen\":\"rifle\",\"officer\":\"rifle\"}," +
         "\"P-CMD-05\":{\"rifle\":100},\"P-CMD-06\":{\"rifle\":60},\"P-CMD-07\":{\"rifle\":0},\"P-CMD-08\":0," +
-        "\"P-CMD-11\":{\"rifle\":1},\"P-CMD-12\":50,\"P-CMD-13\":{\"rifle\":3},\"P-CMD-14\":200,\"P-CMD-15\":500," +
+        "\"P-CMD-11\":{\"rifle\":1},\"P-CMD-12\":50,\"P-CMD-13\":{\"rifle\":3},\"P-CMD-14\":200,\"P-CMD-15\":500,\"P-DAI-02\":6,\"P-DAI-03\":2,\"P-DAI-05\":30,\"P-DAI-06\":200," +
         "\"P-HIE-05\":20,\"P-MOR-05\":{\"well-supplied\":10,\"overextended\":-10,\"casualty\":-1,\"casualty-health-percent\":2,\"friendly-destroyed\":-10,\"friendly-routed\":-5,\"enemy-destroyed\":5,\"officer-death\":-10,\"nearby\":20,\"cover-recovery-factor\":2},\"P-MOR-06\":1,\"P-MOR-09\":5,\"P-PCH-01\":20,\"P-ROS-02\":{\"health-per-minute\":60,\"reach\":10},\"P-HIE-02\":{\"officer\":6}}";
 
     private static FixedVector2 At(int x, int y) => new(Fixed.FromInt(x), Fixed.FromInt(y));
@@ -24,8 +24,8 @@ public class BattleCoverTests
         new("riflemen", SectionTypeTable.LoadShipped().Get("riflemen").Health, At(x, 0), default);
 
     private static BattleSetup Setup(SectionSetup[] red, SectionSetup[] blue, FixedVector2? blueOfficer, CoverObject[] cover) =>
-        new(new SideSetup("red", new[] { new BrigadeSetup(red, new BattleOfficerSetup("generic", At(-400, -400), default)) }),
-            new SideSetup("blue", new[] { new BrigadeSetup(blue, new BattleOfficerSetup("generic", blueOfficer ?? At(400, 400), default)) }),
+        new(new SideSetup("red", new[] { new BrigadeSetup(red, new BattleOfficerSetup("generic", At(-400, -400), default, playerControlled: true)) }),
+            new SideSetup("blue", new[] { new BrigadeSetup(blue, new BattleOfficerSetup("generic", blueOfficer ?? At(400, 400), default, playerControlled: true)) }),
             new BattleMap(At(-500, -500), At(500, 500), BattleEdge.West, BattleEdge.East, cover));
 
     private static BattleState Battle(BattleSetup setup, string json = Json) =>
@@ -139,8 +139,8 @@ public class BattleCoverTests
     public void HIE_017_an_officers_shot_meets_the_same_low_cover_defence()
     {
         var state = Battle(new BattleSetup(
-            new SideSetup("red", new[] { new BrigadeSetup(Array.Empty<SectionSetup>(), new BattleOfficerSetup("generic", At(0, 0), default)) }),
-            new SideSetup("blue", new[] { new BrigadeSetup(new[] { Rifles(20) }, new BattleOfficerSetup("generic", At(400, 400), default)) }),
+            new SideSetup("red", new[] { new BrigadeSetup(Array.Empty<SectionSetup>(), new BattleOfficerSetup("generic", At(0, 0), default, playerControlled: true)) }),
+            new SideSetup("blue", new[] { new BrigadeSetup(new[] { Rifles(20) }, new BattleOfficerSetup("generic", At(400, 400), default, playerControlled: true)) }),
             new BattleMap(At(-500, -500), At(500, 500), BattleEdge.West, BattleEdge.East, Block(CoverHeight.Low, 18, 19))));
         var target = state.Sections.Single();
         var before = target.Health;

@@ -67,6 +67,7 @@ namespace WeirdWar.Core.Battle
                             ["id"] = brigade.Officer.OfficerId,
                             ["position"] = Point(brigade.Officer.Position),
                             ["facing"] = (long)brigade.Officer.Facing.Raw,
+                            ["player"] = brigade.Officer.PlayerControlled,
                         },
                         ["sections"] = brigade.Sections.Select(s => new Dictionary<string, object?>
                         {
@@ -167,7 +168,8 @@ namespace WeirdWar.Core.Battle
                 var sections = List(Field(brigade, "sections")).Select(Object).Select(s => new SectionSetup(
                     Text(s, "type"), Int(Field(s, "health")), ReadPoint(Field(s, "position")), ReadAngle(Field(s, "facing"))));
                 return new BrigadeSetup(sections,
-                    new BattleOfficerSetup(Text(officer, "id"), ReadPoint(Field(officer, "position")), ReadAngle(Field(officer, "facing"))),
+                    new BattleOfficerSetup(Text(officer, "id"), ReadPoint(Field(officer, "position")), ReadAngle(Field(officer, "facing")),
+                        Flag(officer, "player")),
                     new DefenderBonus(Int(Field(brigade, "moraleBonus")), Int(Field(brigade, "defenceBonus"))),
                     Field(brigade, "baseMorale") is object morale ? Int(morale) : (int?)null, ReadSupply(Text(brigade, "supply")));
             }));
@@ -246,6 +248,9 @@ namespace WeirdWar.Core.Battle
 
         private static string Text(Dictionary<string, object?> d, string name) =>
             Field(d, name) as string ?? throw new FormatException("Field \"" + name + "\" must be text.");
+
+        private static bool Flag(Dictionary<string, object?> d, string name) =>
+            Field(d, name) is bool value ? value : throw new FormatException("Field \"" + name + "\" must be true or false.");
 
         private static Dictionary<string, object?> Object(object? value) =>
             value as Dictionary<string, object?> ?? throw new FormatException("Expected a JSON object.");

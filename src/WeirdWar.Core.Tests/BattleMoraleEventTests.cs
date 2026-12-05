@@ -16,7 +16,7 @@ public class BattleMoraleEventTests
 
     private static BrigadeSetup Brigade(params FixedVector2[] positions) => new(
         positions.Select(p => new SectionSetup("riflemen", Full, p, default)).ToArray(),
-        new BattleOfficerSetup("generic", At(0, 90), default), baseMorale: 50);
+        new BattleOfficerSetup("generic", At(0, 90), default, playerControlled: true), baseMorale: 50);
 
     // Red: Sections 0 (origin), 1 (20 m off), 2 (21 m off) and, in a second Brigade, 3 (far). Blue: 4 and 5.
     private static BattleState Battle(string? json = null, BattleRules? rules = null) => new(BattleSettings.Parse(json ?? Json), 1,

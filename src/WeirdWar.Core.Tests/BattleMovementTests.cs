@@ -21,7 +21,7 @@ public class BattleMovementTests
     {
         BrigadeSetup Brigade() => new(
             new[] { new SectionSetup("riflemen", 10, start, default), new SectionSetup("field-gun", 9, start, default) },
-            new BattleOfficerSetup("generic", default, default));
+            new BattleOfficerSetup("generic", default, default, playerControlled: true));
         return new BattleSetup(new SideSetup("red", new[] { Brigade() }), new SideSetup("blue", new[] { Brigade() }), map ?? Map());
     }
 

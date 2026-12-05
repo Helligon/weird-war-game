@@ -101,6 +101,21 @@ namespace WeirdWar.Core.Battle
         /// <summary>How near cover must be for a Section with no orders to take it, in metres (DAI-001, P-DAI-01).</summary>
         public int NearbyCoverDistance { get; private set; }
 
+        /// <summary>How near an uncontrolled Officer keeps to the Section it protects, in metres (DAI-005, P-DAI-02).</summary>
+        public Fixed OfficerProtectDistance { get; private set; }
+
+        /// <summary>The least seconds between an uncontrolled Officer's firings (DAI-007, P-DAI-03).</summary>
+        public int OfficerAiFiringSeconds { get; private set; }
+
+        /// <summary>Spread an uncontrolled Officer adds, in tenths of a degree (DAI-007, PCH-014, P-DAI-05).</summary>
+        public int OfficerAiSpread { get; private set; }
+
+        /// <summary>An uncontrolled Officer's firing interval as a percentage of its weapon's (DAI-007, P-DAI-06).</summary>
+        public int OfficerAiIntervalPercent { get; private set; }
+
+        internal string OfficerAiText() => string.Format(CultureInfo.InvariantCulture, "{0} {1} {2} {3}",
+            OfficerProtectDistance.Raw, OfficerAiFiringSeconds, OfficerAiSpread, OfficerAiIntervalPercent);
+
         /// <summary>Defence low cover adds against a shot that crossed it, in percentage points (HIE-017, P-HIE-05).</summary>
         public int LowCoverDefence { get; }
 
@@ -141,6 +156,7 @@ namespace WeirdWar.Core.Battle
                 parts.Select(p => Convert.ToString(p, CultureInfo.InvariantCulture)))).Append('\n');
             Line("battle", StepsPerSecond, MaxWaypoints, CoverDistance, OfficerHealth, MovingSpread,
                 TargetRadius.Raw, UnitSpacing.Raw, ProtectDistance.Raw, LowCoverDefence, NearbyCoverDistance);
+            Line("officerai", OfficerAiText());
             Line("morale", WellSuppliedMorale, OverextendedMorale);
             Line("moraleevents", MoraleEventText());
             Line("moralerecovery", MoraleRecoveryText());
@@ -182,6 +198,11 @@ namespace WeirdWar.Core.Battle
                 walkSpeeds, sprintSpeeds, Number(values, "P-HIE-05", 0, 100))
             {
                 NearbyCoverDistance = Positive(values, "P-DAI-01", MaxCoverDistance),
+                OfficerProtectDistance = Fixed.FromInt(Positive(values, "P-DAI-02", MaxRange)),
+                OfficerAiFiringSeconds = Positive(values, "P-DAI-03", MaxAiFiringSeconds),
+                OfficerAiSpread = Positive(values, "P-DAI-05", MaxSpread),
+                // Above 100, so that it is always slower than the player (DAI-007).
+                OfficerAiIntervalPercent = Number(values, "P-DAI-06", 101, MaxAiIntervalPercent),
                 WellSuppliedMorale = Number(morale, "well-supplied", 0, BattleRules.MaxMorale),
                 OverextendedMorale = Number(morale, "overextended", -BattleRules.MaxMorale, 0),
                 CasualtyMorale = Number(morale, "casualty", -BattleRules.MaxMorale, 0),
@@ -262,6 +283,8 @@ namespace WeirdWar.Core.Battle
         private const int MaxRecoveryFactor = 10;
         private const int MaxTakingFireSeconds = 3600;
         private const int MaxHealingPerMinute = 60000;
+        private const int MaxAiFiringSeconds = 3600;
+        private const int MaxAiIntervalPercent = 1000;
 
         private static int Positive(Dictionary<string, object?> values, string key, int max) => Number(values, key, 1, max);
 

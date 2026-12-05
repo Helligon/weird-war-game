@@ -16,7 +16,7 @@ public class BattleRoutTests
 
     private static BrigadeSetup Brigade(params FixedVector2[] positions) => new(
         positions.Select(p => new SectionSetup("riflemen", Full, p, default)).ToArray(),
-        new BattleOfficerSetup("generic", At(0, 90), default), baseMorale: 50);
+        new BattleOfficerSetup("generic", At(0, 90), default, playerControlled: true), baseMorale: 50);
 
     private static BattleRules Rules(string id, string value) => new(ParameterTable.Parse(string.Join("\n",
         File.ReadAllLines(ParameterTable.ShippedPath("parameters.txt"))
@@ -161,7 +161,7 @@ public class BattleRoutTests
         BattleRules? rules = null) => new(BattleSettings.Parse(Json), 1,
         new BattleSetup(
             new SideSetup("red", new[] { new BrigadeSetup(new[] { new SectionSetup("riflemen", Full, At(0, 0), default) },
-                new BattleOfficerSetup("generic", officer ?? At(0, 90), default), baseMorale: baseMorale) }),
+                new BattleOfficerSetup("generic", officer ?? At(0, 90), default, playerControlled: true), baseMorale: baseMorale) }),
             new SideSetup("blue", new[] { Brigade(At(90, -90)) }),
             new BattleMap(At(-100, -100), At(100, 100), BattleEdge.West, BattleEdge.East, cover ?? Array.Empty<CoverObject>())),
         SectionTypeTable.LoadShipped(), TestHits.Shipped, rules ?? TestHits.Rules);

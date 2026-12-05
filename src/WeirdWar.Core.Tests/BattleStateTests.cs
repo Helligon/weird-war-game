@@ -13,7 +13,7 @@ public class BattleStateTests
 
     // One Officer a side and no Sections: with no Units at all a battle is over at once (VIC-001).
     private static SideSetup Side(string faction) => new(faction, new[]
-        { new BrigadeSetup(Array.Empty<SectionSetup>(), new BattleOfficerSetup("generic", default, default)) });
+        { new BrigadeSetup(Array.Empty<SectionSetup>(), new BattleOfficerSetup("generic", default, default, playerControlled: true)) });
 
     private static BattleSetup OfficersOnly() =>
         new(Side("red"), Side("blue"),

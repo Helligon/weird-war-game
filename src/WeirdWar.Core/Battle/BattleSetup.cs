@@ -89,8 +89,9 @@ namespace WeirdWar.Core.Battle
 
     public sealed class BattleOfficerSetup
     {
-        public BattleOfficerSetup(string officerId, FixedVector2 position, FixedAngle facing)
+        public BattleOfficerSetup(string officerId, FixedVector2 position, FixedAngle facing, bool playerControlled = false)
         {
+            PlayerControlled = playerControlled;
             OfficerId = BattleSetup.Id(officerId, nameof(officerId));
             Position = position;
             Facing = facing;
@@ -99,5 +100,8 @@ namespace WeirdWar.Core.Battle
         public string OfficerId { get; }
         public FixedVector2 Position { get; }
         public FixedAngle Facing { get; }
+
+        /// <summary>Whether a player controls this Officer; the AI runs every other one (DAI-005).</summary>
+        public bool PlayerControlled { get; }
     }
 }

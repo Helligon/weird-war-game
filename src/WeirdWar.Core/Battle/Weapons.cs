@@ -106,7 +106,7 @@ namespace WeirdWar.Core.Battle
         public static BattleShot Shoot(BattleState state, BattleOfficer shooter, FixedAngle aim, int spread)
         {
             var shot = new BattleShot(-1, -1, shooter.Position, Stray(state, aim, spread)) { ShooterOfficerId = shooter.Id };
-            var own = state.Sides.First(side => side.Brigades.Any(brigade => brigade.Officer == shooter));
+            var own = state.SideOf(shooter);
             return Resolve(state, shot, shooter.Weapon, own);
         }
 
