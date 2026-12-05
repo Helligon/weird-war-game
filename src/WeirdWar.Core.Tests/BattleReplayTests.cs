@@ -7,7 +7,7 @@ public class BattleReplayTests
 {
     // Pinned (MUL-017): Linux CI and a Mac must both reach it. A deliberate change to the rules, the hashed text or
     // section-types.json moves it; anything else that does is a divergence.
-    private const string PinnedHash = "76069ebf9109bf755d26f3727f0758c7ca1eaa16910bf1adfab6c6ac04749bfe";
+    private const string PinnedHash = "f829a7d3045284f36c96c5f06480ceb1ef651e756d5d18f83d67af987922d42a";
 
     private const int EndStep = 120;
 
@@ -15,7 +15,7 @@ public class BattleReplayTests
 
     // Test values, so tuning battle.json does not move the pinned hash. Odd speeds and spreads make the rounding work.
     private const string Json =
-        "{\"stepsPerSecond\":30,\"P-CMD-01\":3,\"P-CMD-04\":3," +
+        "{\"stepsPerSecond\":30,\"P-CMD-01\":3,\"P-CMD-04\":3,\"P-DAI-01\":25," +
         "\"P-CMD-09\":{\"riflemen\":1700,\"heavy-infantry\":1100,\"field-gun\":700,\"officer\":1900}," +
         "\"P-CMD-10\":{\"riflemen\":700,\"heavy-infantry\":500,\"field-gun\":300,\"officer\":900}," +
         "\"weapons\":{\"riflemen\":\"rifle\",\"heavy-infantry\":\"mg\",\"field-gun\":\"gun\",\"officer\":\"pistol\"}," +
@@ -76,7 +76,7 @@ public class BattleReplayTests
         (30, new MoveCommand(4, At(6, 11))),
         (40, new OfficerMoveCommand(1, FixedAngle.FromDegrees(217), false)),
         (45, new ClearWaypointsCommand(4)),
-        (90, new FallBackCommand(4)),
+        (90, new FallBackCommand(1)),
         (100, new OfficerFireCommand(1)),
     };
 

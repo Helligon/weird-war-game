@@ -7,7 +7,7 @@ public class BattleMoraleRecoveryTests
 {
     // 30 steps a second, 1 point a second, doubled in cover by an Officer, under fire for 5 seconds.
     private static readonly string Json =
-        "{" + TestWeapons.Json("riflemen") + "\"stepsPerSecond\":30,\"P-CMD-01\":2,\"P-CMD-04\":3,\"P-CMD-09\":{\"riflemen\":300,\"officer\":300},\"P-CMD-10\":{\"riflemen\":150,\"officer\":150}}";
+        "{" + TestWeapons.Json("riflemen") + "\"stepsPerSecond\":30,\"P-CMD-01\":2,\"P-CMD-04\":3,\"P-DAI-01\":25,\"P-CMD-09\":{\"riflemen\":300,\"officer\":300},\"P-CMD-10\":{\"riflemen\":150,\"officer\":150}}";
 
     private const int Second = 30;
     private const int Window = 5 * Second;

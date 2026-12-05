@@ -7,7 +7,7 @@ public class BattleDefaultBehaviourTests
 {
     // 10 steps a second, one firing every 10 steps, range 50, no spread; "taking fire" lasts 5 s (50 steps).
     private const string Json =
-        "{\"stepsPerSecond\":10,\"P-CMD-01\":2,\"P-CMD-04\":3," +
+        "{\"stepsPerSecond\":10,\"P-CMD-01\":2,\"P-CMD-04\":3,\"P-DAI-01\":25," +
         "\"P-CMD-09\":{\"riflemen\":2000,\"officer\":2000}," +
         "\"P-CMD-10\":{\"riflemen\":1000,\"officer\":1000}," +
         "\"weapons\":{\"riflemen\":\"rifle\",\"officer\":\"rifle\"}," +

@@ -6,7 +6,7 @@ namespace WeirdWar.Core.Tests;
 public class BattleMovementTests
 {
     // 10 steps a second: 1000 cm/s is one whole unit of distance per step.
-    private static readonly string Json = "{" + TestWeapons.Json("riflemen", "field-gun") + "\"stepsPerSecond\":10,\"P-CMD-01\":2,\"P-CMD-04\":3," +
+    private static readonly string Json = "{" + TestWeapons.Json("riflemen", "field-gun") + "\"stepsPerSecond\":10,\"P-CMD-01\":2,\"P-CMD-04\":3,\"P-DAI-01\":25," +
         "\"P-CMD-09\":{\"riflemen\":2000,\"field-gun\":1500,\"officer\":2000},\"P-CMD-10\":{\"riflemen\":1000,\"field-gun\":1000,\"officer\":1000}}";
 
     private static BattleSettings Settings() => BattleSettings.Parse(Json);
@@ -52,6 +52,8 @@ public class BattleMovementTests
     {
         var state = Battle();
         Do(state, new MoveCommand(0, At(x, y)));
+        // So it stays where it arrives (DAI-001).
+        Do(state, new StopCommand(0));
         Assert.Null(Section(state, 0).Cover);
         Steps(state, 60);
 
@@ -198,7 +200,7 @@ public class BattleMovementTests
 
         Assert.Equal(3, shipped.CoverDistance);
         Assert.All(SectionTypeTable.LoadShipped().All, t => Assert.True(shipped.SprintSpeed(t.Id) > shipped.WalkSpeed(t.Id)));
-        Assert.Throws<FormatException>(() => BattleSettings.Parse(Json.Replace("\"P-CMD-04\":3,", "")));
+        Assert.Throws<FormatException>(() => BattleSettings.Parse(Json.Replace("\"P-CMD-04\":3,\"P-DAI-01\":25,", "")));
         Assert.Throws<FormatException>(() => BattleSettings.Parse(Json.Replace("P-CMD-09", "other")));
         Assert.Throws<FormatException>(() => shipped.SprintSpeed("nothing"));
         Assert.Throws<FormatException>(() => new BattleState(

@@ -6,7 +6,7 @@ namespace WeirdWar.Core.Tests;
 public class BattleEndTests
 {
     private static readonly string Json =
-        "{" + TestWeapons.Json("riflemen") + "\"stepsPerSecond\":30,\"P-CMD-01\":2,\"P-CMD-04\":3,\"P-CMD-09\":{\"riflemen\":300,\"officer\":300},\"P-CMD-10\":{\"riflemen\":150,\"officer\":150}}";
+        "{" + TestWeapons.Json("riflemen") + "\"stepsPerSecond\":30,\"P-CMD-01\":2,\"P-CMD-04\":3,\"P-DAI-01\":25,\"P-CMD-09\":{\"riflemen\":300,\"officer\":300},\"P-CMD-10\":{\"riflemen\":150,\"officer\":150}}";
 
     private static FixedVector2 At(int x, int y) => new(Fixed.FromInt(x), Fixed.FromInt(y));
 
@@ -111,7 +111,7 @@ public class BattleEndTests
     [Fact]
     public void VIC_004_with_units_on_both_sides_there_is_no_winner_however_long_it_runs()
     {
-        var state = Battle();
+        var state = Battle().HoldStill();
 
         for (var i = 0; i < 30 * 60 * 60; i++) state.Advance();
 

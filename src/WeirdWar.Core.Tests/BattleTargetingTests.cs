@@ -7,7 +7,7 @@ public class BattleTargetingTests
 {
     // 10 steps a second: one unit of distance per step walking, one firing every 10 steps, no spread.
     private const string Json =
-        "{\"stepsPerSecond\":10,\"P-CMD-01\":2,\"P-CMD-04\":3," +
+        "{\"stepsPerSecond\":10,\"P-CMD-01\":2,\"P-CMD-04\":3,\"P-DAI-01\":25," +
         "\"P-CMD-09\":{\"riflemen\":2000,\"heavy-infantry\":2000,\"field-gun\":2000,\"officer\":2000}," +
         "\"P-CMD-10\":{\"riflemen\":1000,\"heavy-infantry\":1000,\"field-gun\":1000,\"officer\":1000}," +
         "\"weapons\":{\"riflemen\":\"rifle\",\"heavy-infantry\":\"rifle\",\"field-gun\":\"rifle\",\"officer\":\"rifle\"}," +
@@ -91,7 +91,7 @@ public class BattleTargetingTests
     [Fact]
     public void CMD_008_a_target_out_of_range_is_not_fired_at_until_it_is_in_range()
     {
-        var state = Battle(new[] { Rifles(0, 0) }, new[] { Rifles(60, 0) });
+        var state = Battle(new[] { Rifles(0, 0) }, new[] { Rifles(60, 0) }).HoldStill(1);
         Do(state, new TargetCommand(0, 1));
         Assert.Empty(Run(state, 20));
         Assert.Equal(At(0, 0), Section(state, 0).Position);
@@ -194,7 +194,7 @@ public class BattleTargetingTests
     [Fact]
     public void CMD_010_a_protector_ends_a_hold_to_follow_but_a_later_stop_or_move_comes_first()
     {
-        var state = Battle(new[] { Rifles(0, 0), Rifles(20, 0) }, Array.Empty<SectionSetup>());
+        var state = Battle(new[] { Rifles(0, 0), Rifles(20, 0) }, Array.Empty<SectionSetup>()).HoldStill(1);
         Do(state, new StopCommand(0));
         Do(state, new ProtectCommand(0, 1));
         Run(state, 3);
@@ -212,7 +212,7 @@ public class BattleTargetingTests
     [Fact]
     public void CMD_010_protect_clears_a_pending_stop_so_the_section_follows_after_its_waypoints()
     {
-        var state = Battle(new[] { Rifles(0, 0), Rifles(20, 0) }, Array.Empty<SectionSetup>());
+        var state = Battle(new[] { Rifles(0, 0), Rifles(20, 0) }, Array.Empty<SectionSetup>()).HoldStill(1);
         Do(state, new MoveCommand(0, At(2, 0)));
         Do(state, new StopCommand(0));
         Do(state, new ProtectCommand(0, 1));
@@ -239,7 +239,7 @@ public class BattleTargetingTests
     [InlineData(23, -31)]
     public void CMD_010_a_heavy_protector_closing_diagonally_arrives_and_then_fires(int x, int y)
     {
-        var state = Battle(new[] { One("heavy-infantry", 0, 0), Rifles(x, y) }, new[] { Rifles(x, y + 30) }).HoldFire(1, 2);
+        var state = Battle(new[] { One("heavy-infantry", 0, 0), Rifles(x, y) }, new[] { Rifles(x, y + 30) }).HoldFire(1, 2).HoldStill(1, 2);
         Do(state, new ProtectCommand(0, 1));
         var shots = Run(state, 80);
 

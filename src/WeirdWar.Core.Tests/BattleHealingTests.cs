@@ -7,7 +7,7 @@ public class BattleHealingTests
 {
     // 30 steps a second; 60 health a minute (1 a second) within 10 m; under fire for 5 seconds.
     private static readonly string Json =
-        "{" + TestWeapons.Json("riflemen", "medic") + "\"stepsPerSecond\":30,\"P-CMD-01\":2,\"P-CMD-04\":3," +
+        "{" + TestWeapons.Json("riflemen", "medic") + "\"stepsPerSecond\":30,\"P-CMD-01\":2,\"P-CMD-04\":3,\"P-DAI-01\":25," +
         "\"P-CMD-09\":{\"riflemen\":300,\"medic\":300,\"officer\":300},\"P-CMD-10\":{\"riflemen\":150,\"medic\":150,\"officer\":150}}";
 
     private const int Second = 30;
