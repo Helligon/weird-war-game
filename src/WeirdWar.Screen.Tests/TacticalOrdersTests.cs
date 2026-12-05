@@ -298,7 +298,7 @@ public class TacticalOrdersTests
     }
 
     [Fact]
-    public void CMD_016_a_right_click_or_another_order_drops_a_waiting_order()
+    public void CMD_026_a_right_click_or_another_order_drops_a_waiting_order()
     {
         var (_, controls, view, section) = Selected();
         view.Give(TacticalOrder.Protect);
@@ -330,7 +330,7 @@ public class TacticalOrdersTests
     }
 
     [Fact]
-    public void CMD_013_PCH_008_CMD_015_only_movement_orders_are_offered_each_to_the_one_selected_Section()
+    public void CMD_013_PCH_008_CMD_015_only_orders_and_no_abilities_or_formations_are_offered_each_to_the_one_selected_Section()
     {
         Assert.Equal(new[] { "Stop", "ClearWaypoints", "FallBack", "TargetGround", "Protect" },
             Enum.GetNames<TacticalOrder>());
@@ -338,6 +338,7 @@ public class TacticalOrdersTests
         var before = session.State.Log.Count;
         var everything = Ground(controls, view, -20, 5);
         everything.StopOrder = everything.ClearOrder = everything.FallBackOrder = true;
+        everything.TargetGroundOrder = everything.ProtectOrder = true;
         everything.Forward = everything.Back = everything.Left = everything.Right = true;
         everything.Free = true;
 
@@ -347,6 +348,8 @@ public class TacticalOrdersTests
             sent.Select(c => c.GetType()));
         Assert.All(sent, c => Assert.Equal(section.Id, Assert.IsAssignableFrom<SectionCommand>(c).SectionId));
         Assert.Equal(before + 4, session.State.Log.Count);
+        // G and P send nothing until their click; the last one pressed waits for it.
+        Assert.Equal(TacticalOrder.Protect, view.Awaiting);
     }
 
     [Fact]
