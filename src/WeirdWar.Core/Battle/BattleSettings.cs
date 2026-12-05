@@ -44,6 +44,27 @@ namespace WeirdWar.Core.Battle
         /// <summary>The same for an Overextended Brigade: 0 or less (MOR-019, P-MOR-05).</summary>
         public int OverextendedMorale { get; private set; }
 
+        /// <summary>Morale for each share of full health lost: 0 or less (MOR-019, P-MOR-05).</summary>
+        public int CasualtyMorale { get; private set; }
+
+        /// <summary>That share, as a percentage of full health (P-MOR-05).</summary>
+        public int CasualtyHealthPercent { get; private set; }
+
+        /// <summary>Morale of nearby friends when a Section is destroyed: 0 or less (P-MOR-05).</summary>
+        public int FriendlyDestroyedMorale { get; private set; }
+
+        /// <summary>Morale of each Section that fired on a destroyed enemy (P-MOR-05).</summary>
+        public int EnemyDestroyedMorale { get; private set; }
+
+        /// <summary>Morale of a side's Sections when one of its Officers dies: 0 or less (P-MOR-05).</summary>
+        public int OfficerDeathMorale { get; private set; }
+
+        /// <summary>How near counts as nearby, in metres (P-MOR-05).</summary>
+        public int MoraleNearby { get; private set; }
+
+        /// <summary>Points lost on top when a side's last Officer dies (PCH-005, P-PCH-01).</summary>
+        public int LeaderlessPenalty { get; private set; }
+
         /// <summary>The key for Officers in the values listed by type: an Officer is not a Section type (HIE-006).</summary>
         internal const string OfficerKey = "officer";
 
@@ -100,6 +121,7 @@ namespace WeirdWar.Core.Battle
             Line("battle", StepsPerSecond, MaxWaypoints, CoverDistance, OfficerHealth, MovingSpread,
                 TargetRadius.Raw, UnitSpacing.Raw, ProtectDistance.Raw, LowCoverDefence);
             Line("morale", WellSuppliedMorale, OverextendedMorale);
+            Line("moraleevents", MoraleEventText());
             foreach (var speed in _walkSpeeds) Line("walk", speed.Key, speed.Value);
             foreach (var speed in _sprintSpeeds) Line("sprint", speed.Key, speed.Value);
             foreach (var carried in _weapons)
@@ -109,6 +131,12 @@ namespace WeirdWar.Core.Battle
             }
             return text.ToString();
         }
+
+        internal string MoraleEventText() => string.Join(" ", new[]
+            {
+                CasualtyMorale, CasualtyHealthPercent, FriendlyDestroyedMorale, EnemyDestroyedMorale, OfficerDeathMorale,
+                MoraleNearby, LeaderlessPenalty,
+            }.Select(v => v.ToString(CultureInfo.InvariantCulture)));
 
         public static BattleSettings Parse(string json)
         {
@@ -126,6 +154,13 @@ namespace WeirdWar.Core.Battle
             {
                 WellSuppliedMorale = Number(morale, "well-supplied", 0, BattleRules.MaxMorale),
                 OverextendedMorale = Number(morale, "overextended", -BattleRules.MaxMorale, 0),
+                CasualtyMorale = Number(morale, "casualty", -BattleRules.MaxMorale, 0),
+                CasualtyHealthPercent = Number(morale, "casualty-health-percent", 1, 100),
+                FriendlyDestroyedMorale = Number(morale, "friendly-destroyed", -BattleRules.MaxMorale, 0),
+                EnemyDestroyedMorale = Number(morale, "enemy-destroyed", 0, BattleRules.MaxMorale),
+                OfficerDeathMorale = Number(morale, "officer-death", -BattleRules.MaxMorale, 0),
+                MoraleNearby = Positive(morale, "nearby", MaxRange),
+                LeaderlessPenalty = Number(values, "P-PCH-01", 0, BattleRules.MaxMorale),
             };
         }
 

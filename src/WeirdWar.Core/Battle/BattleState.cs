@@ -40,6 +40,8 @@ namespace WeirdWar.Core.Battle
             if (rules == null) throw new ArgumentNullException(nameof(rules));
             Sides = BattleForces.Build(setup ?? throw new ArgumentNullException(nameof(setup)),
                 types ?? throw new ArgumentNullException(nameof(types)), settings, rules.DefaultMorale);
+            foreach (var section in Sections) section.Destroyed = OnDestroyed;
+            foreach (var officer in Officers) officer.Died = OnDied;
             Setup = setup;
             Map = setup.Map;
             Seed = seed;
@@ -102,6 +104,29 @@ namespace WeirdWar.Core.Battle
         internal IEnumerable<BattleOfficer> Officers =>
             Sides.SelectMany(side => side.Brigades).Select(brigade => brigade.Officer);
 
+        // The morale events of a Section's destruction (MOR-019).
+        private void OnDestroyed(BattleSection lost)
+        {
+            var own = SideOf(lost);
+            var nearby = Fixed.FromInt(Settings.MoraleNearby);
+            foreach (var section in Sections.Where(s => !s.IsDestroyed))
+                if (SideOf(section) == own)
+                {
+                    if ((section.Position - lost.Position).Length <= nearby) section.ChangeMorale(Settings.FriendlyDestroyedMorale);
+                }
+                else if (lost.FiredOnBy.Contains(section.Id)) section.ChangeMorale(Settings.EnemyDestroyedMorale);
+        }
+
+        // An Officer's death, and the last one's (MOR-019, PCH-005).
+        private void OnDied(BattleOfficer dead)
+        {
+            var side = Sides.First(s => s.Brigades.Any(b => b.Officer == dead));
+            var change = Settings.OfficerDeathMorale;
+            if (side.Brigades.All(b => b.Officer.IsDead)) change -= Settings.LeaderlessPenalty;
+            foreach (var section in side.Brigades.SelectMany(b => b.Sections).Where(s => !s.IsDestroyed))
+                section.ChangeMorale(change);
+        }
+
         /// <summary>The one entry point for actions (DLV-013). A rejected command changes nothing and is not logged.</summary>
         public CommandResult ApplyCommand(IBattleCommand command)
         {
@@ -146,6 +171,7 @@ namespace WeirdWar.Core.Battle
                 Settings.CoverDistance, Map.Min.X.Raw, Map.Min.Y.Raw, Map.Max.X.Raw, Map.Max.Y.Raw, Map.SideEdges[0], Map.SideEdges[1]));
             text.Append(string.Format(CultureInfo.InvariantCulture, "movingspread={0} radius={1} spacing={2} protect={3} lowcover={4}\n",
                 Settings.MovingSpread, Settings.TargetRadius.Raw, Settings.UnitSpacing.Raw, Settings.ProtectDistance.Raw, Settings.LowCoverDefence));
+            text.Append("moraleevents=").Append(Settings.MoraleEventText()).Append('\n');
             text.Append("armourshare=").Append(Hits.ArmourShare.Raw).Append('\n');
             foreach (var c in Map.Cover)
                 text.Append(string.Format(CultureInfo.InvariantCulture, "cover={0},{1} {2},{3} {4}\n",
@@ -190,6 +216,8 @@ namespace WeirdWar.Core.Battle
                             "weapon={0} range={1} interval={2} spread={3} shots={4} damage={5} movingfire={6} next={7}\n",
                             s.Weapon.Id, s.Weapon.Range, s.FiringInterval, s.Weapon.Spread, s.Weapon.ShotsPerFiring,
                             s.Weapon.Damage, s.FiresWhileMoving ? 1 : 0, s.NextFiringStep));
+                        text.Append(string.Format(CultureInfo.InvariantCulture, "lost={0} firedonby={1}\n",
+                            s.HealthLost.Raw, string.Join(",", s.FiredOnBy)));
                     }
                 }
             }
