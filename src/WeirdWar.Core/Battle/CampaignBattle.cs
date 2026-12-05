@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using WeirdWar.Core.Commands;
 using WeirdWar.Core.Simulation;
 
 namespace WeirdWar.Core.Battle
@@ -11,8 +12,11 @@ namespace WeirdWar.Core.Battle
     /// </summary>
     public sealed class CampaignBattle
     {
-        private CampaignBattle(BattleSetup setup, ulong seed, int aiSide)
+        private readonly int[] _brigadeIds; // in side order
+
+        private CampaignBattle(BattleSetup setup, ulong seed, int aiSide, int[] brigadeIds)
         {
+            _brigadeIds = brigadeIds;
             Setup = setup;
             Seed = seed;
             AiSide = aiSide;
@@ -67,7 +71,42 @@ namespace WeirdWar.Core.Battle
 
             var setup = new BattleSetup(Side(0, attacker, pending.AttackerSupply, default),
                 Side(1, defender, pending.DefenderSupply, bonus), map);
-            return new CampaignBattle(setup, seed, 1 - playerSide);
+            return new CampaignBattle(setup, seed, 1 - playerSide, new[] { attacker.Id, defender.Id });
+        }
+
+        /// <summary>
+        /// The command that applies how this battle ended to the campaign, so that the campaign log needs no battle log (CMP-014).
+        /// Each Section carries back the health it ends with, rounded to the nearest point, at least 1 while it survives. An escaped
+        /// Section is rounded down instead, so that it never comes back above P-VIC-01 of full health (VIC-003).
+        /// </summary>
+        /// <param name="faction">The Faction sending it, one of the two sides (BIN-017).</param>
+        /// <param name="battle">The ended battle that was started from <see cref="Setup"/>.</param>
+        public BattleResultCommand Result(string faction, BattleState battle)
+        {
+            if (battle == null) throw new ArgumentNullException(nameof(battle));
+            var report = battle.Report ?? throw new InvalidOperationException("The battle has not ended.");
+            var losses = new List<SectionLoss>();
+            var gains = new List<SectionLoss>();
+            var escaped = new List<(int, int)>();
+            for (var side = 0; side < _brigadeIds.Length; side++)
+            {
+                var sections = battle.Sides[side].Brigades[0].Sections;
+                for (var i = 0; i < sections.Count; i++)
+                {
+                    var section = sections[i];
+                    var up = section.HasEscaped ? 0 : Fixed.One.Raw / 2;
+                    var end = (int)((section.Health.Raw + up) / Fixed.One.Raw);
+                    if (end == 0 && !section.IsDestroyed) end = 1;
+                    var change = end - Setup.Sides[side].Brigades[0].Sections[i].Health;
+                    if (change < 0) losses.Add(new SectionLoss(_brigadeIds[side], i, -change));
+                    if (change > 0) gains.Add(new SectionLoss(_brigadeIds[side], i, change));
+                    if (section.HasEscaped && !section.IsDestroyed) escaped.Add((_brigadeIds[side], i));
+                }
+            }
+            var outcome = report.Winner == BattleWinner.First ? BattleOutcome.AttackerWins
+                : report.Winner == BattleWinner.Second ? BattleOutcome.DefenderWins
+                : BattleOutcome.Draw;
+            return new BattleResultCommand(faction, _brigadeIds[0], outcome, losses, escaped, gains);
         }
 
         // Towards the far side from its own edge.
