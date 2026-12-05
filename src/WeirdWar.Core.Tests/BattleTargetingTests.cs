@@ -485,7 +485,7 @@ public class BattleTargetingTests
     }
 
     [Fact]
-    public void CMD_010_opposing_Sections_on_the_same_point_both_fire_and_hit()
+    public void DAI_006_opposing_Sections_on_the_same_point_both_fire_and_hit()
     {
         var state = Battle(new[] { Rifles(0, 0) }, new[] { Rifles(0, 0) });
         var (red, blue) = (Section(state, 0), Section(state, 1));
@@ -499,7 +499,7 @@ public class BattleTargetingTests
     }
 
     [Fact]
-    public void CMD_010_a_Unit_standing_on_the_aim_point_at_its_Sections_centre_fires_the_way_the_Section_faces()
+    public void DAI_006_a_Unit_standing_on_the_aim_point_at_its_Sections_centre_fires_the_way_the_Section_faces()
     {
         var west = FixedAngle.FromDegrees(180);
         var shooter = new SectionSetup("riflemen", Rifles(0, 0).Health, At(0, 0), west);
