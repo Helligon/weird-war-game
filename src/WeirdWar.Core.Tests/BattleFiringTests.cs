@@ -15,7 +15,7 @@ public class BattleFiringTests
         "\"P-CMD-05\":{\"rifle\":100,\"shotgun\":30},\"P-CMD-06\":{\"rifle\":60,\"shotgun\":45}," +
         "\"P-CMD-07\":{\"rifle\":" + rifleSpread + ",\"shotgun\":80},\"P-CMD-08\":" + movingPenalty + "," +
         "\"P-CMD-11\":{\"rifle\":1,\"shotgun\":" + pellets + "},\"P-CMD-12\":50,\"P-CMD-13\":{\"rifle\":3,\"shotgun\":1}," +
-        "\"P-CMD-14\":200,\"P-CMD-15\":500,\"P-HIE-05\":20,\"P-MOR-05\":{\"well-supplied\":10,\"overextended\":-10,\"casualty\":-1,\"casualty-health-percent\":2,\"friendly-destroyed\":-10,\"enemy-destroyed\":5,\"officer-death\":-10,\"nearby\":20},\"P-PCH-01\":20,\"P-HIE-02\":{\"officer\":6}}";
+        "\"P-CMD-14\":200,\"P-CMD-15\":500,\"P-HIE-05\":20,\"P-MOR-05\":{\"well-supplied\":10,\"overextended\":-10,\"casualty\":-1,\"casualty-health-percent\":2,\"friendly-destroyed\":-10,\"enemy-destroyed\":5,\"officer-death\":-10,\"nearby\":20,\"cover-recovery-factor\":2},\"P-MOR-06\":1,\"P-MOR-09\":5,\"P-PCH-01\":20,\"P-HIE-02\":{\"officer\":6}}";
 
     private static FixedVector2 At(int x, int y) => new(Fixed.FromInt(x), Fixed.FromInt(y));
 

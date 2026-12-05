@@ -65,6 +65,40 @@ namespace WeirdWar.Core.Battle
 
         internal void MarkFiredOnBy(int sectionId) => _firedOnBy.Add(sectionId);
 
+        private readonly int _takingFireSteps;
+        private readonly int _stepsPerSecond;
+
+        /// <summary>The morale the Section started with: its maximum for recovery (MOR-014).</summary>
+        internal int StartingMorale { get; }
+
+        /// <summary>The last clock step at which an enemy hit or fired at the Section, or -1.</summary>
+        internal int LastFiredOnStep { get; private set; } = -1;
+
+        /// <summary>Recovery towards the next point, in points times steps a second.</summary>
+        internal int RecoveryProgress { get; private set; }
+
+        internal void TakeFire(int step) => LastFiredOnStep = step;
+
+        /// <summary>
+        /// The one meaning of "taking fire" (MOR-014): an enemy shot hit the Section, or an enemy Section fired
+        /// at it, no more than P-MOR-09 seconds ago.
+        /// </summary>
+        internal bool IsTakingFire(int step) => LastFiredOnStep >= 0 && step - LastFiredOnStep <= _takingFireSteps;
+
+        /// <summary>One step's natural recovery at a rate in points a second (MOR-013, MOR-014).</summary>
+        internal void Recover(int step, int pointsPerSecond)
+        {
+            if (IsDestroyed || IsTakingFire(step) || Morale >= StartingMorale)
+            {
+                RecoveryProgress = 0;
+                return;
+            }
+            RecoveryProgress += pointsPerSecond;
+            var points = RecoveryProgress / _stepsPerSecond;
+            RecoveryProgress %= _stepsPerSecond;
+            ChangeMorale(points < StartingMorale - Morale ? points : StartingMorale - Morale);
+        }
+
         /// <summary>Told once, when the Section is destroyed.</summary>
         internal Action<BattleSection>? Destroyed { get; set; }
 
@@ -112,6 +146,9 @@ namespace WeirdWar.Core.Battle
             int defenceBonusPoints, int startingMorale)
         {
             Morale = startingMorale;
+            StartingMorale = startingMorale;
+            _stepsPerSecond = settings.StepsPerSecond;
+            _takingFireSteps = checked(settings.TakingFireSeconds * settings.StepsPerSecond);
             _casualtyMorale = settings.CasualtyMorale;
             _casualtyHealthPercent = settings.CasualtyHealthPercent;
             Type = type;
@@ -200,7 +237,10 @@ namespace WeirdWar.Core.Battle
             var own = state.SideOf(this);
             foreach (var enemy in state.Sections.Where(s => state.SideOf(s) != own))
                 if (enemy.UnitPositions.Any(p => (p - aim).Length <= state.Settings.TargetRadius))
+                {
                     enemy.MarkFiredOnBy(Id);
+                    enemy.TakeFire(state.Step);
+                }
             for (var unit = 0; unit < positions.Count; unit++)
                 for (var shot = 0; shot < Weapon.ShotsPerFiring; shot++)
                 {
@@ -209,6 +249,7 @@ namespace WeirdWar.Core.Battle
                     // Each shot lands before the next is resolved, so a Unit it removes no longer stands in the way.
                     // So is hitting it, whatever was aimed at.
                     fired.Section?.MarkFiredOnBy(Id);
+                    fired.Section?.TakeFire(state.Step);
                     fired.Section?.Hit(state.Hits, fired.Damage, Type.Weapon, fired.LowCoverDefence);
                     fired.Officer?.Hit(fired.Damage, fired.LowCoverDefence);
                 }
@@ -445,6 +486,7 @@ namespace WeirdWar.Core.Battle
             {
                 var fired = Ballistics.Shoot(state, this, Facing, spread);
                 state.Record(fired);
+                fired.Section?.TakeFire(state.Step);
                 fired.Section?.Hit(state.Hits, fired.Damage, WeaponKind.Ordinary, fired.LowCoverDefence);
                 fired.Officer?.Hit(fired.Damage, fired.LowCoverDefence);
             }

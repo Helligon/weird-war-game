@@ -93,6 +93,17 @@ namespace WeirdWar.Core.Battle
             // After all walking, so a protector sees where its ward now is whatever their order.
             foreach (var section in Sections.Except(walked)) section.Follow(Settings.ProtectDistance);
             foreach (var section in Sections) Engagement.Fire(this, section);
+            // After all firing, so a Section fired on this step does not recover in it.
+            foreach (var section in Sections) section.Recover(Step, RecoveryRate(section));
+        }
+
+        // Doubled (P-MOR-05) in cover near a living friendly Officer (MOR-019).
+        private int RecoveryRate(BattleSection section)
+        {
+            var nearby = Fixed.FromInt(Settings.MoraleNearby);
+            var led = section.Cover != null && SideOf(section).Brigades.Any(brigade =>
+                !brigade.Officer.IsDead && (brigade.Officer.Position - section.Position).Length <= nearby);
+            return Settings.MoraleRecovery * (led ? Settings.CoverRecoveryFactor : 1);
         }
 
         internal IEnumerable<BattleSection> Sections =>
@@ -172,6 +183,7 @@ namespace WeirdWar.Core.Battle
             text.Append(string.Format(CultureInfo.InvariantCulture, "movingspread={0} radius={1} spacing={2} protect={3} lowcover={4}\n",
                 Settings.MovingSpread, Settings.TargetRadius.Raw, Settings.UnitSpacing.Raw, Settings.ProtectDistance.Raw, Settings.LowCoverDefence));
             text.Append("moraleevents=").Append(Settings.MoraleEventText()).Append('\n');
+            text.Append("moralerecovery=").Append(Settings.MoraleRecoveryText()).Append('\n');
             text.Append("armourshare=").Append(Hits.ArmourShare.Raw).Append('\n');
             foreach (var c in Map.Cover)
                 text.Append(string.Format(CultureInfo.InvariantCulture, "cover={0},{1} {2},{3} {4}\n",
@@ -218,6 +230,8 @@ namespace WeirdWar.Core.Battle
                             s.Weapon.Damage, s.FiresWhileMoving ? 1 : 0, s.NextFiringStep));
                         text.Append(string.Format(CultureInfo.InvariantCulture, "lost={0} firedonby={1}\n",
                             s.HealthLost.Raw, string.Join(",", s.FiredOnBy)));
+                        text.Append(string.Format(CultureInfo.InvariantCulture, "startmorale={0} lastfired={1} recovery={2}\n",
+                            s.StartingMorale, s.LastFiredOnStep, s.RecoveryProgress));
                     }
                 }
             }

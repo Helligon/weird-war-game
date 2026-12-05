@@ -106,6 +106,26 @@ public class BattleMoraleEventTests
         Assert.Equal(55, Section(state, 0).Morale);
     }
 
+    // The aim is 10 m past Section 4, so only the hit itself can mark it.
+    [Fact]
+    public void MOR_019_a_stray_shot_that_hits_a_section_it_was_not_aimed_at_counts_as_firing_on_it()
+    {
+        var state = Battle();
+        var aim = At(20, 0);
+        Assert.All(Section(state, 4).UnitPositions, p => Assert.True((p - aim).Length > state.Settings.TargetRadius));
+
+        for (var i = 0; i < 300 && !state.Shots.Any(s => s.Section?.Id == 4); i++)
+        {
+            state.ApplyCommand(new FireCommand(0, aim));
+            if (!state.Shots.Any(s => s.Section?.Id == 4)) state.Advance();
+        }
+        Assert.Contains(state.Shots, s => s.Section?.Id == 4);
+        var before = Section(state, 0).Morale;
+        Destroy(state, 4);
+
+        Assert.Equal(before + 5, Section(state, 0).Morale);
+    }
+
     [Fact]
     public void MOR_019_an_officers_death_costs_every_section_on_that_side_10()
     {
