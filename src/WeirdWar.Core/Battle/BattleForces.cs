@@ -590,8 +590,9 @@ namespace WeirdWar.Core.Battle
         private readonly int _aiSpread;
         private readonly int _aiFiringInterval;
 
-        /// <summary>Whether a player controls this Officer; the AI runs every other one (DAI-005).</summary>
-        public bool IsPlayerControlled { get; }
+        /// <summary>Whether a player controls this Officer; the AI runs every other one (DAI-005). It passes on when
+        /// the Officer dies (PCH-003).</summary>
+        public bool IsPlayerControlled { get; internal set; }
 
         // Whether this step moved the Officer to keep up with a Section (DAI-005).
         internal bool IsFollowing { get; private set; }
