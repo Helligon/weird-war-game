@@ -420,6 +420,7 @@ namespace WeirdWar.Core.Simulation
         private readonly ParameterTable? _parameters;
         private AutoResolveBattle? _autoResolve;
         /// <summary>The auto-resolve values, read when first needed; a missing one is then an error (DLV-014). Needs a map.</summary>
+        internal DefenderBonusRules DefenderBonusRules => new DefenderBonusRules(_parameters!);
         internal AutoResolveBattle AutoResolve => _autoResolve ??= new AutoResolveBattle(_parameters!, SectionTypes!);
 
         /// <summary>The latest auto-resolve's summary (BIN-023), or null. Read it with <see cref="AutoResolveSummary.For"/>.</summary>
