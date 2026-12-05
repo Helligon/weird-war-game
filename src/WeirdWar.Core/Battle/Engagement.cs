@@ -33,7 +33,7 @@ namespace WeirdWar.Core.Battle
         public static void Fire(BattleState state, BattleSection section)
         {
             if (section.IsDestroyed || section.CannotFire(state.Step) != null) return;
-            if (Aim(state, section) is FixedVector2 aim && !aim.Equals(section.Position)) section.Fire(state, aim);
+            if (Aim(state, section) is FixedVector2 aim) section.Fire(state, aim);
         }
 
         /// <summary>
@@ -98,9 +98,10 @@ namespace WeirdWar.Core.Battle
         {
             if (officer.IsPlayerControlled || officer.IsDead || officer.CannotFire(state.Step) != null) return;
             var points = Enemies(state, state.SideOf(officer)).SelectMany(enemy => enemy.Points);
-            if (!(InReach(officer.Position, officer.Weapon, points) is FixedVector2 aim) || aim.Equals(officer.Position)) return;
+            if (!(InReach(officer.Position, officer.Weapon, points) is FixedVector2 aim)) return;
             var to = aim - officer.Position;
-            officer.Facing = FixedAngle.Atan2(to.Y, to.X);
+            // An enemy on the same point is hit whichever way the Officer faces.
+            if (!to.Equals(default)) officer.Facing = FixedAngle.Atan2(to.Y, to.X);
             officer.Fire(state);
         }
 

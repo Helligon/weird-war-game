@@ -98,7 +98,9 @@ namespace WeirdWar.Core.Battle
             var to = aim - origin;
             // A Unit standing on the aim point fires the way its Section would.
             if (to.Equals(default)) to = aim - shooter.Position;
-            var direction = Stray(state, FixedAngle.Atan2(to.Y, to.X), spread);
+            // The aim can be the Section's own position too, when an enemy stands on it (CMD-010).
+            var way = to.Equals(default) ? shooter.Facing : FixedAngle.Atan2(to.Y, to.X);
+            var direction = Stray(state, way, spread);
             return Resolve(state, new BattleShot(shooter.Id, unit, origin, direction), shooter.Weapon, state.SideOf(shooter));
         }
 
