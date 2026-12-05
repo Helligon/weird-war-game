@@ -58,8 +58,8 @@ namespace WeirdWar.Core.Battle
             var map = pieces.Generate(terrain, seed,
                 state.Locations.FirstOrDefault(l => l.Position == hex)?.Type, trenched,
                 EdgeTowards(hex, attacker.Position));
-            // Defence only: the morale part of the bonus is not applied here (HIE-014, MAP-030).
-            var bonus = new DefenderBonus(0, state.DefenderBonusRules.For(state, pending, defender.Id).DefencePoints);
+            // Morale and defence, as auto-resolve gives them (MAP-030, BIN-022, DEC-169).
+            var bonus = state.DefenderBonusRules.For(state, pending, defender.Id);
 
             // DEP-004, DEP-005: the one Brigade each side may have named (BIN-009, BIN-010).
             var attackerLate = state.Brigades.FirstOrDefault(b => b.Id == pending.AttackerReinforcementId);
