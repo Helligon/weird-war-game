@@ -40,6 +40,8 @@ namespace WeirdWar.Core.Battle
             if (rules == null) throw new ArgumentNullException(nameof(rules));
             Sides = BattleForces.Build(setup ?? throw new ArgumentNullException(nameof(setup)),
                 types ?? throw new ArgumentNullException(nameof(types)), settings, rules.DefaultMorale);
+            if (setup.Sides.Any(s => s.Reinforcement != null && s.Brigades.Count >= rules.MaxBrigadesPerSide))
+                throw new ArgumentException("A side has too many Brigades to be reinforced (DEP-005, P-DEP-02).");
             _rout = rules.Rout();
             // PCH-002: with one Officer there is nothing to choose.
             for (var i = 0; i < Sides.Count; i++)
@@ -48,12 +50,7 @@ namespace WeirdWar.Core.Battle
                     if (Sides[i].Brigades.Count == 1) Sides[i].Brigades[0].Officer.IsPlayerControlled = true;
                     else Sides[i].AwaitsOfficerChoice = Sides[i].Brigades.Count > 1;
                 }
-            foreach (var section in Sections)
-            {
-                section.Destroyed = OnDestroyed;
-                section.Shaken = RollToRout;
-            }
-            foreach (var officer in Officers) officer.Died = OnDied;
+            foreach (var brigade in Sides.SelectMany(side => side.Brigades)) Watch(brigade);
             Setup = setup;
             Map = setup.Map;
             Seed = seed;
@@ -67,6 +64,32 @@ namespace WeirdWar.Core.Battle
         }
 
         private readonly RoutRules _rout;
+
+        private void Watch(BattleBrigade brigade)
+        {
+            foreach (var section in brigade.Sections)
+            {
+                section.Destroyed = OnDestroyed;
+                section.Shaken = RollToRout;
+            }
+            brigade.Officer.Died = OnDied;
+        }
+
+        // DEP-004, DEP-006: it appears where its setup puts it, with no choice and no command. A player whose Officers
+        // have all died takes up its Officer (PCH-003).
+        private void Reinforce()
+        {
+            for (var i = 0; i < Sides.Count; i++)
+            {
+                var side = Sides[i];
+                if (side.Pending is not BattleBrigade late || Step < side.ArrivalStep) continue;
+                var played = Setup.Sides[i].PlayerChooses || Setup.Sides[i].Brigades.Any(b => b.Officer.PlayerControlled);
+                Watch(late);
+                side.Arrive();
+                if (played && !side.Brigades.Any(b => !b.Officer.IsDead && b.Officer.IsPlayerControlled))
+                    late.Officer.IsPlayerControlled = true;
+            }
+        }
 
         private string RoutText() => string.Format(CultureInfo.InvariantCulture, "{0} {1} {2} {3} {4}",
             _rout.Threshold, _rout.Slope, HitRules.ToFixed(_rout.EscapedHealth).Raw, _rout.CoverDetour, _rout.EscapedMoraleLoss);
@@ -99,7 +122,7 @@ namespace WeirdWar.Core.Battle
 
         internal void Record(BattleShot shot) => _shots.Add(shot);
 
-        /// <summary>Takes one fixed step, in which Sections (CMD-005) and Officers (CMD-018) walk, protectors move to their
+        /// <summary>Takes one fixed step, in which reinforcements due arrive (DEP-006), Sections (CMD-005) and Officers (CMD-018) walk, protectors move to their
         /// place (CMD-010), Sections with no orders move (DAI-001), uncontrolled Officers protect and fire (DAI-005) and
         /// Sections fire when they can (DAI-006). Nothing else moves the clock.</summary>
         public void Advance()
@@ -107,6 +130,7 @@ namespace WeirdWar.Core.Battle
             if (Report != null || IsHeld) return;
             Step = checked(Step + 1);
             _shots.Clear();
+            Reinforce();
             foreach (var section in Sections)
                 section.SeekCover(Fixed.FromInt(_rout.CoverDetour), _rout.Threshold);
             // A Section that walked its own orders this step takes no follow step as well.
@@ -149,7 +173,8 @@ namespace WeirdWar.Core.Battle
         /// <summary>How the battle ended, or null while it goes on: there is no time limit (VIC-004).</summary>
         public BattleReport? Report { get; private set; }
 
-        // A side is out when every Section is destroyed, routing or escaped, whatever Officers are alive (VIC-001).
+        // A side is out when every Section is destroyed, routing or escaped, whatever Officers are alive, and it has no
+        // reinforcement still to arrive (VIC-001).
         private void Judge()
         {
             var out0 = IsOut(Sides[0]);
@@ -163,7 +188,7 @@ namespace WeirdWar.Core.Battle
                 side.Brigades.Select((brigade, j) => new BrigadeReport(i, j, brigade, _rout.EscapedMoraleLoss))));
         }
 
-        private static bool IsOut(BattleSide side) => side.Brigades.All(brigade =>
+        private static bool IsOut(BattleSide side) => side.Pending == null && side.Brigades.All(brigade =>
             brigade.Sections.All(s => s.IsDestroyed || s.IsRouting || s.HasEscaped));
 
         // A Medic Section of its own side, itself included, that is still in the battle (ROS-009).
@@ -234,7 +259,8 @@ namespace WeirdWar.Core.Battle
         {
             var side = SideOf(dead);
             var change = Settings.OfficerDeathMorale;
-            if (side.Brigades.All(b => b.Officer.IsDead)) change -= Settings.LeaderlessPenalty;
+            // An Officer still to arrive is not dead (PCH-005).
+            if (side.Pending == null && side.Brigades.All(b => b.Officer.IsDead)) change -= Settings.LeaderlessPenalty;
             foreach (var section in side.Brigades.SelectMany(b => b.Sections)) section.Shake(change);
             if (dead.IsPlayerControlled) PassControl(side, dead);
         }
@@ -393,6 +419,17 @@ namespace WeirdWar.Core.Battle
                     }
                 }
             }
+            // Written only when there is one, so that a battle without reinforcements hashes as it did.
+            for (var i = 0; i < Sides.Count; i++)
+                if (Sides[i].Pending is BattleBrigade late)
+                {
+                    text.Append(string.Format(CultureInfo.InvariantCulture, "pending={0} at={1} officer={2} x={3} y={4} facing={5}\n",
+                        i, Sides[i].ArrivalStep, late.Officer.OfficerId, late.Officer.Position.X.Raw, late.Officer.Position.Y.Raw,
+                        late.Officer.Facing.Raw));
+                    foreach (var s in late.Sections)
+                        text.Append(string.Format(CultureInfo.InvariantCulture, "pendingsection={0} type={1} health={2} x={3} y={4} facing={5} morale={6} defence={7}\n",
+                            s.Id, s.TypeId, s.Health.Raw, s.Position.X.Raw, s.Position.Y.Raw, s.Facing.Raw, s.Morale, s.Defence.Raw));
+                }
             foreach (var shot in _shots)
                 text.Append(string.Format(CultureInfo.InvariantCulture, "shot={0},{1} direction={2} end={3},{4} hit={5} section={6} unit={7} officer={8} hitofficer={9} lowcover={10}\n",
                     shot.ShooterSectionId, shot.ShooterUnit, shot.Direction.Raw, shot.End.X.Raw, shot.End.Y.Raw, shot.Kind,
