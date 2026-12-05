@@ -5,7 +5,7 @@ status: decided
 phase: unassigned
 tags: [forces, content]
 related: ["[[unit-tags]]", "[[factions-overview]]", "[[vehicles]]"]
-updated: 2026-12-04
+updated: 2026-12-05
 ---
 
 # Standard roster
@@ -49,7 +49,7 @@ Every Faction has access to a standard set of Section types. Faction-specific Se
 | ID | Name | Value | Status |
 |---|---|---|---|
 | P-ROS-01 | Field gun Section values (TEC-017; keys in the order `cost`, `guns`, `health`, `sight`, `capacity`, `consumption`): SP cost, guns per Section, Section health (3 per gun), sight, supply capacity, supply per hex | cost=20 guns=3 health=9 sight=1 capacity=30 consumption=2 | placeholder |
-| P-ROS-02 | Medic healing rate and reach | 1 health per round, own Brigade (auto-resolve); battle reach open | placeholder |
+| P-ROS-02 | Medic healing rate and reach | Auto-resolve: 1 health per round, own Brigade. Battle: 6 health a minute within 15 m | placeholder |
 
 ## Open questions
 - Q-ROS-01: Final standard roster, including artillery and vehicles (the field gun is decided, ROS-008; other artillery and vehicles are not).
