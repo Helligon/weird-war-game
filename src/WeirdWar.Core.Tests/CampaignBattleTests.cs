@@ -276,7 +276,7 @@ public class CampaignBattleTests
     }
 
     [Fact]
-    public void ROS_009_health_a_Medic_restores_above_the_starting_health_is_carried_back()
+    public void ROS_009_a_Section_healed_in_the_battle_comes_back_no_higher_than_it_started()
     {
         var (game, built, battle) = Played(g => Brigade(g, Defender).Sections[0].Health = 2);
         Sections(battle, 1)[0].Restore(Fixed.FromInt(3));
@@ -284,7 +284,7 @@ public class CampaignBattleTests
 
         Accept(game, Finish(built, battle, 0));
 
-        Assert.Equal(5, Brigade(game, Defender).Sections[0].Health);
+        Assert.Equal(2, Brigade(game, Defender).Sections[0].Health);
     }
 
     [Fact]
