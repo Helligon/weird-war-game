@@ -156,11 +156,12 @@ namespace WeirdWar.Unity
                     yield break;
                 }
             }
-            // "-tactical": the switch, the whole sweep, then a click on the first own Section. The key and the mouse
+            // "-tactical": the switch, the whole sweep, then a click on the first own Section, or
+            // with "-officer" on the uncontrolled Officer. The key and the mouse
             // themselves are the EditMode tests'.
-            if (options.Tactical && !ShowTactical())
+            if (options.Tactical && !ShowTactical(options.Officer))
             {
-                Debug.LogError("The tactical view selected no Section");
+                Debug.LogError("The tactical view selected nothing");
                 Application.Quit(1);
                 yield break;
             }
@@ -203,17 +204,18 @@ namespace WeirdWar.Unity
             CampaignScreen.SaveAndQuit(options.ScreenshotPath);
         }
 
-        private bool ShowTactical()
+        private bool ShowTactical(bool officer)
         {
             Tactical.Update(new OfficerInput { SwitchView = true }, 0, view.aspect);
             Tactical.Update(default, Tactical.Settings.SweepSeconds, view.aspect);
             Draw();
-            var section = session.State.Sides[session.OwnSide].Brigades[0].Sections[0];
-            var at = view.WorldToViewportPoint(new Vector3(SkirmishSession.Metres(section.Position.X),
-                BattleView.UnitHeight / 2, SkirmishSession.Metres(section.Position.Y)));
-            Tactical.Update(new OfficerInput { Click = true, PointerX = at.x, PointerY = at.y }, 0, view.aspect);
-            Draw();
-            return Tactical.SelectedSectionId == section.Id;
+            var brigades = session.State.Sides[session.OwnSide].Brigades;
+            var section = brigades[0].Sections[0];
+            var other = officer ? brigades.Select(b => b.Officer).First(o => !o.IsPlayerControlled) : null;
+            var at = other?.Position ?? section.Position;
+            ClickGround(new Vector2(SkirmishSession.Metres(at.X), SkirmishSession.Metres(at.Y)),
+                (officer ? BattleView.OfficerHeight : BattleView.UnitHeight) / 2);
+            return officer ? Tactical.SelectedOfficerId == other.Id : Tactical.SelectedSectionId == section.Id;
         }
 
         private void ClickGround(Vector2 metres, float height = 0)
@@ -434,7 +436,7 @@ namespace WeirdWar.Unity
                 Line(panel, RefusalName);
             }
             panel.Query<TextElement>().ForEach(t => t.style.fontSize = textPixels);
-            // CMD-018: an Officer is not offered every order.
+            // Only what the selection is offered.
             foreach (TacticalOrder order in Enum.GetValues(typeof(TacticalOrder)))
                 panel.Q(OrderName + order).style.display =
                     Tactical.Offered.Contains(order) ? DisplayStyle.Flex : DisplayStyle.None;
@@ -443,7 +445,6 @@ namespace WeirdWar.Unity
             panel.Q<Label>(HelpName).text =
                 Tactical.Awaiting == TacticalOrder.TargetGround ? "Click the ground to target\nRight click: cancel"
                 : Tactical.Awaiting == TacticalOrder.Protect ? "Click an ally to protect\nRight click: cancel"
-                : Tactical.SelectedOfficerId != null ? "Click the ground: move\nHold Shift: sprint\nRight click: deselect"
                 : "Click the ground: move\nClick an enemy: target\nHold Shift: sprint\nRight click: deselect";
             var refusal = panel.Q<Label>(RefusalName);
             refusal.text = Tactical.Refusal ?? "";
@@ -482,7 +483,7 @@ namespace WeirdWar.Unity
             }
         }
 
-        // CMD-026: from the selected Section to the Section it targets, wherever both now are.
+        // CMD-026, CMD-018: from the selected Section or Officer to the Section it targets, wherever both now are.
         private void DrawTarget()
         {
             var line = overviewOnly ? null : Tactical.TargetLine;

@@ -75,11 +75,8 @@ namespace WeirdWar.Screen
         // Where each Section or Officer told to fall back is going, so that its order can be named (CMD-011).
         private readonly Dictionary<string, FixedVector2> _fallingBack = new Dictionary<string, FixedVector2>();
 
-        private static readonly TacticalOrder[] SectionOrders = (TacticalOrder[])Enum.GetValues(typeof(TacticalOrder));
-
-        // CMD-018: an Officer's Target and Protect are not built yet.
-        private static readonly TacticalOrder[] OfficerOrders =
-            { TacticalOrder.Stop, TacticalOrder.ClearWaypoints, TacticalOrder.FallBack };
+        // CMD-018: a Section and an Officer are offered the same.
+        private static readonly TacticalOrder[] AllOrders = (TacticalOrder[])Enum.GetValues(typeof(TacticalOrder));
 
         // 0 is third person, 1 the tactical view.
         private double _progress;
@@ -115,9 +112,7 @@ namespace WeirdWar.Screen
             : null;
 
         /// <summary>The orders the selection may be given by button or key.</summary>
-        public IReadOnlyList<TacticalOrder> Offered => SelectedSectionId != null ? SectionOrders
-            : SelectedOfficerId != null ? OfficerOrders
-            : Array.Empty<TacticalOrder>();
+        public IReadOnlyList<TacticalOrder> Offered => SelectedKey != null ? AllOrders : Array.Empty<TacticalOrder>();
 
         /// <summary>Why the battle refused the last order to the selection, or null.</summary>
         public string? Refusal { get; private set; }
@@ -126,13 +121,20 @@ namespace WeirdWar.Screen
         public TacticalOrder? Awaiting { get; private set; }
 
         /// <summary>
-        /// From the selected Section to the enemy Section it targets, in metres, or null when there is none still in
-        /// the battle (CMD-026).
+        /// From the selected Section or Officer to the enemy Section it targets, in metres, or null when there is none
+        /// still in the battle (CMD-026, CMD-018).
         /// </summary>
-        public ((float X, float Y) From, (float X, float Y) To)? TargetLine =>
-            Selected() is BattleSection section && InBattle(section.Target)
-                ? (Metres(section.Position), Metres(section.Target!.Position))
-                : (((float, float), (float, float))?)null;
+        public ((float X, float Y) From, (float X, float Y) To)? TargetLine
+        {
+            get
+            {
+                var section = Selected();
+                var officer = SelectedOfficer();
+                var target = section?.Target ?? officer?.Target;
+                if (!InBattle(target)) return null;
+                return (Metres(section?.Position ?? officer!.Position), Metres(target!.Position));
+            }
+        }
 
         /// <summary>The selection's current order in words, or null with nothing selected.</summary>
         public string? OrderText
@@ -140,17 +142,24 @@ namespace WeirdWar.Screen
             get
             {
                 if (SelectedOfficer() is BattleOfficer officer)
-                    return officer.Order == SectionOrder.Moving ? Moving(officer.Waypoints, officer.StopPending)
-                        : officer.Order == SectionOrder.Holding ? "Holding" : "No orders";
-                if (!(Selected() is BattleSection section)) return null;
-                if (section.Order == SectionOrder.Holding) return "Holding";
-                if (section.Order != SectionOrder.Moving)
-                    return InBattle(section.Target) ? "Targeting"
-                        : section.GroundTarget != null ? "Targeting ground"
-                        : InBattle(section.Protected) ? "Protecting"
-                        : "No orders";
-                return Moving(section.Waypoints, section.StopPending);
+                    return Words(officer.Order, officer.Waypoints, officer.StopPending,
+                        officer.Target, officer.GroundTarget, officer.Protected);
+                return Selected() is BattleSection section
+                    ? Words(section.Order, section.Waypoints, section.StopPending,
+                        section.Target, section.GroundTarget, section.Protected)
+                    : null;
             }
+        }
+
+        private string Words(SectionOrder order, IReadOnlyList<FixedVector2> waypoints, bool stopPending,
+            BattleSection? target, GroundArea? ground, BattleSection? ward)
+        {
+            if (order == SectionOrder.Holding) return "Holding";
+            if (order == SectionOrder.Moving) return Moving(waypoints, stopPending);
+            return InBattle(target) ? "Targeting"
+                : ground != null ? "Targeting ground"
+                : InBattle(ward) ? "Protecting"
+                : "No orders";
         }
 
         private string Moving(IReadOnlyList<FixedVector2> waypoints, bool stopPending)
@@ -320,7 +329,7 @@ namespace WeirdWar.Screen
         private double HalfSlope() => Math.Tan(_controls.Settings.FieldOfView * Math.PI / 360);
 
         // With an order waiting, the click gives it. Otherwise a click on a friendly Unit selects its Section, one on an
-        // uncontrolled friendly Officer selects it (CMD-018), one on an enemy Unit has a selected Section target that
+        // uncontrolled friendly Officer selects it (CMD-018), one on an enemy Unit has the selection target that
         // Section (CMD-008) and elsewhere it is a waypoint (CMD-005).
         private void Click(OfficerInput input, float aspect, List<IBattleCommand> sent)
         {
@@ -340,24 +349,30 @@ namespace WeirdWar.Screen
                 }
             }
             if (SelectedKey == null) return;
+            // CMD-018: an Officer takes its own commands for the same orders.
+            var officerId = SelectedOfficerId;
             if (Awaiting == TacticalOrder.Protect)
             {
                 // Empty ground names no Section: it goes on waiting. Who may be protected is the battle's to say.
                 if (picked == null) return;
-                Send(new ProtectCommand(SelectedSectionId!.Value, picked.Id), sent);
+                Send(officerId is int id ? new OfficerProtectCommand(id, picked.Id)
+                    : (IBattleCommand)new ProtectCommand(SelectedSectionId!.Value, picked.Id), sent);
             }
             else if (picked != null)
             {
-                // An Officer takes no Target order yet: the click does nothing.
-                if (SelectedSectionId is int id) Send(new TargetCommand(id, picked.Id), sent);
+                Send(officerId is int id ? new OfficerTargetCommand(id, picked.Id)
+                    : (IBattleCommand)new TargetCommand(SelectedSectionId!.Value, picked.Id), sent);
             }
             else
             {
                 var (east, north) = Under(input, aspect, 0);
                 var point = new FixedVector2(ToFixed(east), ToFixed(north));
-                Send(SelectedOfficerId is int officerId ? new OfficerWaypointsCommand(officerId, input.Sprint, point)
-                    : Awaiting == TacticalOrder.TargetGround
-                        ? new TargetGroundCommand(SelectedSectionId!.Value, point, Fixed.FromInt(Settings.GroundAreaRadius))
+                var radius = Fixed.FromInt(Settings.GroundAreaRadius);
+                if (Awaiting == TacticalOrder.TargetGround)
+                    Send(officerId is int id ? new OfficerTargetGroundCommand(id, point, radius)
+                        : (IBattleCommand)new TargetGroundCommand(SelectedSectionId!.Value, point, radius), sent);
+                else
+                    Send(officerId is int id ? new OfficerWaypointsCommand(id, input.Sprint, point)
                         : (IBattleCommand)new MoveCommand(SelectedSectionId!.Value, input.Sprint, point), sent);
             }
             Awaiting = null;
