@@ -26,12 +26,13 @@ public class CampaignBattleTests
 
     private static readonly BattleMapPieces Pieces = BattleMapPieces.LoadShipped();
 
-    private static GameState Pending(string location = "", int? defenderSp = null)
+    private static GameState Pending(string location = "", int? defenderSp = null, int? attackerSp = null)
     {
         var game = StartedGame.New(7, MapImporter.Parse(MapJson(location)), SectionTypeTable.LoadShipped(), ParameterTable.LoadShipped());
         Brigade(game, Defender).Position = HexCoord.FromOffset(0, 1);
         // Supply is fixed when the battle starts (BIN-002).
         if (defenderSp is int sp) Brigade(game, Defender).SP = sp;
+        if (attackerSp is int asp) Brigade(game, Attacker).SP = asp;
         Assert.Equal("west", game.ActiveFaction);
         Accept(game, new MoveBrigadeCommand("west", Attacker, new[] { HexCoord.FromOffset(0, 1) }));
         Assert.Single(game.Battles);
@@ -181,16 +182,18 @@ public class CampaignBattleTests
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void DEP_003_an_Overextended_Brigade_starts_in_the_pattern_drawn_from_the_battle_seed(bool trenched)
+    [InlineData(false, 1)]
+    [InlineData(true, 1)]
+    [InlineData(false, 0)]
+    [InlineData(true, 0)]
+    public void DEP_003_an_Overextended_Brigade_starts_in_the_pattern_drawn_from_the_battle_seed(bool trenched, int over)
     {
         var drawn = new HashSet<DeploymentPattern>();
         for (var attacker = 0; attacker < 6; attacker++)
             for (var turn = 0; turn < 8; turn++)
             {
                 var (q, r) = new[] { (1, 0), (1, -1), (0, -1), (-1, 0), (-1, 1), (0, 1) }[attacker];
-                var game = Pending(defenderSp: 0);
+                var game = over == 1 ? Pending(defenderSp: 0) : Pending(attackerSp: 0);
                 Accept(game, new ChooseBattleCommand("east", Attacker, DefenderChoice.Fight));
                 var hex = Brigade(game, Defender).Position;
                 Brigade(game, Attacker).Position = new HexCoord(hex.Q + q, hex.R + r);
@@ -200,16 +203,16 @@ public class CampaignBattleTests
                 var built = Build(game);
 
                 var map = built.Setup.Map;
-                var brigade = built.Setup.Sides[1].Brigades[0];
+                var brigade = built.Setup.Sides[over].Brigades[0];
                 Assert.Equal(SupplyState.Overextended, brigade.Supply);
-                var pattern = Pieces.ChoosePattern(TerrainType.Open, trenched, 1, built.Seed);
+                var pattern = Pieces.ChoosePattern(TerrainType.Open, trenched, over, built.Seed);
                 drawn.Add(pattern);
                 var count = brigade.Sections.Count + 1;
-                Assert.Equal(Pieces.PatternPlaces(map, 1, pattern, count, built.Seed),
+                Assert.Equal(Pieces.PatternPlaces(map, over, pattern, count, built.Seed),
                     brigade.Sections.Select(s => s.Position).Append(brigade.Officer.Position));
                 // The other side is not Overextended, so it keeps the default layout (DEP-001).
-                var other = built.Setup.Sides[0].Brigades[0];
-                Assert.Equal(map.DefaultDeployment(0, other.Sections.Count + 1),
+                var other = built.Setup.Sides[1 - over].Brigades[0];
+                Assert.Equal(map.DefaultDeployment(1 - over, other.Sections.Count + 1),
                     other.Sections.Select(s => s.Position).Append(other.Officer.Position));
                 Start(game, built.Setup, built.Seed);
             }
@@ -303,6 +306,117 @@ public class CampaignBattleTests
         // DEP-001: no step is taken until both sides have finished deploying.
         for (var side = 0; side < 2; side++) Assert.True(battle.ApplyCommand(new FinishDeployingCommand(side)).Accepted);
         return (game, built, battle);
+    }
+
+    // A friend of each side next to the battle hex (0,1), both named as reinforcements. West's friend has no SP.
+    private static GameState Reinforced((int Q, int R) west, (int Q, int R) east)
+    {
+        var game = Fighting();
+        var hex = Brigade(game, Defender).Position;
+        foreach (var (id, faction, step, sp) in new[] { (3, "west", west, 0), (4, "east", east, 90) })
+            ((List<Brigade>)game.Brigades).Add(new Brigade(id, faction, sp, new HexCoord(hex.Q + step.Q, hex.R + step.R),
+                new List<Section> { new("riflemen", 10), new("riflemen", 10), new("riflemen", 10) }));
+        Accept(game, new ReinforceCommand("east", Attacker, 4));
+        Accept(game, new ReinforceCommand("west", Attacker, 3));
+        return game;
+    }
+
+    [Fact]
+    public void DEP_004_DEP_005_each_sides_named_Brigade_is_its_one_reinforcement()
+    {
+        var game = Reinforced((1, 0), (0, 1));
+
+        var sides = Build(game).Setup.Sides;
+
+        foreach (var (side, id) in new[] { (0, 3), (1, 4) })
+        {
+            Assert.Single(sides[side].Brigades);
+            Assert.Equal(Brigade(game, id).Sections.Select(s => (s.TypeId, s.Health)),
+                sides[side].Reinforcement!.Sections.Select(s => (s.TypeId, s.Health)));
+        }
+        Assert.Equal(new[] { SupplyState.Overextended, game.Battles[0].DefenderReinforcementSupply!.Value },
+            sides.Select(s => s.Reinforcement!.Supply));
+        Assert.Equal(default, sides[1].Reinforcement!.DefenderBonus);
+    }
+
+    [Theory]
+    [InlineData(1, 0, BattleEdge.East)]
+    [InlineData(1, -1, BattleEdge.East)]
+    [InlineData(0, -1, BattleEdge.North)]
+    [InlineData(-1, 0, BattleEdge.West)]
+    [InlineData(-1, 1, BattleEdge.West)]
+    [InlineData(0, 1, BattleEdge.South)]
+    public void DEP_007_a_reinforcement_enters_from_the_edge_nearest_its_campaign_direction(int q, int r, BattleEdge edge)
+    {
+        var built = Build(Reinforced((1, 0), (q, r)));
+        var map = built.Setup.Map;
+        var late = built.Setup.Sides[1].Reinforcement!;
+
+        var places = late.Sections.Select(s => s.Position).Append(late.Officer.Position).ToList();
+
+        Assert.Equal(map.EdgePlaces(edge, places.Count), places);
+        Assert.All(places, p => Assert.Equal(edge switch
+        {
+            BattleEdge.West => map.Min.X,
+            BattleEdge.East => map.Max.X,
+            BattleEdge.South => map.Min.Y,
+            _ => map.Max.Y,
+        }, edge is BattleEdge.West or BattleEdge.East ? p.X : p.Y));
+    }
+
+    [Fact]
+    public void DEP_004_VIC_009_the_result_applies_to_a_reinforcement_that_arrived()
+    {
+        var game = Reinforced((1, 0), (0, 1));
+        var twin = Reinforced((1, 0), (0, 1));
+        var built = Build(game);
+        var battle = Start(game, built.Setup, built.Seed);
+        for (var side = 0; side < 2; side++) Assert.True(battle.ApplyCommand(new FinishDeployingCommand(side)).Accepted);
+        var steps = BattleSettings.LoadShipped().ReinforcementSeconds(SupplyState.Overextended) * 30;
+        // The two sides hold, so that neither reaches the other before the reinforcements are in.
+        foreach (var side in new[] { 0, 1 })
+            foreach (var section in Sections(battle, side)) Assert.True(battle.ApplyCommand(new StopCommand(section.Id)).Accepted);
+        for (var i = 0; i < steps && battle.Report == null; i++) battle.Advance();
+        Assert.Null(battle.Report);
+        var late = battle.Sides[0].Brigades[1].Sections;
+        var before = late.Select(s => s.Health).ToArray();
+        Kill(late[0]);
+        Escape(late[1]);
+        foreach (var section in battle.Sides[1].Brigades.SelectMany(b => b.Sections).ToList()) Kill(section);
+        battle.Advance();
+
+        var command = built.Result("west", battle);
+        Accept(game, command);
+
+        Assert.Contains(command.Losses, l => l.BrigadeId == 3 && l.SectionIndex == 0);
+        Assert.Contains((3, 1), command.Escaped);
+        Assert.Equal(2, Brigade(game, 3).Sections.Count);
+        Accept(twin, command);
+        Assert.Equal(game.ComputeHash(), twin.ComputeHash());
+    }
+
+    [Fact]
+    public void DEP_004_BIN_015_a_reinforcement_that_never_arrived_loses_no_health_and_does_not_move()
+    {
+        var game = Fighting();
+        var hex = Brigade(game, Defender).Position;
+        ((List<Brigade>)game.Brigades).Add(new Brigade(3, "west", 90, new HexCoord(hex.Q + 1, hex.R),
+            new List<Section> { new("riflemen", 10), new("riflemen", 10), new("riflemen", 10) }));
+        Accept(game, new ReinforceCommand("east", Attacker, null));
+        Accept(game, new ReinforceCommand("west", Attacker, 3));
+        var position = Brigade(game, 3).Position;
+        var built = Build(game);
+        var battle = Start(game, built.Setup, built.Seed);
+        for (var side = 0; side < 2; side++) Assert.True(battle.ApplyCommand(new FinishDeployingCommand(side)).Accepted);
+        foreach (var section in Sections(battle, 1)) Kill(section);
+
+        var command = Finish(built, battle);
+        Accept(game, command);
+
+        Assert.Equal(BattleOutcome.AttackerWins, command.Outcome);
+        Assert.DoesNotContain(command.Losses, l => l.BrigadeId == 3);
+        Assert.All(Brigade(game, 3).Sections, s => Assert.Equal(10, s.Health));
+        Assert.Equal(position, Brigade(game, 3).Position);
     }
 
     private static IReadOnlyList<BattleSection> Sections(BattleState battle, int side) => battle.Sides[side].Brigades[0].Sections;
