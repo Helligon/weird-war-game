@@ -33,6 +33,22 @@ namespace WeirdWar.Unity.Tests
         private int Drawn(string name) => host.GetComponentsInChildren<Transform>().Count(t => t.name == name);
 
         [Test]
+        public void BMP_007_the_ST_is_drawn_and_named_off_the_battlefield_and_SCR_007_Continue_comes_with_the_result()
+        {
+            var loaded = SkirmishSession.Load(SkirmishSession.Over);
+            var session = new SkirmishSession(loaded.Runner, loaded.OwnSide, "SUPPLY ST");
+
+            host.AddComponent<SkirmishScreen>().Fight(session, host.GetComponent<Camera>(), root, false, () => { });
+
+            var map = session.State.Map;
+            var drawn = host.GetComponentsInChildren<Transform>().Single(t => t.name == SkirmishScreen.BackdropObjectName);
+            Assert.IsFalse(GroundRect.Between(map.Min, map.Max).Depth / 2 > drawn.localPosition.z - drawn.localScale.z / 2
+                && GroundRect.Between(map.Min, map.Max).Width / 2 > Mathf.Abs(drawn.localPosition.x) - drawn.localScale.x / 2);
+            Assert.AreEqual("SUPPLY ST", root.Q<Label>(SkirmishScreen.BackdropLabelName).text);
+            Assert.IsNotNull(root.Q<Button>(SkirmishScreen.ContinueName));
+        }
+
+        [Test]
         public void FOW_011_the_scene_draws_every_Unit_and_Officer_of_both_sides()
         {
             var session = Show(SkirmishSession.Start);

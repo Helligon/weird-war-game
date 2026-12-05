@@ -116,7 +116,14 @@ battle+=(-press fight)
 battle+=(-press reinforce-0)
 "$root/scripts/screenshot.sh" "$out/attacker-reinforce.png" contact "${battle[@]}"
 battle+=(-press reinforce-0)
-LAYOUT=result "$root/scripts/screenshot.sh" "$out/fought.png" contact "${battle[@]}"
+LAYOUT=result "$root/scripts/screenshot.sh" "$out/fought.png" contact -typed-result "${battle[@]}"
+# A fought battle: which side to play, the battle itself, then the campaign again once it is decided and Continue
+# is pressed.
+fight=(-click 8,6 -press hex:10,4 -press fight -press reinforce-0 -press reinforce-0)
+LAYOUT=result "$root/scripts/screenshot.sh" "$out/side-choice.png" contact "${fight[@]}"
+fight+=(-press ok:side-1)
+LAYOUT=officer "$root/scripts/screenshot.sh" "$out/campaign-battle.png" contact "${fight[@]}"
+"$root/scripts/screenshot.sh" "$out/campaign-after.png" contact "${fight[@]}" -press charge -press battle-continue
 # Auto-resolve: offered, answered by the attacker, settled with its summary and no result form, then dismissed.
 offer=(-click 8,6 -press hex:10,4 -press offer)
 "$root/scripts/screenshot.sh" "$out/offered.png" contact "${offer[@]}"
@@ -129,8 +136,8 @@ LAYOUT=result "$root/scripts/screenshot.sh" "$out/auto-resolved.png" contact "${
 "$root/scripts/screenshot.sh" "$out/summary-closed.png" contact "${offer[@]}" -press summary-continue
 # The result form filled in and confirmed.
 battle+=(-press result-more-0-0 -press result-more-2-0 -press result-more-2-0 -press result-outcome-1)
-LAYOUT=result "$root/scripts/screenshot.sh" "$out/result.png" contact "${battle[@]}"
-"$root/scripts/screenshot.sh" "$out/result-done.png" contact "${battle[@]}" -press ok:result-confirm
+LAYOUT=result "$root/scripts/screenshot.sh" "$out/result.png" contact -typed-result "${battle[@]}"
+"$root/scripts/screenshot.sh" "$out/result-done.png" contact -typed-result "${battle[@]}" -press ok:result-confirm
 # The winner screen, and the starting position again after pressing restart on it.
 "$root/scripts/screenshot.sh" "$out/won.png" won
 "$root/scripts/screenshot.sh" "$out/restarted.png" won -press restart
@@ -143,7 +150,7 @@ LAYOUT=result "$root/scripts/screenshot.sh" "$out/result.png" contact "${battle[
 "$root/scripts/screenshot.sh" "$out/fill-hd.png" contact -window 1920x1080
 "$root/scripts/screenshot.sh" "$out/fill-selected.png" start -window 2880x1864 -click 3,7
 "$root/scripts/screenshot.sh" "$out/fill-zoomed.png" start -window 2880x1864 -zoom -click 3,7
-"$root/scripts/screenshot.sh" "$out/fill-result.png" contact -window 3440x1440 -click 8,6 -press hex:10,4 -press fight -press reinforce-0 -press reinforce-0
+"$root/scripts/screenshot.sh" "$out/fill-result.png" contact -typed-result -window 3440x1440 -click 8,6 -press hex:10,4 -press fight -press reinforce-0 -press reinforce-0
 # The greybox skirmish: as set up, some way in, and decided.
 "$root/scripts/screenshot.sh" "$out/skirmish.png" start -skirmish -overview
 "$root/scripts/screenshot.sh" "$out/skirmish-advance.png" advance -skirmish -overview
@@ -161,4 +168,4 @@ LAYOUT=battle "$root/scripts/screenshot.sh" "$out/skirmish-officer-target.png" s
 LAYOUT=battle-over "$root/scripts/screenshot.sh" "$out/skirmish-over.png" over -skirmish -overview
 
 echo
-echo "All Unity checks passed. Screenshots: $out/start.png (east), $out/west.png (west), contact.png, spotted.png, revealed.png, selected.png, selected-five.png, zoomed.png, zoomed-selected.png, moved.png, targeting.png, gun-targeting.png, no-target.png, base.png, base-targeting.png, enemy-hq.png, form.png, rolled.png, forming.png, formed.png, resupply.png, resupplied.png, card-confirm.png, card-played.png, card-targeting.png, card-refused.png, recon.png, depot-targets.png, march-pick.png, march-to.png, march-halted.png, march-order.png, guns.png, guns-picked.png, guns-played.png, draw.png, draw-waiting.png, draw-confirmed.png, attack-marked.png, defend.png, retreat-picking.png, retreated.png, defender-reinforce.png, attacker-reinforce.png, fought.png, offered.png, answer.png, accepted.png, auto-resolved.png, summary-closed.png, result.png, result-done.png, won.png, restarted.png, few-turns.png, desertion.png, ended.png, discarded.png, fill-laptop.png, fill-wide.png, fill-hd.png, fill-selected.png, fill-zoomed.png, fill-result.png, skirmish.png, skirmish-picker.png, skirmish-officer.png, skirmish-tactical.png, skirmish-orders.png, skirmish-target.png, skirmish-officer-target.png, skirmish-advance.png, skirmish-over.png"
+echo "All Unity checks passed. Screenshots: $out/start.png (east), $out/west.png (west), contact.png, spotted.png, revealed.png, selected.png, selected-five.png, zoomed.png, zoomed-selected.png, moved.png, targeting.png, gun-targeting.png, no-target.png, base.png, base-targeting.png, enemy-hq.png, form.png, rolled.png, forming.png, formed.png, resupply.png, resupplied.png, card-confirm.png, card-played.png, card-targeting.png, card-refused.png, recon.png, depot-targets.png, march-pick.png, march-to.png, march-halted.png, march-order.png, guns.png, guns-picked.png, guns-played.png, draw.png, draw-waiting.png, draw-confirmed.png, attack-marked.png, defend.png, retreat-picking.png, retreated.png, defender-reinforce.png, attacker-reinforce.png, fought.png, side-choice.png, campaign-battle.png, campaign-after.png, offered.png, answer.png, accepted.png, auto-resolved.png, summary-closed.png, result.png, result-done.png, won.png, restarted.png, few-turns.png, desertion.png, ended.png, discarded.png, fill-laptop.png, fill-wide.png, fill-hd.png, fill-selected.png, fill-zoomed.png, fill-result.png, skirmish.png, skirmish-picker.png, skirmish-officer.png, skirmish-tactical.png, skirmish-orders.png, skirmish-target.png, skirmish-officer-target.png, skirmish-advance.png, skirmish-over.png"

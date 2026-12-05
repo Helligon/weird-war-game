@@ -39,6 +39,10 @@ namespace WeirdWar.Unity
         public const string TargetName = "target-line";
         public const string HelpName = "order-help";
 
+        public const string BackdropObjectName = "backdrop";
+        public const string BackdropLabelName = "backdrop-name";
+        public const string ContinueName = "battle-continue";
+
         public const string TimeName = "time";
         public const string TimeTextName = "time-text";
         public const string TimeButtonName = "time-toggle";
@@ -60,6 +64,7 @@ namespace WeirdWar.Unity
         private const int OfficerMark = 0xf4e070;
         private const int Background = 0x121218;
         private const int AimLine = 0x40f0f0;
+        private const int BackdropColour = 0x9a9aa8;
         // Level with the Officer's head, so it shows above the Officer on screen, and thin.
         private const float AimHeight = BattleView.OfficerHeight;
         private const float AimWidth = 0.1f;
@@ -80,6 +85,9 @@ namespace WeirdWar.Unity
         private Transform targetLine;
         private bool overviewOnly;
         private bool running;
+        // Set for a campaign battle: what Continue does once it is decided.
+        private Action ended;
+        private Label backdrop;
 
         /// <summary>The player's controls of the battle shown.</summary>
         public OfficerControls Controls { get; private set; }
@@ -99,6 +107,10 @@ namespace WeirdWar.Unity
             overlay.Clear();
             overlay.pickingMode = PickingMode.Ignore;
             overlay.style.flexGrow = 1;
+            // The campaign screen's own size and fill would hide the battlefield.
+            overlay.style.width = overlay.style.height = StyleKeyword.Null;
+            overlay.style.backgroundColor = StyleKeyword.Null;
+            overlay.style.fontSize = StyleKeyword.Null;
             overlay.style.unityFontDefinition = FontDefinition.FromSDFFont(PixelStyle.Font);
             world = new GameObject("battlefield").transform;
             world.SetParent(transform, false);
@@ -114,11 +126,48 @@ namespace WeirdWar.Unity
                 Slab(low ? LowCoverName : TallCoverName, GroundRect.Between(cover.Min, cover.Max), 0,
                     low ? BattleView.LowCoverHeight : BattleView.TallCoverHeight, low ? LowCover : TallCover);
             }
+            // BMP-007: seen, but off the battlefield; nothing in the battle knows of it.
+            backdrop = null;
+            if (session.Backdrop != null)
+            {
+                Slab(BackdropObjectName, BattleView.Backdrop(map), -1, BattleView.BackdropHeight + 1, BackdropColour);
+                backdrop = Box(overlay, BackdropLabelName, Background);
+                backdrop.text = session.Backdrop;
+            }
             aimLine = Shape(world, AimName, "Cube.fbx");
             aimLine.GetComponent<MeshRenderer>().sharedMaterial = Material(AimLine, true, 0, 1);
             targetLine = Shape(world, TargetName, "Cube.fbx");
             targetLine.GetComponent<MeshRenderer>().sharedMaterial = Material(TargetLine, true, 0, 1);
             Draw();
+        }
+
+        /// <summary>
+        /// A campaign battle (SCR-007): shown, and played by the clock if live. Once decided, Continue calls
+        /// <paramref name="finished"/>.
+        /// </summary>
+        public void Fight(SkirmishSession battle, Camera camera, VisualElement root, bool live, Action finished)
+        {
+            ended = finished;
+            Show(battle, camera, root);
+            running = live;
+        }
+
+        /// <summary>Takes the battlefield away and frees the mouse. The component is then done with.</summary>
+        public void Close()
+        {
+            session = null;
+            Remove(world.gameObject);
+            foreach (var material in materials.Values) Remove(material);
+            UnityEngine.Cursor.lockState = CursorLockMode.None;
+            UnityEngine.Cursor.visible = true;
+            Remove(this);
+        }
+
+        // EditMode tests cannot use Destroy.
+        private static void Remove(UnityEngine.Object gone)
+        {
+            if (Application.isPlaying) Destroy(gone);
+            else DestroyImmediate(gone);
         }
 
         /// <summary>The app's run: shows the battle and lets the clock go, or saves a still picture and quits.</summary>
@@ -329,6 +378,17 @@ namespace WeirdWar.Unity
 
             if (!overviewOnly && Tactical.Arrived) Unstack(shown, now);
 
+            if (backdrop != null)
+            {
+                var at = BattleView.Backdrop(session.State.Map);
+                var point = view.WorldToViewportPoint(new Vector3(at.X, BattleView.BackdropHeight, at.Y));
+                backdrop.style.display = point.z > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+                backdrop.style.fontSize = size.TextPixels;
+                backdrop.style.left = Length.Percent(point.x * 100);
+                backdrop.style.top = Length.Percent((1 - point.y) * 100);
+                backdrop.style.translate = new Translate(Length.Percent(-50), Length.Percent(-100));
+            }
+
             DrawPicker(size.TextPixels);
             DrawOrders(size.TextPixels);
             DrawTime(size.TextPixels);
@@ -343,8 +403,19 @@ namespace WeirdWar.Unity
                 box.style.left = Length.Percent(50);
                 box.style.top = Length.Percent(50);
                 box.style.translate = new Translate(Length.Percent(-50), Length.Percent(-50));
+                if (ended != null)
+                {
+                    var next = PickButton(ContinueName, "CONTINUE", () => ended());
+                    next.style.position = Position.Absolute;
+                    next.style.fontSize = size.TextPixels;
+                    next.style.left = Length.Percent(50);
+                    next.style.top = Length.Percent(60);
+                    next.style.translate = new Translate(Length.Percent(-50), 0);
+                    overlay.Add(next);
+                }
             }
             overlay.Q(ResultName)?.BringToFront();
+            overlay.Q(ContinueName)?.BringToFront();
         }
 
         // CMD-017: from straight above, labels are moved off the Units and each other. Their sizes are known once they
@@ -587,7 +658,7 @@ namespace WeirdWar.Unity
             var map = session.State.Map;
             var middle = GroundRect.Between(map.Min, map.Max);
             view.orthographic = true;
-            view.orthographicSize = BattleView.CameraHalfHeight(map, view.aspect);
+            view.orthographicSize = BattleView.CameraHalfHeight(map, view.aspect, session.Backdrop != null);
             view.transform.rotation = Quaternion.Euler(BattleView.CameraPitch, 0, 0);
             view.transform.position = new Vector3(middle.X, 0, middle.Y) - view.transform.forward * 200;
         }

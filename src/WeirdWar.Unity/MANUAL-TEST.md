@@ -230,7 +230,16 @@ In the tactical view, Space (or the button at the right) resumes and pauses time
 - [ ] Pressing the time button does not also add a waypoint.
 - [ ] If both your Officers die (hard to force), the tactical view opens, paused, Tab does nothing, and Sections can still be ordered with time running or paused.
 
-## 21. Notes and Feedback
+## 21. Fighting a campaign battle (BIN-029, SCR-007, BMP-007)
+In the campaign, attack an enemy Brigade and have the defender choose Fight; name any reinforcements or none.
+- [ ] A screen both players can look at asks which side to play, and neither side's cards show.
+- [ ] Picking a side opens the battle at once, behind that side's Officer; the other side fights back.
+- [ ] A battle where the sides come from north and south (a map longer than it is wide) is framed well, also in the tactical view (Tab).
+- [ ] A battle at an ST shows it beside the battlefield, named, and nobody can walk to it.
+- [ ] When the battle is decided, the result and Continue show, the mouse is free, and Continue returns to the campaign with the losses applied.
+- [ ] A second battle in the same game opens cleanly.
+
+## 22. Notes and Feedback
 - resolution too small still - fonts aren't showing well. I am thinking a map zoom function would be good.
 - hex highlighting for movement is too much - it should be more muted.
 - the number of cards you're allowed in your hand is not visible anywhere - can we add "5/8" after where it says "CARDS"

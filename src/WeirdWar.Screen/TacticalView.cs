@@ -380,7 +380,9 @@ namespace WeirdWar.Screen
             var edge = map.SideEdges[_session.OwnSide];
             var sideways = edge == BattleEdge.West || edge == BattleEdge.East;
             var up = (sideways ? ground.Width : ground.Depth) + 2 * BattleView.EdgeWidth;
-            var across = (sideways ? ground.Depth : ground.Width) + 2 * BattleView.EdgeWidth;
+            var across = (sideways ? ground.Depth : ground.Width) + 2 * BattleView.EdgeWidth
+                // BMP-007: a backdrop is at the left or right here.
+                + (_session.Backdrop == null ? 0 : 2 * BattleView.BackdropReach);
             var half = Math.Max(up, across / aspect) / 2;
             var height = (float)(half / HalfSlope() * Settings.HeightScale);
             var yaw = edge == BattleEdge.West ? 0 : edge == BattleEdge.South ? 90 : edge == BattleEdge.East ? 180 : 270;
