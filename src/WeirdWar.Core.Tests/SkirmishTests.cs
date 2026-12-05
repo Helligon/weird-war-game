@@ -1,0 +1,175 @@
+using System.Text.RegularExpressions;
+using WeirdWar.Core.Battle;
+using WeirdWar.Core.Simulation;
+
+namespace WeirdWar.Core.Tests;
+
+public class SkirmishTests
+{
+    private static string Shipped => File.ReadAllText(ParameterTable.ShippedPath("skirmish.json"));
+
+    private static Skirmish Load() => Skirmish.Parse(Shipped, SectionTypeTable.LoadShipped());
+
+    private static BattleRunner Start(Skirmish skirmish, BattleSettings? settings = null) => skirmish.Start(
+        settings ?? BattleSettings.LoadShipped(), SectionTypeTable.LoadShipped(), TestHits.Shipped, TestHits.Rules);
+
+    // Microseconds.
+    private static long Seconds(double seconds) => (long)Math.Round(seconds * 1_000_000);
+
+    [Fact]
+    public void BMP_004_each_side_has_its_own_map_edge_and_the_two_differ()
+    {
+        var map = Load().Setup.Map;
+
+        Assert.Equal(2, map.SideEdges.Count);
+        Assert.NotEqual(map.SideEdges[0], map.SideEdges[1]);
+    }
+
+    [Fact]
+    public void BMP_005_the_skirmish_map_has_low_and_tall_cover()
+    {
+        var cover = Load().Setup.Map.Cover;
+
+        Assert.Contains(cover, c => c.Height == CoverHeight.Low);
+        Assert.Contains(cover, c => c.Height == CoverHeight.Tall);
+    }
+
+    [Theory]
+    [InlineData(CoverHeight.Low)]
+    [InlineData(CoverHeight.Tall)]
+    public void BMP_005_a_Section_moved_next_to_a_block_takes_that_cover(CoverHeight height)
+    {
+        var state = Start(Load()).State;
+        var section = state.Sides[0].Brigades[0].Sections[0];
+        var block = state.Map.Cover.Where(c => c.Height == height)
+            .OrderBy(c => (c.NearestPoint(section.Position) - section.Position).Length).First();
+        // One metre short of the block's near side.
+        var beside = new FixedVector2(block.Min.X - Fixed.One, block.Min.Y);
+
+        Assert.True(state.ApplyCommand(new MoveCommand(section.Id, beside)).Accepted);
+        for (var i = 0; i < 10000 && section.Waypoints.Count > 0; i++) state.Advance();
+
+        Assert.Equal(beside, section.Position);
+        Assert.Same(block, section.Cover);
+    }
+
+    [Fact]
+    public void BMP_010_a_Riflemen_Section_walks_from_edge_to_edge_in_60_to_90_seconds()
+    {
+        var skirmish = Load();
+        var map = skirmish.Setup.Map;
+        Assert.Equal(BattleEdge.West, map.SideEdges[0]);
+        Assert.Equal(BattleEdge.East, map.SideEdges[1]);
+        var start = new FixedVector2(map.Min.X, Fixed.Zero);
+        var setup = new BattleSetup(
+            new SideSetup("west", new[] { new BrigadeSetup(new[] { new SectionSetup("riflemen", 10, start, default) },
+                new BattleOfficerSetup("generic", start, default, true)) }),
+            new SideSetup("east", new[] { new BrigadeSetup(Array.Empty<SectionSetup>(),
+                new BattleOfficerSetup("generic", map.Max, default)) }),
+            map);
+        // Every weapon reaches 1 m, so nothing but walking happens.
+        var json = Regex.Replace(File.ReadAllText(ParameterTable.ShippedPath("battle.json")),
+            "\"P-CMD-05\": \\{[^}]*\\}",
+            "\"P-CMD-05\": { \"rifle\": 1, \"shotgun\": 1, \"sniper-rifle\": 1, \"machine-gun\": 1, \"pistol\": 1, \"gun\": 1, \"officer-rifle\": 1 }");
+        var settings = BattleSettings.Parse(json);
+        var state = new BattleState(settings, 1, setup, SectionTypeTable.LoadShipped(), TestHits.Shipped, TestHits.Rules);
+        var section = state.Sides[0].Brigades[0].Sections[0];
+        Assert.True(state.ApplyCommand(new MoveCommand(section.Id, new FixedVector2(map.Max.X, Fixed.Zero))).Accepted);
+
+        while (section.Waypoints.Count > 0 && state.Step < 100000) state.Advance();
+
+        Assert.Equal(map.Max.X, section.Position.X);
+        Assert.InRange(state.Step / (double)settings.StepsPerSecond, 60, 90);
+    }
+
+    // The same orders at the same steps, however the real time is cut into frames.
+    private static string Run(double frame)
+    {
+        var runner = Start(Load());
+        var id = runner.State.Sides[0].Brigades[0].Sections[0].Id;
+        Assert.True(runner.State.ApplyCommand(new MoveCommand(id, new FixedVector2(default, default))).Accepted);
+        var total = 0L;
+        for (; total < Seconds(60); total += Seconds(frame)) runner.Elapse(Seconds(frame));
+        Assert.Equal(1800, runner.State.Step);
+        return runner.State.ComputeHash();
+    }
+
+    [Fact]
+    public void BMP_004_the_same_data_seed_and_commands_give_the_same_state_hash() =>
+        Assert.Equal(Run(0.25), Run(0.01));
+
+    [Fact]
+    public void BMP_004_the_seed_and_the_forces_come_from_the_data()
+    {
+        var skirmish = Load();
+
+        Assert.Equal(1UL, skirmish.Seed);
+        Assert.Equal(1, skirmish.AiSide);
+        Assert.False(skirmish.AiAttacking);
+        Assert.All(skirmish.Setup.Sides, side => Assert.Equal(
+            new[] { "riflemen", "riflemen", "shotgunners", "heavy-infantry", "medic" },
+            Assert.Single(side.Brigades).Sections.Select(s => s.TypeId)));
+        Assert.True(skirmish.Setup.Sides[0].Brigades[0].Officer.PlayerControlled);
+        Assert.False(skirmish.Setup.Sides[1].Brigades[0].Officer.PlayerControlled);
+    }
+
+    [Fact]
+    public void AIO_008_the_runner_commands_the_AI_side_before_each_step()
+    {
+        var runner = Start(Load());
+
+        Assert.Equal(1, runner.Elapse(33_334));
+
+        // Its orders are logged at step 0, so they were given before the first step.
+        Assert.NotEmpty(runner.State.Log);
+        Assert.All(runner.State.Log, entry => Assert.Equal(0, entry.Step));
+    }
+
+    [Fact]
+    public void AIO_008_a_paused_runner_takes_no_step_and_gives_no_AI_order()
+    {
+        var runner = Start(Load());
+        var before = runner.State.ComputeHash();
+        runner.Paused = true;
+
+        Assert.Equal(0, runner.Elapse(Seconds(10)));
+        Assert.Equal(0, runner.State.Step);
+        Assert.Empty(runner.State.Log);
+        Assert.Equal(before, runner.State.ComputeHash());
+
+        // The paused time is not made up afterwards.
+        runner.Paused = false;
+        Assert.Equal(30, runner.Elapse(Seconds(1)));
+    }
+
+    [Fact]
+    public void MUL_015_part_of_a_step_is_carried_to_the_next_call()
+    {
+        var runner = Start(Load());
+
+        Assert.Equal(0, runner.Elapse(Seconds(0.02)));
+        Assert.Equal(1, runner.Elapse(Seconds(0.02)));
+        Assert.Throws<ArgumentOutOfRangeException>(() => runner.Elapse(Seconds(-1)));
+    }
+
+    [Theory]
+    [InlineData("seed")]
+    [InlineData("P-CMD-02")]
+    [InlineData("map")]
+    [InlineData("ai")]
+    [InlineData("sides")]
+    public void DLV_014_a_missing_skirmish_value_is_an_error(string key)
+    {
+        var json = Shipped.Replace("\"" + key + "\":", "\"other\":");
+
+        Assert.Throws<FormatException>(() => Skirmish.Parse(json, SectionTypeTable.LoadShipped()));
+    }
+
+    [Fact]
+    public void CMD_017_a_side_with_more_Sections_than_P_CMD_02_is_an_error()
+    {
+        var json = Shipped.Replace("\"P-CMD-02\": 10", "\"P-CMD-02\": 4");
+
+        Assert.Throws<FormatException>(() => Skirmish.Parse(json, SectionTypeTable.LoadShipped()));
+    }
+}
