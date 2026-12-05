@@ -21,11 +21,11 @@ public class BattleMoraleRecoveryTests
 
     // Red Section 0 stands by cover at the origin; blue Section 1 is 30 m off. Only the red Officer's place varies.
     private static BattleState Battle(int officerDistance = 90, string? json = null,
-        SupplyState supply = SupplyState.Supplied) => new BattleState(BattleSettings.Parse(json ?? Json), 1,
+        SupplyState supply = SupplyState.Supplied, params SectionSetup[] redExtra) => new BattleState(BattleSettings.Parse(json ?? Json), 1,
         new BattleSetup(
             new SideSetup("red", new[]
             {
-                new BrigadeSetup(new[] { Riflemen(At(0, 0)) },
+                new BrigadeSetup(redExtra.Prepend(Riflemen(At(0, 0))).ToArray(),
                     new BattleOfficerSetup("generic", At(-officerDistance, 0), default, playerControlled: true), baseMorale: 50, supply: supply),
             }),
             new SideSetup("blue", new[]
@@ -204,12 +204,14 @@ public class BattleMoraleRecoveryTests
     [Fact]
     public void MOR_013_a_destroyed_section_does_not_recover()
     {
-        var state = Battle();
+        // A second red Section keeps the battle running (VIC-001).
+        var state = Battle(redExtra: Riflemen(At(-90, 90)));
         Section(state, 0).Damage(Section(state, 0).Health);
         var morale = Section(state, 0).Morale;
 
         Run(state, 3 * Second);
 
+        Assert.Null(state.Report);
         Assert.Equal(morale, Section(state, 0).Morale);
     }
 

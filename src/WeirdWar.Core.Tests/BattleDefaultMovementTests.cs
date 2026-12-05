@@ -292,11 +292,13 @@ public class BattleDefaultMovementTests
     [Fact]
     public void MUL_015_a_battle_with_default_movement_replays_to_the_same_hash()
     {
-        BattleState Play() => Battle(new[] { Rifles(0, 0) }, new[] { Rifles(83, 17) }, new[] { Block(10, 5, 14, 9) });
+        BattleState Play() => Battle(new[] { Rifles(0, 0), TestBystander.At(-500, 500) },
+            new[] { Rifles(83, 17), TestBystander.At(500, -500) }, new[] { Block(10, 5, 14, 9) });
         var played = Play();
         Steps(played, 5);
-        Do(played, new StopCommand(1));
+        Do(played, new StopCommand(2));
         Steps(played, 60);
+        Assert.Null(played.Report);
 
         var replayed = BattleLogFile.Replay(BattleLogFile.Write(played), BattleSettings.Parse(Json),
             SectionTypeTable.LoadShipped(), TestHits.Shipped, TestHits.Rules);

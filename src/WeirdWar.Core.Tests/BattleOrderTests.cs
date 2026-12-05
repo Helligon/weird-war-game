@@ -11,17 +11,17 @@ public class BattleOrderTests
 
     private static FixedVector2 At(int x, int y) => new(Fixed.FromInt(x), Fixed.FromInt(y));
 
-    private static BattleSetup Setup(FixedVector2 start = default)
+    private static BattleSetup Setup(FixedVector2 start = default, params SectionSetup[] redExtra)
     {
-        BrigadeSetup Brigade() => new(
-            new[] { new SectionSetup("riflemen", 10, start, default) },
+        BrigadeSetup Brigade(params SectionSetup[] extra) => new(
+            extra.Prepend(new SectionSetup("riflemen", 10, start, default)).ToArray(),
             new BattleOfficerSetup("generic", default, default, playerControlled: true));
-        return new BattleSetup(new SideSetup("red", new[] { Brigade() }), new SideSetup("blue", new[] { Brigade() }),
+        return new BattleSetup(new SideSetup("red", new[] { Brigade(redExtra) }), new SideSetup("blue", new[] { Brigade() }),
             new BattleMap(new(Fixed.FromInt(-16384), Fixed.FromInt(-16384)), new(Fixed.FromInt(16384), Fixed.FromInt(16384)), BattleEdge.West, BattleEdge.East));
     }
 
-    private static BattleState Battle(FixedVector2 start = default) =>
-        new(Settings(), 1, Setup(start), SectionTypeTable.LoadShipped(), TestHits.Shipped, TestHits.Rules);
+    private static BattleState Battle(FixedVector2 start = default, params SectionSetup[] redExtra) =>
+        new(Settings(), 1, Setup(start, redExtra), SectionTypeTable.LoadShipped(), TestHits.Shipped, TestHits.Rules);
 
     private static BattleSection First(BattleState state) => state.Sides[0].Brigades[0].Sections[0];
 
@@ -184,11 +184,13 @@ public class BattleOrderTests
     [Fact]
     public void CMD_016_a_destroyed_section_takes_no_orders_and_does_not_walk()
     {
-        var state = Battle();
+        // A second red Section keeps the battle running (VIC-001).
+        var state = Battle(redExtra: TestBystander.At(1000, 1000));
         Do(state, new MoveCommand(0, At(5, 0)));
         First(state).Damage(Fixed.FromInt(100));
         Steps(state, 3);
 
+        Assert.Null(state.Report);
         Assert.Equal(default, First(state).Position);
         Rejected(state, new StopCommand(0));
     }

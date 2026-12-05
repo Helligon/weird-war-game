@@ -459,7 +459,7 @@ public class BattleFiringTests
     [Fact]
     public void HIE_015_at_health_0_the_section_is_destroyed_and_stops_no_more_shots()
     {
-        var state = Battle(new[] { One("shotgunners", 0, 0) }, new[] { One("riflemen", 10, 0), One("riflemen", 20, 0) },
+        var state = Battle(new[] { One("shotgunners", 0, 0) }, new[] { One("riflemen", 10, 0), One("riflemen", 20, 0), TestBystander.At(500, -500) },
             Json().Replace("\"shotgun\":80", "\"shotgun\":0"));
         Do(state, new FireCommand(0, At(10, 0)));
         var front = Section(state, 1);
@@ -469,6 +469,7 @@ public class BattleFiringTests
         Assert.Equal(0, front.UnitCount);
         Assert.Equal(3, state.Shots.Count(s => s.Section == front));
         Assert.Contains(state.Shots, s => s.Section == Section(state, 2));
+        Assert.Null(state.Report);
         Assert.False(state.ApplyCommand(new StopCommand(1)).Accepted);
     }
 

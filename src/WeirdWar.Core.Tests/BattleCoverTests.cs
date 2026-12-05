@@ -24,8 +24,8 @@ public class BattleCoverTests
         new("riflemen", SectionTypeTable.LoadShipped().Get("riflemen").Health, At(x, 0), default);
 
     private static BattleSetup Setup(SectionSetup[] red, SectionSetup[] blue, FixedVector2? blueOfficer, CoverObject[] cover) =>
-        new(new SideSetup("red", new[] { new BrigadeSetup(red, new BattleOfficerSetup("generic", At(-400, -400), default, playerControlled: true)) }),
-            new SideSetup("blue", new[] { new BrigadeSetup(blue, new BattleOfficerSetup("generic", blueOfficer ?? At(400, 400), default, playerControlled: true)) }),
+        new(new SideSetup("red", new[] { new BrigadeSetup(red.OrBystander(-500, 500), new BattleOfficerSetup("generic", At(-400, -400), default, playerControlled: true)) }),
+            new SideSetup("blue", new[] { new BrigadeSetup(blue.OrBystander(500, -500), new BattleOfficerSetup("generic", blueOfficer ?? At(400, 400), default, playerControlled: true)) }),
             new BattleMap(At(-500, -500), At(500, 500), BattleEdge.West, BattleEdge.East, cover));
 
     private static BattleState Battle(BattleSetup setup, string json = Json) =>
@@ -177,10 +177,10 @@ public class BattleCoverTests
     public void HIE_017_an_officers_shot_meets_the_same_low_cover_defence()
     {
         var state = Battle(new BattleSetup(
-            new SideSetup("red", new[] { new BrigadeSetup(Array.Empty<SectionSetup>(), new BattleOfficerSetup("generic", At(0, 0), default, playerControlled: true)) }),
+            new SideSetup("red", new[] { new BrigadeSetup(new[] { TestBystander.At(-500, 500) }, new BattleOfficerSetup("generic", At(0, 0), default, playerControlled: true)) }),
             new SideSetup("blue", new[] { new BrigadeSetup(new[] { Rifles(20) }, new BattleOfficerSetup("generic", At(400, 400), default, playerControlled: true)) }),
             new BattleMap(At(-500, -500), At(500, 500), BattleEdge.West, BattleEdge.East, Block(CoverHeight.Low, 18, 19))));
-        var target = state.Sections.Single();
+        var target = state.Sides[1].Brigades[0].Sections[0];
         var before = target.Health;
         Assert.True(state.ApplyCommand(new OfficerFireCommand(0)).Accepted);
 
