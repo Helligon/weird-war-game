@@ -219,7 +219,7 @@ namespace WeirdWar.Screen
         {
             if (Fighting?.State.Report == null) return false;
             // BIN-017: either side may send it; the side whose turn it is does.
-            if (!Send(_campaignBattle!.Result(State.ActiveFaction, Fighting.State))) return false;
+            if (!Send(_campaignBattle!.Result(State.ActiveFaction!, Fighting.State))) return false;
             Fighting = null;
             _campaignBattle = null;
             return true;
