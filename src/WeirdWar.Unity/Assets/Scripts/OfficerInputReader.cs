@@ -24,6 +24,7 @@ namespace WeirdWar.Unity
                 input.FallBackOrder = keys.fKey.wasPressedThisFrame;
                 input.TargetGroundOrder = keys.gKey.wasPressedThisFrame;
                 input.ProtectOrder = keys.pKey.wasPressedThisFrame;
+                input.ToggleTime = keys.spaceKey.wasPressedThisFrame;
             }
             if (mouse != null)
             {

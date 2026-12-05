@@ -298,7 +298,10 @@ namespace WeirdWar.Unity.Tests
             screen.Draw();
             var panel = root.Q(SkirmishScreen.OrdersName);
 
-            Assert.AreEqual(5, panel.Query<Button>().ToList().Count(b => b.style.display != DisplayStyle.None));
+            var offered = System.Enum.GetValues(typeof(TacticalOrder)).Cast<TacticalOrder>()
+                .Select(o => SkirmishScreen.OrderName + o).ToArray();
+            CollectionAssert.AreEqual(offered, panel.Query<Button>().ToList()
+                .Where(b => b.style.display != DisplayStyle.None).Select(b => b.name).ToArray());
             StringAssert.Contains("target", panel.Q<Label>(SkirmishScreen.HelpName).text);
             var enemy = session.State.Sides[1 - session.OwnSide].Brigades[0].Sections[0];
             Assert.IsTrue(session.State.ApplyCommand(new OfficerTargetCommand(officer.Id, enemy.Id)).Accepted);
@@ -314,7 +317,28 @@ namespace WeirdWar.Unity.Tests
 
             Assert.IsTrue(screen.Tactical.Select(session.State.Sides[session.OwnSide].Brigades[0].Sections[0].Id));
             screen.Draw();
-            Assert.AreEqual(5, panel.Query<Button>().ToList().Count(b => b.style.display != DisplayStyle.None));
+            CollectionAssert.AreEqual(offered, panel.Query<Button>().ToList()
+                .Where(b => b.style.display != DisplayStyle.None).Select(b => b.name).ToArray());
+        }
+
+        [Test]
+        public void CMD_002_the_tactical_view_says_whether_time_is_running_and_has_a_button_for_it()
+        {
+            var session = Show(SkirmishSession.Start);
+            var screen = host.GetComponent<SkirmishScreen>();
+            screen.Choose(session.Choices[0].OfficerId);
+            Assert.IsNull(root.Q(SkirmishScreen.TimeName));
+            screen.Tactical.Update(new OfficerInput { SwitchView = true }, 0, 1);
+            screen.Tactical.Update(default, 1, 1);
+            screen.Draw();
+
+            Assert.AreEqual("PAUSED", root.Q<Label>(SkirmishScreen.TimeTextName).text);
+            Assert.AreEqual("Resume (Space)", root.Q<Button>(SkirmishScreen.TimeButtonName).text);
+            screen.Tactical.ToggleTime();
+            screen.Draw();
+
+            Assert.AreEqual("TIME RUNNING", root.Q<Label>(SkirmishScreen.TimeTextName).text);
+            Assert.AreEqual("Pause (Space)", root.Q<Button>(SkirmishScreen.TimeButtonName).text);
         }
 
         [Test]
