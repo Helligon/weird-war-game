@@ -14,6 +14,7 @@ P-TAG-01 = 4   # Sections for a Strange Brigade (decided)
 P-UPK-01 = 0   # Upkeep inside territory (decided)
 P-UPK-02 = infantry=1 artillery=2 heavy=3 support=1 strange=4 combined=2   # placeholder (open): upkeep outside territory per title; infantry and artillery are decided examples, the rest are placeholders
 P-UPK-03 = min=0.10 max=0.20   # placeholder (open): desertion health loss, share of a Section's maximum health, whole numbers drawn evenly from ceil(min x max health) to ceil(max x max health)
+P-OFF-02 = 3   # Wounded duration of an officer who falls in battle, in the owning Faction's turns (OFF-020)
 P-OFF-04 = 3   # Roster cooldown after a Brigade is wiped out (value decided); counting it in the owning Faction's turns is a reading, not a decision
 P-BRG-03 = base=1 step=1   # placeholder (open): CP cost of a re-roll while forming a Brigade during play, the first re-roll costs base and each later one adds step; free in setup
 P-BRG-08 = 2   # placeholder (open): free re-rolls the Free re-rolls Card gives while forming a Brigade; unused ones are lost at confirm
@@ -60,6 +61,7 @@ P-BIN-04 = 0.20   # placeholder (open): most that auto-resolve damage varies eit
 P-BIN-05 = 6   # placeholder (open): most rounds in an auto-resolve (BIN-025)
 P-MOR-02 = 20   # Rout threshold, morale out of 100 (decided, MOR-007)
 P-MOR-03 = 5    # Rout chance slope: chance = 100 - slope x morale, percent (decided, MOR-008)
+P-MOR-08 = 25   # placeholder (open): how near cover must be, in metres, for a routing Section to detour to it (MOR-012, DEC-174)
 P-BIN-06 = 10   # placeholder (open): morale each friendly Section loses when one is destroyed (BIN-026)
 P-ROS-02 = 1    # placeholder (open): health a Medic gives back per round (BIN-027)
 P-VIC-01 = 0.25   # placeholder (open): most health an escaped routed Section keeps, fraction of full health (VIC-003)

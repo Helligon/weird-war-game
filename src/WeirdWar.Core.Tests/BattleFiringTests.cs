@@ -8,14 +8,14 @@ public class BattleFiringTests
 {
     // 10 steps a second, so 60 rounds a minute is one firing every 10 steps. No spread unless a test asks for it.
     private static string Json(int rifleSpread = 0, int movingPenalty = 0, int pellets = 6) =>
-        "{\"stepsPerSecond\":10,\"P-CMD-01\":2,\"P-CMD-04\":3," +
+        "{\"stepsPerSecond\":10,\"P-CMD-01\":2,\"P-CMD-04\":3,\"P-DAI-01\":25," +
         "\"P-CMD-09\":{\"riflemen\":300,\"shotgunners\":300,\"sappers\":300,\"medic\":300,\"heavy-infantry\":200,\"field-gun\":150,\"officer\":300}," +
         "\"P-CMD-10\":{\"riflemen\":150,\"shotgunners\":150,\"sappers\":150,\"medic\":150,\"heavy-infantry\":120,\"field-gun\":100,\"officer\":150}," +
         "\"weapons\":{\"riflemen\":\"rifle\",\"shotgunners\":\"shotgun\",\"sappers\":\"rifle\",\"medic\":\"rifle\",\"heavy-infantry\":\"rifle\",\"field-gun\":\"rifle\",\"officer\":\"rifle\"}," +
         "\"P-CMD-05\":{\"rifle\":100,\"shotgun\":30},\"P-CMD-06\":{\"rifle\":60,\"shotgun\":45}," +
         "\"P-CMD-07\":{\"rifle\":" + rifleSpread + ",\"shotgun\":80},\"P-CMD-08\":" + movingPenalty + "," +
         "\"P-CMD-11\":{\"rifle\":1,\"shotgun\":" + pellets + "},\"P-CMD-12\":50,\"P-CMD-13\":{\"rifle\":3,\"shotgun\":1}," +
-        "\"P-CMD-14\":200,\"P-CMD-15\":500,\"P-HIE-02\":{\"officer\":6}}";
+        "\"P-CMD-14\":200,\"P-CMD-15\":500,\"P-DAI-02\":6,\"P-DAI-03\":2,\"P-DAI-05\":30,\"P-DAI-06\":200,\"P-HIE-05\":20,\"P-DEP-03\":120,\"P-DEP-05\":60,\"P-MOR-05\":{\"well-supplied\":10,\"overextended\":-10,\"casualty\":-1,\"casualty-health-percent\":2,\"friendly-destroyed\":-10,\"friendly-routed\":-5,\"enemy-destroyed\":5,\"officer-death\":-10,\"nearby\":20,\"cover-recovery-factor\":2},\"P-MOR-06\":1,\"P-MOR-09\":5,\"P-MOR-10\":3,\"P-PCH-01\":20,\"P-ROS-02\":{\"health-per-minute\":0,\"reach\":10},\"P-HIE-02\":{\"officer\":6}}";
 
     private static FixedVector2 At(int x, int y) => new(Fixed.FromInt(x), Fixed.FromInt(y));
 
@@ -28,10 +28,10 @@ public class BattleFiringTests
     {
         var map = new BattleMap(At(-500, -500), At(500, 500), BattleEdge.West, BattleEdge.East, cover);
         var setup = new BattleSetup(
-            new SideSetup("red", new[] { new BrigadeSetup(red, new BattleOfficerSetup("generic", redOfficer ?? At(-400, -400), default)) }),
-            new SideSetup("blue", new[] { new BrigadeSetup(blue, new BattleOfficerSetup("generic", blueOfficer ?? At(400, 400), default)) }),
+            new SideSetup("red", new[] { new BrigadeSetup(red, new BattleOfficerSetup("generic", redOfficer ?? At(-400, -400), default, playerControlled: true)) }),
+            new SideSetup("blue", new[] { new BrigadeSetup(blue.OrBystander(500, -500), new BattleOfficerSetup("generic", blueOfficer ?? At(400, 400), default, playerControlled: true)) }),
             map);
-        return new BattleState(BattleSettings.Parse(json ?? Json()), seed, setup, SectionTypeTable.LoadShipped(), TestHits.Shipped);
+        return new BattleState(BattleSettings.Parse(json ?? Json()), seed, setup, SectionTypeTable.LoadShipped(), TestHits.Shipped, TestHits.Rules);
     }
 
     private static SectionSetup[] None => Array.Empty<SectionSetup>();
@@ -110,7 +110,7 @@ public class BattleFiringTests
     // The largest angle between a shot and its aim over many firings, in angle units.
     private static long Widest(int spread, int penalty, bool moving)
     {
-        var state = Battle(new[] { One("riflemen", 0, 0) }, None, Json(spread, penalty));
+        var state = Battle(new[] { One("riflemen", 0, 0) }, None, Json(spread, penalty)).HoldStill();
         var widest = 0L;
         for (var i = 0; i < 200; i++)
         {
@@ -154,6 +154,7 @@ public class BattleFiringTests
         Assert.Equal(mayFire ? 1 : 0, state.Shots.Count);
         if (!mayFire) Assert.Equal(before, state.ComputeHash());
 
+        Do(state, new StopCommand(0));
         Do(state, new ClearWaypointsCommand(0));
         Steps(state, 10);
         Assert.Single(Fire(state, 0, At(50, 0)));
@@ -171,15 +172,72 @@ public class BattleFiringTests
     }
 
     [Fact]
-    public void HIE_012_a_shot_hits_the_first_thing_in_its_path_friend_or_enemy()
+    public void HIE_012_a_shot_hits_the_first_enemy_in_its_path()
     {
         var state = Battle(new[] { One("riflemen", 0, 0) }, new[] { One("riflemen", 40, 0), One("riflemen", 20, 0) });
         var shot = Assert.Single(Fire(state, 0, At(40, 0)));
         Assert.Equal(ShotHitKind.Unit, shot.Kind);
         Assert.Same(Section(state, 2), shot.Section);
+    }
 
-        var friend = Battle(new[] { One("riflemen", 0, 0), One("riflemen", 10, 0) }, new[] { One("riflemen", 20, 0) });
-        Assert.Same(Section(friend, 1), Assert.Single(Fire(friend, 0, At(20, 0))).Section);
+    // Red has two Brigades: the shooter's at the origin, and another with a Section at 10 m and its Officer at 15 m.
+    // Section ids: 0 the shooter, 1 the friend, 2 the enemy.
+    private static BattleState FriendsInTheWay()
+    {
+        var map = new BattleMap(At(-500, -500), At(500, 500), BattleEdge.West, BattleEdge.East, Array.Empty<CoverObject>());
+        BattleOfficerSetup Officer(int x, int y) => new("generic", At(x, y), default, playerControlled: true);
+        var setup = new BattleSetup(
+            new SideSetup("red", new[]
+            {
+                new BrigadeSetup(new[] { One("riflemen", 0, 0) }, Officer(5, 0)),
+                new BrigadeSetup(new[] { One("riflemen", 10, 0) }, Officer(15, 0)),
+            }),
+            new SideSetup("blue", new[] { new BrigadeSetup(new[] { One("riflemen", 30, 0) }, Officer(400, 400)) }),
+            map);
+        return new BattleState(BattleSettings.Parse(Json()), 1, setup, SectionTypeTable.LoadShipped(), TestHits.Shipped, TestHits.Rules);
+    }
+
+    private static void AssertOnlyTheEnemyIsHit(BattleState state, BattleShot shot)
+    {
+        Assert.Equal(ShotHitKind.Unit, shot.Kind);
+        Assert.Same(Section(state, 2), shot.Section);
+        Assert.Equal(Fixed.FromInt(One("riflemen", 10, 0).Health), Section(state, 1).Health);
+        Assert.All(state.Sides[0].Brigades, b => Assert.Equal(state.Sides[1].Brigades[0].Officer.Health, b.Officer.Health));
+    }
+
+    [Fact]
+    public void HIE_018_a_Sections_shot_passes_through_its_sides_Sections_and_Officers_from_any_Brigade()
+    {
+        var state = FriendsInTheWay();
+        AssertOnlyTheEnemyIsHit(state, Assert.Single(Fire(state, 0, At(30, 0))));
+    }
+
+    [Fact]
+    public void HIE_018_an_Officers_shot_passes_through_its_sides_Sections_and_other_Officers()
+    {
+        // The first Officer, at 5 m and facing east, has a Section and the other Officer ahead of it.
+        var state = FriendsInTheWay();
+        Do(state, new OfficerFireCommand(0));
+        AssertOnlyTheEnemyIsHit(state, Assert.Single(state.Shots));
+    }
+
+    [Theory]
+    [InlineData("target")]
+    [InlineData("ground")]
+    [InlineData("protect")]
+    public void HIE_018_the_fire_of_an_engagement_order_passes_through_its_own_side(string order)
+    {
+        var state = FriendsInTheWay();
+        Do(state, order switch
+        {
+            "target" => new TargetCommand(0, 2),
+            "ground" => new TargetGroundCommand(0, At(30, 0), Fixed.Zero),
+            _ => (IBattleCommand)new ProtectCommand(0, 1),
+        });
+        // Protect walks the Section in front of its ward first, so step until it has fired.
+        for (var i = 0; i < 100 && !state.Shots.Any(s => s.ShooterSectionId == 0); i++) state.Advance();
+
+        AssertOnlyTheEnemyIsHit(state, Assert.Single(state.Shots, s => s.ShooterSectionId == 0));
     }
 
     [Fact]
@@ -247,7 +305,9 @@ public class BattleFiringTests
         Assert.Equal(3, hit.Unit);
 
         shooters.Damage(Fixed.FromInt(2));
+        state.HoldFire();
         Steps(state, 10);
+        state.Ready(0);
         Assert.Equal(4, Fire(state, 0, At(100, 0)).Count);
     }
 
@@ -282,10 +342,10 @@ public class BattleFiringTests
     {
         var map = new BattleMap(At(-500, -500), At(500, 500), BattleEdge.West, BattleEdge.East);
         var setup = new BattleSetup(
-            new SideSetup("red", new[] { new BrigadeSetup(new[] { One(shooter, 0, 0) }, new BattleOfficerSetup("generic", At(-400, -400), default)) }),
-            new SideSetup("blue", new[] { new BrigadeSetup(new[] { target }, new BattleOfficerSetup("generic", At(400, 400), default), bonus) }),
+            new SideSetup("red", new[] { new BrigadeSetup(new[] { One(shooter, 0, 0) }, new BattleOfficerSetup("generic", At(-400, -400), default, playerControlled: true)) }),
+            new SideSetup("blue", new[] { new BrigadeSetup(new[] { target }, new BattleOfficerSetup("generic", At(400, 400), default, playerControlled: true), bonus) }),
             map);
-        var state = new BattleState(BattleSettings.Parse(Json()), 1, setup, SectionTypeTable.LoadShipped(), TestHits.Shipped);
+        var state = new BattleState(BattleSettings.Parse(Json()), 1, setup, SectionTypeTable.LoadShipped(), TestHits.Shipped, TestHits.Rules);
         var before = Section(state, 1).Health;
         Assert.Equal(ShotHitKind.Unit, Assert.Single(Fire(state, 0, At(20, 0))).Kind);
         return before - Section(state, 1).Health;
@@ -347,11 +407,11 @@ public class BattleFiringTests
     private static BattleSection Alone(string type, int bonusPoints)
     {
         var map = new BattleMap(At(-500, -500), At(500, 500), BattleEdge.West, BattleEdge.East);
-        var officer = new BattleOfficerSetup("generic", At(0, 0), default);
+        var officer = new BattleOfficerSetup("generic", At(0, 0), default, playerControlled: true);
         var setup = new BattleSetup(
             new SideSetup("red", new[] { new BrigadeSetup(new[] { Full(type) }, officer, new DefenderBonus(0, bonusPoints)) }),
             new SideSetup("blue", Array.Empty<BrigadeSetup>()), map);
-        return Section(new BattleState(BattleSettings.LoadShipped(), 1, setup, SectionTypeTable.LoadShipped(), TestHits.Shipped), 0);
+        return Section(new BattleState(BattleSettings.LoadShipped(), 1, setup, SectionTypeTable.LoadShipped(), TestHits.Shipped, TestHits.Rules), 0);
     }
 
     [Fact]
@@ -399,7 +459,7 @@ public class BattleFiringTests
     [Fact]
     public void HIE_015_at_health_0_the_section_is_destroyed_and_stops_no_more_shots()
     {
-        var state = Battle(new[] { One("shotgunners", 0, 0) }, new[] { One("riflemen", 10, 0), One("riflemen", 20, 0) },
+        var state = Battle(new[] { One("shotgunners", 0, 0) }, new[] { One("riflemen", 10, 0), One("riflemen", 20, 0), TestBystander.At(500, -500) },
             Json().Replace("\"shotgun\":80", "\"shotgun\":0"));
         Do(state, new FireCommand(0, At(10, 0)));
         var front = Section(state, 1);
@@ -409,6 +469,7 @@ public class BattleFiringTests
         Assert.Equal(0, front.UnitCount);
         Assert.Equal(3, state.Shots.Count(s => s.Section == front));
         Assert.Contains(state.Shots, s => s.Section == Section(state, 2));
+        Assert.Null(state.Report);
         Assert.False(state.ApplyCommand(new StopCommand(1)).Accepted);
     }
 
@@ -434,10 +495,10 @@ public class BattleFiringTests
         var one = Play(5);
         var replayed = BattleState.Replay(BattleSettings.Parse(Json()), 5,
             new BattleSetup(
-                new SideSetup("red", new[] { new BrigadeSetup(new[] { One("shotgunners", 0, 0) }, new BattleOfficerSetup("generic", At(-400, -400), default)) }),
-                new SideSetup("blue", new[] { new BrigadeSetup(None, new BattleOfficerSetup("generic", At(400, 400), default)) }),
+                new SideSetup("red", new[] { new BrigadeSetup(new[] { One("shotgunners", 0, 0) }, new BattleOfficerSetup("generic", At(-400, -400), default, playerControlled: true)) }),
+                new SideSetup("blue", new[] { new BrigadeSetup(None.OrBystander(500, -500), new BattleOfficerSetup("generic", At(400, 400), default, playerControlled: true)) }),
                 one.Map),
-            SectionTypeTable.LoadShipped(), TestHits.Shipped, one.Log, 0);
+            SectionTypeTable.LoadShipped(), TestHits.Shipped, TestHits.Rules, one.Log, 0);
 
         Assert.Equal(one.ComputeHash(), replayed.ComputeHash());
         Assert.Equal(one.Shots.Select(s => s.Direction), replayed.Shots.Select(s => s.Direction));

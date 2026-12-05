@@ -32,9 +32,9 @@ public class SaveTests
 
     internal static CardTable Cards() => CardTable.Load(Path.Combine(AppContext.BaseDirectory, "data", "test-cards.json"));
 
-    internal static GameState Played(bool withCards = true, bool ironOfficers = false)
+    internal static GameState Played(bool withCards = true, bool ironOfficers = false, string? parameterText = null)
     {
-        var game = new GameState(7, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(Params), Unlocked(ironOfficers), withCards ? Cards() : null);
+        var game = new GameState(7, MapImporter.Parse(MapJson), SectionTypeTable.Parse(TypesJson), ParameterTable.Parse(parameterText ?? Params), Unlocked(ironOfficers), withCards ? Cards() : null);
         Assert.True(game.ApplyCommand(new PickOfficerCommand("west", "foch")).Accepted);
         Assert.True(game.ApplyCommand(new PickOfficerCommand("east", Officer.Generic)).Accepted);
         foreach (var f in new[] { "west", "east" })
@@ -234,13 +234,14 @@ public class SaveTests
 
     // The same text with the flag true, written out in full from sv267.py (not PinnedSave.Replace).
     // Re-pinned from the code in AR1-379 (only the parameter digest changed), so the current value is not an independent check.
+    // The state hash was re-pinned in RB4-640: the flag is hashed when on (CMP-014).
     private const string PinnedSaveIronOn =
         "{\"dataVersion\":\"1e2ee49b8d4dec7ab63f1a199a0da110c0c74a2ea28503ebd541a872815425c9\",\"entries\":[" +
         "{\"command\":{\"faction\":\"west\",\"officer\":\"foch\",\"type\":\"pickOfficer\"},\"step\":0}," +
         "{\"command\":{\"faction\":\"east\",\"officer\":\"generic\",\"type\":\"pickOfficer\"},\"step\":1}," +
         "{\"command\":{\"count\":3,\"faction\":\"west\",\"location\":\"hq-west\",\"type\":\"rollBrigade\"},\"step\":2}]," +
         "\"format\":\"weirdwar.save.v1\",\"ironOfficers\":true,\"map\":{\"digest\":\"9e42203dc85df636af50dbd2072184e378bafb5e4b3c8c8c1f089dcb0262202b\",\"name\":\"front.json\"}," +
-        "\"seed\":\"7\",\"stateHash\":\"943a40d7a3bf9f8e8349cd546bd5d065b52e547d315824c4f2c8089c00df409e\",\"unlockedOfficers\":{\"west\":[\"foch\",\"haig\"]}}";
+        "\"seed\":\"7\",\"stateHash\":\"6750b0009dc2906f7ede55c0eaa0021de16f35fd76879bf433aeb7a150eafdb2\",\"unlockedOfficers\":{\"west\":[\"foch\",\"haig\"]}}";
 
     [Fact]
     public void CMP_014_the_save_text_is_exactly_the_pinned_text_with_sorted_keys_and_no_embedded_map()
@@ -254,7 +255,7 @@ public class SaveTests
     }
 
     [Fact]
-    public void CMP_011_the_save_text_with_Iron_Officers_on_is_its_own_pinned_text_with_the_flag_true_and_the_same_state_hash()
+    public void CMP_011_the_save_text_with_Iron_Officers_on_is_its_own_pinned_text_with_the_flag_true_and_its_own_state_hash()
     {
         // First derived independently in Python (sv267.py): the same text with "ironOfficers":true.
         // Re-pinned from the code in AR1-379 (only the parameter digest changed), so the current value is not an independent check.

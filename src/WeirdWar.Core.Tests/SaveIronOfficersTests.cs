@@ -7,7 +7,7 @@ namespace WeirdWar.Core.Tests;
 
 /// <summary>
 /// SV1-261: saving on the campaign map and storing the Iron Officers flag (CMP-010, CMP-011, CMP-003, OFF-009, CMP-014).
-/// Interim (Q-92 open): the flag is a header field of the save, not part of the state hash and not a log entry.
+/// The flag is a header field of the save and not a log entry; when on, it is also part of the state hash.
 /// </summary>
 public class SaveIronOfficersTests
 {
@@ -65,33 +65,62 @@ public class SaveIronOfficersTests
     }
 
     [Fact]
-    public void CMP_014_the_flag_is_in_the_header_and_is_not_a_log_entry_and_not_in_the_state_hash()
+    public void CMP_014_the_flag_is_in_the_header_and_in_the_state_hash_only_when_on_and_is_not_a_log_entry()
     {
         var off = SaveTests.Played(ironOfficers: false);
         var on = SaveTests.Played(ironOfficers: true);
 
-        Assert.Equal(off.ComputeHash(), on.ComputeHash());
-        Assert.Equal(off.CanonicalText(), on.CanonicalText());
+        Assert.NotEqual(off.ComputeHash(), on.ComputeHash());
+        Assert.DoesNotContain("ironofficers", off.CanonicalText());
+        Assert.Equal(off.CanonicalText(), on.CanonicalText().Replace("ironofficers\n", ""));
         Assert.Equal(off.Log.Count, on.Log.Count);
         var header = (Dictionary<string, object?>)Json.Parse(SaveOf(on))!;
         Assert.Equal(true, header["ironOfficers"]);
         Assert.DoesNotContain("ironOfficers", string.Join("", on.Log.Entries.Select(e => Registry.WriteCommand(e.Command))));
     }
 
-    [Fact]
-    public void CMP_011_editing_the_flag_in_the_text_is_read_as_written_because_it_is_a_header_field_not_checked_against_the_log()
+    [Theory]
+    [InlineData(false, "false", "true")]
+    [InlineData(true, "true", "false")]
+    public void CMP_014_a_save_with_the_flag_edited_is_rejected(bool iron, string from, string to)
     {
-        var game = SaveTests.Played(ironOfficers: false);
-        var edited = SaveOf(game).Replace("\"ironOfficers\":false", "\"ironOfficers\":true");
-        Assert.NotEqual(SaveOf(game), edited);
+        var text = SaveOf(SaveTests.Played(ironOfficers: iron));
+        var edited = text.Replace("\"ironOfficers\":" + from, "\"ironOfficers\":" + to);
+        Assert.NotEqual(text, edited);
 
-        var loaded = Load(edited);
-        Assert.True(loaded.IronOfficers);
-        Assert.True(loaded.SingleSaveSlotApplies);
+        var e = Assert.Throws<SaveLoadException>(() => Load(edited));
+        Assert.Equal(SaveLoadError.HashMismatch, e.Error);
+    }
+
+    [Fact]
+    public void OFF_010_CMP_014_a_save_with_a_wounded_Officer_loads_to_the_same_game()
+    {
+        // P-OFF-02 differs from P-OFF-04, so the count shows which one is used.
+        var parameters = SaveTests.Params + "\nP-OFF-02 = 2";
+        var game = SaveTests.Played(parameterText: parameters);
+        var battle = Assert.Single(game.Battles);
+        var led = game.Brigades.Single(b => b.OfficerId == "foch");
+        var defender = game.Brigades.Single(b => b.Id == battle.DefenderId).Faction;
+        var attacker = game.Brigades.Single(b => b.Id == battle.AttackerId).Faction;
+        foreach (var command in new ICommand[]
+        {
+            new ChooseBattleCommand(defender, battle.AttackerId, DefenderChoice.Fight),
+            new ReinforceCommand(defender, battle.AttackerId, null),
+            new ReinforceCommand(attacker, battle.AttackerId, null),
+            new BattleResultCommand(attacker, battle.AttackerId, BattleOutcome.Draw, new SectionLoss[0], fallenOfficers: new[] { led.Id }),
+        })
+        {
+            var result = game.ApplyCommand(command);
+            Assert.True(result.Accepted, result.Reason);
+        }
+
+        var loaded = Registry.LoadSave(SaveOf(game), MapImporter.Parse(SaveTests.MapJson), SectionTypeTable.Parse(SaveTests.TypesJson),
+            ParameterTable.Parse(parameters), SaveTests.Cards());
+
+        Assert.Equal(new[] { "foch" }, loaded.Officers.Wounded(led.Faction));
+        Assert.Equal(2, loaded.Officers.CooldownLeft(led.Faction, "foch"));
+        Assert.Equal(Officer.Generic, loaded.Brigades.Single(b => b.Id == led.Id).OfficerId);
         Assert.Equal(game.ComputeHash(), loaded.ComputeHash());
-
-        var back = SaveOf(SaveTests.Played(ironOfficers: true)).Replace("\"ironOfficers\":true", "\"ironOfficers\":false");
-        Assert.False(Load(back).IronOfficers);
     }
 
     [Theory]

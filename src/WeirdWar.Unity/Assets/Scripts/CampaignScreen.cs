@@ -76,6 +76,11 @@ namespace WeirdWar.Unity
         public const string BannerName = "banner";
         public const string BattleName = "battle";
         public const string ResultName = "result-form";
+        public const string SideChoiceName = "side-choice";
+        public const string SideName = "side";
+        /// <summary>A scripted run's press that decides the battle in play, in place of playing it.</summary>
+        public const string ChargePress = "charge";
+        private const string PlacePress = "deploy-place";
         public const string ResultOutcomeName = "result-outcome";
         public const string ResultLessName = "result-less";
         public const string ResultMoreName = "result-more";
@@ -105,6 +110,9 @@ namespace WeirdWar.Unity
 
         private CampaignSession session;
         private int drawn;
+        private SkirmishScreen fight;
+        // A scripted run draws a battle but lets no time pass.
+        private bool scriptedRun;
         private (float, float, int, int, int) hovered;
 
         private IEnumerator Start()
@@ -114,7 +122,8 @@ namespace WeirdWar.Unity
             try
             {
                 options = LaunchOptions.Parse(Environment.GetCommandLineArgs());
-                state = Situations.Build(options.Situation);
+                // A skirmish's situation is a battle position, which the battle scene reads itself.
+                if (!options.Skirmish) state = Situations.Build(options.Situation);
             }
             catch (Exception e)
             {
@@ -139,10 +148,19 @@ namespace WeirdWar.Unity
             }
             for (var i = 0; i < 10; i++) yield return null;
 
+            // The battle scene takes over; this screen draws nothing.
+            if (options.Skirmish)
+            {
+                var battle = gameObject.AddComponent<SkirmishScreen>();
+                battle.StartCoroutine(battle.Run(options));
+                yield break;
+            }
+
             try
             {
                 var started = new CampaignSession(state, options.Reveal,
-                    ScreenLayout.Fit(UnityEngine.Screen.width, UnityEngine.Screen.height));
+                    ScreenLayout.Fit(UnityEngine.Screen.width, UnityEngine.Screen.height), options.TypedResult);
+                scriptedRun = options.ScreenshotPath != null;
                 if (options.Zoom) started.ZoomTo(MapScroll.MaxZoom);
                 Show(GetComponent<UIDocument>().rootVisualElement, started, Replace);
                 session = started;
@@ -162,7 +180,7 @@ namespace WeirdWar.Unity
             yield return Capture(options);
         }
 
-        private static void Fail(Exception e)
+        internal static void Fail(Exception e)
         {
             Debug.LogException(e);
             // A scripted run must fail loudly, not sit on an empty screen.
@@ -173,6 +191,17 @@ namespace WeirdWar.Unity
         private void Update()
         {
             if (session == null) return;
+            // The battle scene takes the screen over until its result has been sent (SCR-007).
+            if (session.Fighting is SkirmishSession battle)
+            {
+                if (fight == null)
+                {
+                    fight = gameObject.AddComponent<SkirmishScreen>();
+                    fight.Fight(battle, FindAnyObjectByType<Camera>(), GetComponent<UIDocument>().rootVisualElement,
+                        !scriptedRun, EndFight);
+                }
+                return;
+            }
             var redraw = session.Sync();
             redraw |= session.Resize(UnityEngine.Screen.width, UnityEngine.Screen.height);
 
@@ -225,6 +254,14 @@ namespace WeirdWar.Unity
             hovered = now;
             var (px, py) = session.Size.FromPointer(at.x, at.y, UnityEngine.Screen.height);
             ShowNameHover(root, session, px, py);
+        }
+
+        private void EndFight()
+        {
+            if (!session.FinishBattle()) return;
+            fight.Close();
+            fight = null;
+            drawn = -1;
         }
 
         /// <summary>The next game takes this one's place, and is drawn on the next update (SCR-009).</summary>
@@ -313,6 +350,7 @@ namespace WeirdWar.Unity
             DrawSpPicture(root, SpPictureText.Lines(view, state.BrigadeTitles));
             DrawNameHover(root);
             // Over everything but the bottom bar, so that neither side's own things show to both players (SCR-007).
+            if (session.SideChoice is SideChoicePanel choice) DrawSideChoice(root, session, choice, size.Height - height);
             if (session.ResultForm is ResultPanel result) DrawResult(root, session, result, size.Height - height);
             var summary = session.Summary;
             if (summary != null) DrawSummary(root, session, summary, size.Height - height);
@@ -517,6 +555,25 @@ namespace WeirdWar.Unity
                 if (form.Outcome == i) Border(made, 2, PixelStyle.Selection);
             }
             if (form.Ready) Press(parent, ResultConfirmName, "CONFIRM", (inner - wide) / 2, height - 48, wide, () => session.ConfirmResult());
+        }
+
+        /// <summary>The neutral screen asking which side is played (BIN-029); the AI takes the other.</summary>
+        private static void DrawSideChoice(VisualElement root, CampaignSession session, SideChoicePanel choice, int height)
+        {
+            const int wide = 260, gap = 12;
+            var parent = Frame(root, SideChoiceName, 0, 0, session.Size.Width, height);
+            var inner = session.Size.Width - 4;
+            Centred(parent, null, "FIGHT THE BATTLE", 14, inner, PixelStyle.Selection);
+            Centred(parent, null, choice.Subtitle, 40, inner, PixelStyle.Text);
+            Centred(parent, null, "PICK THE SIDE TO PLAY. THE AI PLAYS THE OTHER.", height / 2 - 40, inner, PixelStyle.Text);
+            var left = (inner - (choice.Sides.Count * (wide + gap) - gap)) / 2;
+            for (var i = 0; i < choice.Sides.Count; i++)
+            {
+                var index = i;
+                var made = ButtonBox(parent, SideName + "-" + i, left + i * (wide + gap), height / 2, wide, 24,
+                    PixelStyle.ButtonFill, () => session.PlaySide(index));
+                Write(made, null, choice.Sides[i], 7, TextTop, PixelStyle.Text);
+            }
         }
 
         /// <summary>
@@ -1080,7 +1137,7 @@ namespace WeirdWar.Unity
         /// A mouse of the scripted run's own, with the real ones off. The real one reports where the pointer really is,
         /// for one when the app loses focus, and that would replace the scripted position in the middle of a click.
         /// </summary>
-        private static Mouse ScriptedMouse()
+        internal static Mouse ScriptedMouse()
         {
             foreach (var real in InputSystem.devices.OfType<Mouse>().ToArray()) InputSystem.DisableDevice(real);
             var mouse = InputSystem.AddDevice<Mouse>("ScriptedMouse");
@@ -1093,7 +1150,7 @@ namespace WeirdWar.Unity
         /// setting turns that off, so a scripted run then asks its event system to read it anyway. The press still takes
         /// the usual way from the mouse to the button. These are Unity internals: a change to them fails the run at once.
         /// </summary>
-        private static IEnumerator NextFrame()
+        internal static IEnumerator NextFrame()
         {
             yield return null;
             if (Application.isFocused) yield break;
@@ -1154,6 +1211,36 @@ namespace WeirdWar.Unity
                 var name = mustAccept ? press.Substring(3) : press;
                 // A step that makes no click must not report an earlier one's point.
                 clicked = null;
+                if (name == ChargePress && session.Fighting != null)
+                {
+                    session.Fighting.Charge();
+                    // The result and its Continue button are drawn and laid out.
+                    for (var i = 0; i < 10; i++) yield return NextFrame();
+                    continue;
+                }
+                // The deployment screen is clicked on the battlefield, not on a button.
+                if (name == PlacePress && session.Fighting != null)
+                {
+                    if (!fight.ShowPlacing())
+                    {
+                        Debug.LogError("Placing a Section did not go through: " + fight.Tactical.Refusal);
+                        Application.Quit(1);
+                        yield break;
+                    }
+                    for (var i = 0; i < 5; i++) yield return NextFrame();
+                    continue;
+                }
+                // In a battle, a press before the end must send it a command, as choosing the Officer does.
+                if (session.Fighting is SkirmishSession battle && name != SkirmishScreen.ContinueName)
+                {
+                    var sent = battle.State.Log.Count;
+                    var wanted = GetComponent<UIDocument>().rootVisualElement.Q<Button>(name);
+                    if (wanted != null) yield return ClickAt(wanted.worldBound.center.x / session.Size.Scale, wanted.worldBound.center.y / session.Size.Scale);
+                    if (battle.State.Log.Count > sent) continue;
+                    Debug.LogError("Pressing " + name + " sent the battle no accepted command" + ClickReport());
+                    Application.Quit(1);
+                    yield break;
+                }
                 // "hex:column,row" clicks the map in among the presses, as when picking a Card's target.
                 if (name.StartsWith("hex:", StringComparison.Ordinal))
                 {
@@ -1188,6 +1275,11 @@ namespace WeirdWar.Unity
             }
             yield return new WaitForEndOfFrame();
 
+            SaveAndQuit(path);
+        }
+
+        internal static void SaveAndQuit(string path)
+        {
             var code = 1;
             try
             {

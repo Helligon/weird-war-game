@@ -419,6 +419,7 @@ namespace WeirdWar.Core.Simulation
 
         private readonly ParameterTable? _parameters;
         private AutoResolveBattle? _autoResolve;
+        internal DefenderBonusRules DefenderBonusRules => new DefenderBonusRules(_parameters!);
         /// <summary>The auto-resolve values, read when first needed; a missing one is then an error (DLV-014). Needs a map.</summary>
         internal AutoResolveBattle AutoResolve => _autoResolve ??= new AutoResolveBattle(_parameters!, SectionTypes!);
 
@@ -573,6 +574,17 @@ namespace WeirdWar.Core.Simulation
         {
             _brigades.Remove(brigade);
             Officers.Wound(brigade.Faction, brigade.OfficerId, OfficerRules!.WipeOutCooldown);
+        }
+
+        /// <summary>
+        /// Wounds the named officer of a Brigade that survived the battle it fell in, for P-OFF-02 of the owner's turns (OFF-010,
+        /// OFF-020). Until acting officers are built the Generic Officer leads (OFF-018, DEC-176). May only be called from inside a command's Apply (DLV-013).
+        /// </summary>
+        internal void WoundOfficer(Brigade brigade)
+        {
+            if (brigade.OfficerId == Officer.Generic) return;
+            Officers.Wound(brigade.Faction, brigade.OfficerId, OfficerRules!.WoundedTurns());
+            brigade.OfficerId = Officer.Generic;
         }
 
         /// <summary>
@@ -788,6 +800,8 @@ namespace WeirdWar.Core.Simulation
             sb.Append("map=").Append(Map == null ? "none" : Map.Digest()).Append('\n');
             if (Map != null) sb.Append("parameters=").Append(_parametersDigest).Append('\n');
             sb.Append("sectiontypes=").Append(SectionTypes == null ? "none" : Hex(Sha256(Encoding.UTF8.GetBytes(SectionTypes.CanonicalText())))).Append('\n');
+            // CMP-014, OFF-009: written only when on, so a game with it off hashes as before.
+            if (IronOfficers) sb.Append("ironofficers\n");
             foreach (var f in Factions)
             {
                 sb.Append("faction=").Append(f.Id).Append(" reserve=").Append(f.Reserve.ToString(CultureInfo.InvariantCulture))

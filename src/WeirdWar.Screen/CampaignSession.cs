@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using WeirdWar.Core;
+using WeirdWar.Core.Battle;
 using WeirdWar.Core.Commands;
 using WeirdWar.Core.Maps;
 using WeirdWar.Core.Simulation;
@@ -57,8 +59,15 @@ namespace WeirdWar.Screen
         /// <summary>Which action is under way.</summary>
         private enum Aim { None, Bombard, Attack, Card, Resupply, March, BigGuns, Retreat }
 
-        public CampaignSession(GameState state, bool reveal = false, ScreenSize? size = null)
+        // The real-time battle being played, and what turns its end into the campaign's result.
+        private CampaignBattle? _campaignBattle;
+        private readonly bool _typedResult;
+
+        /// <param name="typedResult">Scripted runs and tests only: a fought battle's result is typed into
+        /// <see cref="ResultForm"/> instead of being played.</param>
+        public CampaignSession(GameState state, bool reveal = false, ScreenSize? size = null, bool typedResult = false)
         {
+            _typedResult = typedResult;
             Size = size ?? ScreenLayout.Fit(ScreenLayout.Width, ScreenLayout.Height);
             State = state;
             Reveal = reveal;
@@ -97,7 +106,7 @@ namespace WeirdWar.Screen
         /// A new session on the demo's starting position, so that nothing of this one is left for the next person
         /// (SCR-009).
         /// </summary>
-        public CampaignSession Restart() => new CampaignSession(DemoGame.Start(), size: Size);
+        public CampaignSession Restart() => new CampaignSession(DemoGame.Start(), size: Size, typedResult: _typedResult);
 
         public MapModel Map() => MapModel.For(State, Reveal, Viewer);
 
@@ -137,7 +146,7 @@ namespace WeirdWar.Screen
                 if (battle.AttackerAccepted is bool accepted)
                     lines.Add(battle.AttackerFaction.ToUpperInvariant() + (accepted ? " ACCEPTED" : " INSISTS ON FIGHTING"));
                 if (battle.EnemyReinforcementPosition != null) lines.Add("AN ENEMY BRIGADE JOINED");
-                // The result is typed into <see cref="ResultForm"/>, which covers this panel.
+                // <see cref="SideChoice"/> or <see cref="ResultForm"/> covers this panel.
                 if (choice.Faction == null)
                     return new BattlePanel(lines, null, null, Array.Empty<string>(),
                         resolve: choice.Resolve == null ? null : "RESOLVE THE BATTLE");
@@ -166,6 +175,57 @@ namespace WeirdWar.Screen
         }
 
         /// <summary>
+        /// Which side to play, once every choice of a fought battle is made and until it opens (SCR-007, BIN-029).
+        /// </summary>
+        public SideChoicePanel? SideChoice =>
+            !_typedResult && Fighting == null && GameOver == null && BattleChoices.Result(State) is BattleResultQuery battle
+                ? SideChoicePanel.For(battle) : null;
+
+        /// <summary>The real-time battle in play, or null. The campaign takes no input while it is (CMP-010).</summary>
+        public SkirmishSession? Fighting { get; private set; }
+
+        // A screen over the map, which the map must not answer through.
+        private bool Covered => Fighting != null || SideChoice != null || ResultForm != null;
+
+        /// <summary>
+        /// Opens the battle with the players on the attacker (0) or the defender (1), as in
+        /// <see cref="SideChoicePanel.Sides"/>; the AI commands the other (BIN-029). True if it opened.
+        /// </summary>
+        public bool PlaySide(int index)
+        {
+            if (SideChoice == null || index < 0 || index > 1) return false;
+            var query = BattleChoices.Result(State)!;
+            var faction = query.Brigades.First(b => b.Attacking == (index == 0)).Faction;
+            _campaignBattle = CampaignBattle.From(State, query.AttackerBrigadeId, faction, BattleMapPieces.LoadShipped());
+            var pending = State.Battles[0];
+            var hex = State.Brigades.First(b => b.Id == pending.DefenderId).Position;
+            // BMP-007: an ST on the defender's hex is shown beside the battlefield.
+            var station = State.Locations.FirstOrDefault(l => l.Position == hex
+                && l.Type != LocationType.Hq && l.Type != LocationType.Fob);
+            var battle = new BattleState(BattleSettings.LoadShipped(), _campaignBattle.Seed, _campaignBattle.Setup,
+                State.SectionTypes!, new HitRules(ParameterTable.LoadShipped()), State.BattleRules!);
+            Fighting = new SkirmishSession(
+                new BattleRunner(battle, new BattleAi(_campaignBattle.AiSide, _campaignBattle.AiAttacking)),
+                1 - _campaignBattle.AiSide, station == null ? null : MapModel.ShortName(station.Type) + " ST");
+            _refusal = null;
+            Revision++;
+            return true;
+        }
+
+        /// <summary>
+        /// Once the battle has ended, sends its result to the campaign and closes it (SCR-007). True if accepted.
+        /// </summary>
+        public bool FinishBattle()
+        {
+            if (Fighting?.State.Report == null) return false;
+            // BIN-017: either side may send it; the side whose turn it is does.
+            if (!Send(_campaignBattle!.Result(State.ActiveFaction!, Fighting.State))) return false;
+            Fighting = null;
+            _campaignBattle = null;
+            return true;
+        }
+
+        /// <summary>
         /// The neutral result form both players look at, once every choice is made, otherwise null (SCR-007). It names every
         /// Section on both sides, whatever the view's fog hides (DEC-159).
         /// </summary>
@@ -173,7 +233,7 @@ namespace WeirdWar.Screen
         {
             get
             {
-                if (GameOver != null || !(BattleChoices.Result(State) is BattleResultQuery result)) return null;
+                if (!_typedResult || GameOver != null || !(BattleChoices.Result(State) is BattleResultQuery result)) return null;
                 return ResultPanel.For(result, _outcome, _losses);
             }
         }
@@ -862,6 +922,7 @@ namespace WeirdWar.Screen
                         BattleStep.AnswerOffer => "ACCEPT AUTO-RESOLVE, OR INSIST ON FIGHTING",
                         BattleStep.DefenderReinforcement or BattleStep.AttackerReinforcement =>
                             "PICK A REINFORCEMENT IN THE SIDE PANEL, OR NONE",
+                        BattleStep.AwaitingResult when !_typedResult => "BOTH PLAYERS: PICK THE SIDE TO PLAY",
                         BattleStep.AwaitingResult => _outcome == null
                             ? "BOTH PLAYERS: SET THE LOSSES AND PICK WHO WON"
                             : "BOTH PLAYERS: CHECK THE LOSSES AND PRESS CONFIRM",
@@ -969,8 +1030,8 @@ namespace WeirdWar.Screen
 
         public void PointerDown(float x, float y)
         {
-            // The result form covers the map: a click on it must not redraw the screen under its buttons.
-            _press = GameOver == null && ResultForm == null && Summary == null && OnMap(x, y) ? (x, y) : ((float, float)?)null;
+            // The side choice or result form covers the map: a click on it must not redraw the screen under its buttons.
+            _press = GameOver == null && !Covered && Summary == null && OnMap(x, y) ? (x, y) : ((float, float)?)null;
             _last = (x, y);
             _dragged = false;
         }
@@ -1004,7 +1065,7 @@ namespace WeirdWar.Screen
         /// <summary>Steps the map's zoom (SCR-016). Like dragging, not once the game is won or under the result form.</summary>
         public void ZoomTo(int zoom)
         {
-            if (GameOver != null || ResultForm != null || Summary != null) return;
+            if (GameOver != null || Covered || Summary != null) return;
             var before = Scroll.Zoom;
             Scroll.ZoomTo(zoom);
             if (Scroll.Zoom != before) Revision++;
@@ -1023,7 +1084,7 @@ namespace WeirdWar.Screen
         /// </summary>
         public NameHover? HoverAt(float x, float y)
         {
-            if (GameOver != null || ResultForm != null || Summary != null || !OnMap(x, y)) return null;
+            if (GameOver != null || Covered || Summary != null || !OnMap(x, y)) return null;
             var hex = HexLayout.Pick((x + Scroll.X) / Scroll.Zoom, (y - ScreenLayout.PanelY + Scroll.Y) / Scroll.Zoom,
                 State.Map!.Width, State.Map.Height);
             // The last drawn is the one on top.

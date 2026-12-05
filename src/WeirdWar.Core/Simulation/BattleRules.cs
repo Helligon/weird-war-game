@@ -24,6 +24,20 @@ namespace WeirdWar.Core.Simulation
                 throw new ParameterFormatException("P-MOR-01 = " + DefaultMorale + " must be from 0 to " + MaxMorale + " (MOR-002, MOR-016).");
             MoraleChange = parameters.GetInt("P-MOR-07");
             if (MoraleChange < 0) throw new ParameterFormatException("P-MOR-07 = " + MoraleChange + " must not be negative (MOR-015).");
+            _parameters = parameters;
+        }
+
+        private readonly ParameterTable _parameters;
+
+        /// <summary>The rout values. Read when a battle starts, not with the campaign, which has no use for them.</summary>
+        internal RoutRules Rout() => new RoutRules(_parameters);
+
+        /// <summary>P-VIC-03: the base morale a Brigade loses per escaped routed Section (VIC-009). Read when first needed.</summary>
+        internal int EscapedMoraleLoss()
+        {
+            var points = _parameters.GetInt("P-VIC-03");
+            if (points < 0 || points > MaxMorale) throw new ParameterFormatException("P-VIC-03 = " + points + " must be from 0 to 100 (VIC-009).");
+            return points;
         }
 
         /// <summary>Morale is a percentage, capped at 100 (MOR-016).</summary>

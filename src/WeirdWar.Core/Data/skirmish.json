@@ -1,0 +1,65 @@
+{
+  "status": "RB3 greybox skirmish (BMP-010): map size, cover, forces and seed are placeholders to tune. Distances are in metres, facings in degrees anticlockwise from east. The first side's player picks one of its Officers (PCH-002). P-CMD-02 is decided: most Sections a side",
+  "seed": "1",
+  "P-CMD-02": 12,
+  "ai": { "side": 1, "attacking": false },
+  "map": {
+    "min": [-60, -40],
+    "max": [60, 40],
+    "edges": ["west", "east"],
+    "cover": [
+      { "min": [-44, -30], "max": [-42, -24], "height": "low" },
+      { "min": [-44, -16], "max": [-42, -10], "height": "tall" },
+      { "min": [-44, -3], "max": [-42, 3], "height": "low" },
+      { "min": [-44, 10], "max": [-42, 16], "height": "tall" },
+      { "min": [-44, 24], "max": [-42, 30], "height": "low" },
+      { "min": [-12, -22], "max": [-8, -16], "height": "tall" },
+      { "min": [-3, -3], "max": [3, 3], "height": "low" },
+      { "min": [8, 16], "max": [12, 22], "height": "tall" },
+      { "min": [42, -30], "max": [44, -24], "height": "low" },
+      { "min": [42, -16], "max": [44, -10], "height": "tall" },
+      { "min": [42, -3], "max": [44, 3], "height": "low" },
+      { "min": [42, 10], "max": [44, 16], "height": "tall" },
+      { "min": [42, 24], "max": [44, 30], "height": "low" }
+    ]
+  },
+  "sides": [
+    {
+      "faction": "west",
+      "playerChooses": true,
+      "brigades": [
+        {
+          "officer": { "id": "generic", "at": [-58, -20], "facing": 0, "player": false },
+          "sections": [
+            { "type": "riflemen", "at": [-54, -28], "facing": 0 },
+            { "type": "riflemen", "at": [-54, -14], "facing": 0 },
+            { "type": "medic", "at": [-56, -6], "facing": 0 }
+          ]
+        },
+        {
+          "officer": { "id": "generic", "at": [-58, 14], "facing": 0, "player": false },
+          "sections": [
+            { "type": "shotgunners", "at": [-54, 6], "facing": 0 },
+            { "type": "heavy-infantry", "at": [-54, 20], "facing": 0 }
+          ]
+        }
+      ]
+    },
+    {
+      "faction": "east",
+      "playerChooses": false,
+      "brigades": [
+        {
+          "officer": { "id": "generic", "at": [58, 0], "facing": 180, "player": false },
+          "sections": [
+            { "type": "riflemen", "at": [54, -28], "facing": 180 },
+            { "type": "riflemen", "at": [54, -14], "facing": 180 },
+            { "type": "shotgunners", "at": [54, 6], "facing": 180 },
+            { "type": "heavy-infantry", "at": [54, 20], "facing": 180 },
+            { "type": "medic", "at": [56, -6], "facing": 180 }
+          ]
+        }
+      ]
+    }
+  ]
+}
