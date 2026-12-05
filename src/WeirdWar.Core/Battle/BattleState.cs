@@ -336,8 +336,9 @@ namespace WeirdWar.Core.Battle
                     foreach (var s in brigade.Sections)
                     {
                         text.Append(string.Format(CultureInfo.InvariantCulture,
-                            "section={0} type={1} health={2} max={3} hpu={4} x={5} y={6} facing={7}\n",
-                            s.Id, s.TypeId, s.Health.Raw, s.MaxHealth.Raw, s.HealthPerUnit.Raw, s.Position.X.Raw, s.Position.Y.Raw, s.Facing.Raw));
+                            "section={0} type={1} health={2} max={3} hpu={4} x={5} y={6} facing={7} start={8}\n",
+                            s.Id, s.TypeId, s.Health.Raw, s.MaxHealth.Raw, s.HealthPerUnit.Raw, s.Position.X.Raw, s.Position.Y.Raw, s.Facing.Raw,
+                            s.StartingHealth.Raw));
                         // Cover is hashed by its place in the map's list, or -1 for none.
                         var cover = -1;
                         var headingFor = -1;

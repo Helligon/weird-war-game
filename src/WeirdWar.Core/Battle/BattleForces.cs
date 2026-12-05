@@ -142,7 +142,7 @@ namespace WeirdWar.Core.Battle
         /// <summary>One step's healing by a Medic, none while taking fire (ROS-009).</summary>
         internal void Heal(int step, bool medicInReach, int healthPerMinute)
         {
-            if (!medicInReach || IsDestroyed || HasEscaped || IsTakingFire(step) || Health >= MaxHealth)
+            if (!medicInReach || IsDestroyed || HasEscaped || IsTakingFire(step) || Health >= StartingHealth)
             {
                 HealingProgress = 0;
                 return;
@@ -309,6 +309,7 @@ namespace WeirdWar.Core.Battle
             MaxHealth = Fixed.FromInt(checked(type.MaxUnits * type.HealthPerUnit));
             HealthPerUnit = Fixed.FromInt(type.HealthPerUnit);
             Health = Fixed.FromInt(setup.Health);
+            StartingHealth = Health;
             if (Health <= Fixed.Zero || Health > MaxHealth)
                 throw new ArgumentException("A \"" + type.Id + "\" Section needs health above 0 and no more than its full size (HIE-002, HIE-004).");
             Id = id;
@@ -322,6 +323,9 @@ namespace WeirdWar.Core.Battle
         public string TypeId { get; }
         public Fixed Health { get; private set; }
         public Fixed MaxHealth { get; }
+
+        /// <summary>Its health as the battle started, which healing never passes (ROS-009).</summary>
+        public Fixed StartingHealth { get; }
         public FixedVector2 Position { get; internal set; }
         public FixedAngle Facing { get; internal set; }
 
@@ -544,12 +548,12 @@ namespace WeirdWar.Core.Battle
         // How many whole shares of full health, each of P-MOR-05's percent, have been lost.
         private long CasualtyShares() => checked(HealthLost.Raw * 100) / (MaxHealth.Raw * _casualtyHealthPercent);
 
-        /// <summary>Returns Units up to the full size; a destroyed Section stays destroyed.</summary>
+        /// <summary>Returns Units up to the starting health (ROS-009); a destroyed Section stays destroyed.</summary>
         internal void Restore(Fixed amount)
         {
             if (amount < Fixed.Zero) throw new ArgumentOutOfRangeException(nameof(amount));
             if (IsDestroyed) return;
-            Health = amount >= MaxHealth - Health ? MaxHealth : Health + amount;
+            Health = amount >= StartingHealth - Health ? StartingHealth : Health + amount;
         }
     }
 
