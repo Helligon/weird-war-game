@@ -239,9 +239,13 @@ namespace WeirdWar.Core.Battle
         // Officer is controlled (PCH-006). It follows from the simulation, so it is not a command and is not logged.
         private static void PassControl(BattleSide side, BattleOfficer dead)
         {
+            var handedOver = dead.IsHandedOver;
             dead.IsPlayerControlled = false;
             var next = side.Brigades.Select(b => b.Officer).FirstOrDefault(o => !o.IsDead && !o.IsPlayerControlled);
-            if (next != null) next.IsPlayerControlled = true;
+            if (next == null) return;
+            next.IsPlayerControlled = true;
+            // CMD-004: time still runs in the tactical view.
+            next.IsHandedOver = handedOver;
         }
 
         /// <summary>The one entry point for actions (DLV-013). A rejected command changes nothing and is not logged.</summary>
@@ -323,6 +327,8 @@ namespace WeirdWar.Core.Battle
                         "health={0} heading={1} sprint={2} stepdistance={3} sprintdistance={4}\n",
                         officer.Health.Raw, officer.Heading?.Raw.ToString(CultureInfo.InvariantCulture) ?? "-",
                         officer.IsSprinting ? 1 : 0, officer.StepDistance.Raw, officer.SprintDistance.Raw));
+                    // Written only when set, so that a battle with no hand-over hashes as it did.
+                    if (officer.IsHandedOver) text.Append("handedover=1\n");
                     text.Append(string.Format(CultureInfo.InvariantCulture, "player={0} following={1}\n",
                         officer.IsPlayerControlled ? 1 : 0, officer.IsFollowing ? 1 : 0));
                     text.Append(string.Format(CultureInfo.InvariantCulture, "order={0} stoppending={1}",
