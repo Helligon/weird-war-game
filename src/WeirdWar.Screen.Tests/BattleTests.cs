@@ -18,7 +18,7 @@ public class BattleTests
 
     private static FactionView ViewOf(CampaignSession s, string faction) => s.State.FogOfWar!.ViewFor(s.State, faction);
 
-    private static CampaignSession Contact() => new CampaignSession(Situations.Build("contact"));
+    private static CampaignSession Contact() => new CampaignSession(Situations.Build("contact"), typedResult: true);
 
     private static CampaignSession Attacked()
     {

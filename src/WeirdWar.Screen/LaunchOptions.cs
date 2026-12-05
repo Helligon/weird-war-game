@@ -7,8 +7,9 @@ namespace WeirdWar.Screen
     public sealed class LaunchOptions
     {
         private LaunchOptions(bool skirmish, bool overview, bool tactical, bool orders, bool target, bool officer, string? screenshotPath, string situation, bool reveal, bool zoom, IReadOnlyList<(int Column, int Row)> clicks,
-            IReadOnlyList<string> presses, (int Width, int Height) window)
+            IReadOnlyList<string> presses, (int Width, int Height) window, bool typedResult)
         {
+            TypedResult = typedResult;
             Skirmish = skirmish;
             Overview = overview;
             Tactical = tactical;
@@ -48,6 +49,9 @@ namespace WeirdWar.Screen
         /// <summary>"-situation name": a name known to <see cref="Situations"/>.</summary>
         public string Situation { get; }
 
+        /// <summary>"-typed-result": a fought battle's result is typed into the form, not played, for scripted runs.</summary>
+        public bool TypedResult { get; }
+
         /// <summary>"-reveal": start with the reveal key on (SCR-014), for screenshots.</summary>
         public bool Reveal { get; }
 
@@ -75,6 +79,7 @@ namespace WeirdWar.Screen
             var situation = Situations.Start;
             var reveal = false;
             var zoom = false;
+            var typedResult = false;
             var clicks = new List<(int, int)>();
             var presses = new List<string>();
             var window = (ScreenLayout.Width, ScreenLayout.Height);
@@ -90,11 +95,12 @@ namespace WeirdWar.Screen
                 else if (args[i] == "-situation") situation = Value(args, ref i);
                 else if (args[i] == "-reveal") reveal = true;
                 else if (args[i] == "-zoom") zoom = true;
+                else if (args[i] == "-typed-result") typedResult = true;
                 else if (args[i] == "-click") clicks.Add(Hex(Value(args, ref i)));
                 else if (args[i] == "-press") presses.Add(Value(args, ref i));
                 else if (args[i] == "-window") window = Size(Value(args, ref i));
             }
-            return new LaunchOptions(skirmish, overview, tactical, orders, target, officer, screenshot, situation, reveal, zoom, clicks, presses, window);
+            return new LaunchOptions(skirmish, overview, tactical, orders, target, officer, screenshot, situation, reveal, zoom, clicks, presses, window, typedResult);
         }
 
         private static (int, int) Size(string value)

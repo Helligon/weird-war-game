@@ -88,8 +88,9 @@ namespace WeirdWar.Screen
         private readonly List<(BattleOfficer Officer, string Name, bool Own)> _officers =
             new List<(BattleOfficer, string, bool)>();
 
-        public SkirmishSession(BattleRunner runner, int ownSide)
+        public SkirmishSession(BattleRunner runner, int ownSide, string? backdrop = null)
         {
+            Backdrop = backdrop;
             Runner = runner ?? throw new ArgumentNullException(nameof(runner));
             OwnSide = ownSide;
             // Numbered once, so a loss does not rename those left.
@@ -109,6 +110,9 @@ namespace WeirdWar.Screen
                 }
             }
         }
+
+        /// <summary>The name of what stands just off the battlefield, or null (BMP-007).</summary>
+        public string? Backdrop { get; }
 
         public BattleRunner Runner { get; }
         public BattleState State => Runner.State;
@@ -139,13 +143,18 @@ namespace WeirdWar.Screen
             return session;
         }
 
-        // Left alone the shipped skirmish stalls, so the player's side is ordered at the enemy until it is decided (DLV-013).
-        private void Charge()
+        /// <summary>
+        /// Screenshot scripts and tests only. Left alone a battle may stall, so the player's side is ordered at the enemy
+        /// until it is decided (DLV-013). An Officer must have been chosen.
+        /// </summary>
+        public void Charge()
         {
             var own = State.Sides[OwnSide].Brigades;
             var enemy = State.Sides[1 - OwnSide].Brigades;
-            var east = FixedAngle.FromDegrees(State.Map.SideEdges[OwnSide] == BattleEdge.West ? 0 : 180);
-            foreach (var brigade in own) State.ApplyCommand(new OfficerMoveCommand(brigade.Officer.Id, east, false));
+            var edge = State.Map.SideEdges[OwnSide];
+            var ahead = FixedAngle.FromDegrees(
+                edge == BattleEdge.West ? 0 : edge == BattleEdge.South ? 90 : edge == BattleEdge.East ? 180 : 270);
+            foreach (var brigade in own) State.ApplyCommand(new OfficerMoveCommand(brigade.Officer.Id, ahead, false));
             for (var second = 0; second < OverLimitSeconds && State.Report == null; second++)
             {
                 if (second % OverOrderSeconds == 0)

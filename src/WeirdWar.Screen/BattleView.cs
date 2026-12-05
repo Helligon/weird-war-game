@@ -61,6 +61,16 @@ namespace WeirdWar.Screen
         public const float OfficerHeight = 3;
         public const float EdgeWidth = 2;
 
+        public const float BackdropHeight = 6;
+
+        // The backdrop's size: how far it stretches along the edge and out from it, and its gap from the map.
+        private const float BackdropLength = 20;
+        private const float BackdropDepth = 12;
+        private const float BackdropGap = 4;
+
+        /// <summary>How far a backdrop reaches beyond the map.</summary>
+        public const float BackdropReach = BackdropGap + BackdropDepth;
+
         // Room round the map, for the edge strips and for labels at the far side.
         private const float Margin = 1.1f;
 
@@ -104,13 +114,34 @@ namespace WeirdWar.Screen
             };
         }
 
-        /// <summary>Half the height an orthographic camera at <see cref="CameraPitch"/> needs to show the whole map.</summary>
-        public static float CameraHalfHeight(BattleMap map, float aspect)
+        /// <summary>
+        /// Where a backdrop stands (BMP-007): off the middle of an edge that is neither side's, north or else east, so
+        /// that it is clear of both and at a side of the tactical view.
+        /// </summary>
+        public static GroundRect Backdrop(BattleMap map)
+        {
+            var m = GroundRect.Between(map.Min, map.Max);
+            return NorthFlank(map)
+                ? new GroundRect(m.X, m.Y + m.Depth / 2 + BackdropGap + BackdropDepth / 2, BackdropLength, BackdropDepth)
+                : new GroundRect(m.X + m.Width / 2 + BackdropGap + BackdropDepth / 2, m.Y, BackdropDepth, BackdropLength);
+        }
+
+        private static bool NorthFlank(BattleMap map) =>
+            map.SideEdges[0] == BattleEdge.West || map.SideEdges[0] == BattleEdge.East;
+
+        /// <summary>
+        /// Half the height an orthographic camera at <see cref="CameraPitch"/> needs to show the whole map, and any
+        /// backdrop.
+        /// </summary>
+        public static float CameraHalfHeight(BattleMap map, float aspect, bool backdrop = false)
         {
             var m = GroundRect.Between(map.Min, map.Max);
             var pitch = CameraPitch * Math.PI / 180;
-            var width = m.Width + 2 * EdgeWidth;
-            var height = (float)((m.Depth + 2 * EdgeWidth) * Math.Sin(pitch) + OfficerHeight * Math.Cos(pitch));
+            // The camera stays over the middle of the map, so the room is made on both sides.
+            var north = backdrop && NorthFlank(map) ? 2 * BackdropReach : 0;
+            var east = backdrop && !NorthFlank(map) ? 2 * BackdropReach : 0;
+            var width = m.Width + 2 * EdgeWidth + east;
+            var height = (float)((m.Depth + 2 * EdgeWidth + north) * Math.Sin(pitch) + OfficerHeight * Math.Cos(pitch));
             return Math.Max(height, width / aspect) / 2 * Margin;
         }
     }

@@ -94,7 +94,7 @@ namespace WeirdWar.Unity.Tests
         [Test]
         public void SCR_007_a_fought_battle_shows_the_result_form_with_both_sides_and_confirm_only_with_an_outcome()
         {
-            var session = new CampaignSession(Situations.Build("contact"));
+            var session = new CampaignSession(Situations.Build("contact"), typedResult: true);
             var attacker = session.State.Brigades.First(b => b.Faction == "east" && Reach.Of(session.State, "east", b.Id).Attacks.Count > 0);
             var path = Reach.Of(session.State, "east", attacker.Id).Attacks[0].Path;
             Assert.IsTrue(session.Send(new MoveBrigadeCommand("east", attacker.Id, path)));
@@ -114,6 +114,25 @@ namespace WeirdWar.Unity.Tests
             session.PickOutcome(0);
             CampaignScreen.Show(root, session);
             Assert.IsNotNull(root.Q<Button>(CampaignScreen.ResultConfirmName));
+        }
+
+        [Test]
+        public void BIN_029_SCR_007_a_fought_battle_asks_which_side_to_play_and_shows_no_result_form()
+        {
+            var session = new CampaignSession(Situations.Build("contact"));
+            var attacker = session.State.Brigades.First(b => b.Faction == "east" && Reach.Of(session.State, "east", b.Id).Attacks.Count > 0);
+            Assert.IsTrue(session.Send(new MoveBrigadeCommand("east", attacker.Id, Reach.Of(session.State, "east", attacker.Id).Attacks[0].Path)));
+            Assert.IsTrue(session.Fight());
+            Assert.IsTrue(session.Reinforce(session.Battle.Reinforcements.Count - 1));
+            Assert.IsTrue(session.Reinforce(session.Battle.Reinforcements.Count - 1));
+            var root = new VisualElement();
+
+            CampaignScreen.Show(root, session);
+
+            Assert.IsNotNull(root.Q(CampaignScreen.SideChoiceName));
+            Assert.IsNotNull(root.Q<Button>(CampaignScreen.SideName + "-0"));
+            Assert.IsNotNull(root.Q<Button>(CampaignScreen.SideName + "-1"));
+            Assert.IsNull(root.Q(CampaignScreen.ResultName));
         }
 
         [TestCase(2880, 1864, 32)]
