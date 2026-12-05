@@ -304,7 +304,9 @@ public class BattleFiringTests
         Assert.Equal(3, hit.Unit);
 
         shooters.Damage(Fixed.FromInt(2));
+        state.HoldFire();
         Steps(state, 10);
+        state.Ready(0);
         Assert.Equal(4, Fire(state, 0, At(100, 0)).Count);
     }
 

@@ -26,7 +26,7 @@ public class BattleMovementTests
     }
 
     private static BattleState Battle(BattleMap? map = null, FixedVector2 start = default) =>
-        new(Settings(), 1, Setup(map, start), SectionTypeTable.LoadShipped(), TestHits.Shipped, TestHits.Rules);
+        new BattleState(Settings(), 1, Setup(map, start), SectionTypeTable.LoadShipped(), TestHits.Shipped, TestHits.Rules).HoldFire();
 
     private static BattleSection Section(BattleState state, int id) => state.Sections.Single(s => s.Id == id);
 
@@ -174,7 +174,8 @@ public class BattleMovementTests
     public void MUL_015_the_hash_covers_the_map_and_sprint_and_the_battle_replays()
     {
         var walking = Battle();
-        var sprinting = Battle();
+        // Not silenced: a replay has Sections firing by themselves (DAI-006).
+        var sprinting = new BattleState(Settings(), 1, Setup(), SectionTypeTable.LoadShipped(), TestHits.Shipped, TestHits.Rules);
         Do(walking, new MoveCommand(0, At(30, 0)));
         Do(sprinting, new MoveCommand(0, true, At(30, 0)));
         Assert.NotEqual(walking.ComputeHash(), sprinting.ComputeHash());

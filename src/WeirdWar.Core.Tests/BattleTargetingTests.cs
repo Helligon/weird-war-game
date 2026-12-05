@@ -66,13 +66,14 @@ public class BattleTargetingTests
     public void CMD_008_a_section_fires_at_its_target_whenever_it_can()
     {
         // The nearer Section is not the target and is off the line of fire.
-        var state = Battle(new[] { Rifles(0, 0) }, new[] { Rifles(0, 20), One("heavy-infantry", 30, 0) });
-        Assert.Empty(Run(state, 5));
+        var state = Battle(new[] { Rifles(0, 0) }, new[] { Rifles(0, 20), One("heavy-infantry", 30, 0) }).HoldFire(1, 2);
+        // With no order it takes the nearest (DAI-006).
+        Assert.Same(Section(state, 1), Assert.Single(Run(state, 5)).Section);
 
         Do(state, new TargetCommand(0, 2));
         var shots = Run(state, 21);
 
-        Assert.Equal(3, shots.Count); // at steps 6, 16 and 26
+        Assert.Equal(2, shots.Count); // at steps 11 and 21
         Assert.All(shots, s => Assert.Same(Section(state, 2), s.Section));
         Assert.Same(Section(state, 2), Section(state, 0).Target);
         Assert.Equal(At(0, 0), Section(state, 0).Position);
@@ -238,7 +239,7 @@ public class BattleTargetingTests
     [InlineData(23, -31)]
     public void CMD_010_a_heavy_protector_closing_diagonally_arrives_and_then_fires(int x, int y)
     {
-        var state = Battle(new[] { One("heavy-infantry", 0, 0), Rifles(x, y) }, new[] { Rifles(x, y + 30) });
+        var state = Battle(new[] { One("heavy-infantry", 0, 0), Rifles(x, y) }, new[] { Rifles(x, y + 30) }).HoldFire(1, 2);
         Do(state, new ProtectCommand(0, 1));
         var shots = Run(state, 80);
 

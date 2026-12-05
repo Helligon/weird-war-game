@@ -125,7 +125,7 @@ public class BattleOfficerTests
     [Fact]
     public void HIE_012_shots_kill_an_officer_who_then_stops_no_more_shots_and_walks_no_further()
     {
-        var state = Battle(Setup(blueOfficer: At(20, 0), blue: new[] { new SectionSetup("riflemen", 10, At(40, 0), East) }));
+        var state = Battle(Setup(blueOfficer: At(20, 0), blue: new[] { new SectionSetup("riflemen", 10, At(40, 0), East) })).HoldFire();
         Do(state, new OfficerFireCommand(0));
         Steps(state, 10);
         Do(state, new OfficerFireCommand(0));
@@ -148,11 +148,13 @@ public class BattleOfficerTests
         var officer = Battle(Setup(blue: target, cover: cover));
         // A one-Unit Section at the same place as the Officer; the Officer is moved out of its way.
         var setup = Setup(red: new[] { new SectionSetup("riflemen", 2, At(0, 0), East) }, blue: target, cover: cover);
-        var section = Battle(setup);
+        var section = Battle(setup).HoldFire();
+        officer.HoldFire();
         Do(section, new OfficerMoveCommand(0, North, false));
         Steps(section, 5);
 
         Do(officer, new OfficerFireCommand(0));
+        section.Ready(0);
         Do(section, new FireCommand(0, At(20, 0)));
         var mine = Assert.Single(officer.Shots);
         var theirs = Assert.Single(section.Shots);

@@ -113,7 +113,7 @@ public class BattleRoutTests
     [Fact]
     public void MOR_010_time_and_natural_recovery_do_not_roll()
     {
-        var state = Battle();
+        var state = Battle().HoldFire();
         Section(state, 0).ChangeMorale(-50);
         var before = state.Random.Position;
 
