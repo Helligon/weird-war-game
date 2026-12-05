@@ -1,0 +1,144 @@
+using WeirdWar.Core;
+using WeirdWar.Core.Battle;
+using WeirdWar.Core.Maps;
+using WeirdWar.Core.Simulation;
+
+namespace WeirdWar.Screen.Tests;
+
+/// <summary>The deployment screen: the view from above before a campaign battle runs.</summary>
+public class DeploymentViewTests
+{
+    private const float Aspect = 16f / 9;
+
+    private static BattleMap Map => BattleMapPieces.LoadShipped().Generate(TerrainType.Open, 7);
+
+    private static (SkirmishSession Session, OfficerControls Controls, TacticalView View) Open(
+        SupplyState supply = SupplyState.Supplied)
+    {
+        var map = Map;
+        SideSetup Side(int side, string faction)
+        {
+            var places = map.DefaultDeployment(side, 2);
+            return new SideSetup(faction, new[]
+            {
+                new BrigadeSetup(
+                    new[] { new SectionSetup("riflemen", SectionTypeTable.LoadShipped().Get("riflemen").Health, places[0], default) },
+                    new BattleOfficerSetup("generic", places[1], default), supply: supply),
+            }, side == 0);
+        }
+
+        var state = new BattleState(BattleSettings.LoadShipped(), 1, new BattleSetup(Side(0, "west"), Side(1, "east"), map),
+            SectionTypeTable.LoadShipped(), new HitRules(ParameterTable.LoadShipped()), new BattleRules(ParameterTable.LoadShipped()));
+        var session = new SkirmishSession(new BattleRunner(state, new BattleAi(1, attacking: false)), 0);
+        var controls = new OfficerControls(session, new ThirdPersonSettings());
+        return (session, controls, new TacticalView(session, controls, new TacticalSettings()));
+    }
+
+    private static BattleSection Own(SkirmishSession session) => session.State.Sides[0].Brigades[0].Sections[0];
+
+    private static IReadOnlyList<IBattleCommand> Click(TacticalView view, double x, double y, double height = 0)
+    {
+        var camera = view.Camera(Aspect)!.Value;
+        var half = (camera.Height - height) * Math.Tan(new ThirdPersonSettings().FieldOfView * Math.PI / 360);
+        var yaw = camera.Yaw * Math.PI / 180;
+        var (east, north) = (x - camera.X, y - camera.Y);
+        var up = east * Math.Cos(yaw) + north * Math.Sin(yaw);
+        var right = east * Math.Sin(yaw) - north * Math.Cos(yaw);
+        return view.Update(new OfficerInput
+        {
+            Click = true,
+            PointerX = right / (2 * half * Aspect) + 0.5,
+            PointerY = up / (2 * half) + 0.5,
+        }, 0, Aspect);
+    }
+
+    private static void Pick(SkirmishSession session, TacticalView view) => Click(view,
+        SkirmishSession.Metres(Own(session).Position.X), SkirmishSession.Metres(Own(session).Position.Y),
+        BattleView.UnitHeight / 2);
+
+    [Fact]
+    public void DEP_001_a_picked_Section_is_placed_at_the_clicked_point_in_the_zone_by_command()
+    {
+        var (session, _, view) = Open();
+        var zone = view.Zone!.Value;
+        Assert.True(view.Deploying);
+        Assert.True(view.Arrived);
+        Pick(session, view);
+        Assert.Equal(Own(session).Id, view.SelectedSectionId);
+        var (x, y) = (zone.X, zone.Y + zone.Depth * 0.4f);
+
+        var sent = Click(view, x, y);
+
+        Assert.IsType<PlaceSectionCommand>(Assert.Single(sent));
+        Assert.Null(view.Refusal);
+        Assert.Equal(x, SkirmishSession.Metres(Own(session).Position.X), 0.01f);
+        Assert.Equal(y, SkirmishSession.Metres(Own(session).Position.Y), 0.01f);
+        Assert.Equal(Own(session).Id, view.SelectedSectionId);
+    }
+
+    [Fact]
+    public void DEP_001_the_battle_runs_only_once_the_player_has_finished_deploying()
+    {
+        var (session, controls, view) = Open();
+        session.Elapse(2);
+        Assert.Equal(0, session.State.Step);
+        Assert.True(session.State.Sides[1].HasDeployed);
+        // Nothing else of a battle is offered yet: no third person, no orders, no time.
+        view.Update(new OfficerInput { SwitchView = true, ToggleTime = true, Forward = true }, 1, Aspect);
+        Pick(session, view);
+        Assert.True(view.Deploying);
+        Assert.Empty(view.Offered);
+        Assert.False(view.TimeRunning);
+        Assert.Equal(90, view.Camera(Aspect)!.Value.Pitch);
+
+        Assert.IsType<FinishDeployingCommand>(Assert.Single(view.FinishDeploying()));
+
+        Assert.False(view.Deploying);
+        Assert.False(view.Active);
+        Assert.Null(view.Zone);
+        Assert.Null(view.SelectedSectionId);
+        Assert.Equal(controls.Camera!.Value.X, view.Camera(Aspect)!.Value.X);
+        session.Elapse(2);
+        Assert.True(session.State.Step > 0);
+        Assert.Empty(view.FinishDeploying());
+    }
+
+    [Fact]
+    public void DEP_001_an_Overextended_Brigade_is_not_placed_but_can_finish()
+    {
+        var (session, _, view) = Open(SupplyState.Overextended);
+        var from = Own(session).Position;
+        var zone = view.Zone!.Value;
+        Pick(session, view);
+
+        Click(view, zone.X, zone.Y + zone.Depth * 0.4f);
+
+        Assert.NotNull(view.Refusal);
+        Assert.Equal(from, Own(session).Position);
+        view.FinishDeploying();
+        Assert.False(session.State.AwaitsDeployment);
+    }
+
+    [Fact]
+    public void DEP_009_the_zone_shown_runs_along_the_played_sides_own_edge()
+    {
+        var (session, _, view) = Open();
+        var map = session.State.Map;
+        var expected = GroundRect.Between(map.DeploymentZone(0)!.Min, map.DeploymentZone(0)!.Max);
+
+        Assert.Equal(expected, view.Zone!.Value);
+    }
+
+    [Fact]
+    public void DEP_009_a_point_outside_the_zone_is_refused()
+    {
+        var (session, _, view) = Open();
+        var from = Own(session).Position;
+        Pick(session, view);
+
+        Click(view, 0, 0);
+
+        Assert.Equal("That is outside the deployment zone.", view.Refusal);
+        Assert.Equal(from, Own(session).Position);
+    }
+}

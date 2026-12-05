@@ -80,6 +80,7 @@ namespace WeirdWar.Unity
         public const string SideName = "side";
         /// <summary>A scripted run's press that decides the battle in play, in place of playing it.</summary>
         public const string ChargePress = "charge";
+        private const string PlacePress = "deploy-place";
         public const string ResultOutcomeName = "result-outcome";
         public const string ResultLessName = "result-less";
         public const string ResultMoreName = "result-more";
@@ -1215,6 +1216,18 @@ namespace WeirdWar.Unity
                     session.Fighting.Charge();
                     // The result and its Continue button are drawn and laid out.
                     for (var i = 0; i < 10; i++) yield return NextFrame();
+                    continue;
+                }
+                // The deployment screen is clicked on the battlefield, not on a button.
+                if (name == PlacePress && session.Fighting != null)
+                {
+                    if (!fight.ShowPlacing())
+                    {
+                        Debug.LogError("Placing a Section did not go through: " + fight.Tactical.Refusal);
+                        Application.Quit(1);
+                        yield break;
+                    }
+                    for (var i = 0; i < 5; i++) yield return NextFrame();
                     continue;
                 }
                 // In a battle, a press before the end must send it a command, as choosing the Officer does.

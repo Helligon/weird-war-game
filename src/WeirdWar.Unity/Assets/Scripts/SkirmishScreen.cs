@@ -43,6 +43,12 @@ namespace WeirdWar.Unity
         public const string BackdropLabelName = "backdrop-name";
         public const string ContinueName = "battle-continue";
 
+        public const string DeployName = "deploy";
+        public const string DeployTextName = "deploy-text";
+        public const string DeployFinishName = "deploy-finish";
+        public const string DeployRefusalName = "deploy-refusal";
+        public const string ZoneName = "deployment-zone";
+
         public const string TimeName = "time";
         public const string TimeTextName = "time-text";
         public const string TimeButtonName = "time-toggle";
@@ -65,6 +71,7 @@ namespace WeirdWar.Unity
         private const int Background = 0x121218;
         private const int AimLine = 0x40f0f0;
         private const int BackdropColour = 0x9a9aa8;
+        private const int ZoneColour = 0x8fa8a0;
         // Level with the Officer's head, so it shows above the Officer on screen, and thin.
         private const float AimHeight = BattleView.OfficerHeight;
         private const float AimWidth = 0.1f;
@@ -88,6 +95,7 @@ namespace WeirdWar.Unity
         // Set for a campaign battle: what Continue does once it is decided.
         private Action ended;
         private Label backdrop;
+        private Transform zone;
 
         /// <summary>The player's controls of the battle shown.</summary>
         public OfficerControls Controls { get; private set; }
@@ -134,6 +142,9 @@ namespace WeirdWar.Unity
                 backdrop = Box(overlay, BackdropLabelName, Background);
                 backdrop.text = session.Backdrop;
             }
+            // DEP-009: flat on the ground, under the cover; shown only while deploying.
+            zone = null;
+            if (Tactical.Zone is GroundRect strip) zone = Slab(ZoneName, strip, 0, 0.02f, ZoneColour);
             aimLine = Shape(world, AimName, "Cube.fbx");
             aimLine.GetComponent<MeshRenderer>().sharedMaterial = Material(AimLine, true, 0, 1);
             targetLine = Shape(world, TargetName, "Cube.fbx");
@@ -271,6 +282,27 @@ namespace WeirdWar.Unity
             return officer ? Tactical.SelectedOfficerId == other.Id : Tactical.SelectedSectionId == section.Id;
         }
 
+        /// <summary>
+        /// Screenshot runs only: picks the first own Section, places it elsewhere in the zone, then clicks outside the
+        /// zone to be refused. True if it all went so.
+        /// </summary>
+        public bool ShowPlacing()
+        {
+            if (!(Tactical.Zone is GroundRect strip)) return false;
+            var section = session.State.Sides[session.OwnSide].Brigades[0].Sections[0];
+            ClickGround(new Vector2(SkirmishSession.Metres(section.Position.X), SkirmishSession.Metres(section.Position.Y)),
+                BattleView.UnitHeight / 2);
+            var from = section.Position;
+            // Towards one end of the strip, which is its longer way.
+            ClickGround(strip.Depth > strip.Width
+                ? new Vector2(strip.X, strip.Y + strip.Depth * 0.4f)
+                : new Vector2(strip.X + strip.Width * 0.4f, strip.Y));
+            if (section.Position.Equals(from) || Tactical.Refusal != null) return false;
+            var map = GroundRect.Between(session.State.Map.Min, session.State.Map.Max);
+            ClickGround(new Vector2(map.X, map.Y));
+            return Tactical.Refusal != null;
+        }
+
         private void ClickGround(Vector2 metres, float height = 0)
         {
             var at = view.WorldToViewportPoint(new Vector3(metres.x, height, metres.y));
@@ -322,7 +354,7 @@ namespace WeirdWar.Unity
                 // A click on the order or time buttons is theirs, not one on the ground behind them.
                 var at = new Vector2((float)input.PointerX * overlay.layout.width,
                     (1 - (float)input.PointerY) * overlay.layout.height);
-                if (new[] { OrdersName, TimeName }.Any(n => overlay.Q(n) is VisualElement panel && panel.worldBound.Contains(at)))
+                if (new[] { DeployName, OrdersName, TimeName }.Any(n => overlay.Q(n) is VisualElement panel && panel.worldBound.Contains(at)))
                     input.Click = false;
                 Tactical.Update(input, seconds, view.aspect);
             }
@@ -389,6 +421,8 @@ namespace WeirdWar.Unity
                 backdrop.style.translate = new Translate(Length.Percent(-50), Length.Percent(-100));
             }
 
+            if (zone != null) zone.gameObject.SetActive(Tactical.Deploying);
+            DrawDeployment(size.TextPixels);
             DrawPicker(size.TextPixels);
             DrawOrders(size.TextPixels);
             DrawTime(size.TextPixels);
@@ -475,11 +509,48 @@ namespace WeirdWar.Unity
             }
         }
 
+        // DEP-001: what to do, why the last placing was refused and the button that finishes, at the left, clear of
+        // the map.
+        private void DrawDeployment(int textPixels)
+        {
+            var panel = overlay.Q(DeployName);
+            if (overviewOnly || !Tactical.Deploying)
+            {
+                panel?.RemoveFromHierarchy();
+                return;
+            }
+            if (panel == null)
+            {
+                panel = new VisualElement { name = DeployName, pickingMode = PickingMode.Ignore };
+                panel.style.position = Position.Absolute;
+                panel.style.left = Length.Percent(1);
+                panel.style.top = Length.Percent(35);
+                panel.style.width = Length.Percent(24);
+                panel.style.alignItems = Align.FlexStart;
+                overlay.Add(panel);
+                Line(panel, DeployTextName);
+                panel.Add(PickButton(DeployFinishName, "FINISH DEPLOYING", () =>
+                {
+                    Tactical.FinishDeploying();
+                    Draw();
+                }));
+                Line(panel, DeployRefusalName);
+            }
+            panel.Query<TextElement>().ForEach(t => t.style.fontSize = textPixels);
+            var selected = session.Labels.Where(l => l.Key == Tactical.SelectedKey).Select(l => l.Text).FirstOrDefault();
+            panel.Q<Label>(DeployTextName).text = "DEPLOY\n" + (selected == null
+                ? "Click a Section of yours"
+                : selected + "\nClick in the zone: place\nRight click: deselect");
+            var refusal = panel.Q<Label>(DeployRefusalName);
+            refusal.text = Tactical.Refusal ?? "";
+            refusal.style.display = Tactical.Refusal == null ? DisplayStyle.None : DisplayStyle.Flex;
+        }
+
         // CMD-013: the selection's current order, the orders it may be given and why the last was refused.
         private void DrawOrders(int textPixels)
         {
             var panel = overlay.Q(OrdersName);
-            if (overviewOnly || !Tactical.Arrived || Tactical.SelectedKey == null)
+            if (overviewOnly || !Tactical.Arrived || Tactical.Deploying || Tactical.SelectedKey == null)
             {
                 panel?.RemoveFromHierarchy();
                 return;
@@ -531,7 +602,7 @@ namespace WeirdWar.Unity
         private void DrawTime(int textPixels)
         {
             var panel = overlay.Q(TimeName);
-            if (overviewOnly || !Tactical.Arrived || session.Result != null)
+            if (overviewOnly || !Tactical.Arrived || Tactical.Deploying || session.Result != null)
             {
                 panel?.RemoveFromHierarchy();
                 return;
@@ -691,12 +762,13 @@ namespace WeirdWar.Unity
             mark.GetComponent<MeshRenderer>().sharedMaterial = Material(OfficerMark, true, 0);
         }
 
-        private void Slab(string name, GroundRect rect, float bottom, float height, int colour)
+        private Transform Slab(string name, GroundRect rect, float bottom, float height, int colour)
         {
             var slab = Shape(world, name, "Cube.fbx");
             slab.localPosition = new Vector3(rect.X, bottom + height / 2, rect.Y);
             slab.localScale = new Vector3(rect.Width, height, rect.Depth);
             slab.GetComponent<MeshRenderer>().sharedMaterial = Material(colour);
+            return slab;
         }
 
         // Built from meshes rather than CreatePrimitive, which wants the physics module for its colliders.

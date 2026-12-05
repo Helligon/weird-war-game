@@ -320,22 +320,32 @@ public class BattleDeploymentTests
     }
 
     [Fact]
-    public void DEP_001_nothing_is_fired_before_the_first_step_on_a_map_with_zones()
+    public void DEP_001_nothing_is_fired_until_both_sides_have_finished_deploying()
     {
         var map = Plain;
         BrigadeSetup Gun(int side) => new(Brigade(map.DefaultDeployment(side, 1)[0]).Sections,
             new BattleOfficerSetup("generic", map.DefaultDeployment(side, 1)[0], default, playerControlled: side == 0));
         var state = Start(new BattleSetup(new SideSetup("west", new[] { Gun(0) }), new SideSetup("east", new[] { Gun(1) }), map));
-        var before = state.ComputeHash();
-
-        foreach (IBattleCommand command in new IBattleCommand[] { new FireCommand(0, At(0, 0)), new OfficerFireCommand(0) })
+        var fire = new IBattleCommand[] { new FireCommand(0, At(0, 0)), new OfficerFireCommand(0) };
+        void Refused()
         {
-            var result = state.ApplyCommand(command);
-            Assert.False(result.Accepted);
-            Assert.Equal(BattleState.NotStarted, result.Reason);
+            var before = state.ComputeHash();
+            foreach (var command in fire)
+            {
+                var result = state.ApplyCommand(command);
+                Assert.False(result.Accepted);
+                Assert.Equal(BattleState.NotStarted, result.Reason);
+            }
+            Assert.Equal(before, state.ComputeHash());
         }
-        Assert.Equal(before, state.ComputeHash());
-        Assert.Empty(state.Log);
+
+        Refused();
+        Assert.True(state.ApplyCommand(new FinishDeployingCommand(0)).Accepted);
+        Refused();
+        Assert.True(state.ApplyCommand(new FinishDeployingCommand(1)).Accepted);
+
+        Assert.Equal(0, state.Step);
+        foreach (var command in fire) Assert.True(state.ApplyCommand(command).Accepted);
     }
 
     [Fact]

@@ -31,6 +31,9 @@ public class CampaignFightTests
         return s;
     }
 
+    private static void Deploy(SkirmishSession battle) =>
+        Assert.True(battle.State.ApplyCommand(new FinishDeployingCommand(battle.OwnSide)).Accepted);
+
     private static void AssertAsksWhichSide(CampaignSession s)
     {
         Assert.Null(s.ResultForm);
@@ -82,14 +85,19 @@ public class CampaignFightTests
         Assert.Equal(1 - pick, battle.Runner.AiSide);
     }
 
-    // Until #618 there is no deployment screen, so both sides are finished as the battle opens.
-    [Fact]
-    public void DEP_001_a_campaign_battle_opens_with_both_sides_deployed_and_runs()
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void DEP_001_a_campaign_battle_waits_for_the_players_to_deploy_and_then_runs(int pick)
     {
         var s = Chosen();
-        s.PlaySide(0);
+        s.PlaySide(pick);
         var battle = s.Fighting!;
+        Assert.True(battle.State.Sides[1 - pick].HasDeployed);
+        battle.Runner.Elapse(1_000_000);
+        Assert.Equal(0, battle.State.Step);
 
+        Deploy(battle);
         battle.Runner.Elapse(1_000_000);
 
         Assert.True(battle.State.Step > 0);
@@ -128,6 +136,7 @@ public class CampaignFightTests
         var s = Chosen();
         s.PlaySide(pick);
         var battle = s.Fighting!;
+        Deploy(battle);
         Assert.False(s.FinishBattle()); // not decided yet
         Assert.Single(s.State.Battles);
 

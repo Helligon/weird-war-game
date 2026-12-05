@@ -3,7 +3,9 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
+using WeirdWar.Core.Commands;
 using WeirdWar.Core.Battle;
+using WeirdWar.Core.Simulation;
 using WeirdWar.Screen;
 
 namespace WeirdWar.Unity.Tests
@@ -47,6 +49,33 @@ namespace WeirdWar.Unity.Tests
             Assert.Greater(drawn.localPosition.z - drawn.localScale.z / 2, ground.Y + ground.Depth / 2);
             Assert.AreEqual("SUPPLY ST", root.Q<Label>(SkirmishScreen.BackdropLabelName).text);
             Assert.IsNotNull(root.Q<Button>(SkirmishScreen.ContinueName));
+        }
+
+        [Test]
+        public void DEP_001_DEP_009_a_campaign_battle_shows_the_zone_and_the_finish_button_until_finished()
+        {
+            var campaign = new CampaignSession(Situations.Build("contact"));
+            var attacker = campaign.State.Brigades.First(b => b.Faction == "east" && Reach.Of(campaign.State, "east", b.Id).Attacks.Count > 0);
+            Assert.IsTrue(campaign.Send(new MoveBrigadeCommand("east", attacker.Id, Reach.Of(campaign.State, "east", attacker.Id).Attacks[0].Path)));
+            Assert.IsTrue(campaign.Fight());
+            Assert.IsTrue(campaign.Reinforce(campaign.Battle.Reinforcements.Count - 1));
+            Assert.IsTrue(campaign.Reinforce(campaign.Battle.Reinforcements.Count - 1));
+            Assert.IsTrue(campaign.PlaySide(1));
+            var screen = host.AddComponent<SkirmishScreen>();
+
+            screen.Fight(campaign.Fighting, host.GetComponent<Camera>(), root, false, () => { });
+
+            var zone = host.GetComponentsInChildren<Transform>().Single(t => t.name == SkirmishScreen.ZoneName);
+            Assert.AreEqual(screen.Tactical.Zone.Value.X, zone.localPosition.x);
+            Assert.IsNotNull(root.Q<Button>(SkirmishScreen.DeployFinishName));
+            Assert.IsNull(root.Q(SkirmishScreen.OrdersName));
+            Assert.IsNull(root.Q(SkirmishScreen.TimeName));
+
+            screen.Tactical.FinishDeploying();
+            screen.Draw();
+
+            Assert.IsFalse(zone.gameObject.activeSelf);
+            Assert.IsNull(root.Q(SkirmishScreen.DeployName));
         }
 
         [Test]
