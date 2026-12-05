@@ -173,14 +173,17 @@ public class BattleMovementTests
     [Fact]
     public void MUL_015_the_hash_covers_the_map_and_sprint_and_the_battle_replays()
     {
+        // Set without a command: the logged command differs too, and would hide sprint missing from the Section's hash.
         var walking = Battle();
-        // Not silenced: a replay has Sections firing by themselves (DAI-006).
-        var sprinting = new BattleState(Settings(), 1, Setup(), SectionTypeTable.LoadShipped(), TestHits.Shipped, TestHits.Rules);
-        Do(walking, new MoveCommand(0, At(30, 0)));
-        Do(sprinting, new MoveCommand(0, true, At(30, 0)));
-        Assert.NotEqual(walking.ComputeHash(), sprinting.ComputeHash());
+        var hurrying = Battle();
+        Section(walking, 0).Move(new[] { At(30, 0) }, false);
+        Section(hurrying, 0).Move(new[] { At(30, 0) }, true);
+        Assert.NotEqual(walking.ComputeHash(), hurrying.ComputeHash());
         Assert.NotEqual(Battle().ComputeHash(), Battle(Map(first: BattleEdge.North)).ComputeHash());
 
+        // Not silenced: a replay has Sections firing by themselves (DAI-006).
+        var sprinting = new BattleState(Settings(), 1, Setup(), SectionTypeTable.LoadShipped(), TestHits.Shipped, TestHits.Rules);
+        Do(sprinting, new MoveCommand(0, true, At(30, 0)));
         Steps(sprinting, 3);
         Do(sprinting, new FallBackCommand(2));
         Steps(sprinting, 20);
