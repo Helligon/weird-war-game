@@ -110,6 +110,8 @@ Every tunable value in one place, generated from the **Parameters** tables in th
 | P-DAI-01 | Nearby cover distance (DAI-001) | 25 m (Spike 2 placeholder) | proposed | [[default-ai-behaviour]] |
 | P-DAI-02 | Protect distance: how far in front of the protected Section an uncontrolled officer stands (DAI-005, DEC-102) | 6 m (Spike 2 placeholder) | proposed | [[default-ai-behaviour]] |
 | P-DAI-03 | Time between an uncontrolled officer's shots (DAI-005, DEC-102) | 2 s (Spike 2 placeholder) | proposed | [[default-ai-behaviour]] |
+| P-DAI-05 | Extra spread of an uncontrolled officer's shots, in tenths of a degree (DAI-007) | 30 | placeholder | [[default-ai-behaviour]] |
+| P-DAI-06 | An uncontrolled officer's firing interval, as a percentage of its weapon's (DAI-007) | 200 | placeholder | [[default-ai-behaviour]] |
 | P-DEP-01 | Terrain → pattern weights | – | open | [[deployment]] |
 | P-DEP-02 | Max Brigades per side (= 2) | – | decided | [[deployment]] |
 | P-DEP-03 | Overextended reinforcement timer (longer than P-DEP-05; DEC-111 removed the separate Low tier and the longest-timer row; its number, 04, is not reused) | – | open | [[deployment]] |
