@@ -506,7 +506,7 @@ namespace WeirdWar.Core.Battle
 
         // Rounded away from zero: rounding down can stop a follow 1 raw unit short for good, as both parts of so
         // small a gap come to 0. A walk to a waypoint needs no such thing: it moves straight onto it at the end.
-        private static Fixed PartUp(Fixed component, Fixed length, Fixed step)
+        internal static Fixed PartUp(Fixed component, Fixed length, Fixed step)
         {
             var away = component.Raw < 0 ? 1 - length.Raw : length.Raw - 1;
             return Fixed.FromRaw(checked(component.Raw * step.Raw + away) / length.Raw);
@@ -576,11 +576,25 @@ namespace WeirdWar.Core.Battle
             Weapon = settings.Weapon(BattleSettings.OfficerKey);
             FiringInterval = Weapon.FiringInterval(settings.StepsPerSecond);
             _movingSpread = settings.MovingSpread;
+            IsPlayerControlled = setup.PlayerControlled;
+            _aiSpread = settings.OfficerAiSpread;
+            // The longer of P-DAI-03 and the weapon's interval stretched by P-DAI-06, so never faster than the weapon.
+            var stretched = checked((int)(((long)FiringInterval * settings.OfficerAiIntervalPercent + 99) / 100));
+            var least = checked(settings.OfficerAiFiringSeconds * settings.StepsPerSecond);
+            _aiFiringInterval = least > stretched ? least : stretched;
             StepDistance = BattleSettings.StepDistance(settings.WalkSpeed(BattleSettings.OfficerKey), settings.StepsPerSecond);
             SprintDistance = BattleSettings.StepDistance(settings.SprintSpeed(BattleSettings.OfficerKey), settings.StepsPerSecond);
         }
 
         private readonly int _movingSpread;
+        private readonly int _aiSpread;
+        private readonly int _aiFiringInterval;
+
+        /// <summary>Whether a player controls this Officer; the AI runs every other one (DAI-005).</summary>
+        public bool IsPlayerControlled { get; }
+
+        // Whether this step moved the Officer to keep up with a Section (DAI-005).
+        internal bool IsFollowing { get; private set; }
 
         /// <summary>The Officer's number in this battle, from 0 in setup order.</summary>
         public int Id { get; }
@@ -620,9 +634,21 @@ namespace WeirdWar.Core.Battle
         /// <summary>One step's walk or sprint, stopping at the map's edge.</summary>
         internal void Walk()
         {
+            IsFollowing = false;
             if (IsDead || !(Heading is FixedAngle heading)) return;
             var moved = Position + new FixedVector2(heading.Cos(), heading.Sin()) * (IsSprinting ? SprintDistance : StepDistance);
             Position = new FixedVector2(Within(moved.X, _map.Min.X, _map.Max.X), Within(moved.Y, _map.Min.Y, _map.Max.Y));
+        }
+
+        /// <summary>One step's walk towards a Section, no nearer than <paramref name="distance"/> (DAI-005, CMD-010).</summary>
+        internal void Follow(FixedVector2 ward, Fixed distance)
+        {
+            var delta = ward - Position;
+            var length = delta.Length;
+            if (length <= distance) return;
+            var step = length - distance < StepDistance ? length - distance : StepDistance;
+            Position += new FixedVector2(BattleSection.PartUp(delta.X, length, step), BattleSection.PartUp(delta.Y, length, step));
+            IsFollowing = true;
         }
 
         private static Fixed Within(Fixed value, Fixed low, Fixed high) => value < low ? low : value > high ? high : value;
@@ -638,8 +664,9 @@ namespace WeirdWar.Core.Battle
         /// <summary>Fires along the aim, with the same shot model as a Section's Units (HIE-012, HIE-016).</summary>
         internal void Fire(BattleState state)
         {
-            // Moving widens the spread (CMD-023).
-            var spread = Weapon.Spread + (Heading != null ? _movingSpread : 0);
+            // Moving widens the spread (CMD-023), and so does AI control (DAI-007, PCH-014).
+            var spread = Weapon.Spread + (Heading != null || IsFollowing ? _movingSpread : 0)
+                + (IsPlayerControlled ? 0 : _aiSpread);
             for (var shot = 0; shot < Weapon.ShotsPerFiring; shot++)
             {
                 var fired = Ballistics.Shoot(state, this, Facing, spread);
@@ -648,7 +675,7 @@ namespace WeirdWar.Core.Battle
                 fired.Section?.Hit(state.Hits, fired.Damage, WeaponKind.Ordinary, fired.LowCoverDefence);
                 fired.Officer?.Hit(fired.Damage, fired.LowCoverDefence);
             }
-            NextFiringStep = checked(state.Step + FiringInterval);
+            NextFiringStep = checked(state.Step + (IsPlayerControlled ? FiringInterval : _aiFiringInterval));
         }
 
         /// <summary>A hit by a shot: only low cover takes anything off it (HIE-017).</summary>

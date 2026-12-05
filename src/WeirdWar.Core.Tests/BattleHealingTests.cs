@@ -23,11 +23,11 @@ public class BattleHealingTests
                 new SideSetup("red", new[]
                 {
                     new BrigadeSetup(new[] { Setup("riflemen", 10, 0), Setup("medic", medicHealth, medicX) }.Concat(others).ToArray(),
-                        new BattleOfficerSetup("generic", At(-90, 0), default)),
+                        new BattleOfficerSetup("generic", At(-90, 0), default, playerControlled: true)),
                 }),
                 new SideSetup("blue", new[]
                 {
-                    new BrigadeSetup(new[] { Setup("riflemen", 6, 40) }, new BattleOfficerSetup("generic", At(90, 0), default)),
+                    new BrigadeSetup(new[] { Setup("riflemen", 6, 40) }, new BattleOfficerSetup("generic", At(90, 0), default, playerControlled: true)),
                 }),
                 new BattleMap(At(-100, -100), At(100, 100), BattleEdge.West, BattleEdge.East)),
             SectionTypeTable.LoadShipped(), TestHits.Shipped, TestHits.Rules).HoldFire();

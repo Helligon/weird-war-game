@@ -21,8 +21,8 @@ namespace WeirdWar.Core.Battle
     }
 
     /// <summary>
-    /// What Sections do on their own: moving when they have no orders, and firing with or without an engagement
-    /// order. A Section is in reach when it can hit from where it stands. Shots follow the ordinary model (HIE-012), so
+    /// What Sections and uncontrolled Officers do on their own: moving when they have no orders, and firing with or
+    /// without an engagement order. A Section is in reach when it can hit from where it stands. Shots follow the ordinary model (HIE-012), so
     /// anything in the way is hit.
     /// </summary>
     internal static class Engagement
@@ -44,7 +44,7 @@ namespace WeirdWar.Core.Battle
         {
             if (section.IsDestroyed || section.IsRouting || section.HasEscaped || !section.HasNoOrders || section.HoldsByDefault)
                 return;
-            var enemies = Enemies(state, section).SelectMany(e => e.Points).ToList();
+            var enemies = Enemies(state, state.SideOf(section)).SelectMany(e => e.Points).ToList();
             if (enemies.Count == 0) return;
             var enemy = enemies.OrderBy(p => (p - section.Position).Length).First();
             var inRange = InReach(section, enemies) != null;
@@ -76,6 +76,32 @@ namespace WeirdWar.Core.Battle
         private static bool BacksAway(FixedVector2 from, FixedVector2 to, FixedVector2 enemy) =>
             FixedVector2.Dot(to - from, enemy - to) < Fixed.Zero;
 
+        /// <summary>
+        /// One step of an uncontrolled Officer's Protect (DAI-005): towards the nearest friendly Section, as
+        /// CMD-010's walk, to within P-DAI-02 of it. With none left it stays where it is.
+        /// </summary>
+        public static void Advance(BattleState state, BattleOfficer officer)
+        {
+            if (officer.IsPlayerControlled || officer.IsDead) return;
+            // Ordering keeps setup order on a tie.
+            var ward = state.SideOf(officer).Brigades.SelectMany(brigade => brigade.Sections)
+                .Where(s => !s.IsDestroyed && !s.HasEscaped)
+                .OrderBy(s => (s.Position - officer.Position).Length)
+                .FirstOrDefault();
+            if (ward != null) officer.Follow(ward.Position, state.Settings.OfficerProtectDistance);
+        }
+
+        /// <summary>An uncontrolled Officer fires at the nearest enemy it can reach from here (DAI-005, CMD-010).</summary>
+        public static void Fire(BattleState state, BattleOfficer officer)
+        {
+            if (officer.IsPlayerControlled || officer.IsDead || officer.CannotFire(state.Step) != null) return;
+            var points = Enemies(state, state.SideOf(officer)).SelectMany(enemy => enemy.Points);
+            if (!(InReach(officer.Position, officer.Weapon, points) is FixedVector2 aim) || aim.Equals(officer.Position)) return;
+            var to = aim - officer.Position;
+            officer.Facing = FixedAngle.Atan2(to.Y, to.X);
+            officer.Fire(state);
+        }
+
         private static FixedVector2? Aim(BattleState state, BattleSection section)
         {
             // An order whose Section is gone is no order, and the default applies (DAI-006).
@@ -94,7 +120,7 @@ namespace WeirdWar.Core.Battle
             if (section.Protected == null || section.Protected.IsDestroyed || section.Protected.HasEscaped)
                 return Default(state, section);
             // CMD-010: the nearest enemy, Section or Officer, that can be reached from here.
-            return InReach(section, Enemies(state, section).SelectMany(enemy => enemy.Points));
+            return InReach(section, Enemies(state, state.SideOf(section)).SelectMany(enemy => enemy.Points));
         }
 
         // A holding Section that cannot reach what it was ordered at still fires at enemies in range (DAI-004).
@@ -104,15 +130,14 @@ namespace WeirdWar.Core.Battle
         // DAI-006: the nearest enemy in range, preferring one that is attacking.
         private static FixedVector2? Default(BattleState state, BattleSection section)
         {
-            var enemies = Enemies(state, section).ToList();
+            var enemies = Enemies(state, state.SideOf(section)).ToList();
             return InReach(section, enemies.Where(e => section.IsAttackedBy(e.Attacker, state.Step)).SelectMany(e => e.Points))
                 ?? InReach(section, enemies.SelectMany(e => e.Points));
         }
 
         // Each enemy Section and living Officer: where it can be aimed at, and its number as an attacker.
-        private static IEnumerable<(int Attacker, IEnumerable<FixedVector2> Points)> Enemies(BattleState state, BattleSection section)
+        private static IEnumerable<(int Attacker, IEnumerable<FixedVector2> Points)> Enemies(BattleState state, BattleSide own)
         {
-            var own = state.SideOf(section);
             foreach (var brigade in state.Sides.Where(side => side != own).SelectMany(side => side.Brigades))
             {
                 foreach (var enemy in brigade.Sections)
@@ -122,15 +147,18 @@ namespace WeirdWar.Core.Battle
             }
         }
 
+        private static FixedVector2? InReach(BattleSection section, IEnumerable<FixedVector2> points) =>
+            InReach(section.Position, section.Weapon, points);
+
         /// <summary>The nearest of the points within weapon range, the first on a tie, or null.</summary>
-        private static FixedVector2? InReach(BattleSection section, IEnumerable<FixedVector2> points)
+        private static FixedVector2? InReach(FixedVector2 from, Weapon weapon, IEnumerable<FixedVector2> points)
         {
-            var range = Fixed.FromInt(section.Weapon.Range);
+            var range = Fixed.FromInt(weapon.Range);
             FixedVector2? nearest = null;
             var best = Fixed.Zero;
             foreach (var point in points)
             {
-                var distance = (point - section.Position).Length;
+                var distance = (point - from).Length;
                 if (distance > range || (nearest != null && distance >= best)) continue;
                 nearest = point;
                 best = distance;

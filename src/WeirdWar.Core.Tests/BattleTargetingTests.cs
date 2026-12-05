@@ -12,7 +12,7 @@ public class BattleTargetingTests
         "\"P-CMD-10\":{\"riflemen\":1000,\"heavy-infantry\":1000,\"field-gun\":1000,\"officer\":1000}," +
         "\"weapons\":{\"riflemen\":\"rifle\",\"heavy-infantry\":\"rifle\",\"field-gun\":\"rifle\",\"officer\":\"rifle\"}," +
         "\"P-CMD-05\":{\"rifle\":50},\"P-CMD-06\":{\"rifle\":60},\"P-CMD-07\":{\"rifle\":0},\"P-CMD-08\":0," +
-        "\"P-CMD-11\":{\"rifle\":1},\"P-CMD-12\":50,\"P-CMD-13\":{\"rifle\":1},\"P-CMD-14\":200,\"P-CMD-15\":500," +
+        "\"P-CMD-11\":{\"rifle\":1},\"P-CMD-12\":50,\"P-CMD-13\":{\"rifle\":1},\"P-CMD-14\":200,\"P-CMD-15\":500,\"P-DAI-02\":6,\"P-DAI-03\":2,\"P-DAI-05\":30,\"P-DAI-06\":200," +
         "\"P-HIE-05\":20,\"P-MOR-05\":{\"well-supplied\":10,\"overextended\":-10,\"casualty\":-1,\"casualty-health-percent\":2,\"friendly-destroyed\":-10,\"friendly-routed\":-5,\"enemy-destroyed\":5,\"officer-death\":-10,\"nearby\":20,\"cover-recovery-factor\":2},\"P-MOR-06\":1,\"P-MOR-09\":5,\"P-PCH-01\":20,\"P-ROS-02\":{\"health-per-minute\":60,\"reach\":10},\"P-HIE-02\":{\"officer\":6}}";
 
     private static FixedVector2 At(int x, int y) => new(Fixed.FromInt(x), Fixed.FromInt(y));
@@ -28,8 +28,8 @@ public class BattleTargetingTests
     {
         var map = new BattleMap(At(-500, -500), At(500, 500), BattleEdge.West, BattleEdge.East);
         var setup = new BattleSetup(
-            new SideSetup("red", new[] { new BrigadeSetup(red, new BattleOfficerSetup("generic", At(-400, -400), default)) }),
-            new SideSetup("blue", new[] { new BrigadeSetup(blue, new BattleOfficerSetup("generic", blueOfficer ?? At(400, 400), default)) }),
+            new SideSetup("red", new[] { new BrigadeSetup(red, new BattleOfficerSetup("generic", At(-400, -400), default, playerControlled: true)) }),
+            new SideSetup("blue", new[] { new BrigadeSetup(blue, new BattleOfficerSetup("generic", blueOfficer ?? At(400, 400), default, playerControlled: true)) }),
             map);
         return new BattleState(BattleSettings.Parse(Json), seed, setup, SectionTypeTable.LoadShipped(), TestHits.Shipped, TestHits.Rules);
     }

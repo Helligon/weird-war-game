@@ -12,7 +12,7 @@ public class BattleMoraleTests
 
     private static BrigadeSetup Brigade(int? baseMorale, SupplyState supply = SupplyState.Supplied) => new(
         new[] { new SectionSetup("riflemen", 10, default, default), new SectionSetup("riflemen", 10, default, default) },
-        new BattleOfficerSetup("generic", default, default), baseMorale: baseMorale, supply: supply);
+        new BattleOfficerSetup("generic", default, default, playerControlled: true), baseMorale: baseMorale, supply: supply);
 
     private static BattleSetup Setup(BrigadeSetup red, BrigadeSetup? blue = null) =>
         new(new SideSetup("red", new[] { red }), new SideSetup("blue", new[] { blue ?? Brigade(null) }),

@@ -26,12 +26,12 @@ public class BattleMoraleRecoveryTests
             new SideSetup("red", new[]
             {
                 new BrigadeSetup(new[] { Riflemen(At(0, 0)) },
-                    new BattleOfficerSetup("generic", At(-officerDistance, 0), default), baseMorale: 50, supply: supply),
+                    new BattleOfficerSetup("generic", At(-officerDistance, 0), default, playerControlled: true), baseMorale: 50, supply: supply),
             }),
             new SideSetup("blue", new[]
             {
                 // Within 20 m of Section 0, so an enemy Officer is there to be ignored.
-                new BrigadeSetup(new[] { Riflemen(At(30, 0)) }, new BattleOfficerSetup("generic", At(0, 10), default), baseMorale: 50),
+                new BrigadeSetup(new[] { Riflemen(At(30, 0)) }, new BattleOfficerSetup("generic", At(0, 10), default, playerControlled: true), baseMorale: 50),
             }),
             new BattleMap(At(-100, -100), At(100, 100), BattleEdge.West, BattleEdge.East,
                 new CoverObject(At(1, -1), At(2, 1)))),

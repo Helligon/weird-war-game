@@ -15,7 +15,7 @@ public class BattleEndTests
 
     private static BrigadeSetup Brigade(params FixedVector2[] positions) => new(
         positions.Select(p => new SectionSetup("riflemen", Full, p, default)).ToArray(),
-        new BattleOfficerSetup("generic", At(0, 90), default), baseMorale: 50);
+        new BattleOfficerSetup("generic", At(0, 90), default, playerControlled: true), baseMorale: 50);
 
     private static BattleRules Rules(string id, string value) => new(ParameterTable.Parse(string.Join("\n",
         File.ReadAllLines(ParameterTable.ShippedPath("parameters.txt"))
