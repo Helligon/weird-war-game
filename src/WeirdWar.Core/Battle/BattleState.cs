@@ -99,7 +99,7 @@ namespace WeirdWar.Core.Battle
 
         internal void Record(BattleShot shot) => _shots.Add(shot);
 
-        /// <summary>Takes one fixed step, in which Sections (CMD-005) and Officers walk, protectors keep up
+        /// <summary>Takes one fixed step, in which Sections (CMD-005) and Officers (CMD-018) walk, protectors keep up
         /// (CMD-010), Sections with no orders move (DAI-001), uncontrolled Officers keep up and fire (DAI-005) and
         /// Sections fire when they can (DAI-006). Nothing else moves the clock.</summary>
         public void Advance()
@@ -311,6 +311,12 @@ namespace WeirdWar.Core.Battle
                         officer.IsSprinting ? 1 : 0, officer.StepDistance.Raw, officer.SprintDistance.Raw));
                     text.Append(string.Format(CultureInfo.InvariantCulture, "player={0} following={1}\n",
                         officer.IsPlayerControlled ? 1 : 0, officer.IsFollowing ? 1 : 0));
+                    text.Append(string.Format(CultureInfo.InvariantCulture, "order={0} stoppending={1}",
+                        officer.Order, officer.StopPending ? 1 : 0));
+                    for (var i = 0; i < officer.Waypoints.Count; i++)
+                        text.Append(string.Format(CultureInfo.InvariantCulture, " {0},{1},{2}",
+                            officer.Waypoints[i].X.Raw, officer.Waypoints[i].Y.Raw, officer.Sprints[i] ? 1 : 0));
+                    text.Append('\n');
                     text.Append(string.Format(CultureInfo.InvariantCulture,
                         "weapon={0} range={1} interval={2} spread={3} shots={4} damage={5} next={6}\n",
                         officer.Weapon.Id, officer.Weapon.Range, officer.FiringInterval, officer.Weapon.Spread,

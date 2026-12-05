@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 
@@ -109,5 +111,89 @@ namespace WeirdWar.Core.Battle
         private protected override string? Validate(BattleState state, BattleOfficer officer) => officer.CannotFire(state.Step);
 
         private protected override void Apply(BattleState state, BattleOfficer officer) => officer.Fire(state);
+    }
+
+    /// <summary>
+    /// A tactical-view order to an Officer no player controls (CMD-018). The Officer must exist and be alive.
+    /// </summary>
+    public abstract class OfficerOrderCommand : IBattleCommand
+    {
+        private protected OfficerOrderCommand(int officerId) { OfficerId = officerId; }
+
+        /// <summary><see cref="BattleOfficer.Id"/>.</summary>
+        public int OfficerId { get; }
+
+        public abstract string Canonical { get; }
+
+        public string? Validate(BattleState state)
+        {
+            var officer = state.Officers.FirstOrDefault(o => o.Id == OfficerId);
+            if (officer == null) return "There is no Officer " + OfficerId.ToString(CultureInfo.InvariantCulture) + ".";
+            if (officer.IsPlayerControlled) return "The player's own Officer takes no orders.";
+            if (officer.IsDead) return "That Officer is dead.";
+            return Validate(state, officer);
+        }
+
+        public void Apply(BattleState state) => Apply(state.Officers.First(o => o.Id == OfficerId));
+
+        private protected virtual string? Validate(BattleState state, BattleOfficer officer) => null;
+
+        private protected abstract void Apply(BattleOfficer officer);
+
+        private protected string Name(string order) => order + " " + OfficerId.ToString(CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>Move for an Officer (CMD-018), as <see cref="MoveCommand"/>.</summary>
+    public sealed class OfficerWaypointsCommand : OfficerOrderCommand
+    {
+        public OfficerWaypointsCommand(int officerId, params FixedVector2[] waypoints) : this(officerId, false, waypoints) { }
+
+        public OfficerWaypointsCommand(int officerId, bool sprint, params FixedVector2[] waypoints) : base(officerId)
+        {
+            Sprint = sprint;
+            Waypoints = Array.AsReadOnly((FixedVector2[])(waypoints ?? throw new ArgumentNullException(nameof(waypoints))).Clone());
+        }
+
+        public IReadOnlyList<FixedVector2> Waypoints { get; }
+
+        public bool Sprint { get; }
+
+        public override string Canonical =>
+            Name("officerwaypoints") + (Sprint ? " sprint" : "") + MoveCommand.Points(Waypoints);
+
+        private protected override string? Validate(BattleState state, BattleOfficer officer) =>
+            MoveCommand.Refusal(state, "An Officer", officer.Waypoints.Count, Waypoints);
+
+        private protected override void Apply(BattleOfficer officer) => officer.MoveTo(Waypoints, Sprint);
+    }
+
+    /// <summary>Stop for an Officer (CMD-018, CMD-006). <see cref="OfficerStopCommand"/> is the third-person one.</summary>
+    public sealed class OfficerHoldCommand : OfficerOrderCommand
+    {
+        public OfficerHoldCommand(int officerId) : base(officerId) { }
+
+        public override string Canonical => Name("officerhold");
+
+        private protected override void Apply(BattleOfficer officer) => officer.Hold();
+    }
+
+    /// <summary>Clear waypoints for an Officer (CMD-018, CMD-007).</summary>
+    public sealed class OfficerClearWaypointsCommand : OfficerOrderCommand
+    {
+        public OfficerClearWaypointsCommand(int officerId) : base(officerId) { }
+
+        public override string Canonical => Name("officerclearwaypoints");
+
+        private protected override void Apply(BattleOfficer officer) => officer.ClearWaypoints();
+    }
+
+    /// <summary>Fall back for an Officer (CMD-018, CMD-011).</summary>
+    public sealed class OfficerFallBackCommand : OfficerOrderCommand
+    {
+        public OfficerFallBackCommand(int officerId) : base(officerId) { }
+
+        public override string Canonical => Name("officerfallback");
+
+        private protected override void Apply(BattleOfficer officer) => officer.FallBack();
     }
 }

@@ -51,16 +51,21 @@ namespace WeirdWar.Core.Battle
 
         public bool Sprint { get; }
 
-        public override string Canonical => Name("move") + (Sprint ? " sprint" : "") + string.Concat(Waypoints.Select(w =>
+        public override string Canonical => Name("move") + (Sprint ? " sprint" : "") + Points(Waypoints);
+
+        internal static string Points(IReadOnlyList<FixedVector2> points) => string.Concat(points.Select(w =>
             string.Format(CultureInfo.InvariantCulture, " {0},{1}", w.X.Raw, w.Y.Raw)));
 
-        private protected override string? Validate(BattleState state, BattleSection section)
+        private protected override string? Validate(BattleState state, BattleSection section) =>
+            Refusal(state, "A Section", section.Waypoints.Count, Waypoints);
+
+        // Shared with an Officer's Move (CMD-018).
+        internal static string? Refusal(BattleState state, string who, int queued, IReadOnlyList<FixedVector2> added)
         {
-            if (Waypoints.Count == 0) return "A Move needs at least one waypoint.";
-            if (Waypoints.Count > state.Settings.MaxWaypoints - section.Waypoints.Count)
-                return "A Section can have at most " + state.Settings.MaxWaypoints.ToString(CultureInfo.InvariantCulture) + " waypoints.";
-            if (!Waypoints.All(state.Map.Contains)) return "That is off the battlefield.";
-            return null;
+            if (added.Count == 0) return "A Move needs at least one waypoint.";
+            if (added.Count > state.Settings.MaxWaypoints - queued)
+                return who + " can have at most " + state.Settings.MaxWaypoints.ToString(CultureInfo.InvariantCulture) + " waypoints.";
+            return added.All(state.Map.Contains) ? null : "That is off the battlefield.";
         }
 
         private protected override void Apply(BattleSection section) => section.Move(Waypoints, Sprint);

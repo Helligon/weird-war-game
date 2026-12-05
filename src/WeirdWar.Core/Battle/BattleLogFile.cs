@@ -210,6 +210,10 @@ namespace WeirdWar.Core.Battle
                 "officerstop" => new OfficerStopCommand(id),
                 "officeraim" => new OfficerAimCommand(id, ReadAngle(words[2])),
                 "officerfire" => new OfficerFireCommand(id),
+                "officerwaypoints" => ReadOfficerWaypoints(id, words),
+                "officerhold" => new OfficerHoldCommand(id),
+                "officerclearwaypoints" => new OfficerClearWaypointsCommand(id),
+                "officerfallback" => new OfficerFallBackCommand(id),
                 _ => throw new FormatException("Unknown command \"" + text + "\"."),
             };
             // Anything extra or oddly written does not come back the same.
@@ -218,8 +222,20 @@ namespace WeirdWar.Core.Battle
 
         private static IBattleCommand ReadMove(int id, string[] words)
         {
+            var (sprint, points) = ReadWaypoints(words);
+            return new MoveCommand(id, sprint, points);
+        }
+
+        private static IBattleCommand ReadOfficerWaypoints(int id, string[] words)
+        {
+            var (sprint, points) = ReadWaypoints(words);
+            return new OfficerWaypointsCommand(id, sprint, points);
+        }
+
+        private static (bool Sprint, FixedVector2[] Points) ReadWaypoints(string[] words)
+        {
             var sprint = words.Length > 2 && words[2] == "sprint";
-            return new MoveCommand(id, sprint, words.Skip(sprint ? 3 : 2).Select(ReadPair).ToArray());
+            return (sprint, words.Skip(sprint ? 3 : 2).Select(ReadPair).ToArray());
         }
 
         private static IBattleCommand ReadTargetGround(int id, string[] area) =>
