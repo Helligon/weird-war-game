@@ -220,8 +220,9 @@ public class BattleOrderTests
             .Where(t => typeof(IBattleCommand).IsAssignableFrom(t) && !t.IsAbstract && !t.IsInterface).ToList();
 
         Assert.NotEmpty(commands);
-        // An Officer is its own Unit, in no Section (HIE-006), and takes its own actions (PCH-009).
-        Assert.All(commands, t => Assert.True(
+        // An Officer is its own Unit, in no Section (HIE-006), and takes its own actions (PCH-009). Choosing the
+        // Officer to play is no order (PCH-002).
+        Assert.All(commands.Except(new[] { typeof(ChooseOfficerCommand) }), t => Assert.True(
             typeof(SectionCommand).IsAssignableFrom(t) || typeof(OfficerCommand).IsAssignableFrom(t), t.Name));
         Assert.All(commands.SelectMany(t => t.GetProperties()), p => Assert.DoesNotContain("Unit", p.Name));
     }

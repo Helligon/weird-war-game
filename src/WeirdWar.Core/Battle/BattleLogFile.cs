@@ -55,6 +55,7 @@ namespace WeirdWar.Core.Battle
                 ["sides"] = state.Setup.Sides.Select(side => new Dictionary<string, object?>
                 {
                     ["faction"] = side.FactionId,
+                    ["playerChooses"] = side.PlayerChooses,
                     ["brigades"] = side.Brigades.Select(brigade => new Dictionary<string, object?>
                     {
                         ["moraleBonus"] = brigade.DefenderBonus.MoralePoints,
@@ -172,7 +173,7 @@ namespace WeirdWar.Core.Battle
                         Flag(officer, "player")),
                     new DefenderBonus(Int(Field(brigade, "moraleBonus")), Int(Field(brigade, "defenceBonus"))),
                     Field(brigade, "baseMorale") is object morale ? Int(morale) : (int?)null, ReadSupply(Text(brigade, "supply")));
-            }));
+            }), Flag(side, "playerChooses"));
 
         private static SupplyState ReadSupply(string text) => text switch
         {
@@ -204,6 +205,7 @@ namespace WeirdWar.Core.Battle
                 "targetground" => ReadTargetGround(id, words[2].Split(',')),
                 "protect" => new ProtectCommand(id, Number(words[2])),
                 "fallback" => new FallBackCommand(id),
+                "chooseofficer" => new ChooseOfficerCommand(id),
                 "officermove" => new OfficerMoveCommand(id, ReadAngle(words[2]), words.Length > 3),
                 "officerstop" => new OfficerStopCommand(id),
                 "officeraim" => new OfficerAimCommand(id, ReadAngle(words[2])),

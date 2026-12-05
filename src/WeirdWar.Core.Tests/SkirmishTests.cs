@@ -39,7 +39,7 @@ public class SkirmishTests
     [InlineData(CoverHeight.Tall)]
     public void BMP_005_a_Section_moved_next_to_a_block_takes_that_cover(CoverHeight height)
     {
-        var state = Start(Load()).State;
+        var state = Chosen().State;
         var section = state.Sides[0].Brigades[0].Sections[0];
         var block = state.Map.Cover.Where(c => c.Height == height)
             .OrderBy(c => (c.NearestPoint(section.Position) - section.Position).Length).First();
@@ -82,10 +82,19 @@ public class SkirmishTests
         Assert.InRange(state.Step / (double)settings.StepsPerSecond, 60, 90);
     }
 
+    // The shipped skirmish with its first Officer chosen, so that the clock runs (PCH-002).
+    private static BattleRunner Chosen()
+    {
+        var runner = Start(Load());
+        Assert.True(runner.State.ApplyCommand(
+            new ChooseOfficerCommand(runner.State.Sides[0].Brigades[0].Officer.Id)).Accepted);
+        return runner;
+    }
+
     // The same orders at the same steps, however the real time is cut into frames.
     private static string Run(double frame)
     {
-        var runner = Start(Load());
+        var runner = Chosen();
         var id = runner.State.Sides[0].Brigades[0].Sections[0].Id;
         Assert.True(runner.State.ApplyCommand(new MoveCommand(id, new FixedVector2(default, default))).Accepted);
         var total = 0L;
@@ -107,34 +116,44 @@ public class SkirmishTests
         Assert.Equal(1, skirmish.AiSide);
         Assert.False(skirmish.AiAttacking);
         Assert.All(skirmish.Setup.Sides, side => Assert.Equal(
-            new[] { "riflemen", "riflemen", "shotgunners", "heavy-infantry", "medic" },
-            Assert.Single(side.Brigades).Sections.Select(s => s.TypeId)));
-        Assert.True(skirmish.Setup.Sides[0].Brigades[0].Officer.PlayerControlled);
-        Assert.False(skirmish.Setup.Sides[1].Brigades[0].Officer.PlayerControlled);
+            new[] { "riflemen", "riflemen", "medic", "shotgunners", "heavy-infantry" }.OrderBy(t => t),
+            side.Brigades.SelectMany(b => b.Sections).Select(s => s.TypeId).OrderBy(t => t)));
+        Assert.Single(skirmish.Setup.Sides[1].Brigades);
+        Assert.False(skirmish.Setup.Sides[1].PlayerChooses);
+    }
+
+    [Fact]
+    public void PCH_002_the_shipped_skirmish_gives_the_player_two_Officers_to_choose_from()
+    {
+        var side = Load().Setup.Sides[0];
+
+        Assert.True(side.PlayerChooses);
+        Assert.Equal(2, side.Brigades.Count);
+        Assert.All(side.Brigades, brigade => Assert.False(brigade.Officer.PlayerControlled));
     }
 
     [Fact]
     public void AIO_008_the_runner_commands_the_AI_side_before_each_step()
     {
-        var runner = Start(Load());
+        var runner = Chosen();
 
         Assert.Equal(1, runner.Elapse(33_334));
 
         // Its orders are logged at step 0, so they were given before the first step.
-        Assert.NotEmpty(runner.State.Log);
+        Assert.NotEmpty(runner.State.Log.Skip(1));
         Assert.All(runner.State.Log, entry => Assert.Equal(0, entry.Step));
     }
 
     [Fact]
     public void AIO_008_a_paused_runner_takes_no_step_and_gives_no_AI_order()
     {
-        var runner = Start(Load());
+        var runner = Chosen();
         var before = runner.State.ComputeHash();
         runner.Paused = true;
 
         Assert.Equal(0, runner.Elapse(Seconds(10)));
         Assert.Equal(0, runner.State.Step);
-        Assert.Empty(runner.State.Log);
+        Assert.Single(runner.State.Log);
         Assert.Equal(before, runner.State.ComputeHash());
 
         // The paused time is not made up afterwards.
@@ -145,7 +164,7 @@ public class SkirmishTests
     [Fact]
     public void MUL_015_part_of_a_step_is_carried_to_the_next_call()
     {
-        var runner = Start(Load());
+        var runner = Chosen();
 
         Assert.Equal(0, runner.Elapse(Seconds(0.02)));
         Assert.Equal(1, runner.Elapse(Seconds(0.02)));
@@ -158,6 +177,7 @@ public class SkirmishTests
     [InlineData("map")]
     [InlineData("ai")]
     [InlineData("sides")]
+    [InlineData("playerChooses")]
     public void DLV_014_a_missing_skirmish_value_is_an_error(string key)
     {
         var json = Shipped.Replace("\"" + key + "\":", "\"other\":");

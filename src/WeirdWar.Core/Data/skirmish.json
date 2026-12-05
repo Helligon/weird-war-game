@@ -1,5 +1,5 @@
 {
-  "status": "RB3 greybox skirmish (BMP-010): map size, cover, forces and seed are placeholders to tune. Distances are in metres, facings in degrees anticlockwise from east. P-CMD-02 is decided: most Sections a side",
+  "status": "RB3 greybox skirmish (BMP-010): map size, cover, forces and seed are placeholders to tune. Distances are in metres, facings in degrees anticlockwise from east. The first side's player picks one of its Officers (PCH-002). P-CMD-02 is decided: most Sections a side",
   "seed": "1",
   "P-CMD-02": 10,
   "ai": { "side": 1, "attacking": false },
@@ -26,21 +26,28 @@
   "sides": [
     {
       "faction": "west",
+      "playerChooses": true,
       "brigades": [
         {
-          "officer": { "id": "generic", "at": [-58, 0], "facing": 0, "player": true },
+          "officer": { "id": "generic", "at": [-58, -20], "facing": 0, "player": false },
           "sections": [
             { "type": "riflemen", "at": [-54, -28], "facing": 0 },
             { "type": "riflemen", "at": [-54, -14], "facing": 0 },
-            { "type": "shotgunners", "at": [-54, 6], "facing": 0 },
-            { "type": "heavy-infantry", "at": [-54, 20], "facing": 0 },
             { "type": "medic", "at": [-56, -6], "facing": 0 }
+          ]
+        },
+        {
+          "officer": { "id": "generic", "at": [-58, 14], "facing": 0, "player": false },
+          "sections": [
+            { "type": "shotgunners", "at": [-54, 6], "facing": 0 },
+            { "type": "heavy-infantry", "at": [-54, 20], "facing": 0 }
           ]
         }
       ]
     },
     {
       "faction": "east",
+      "playerChooses": false,
       "brigades": [
         {
           "officer": { "id": "generic", "at": [58, 0], "facing": 180, "player": false },

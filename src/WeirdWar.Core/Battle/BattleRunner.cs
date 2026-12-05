@@ -32,7 +32,8 @@ namespace WeirdWar.Core.Battle
         public int Elapse(long microseconds)
         {
             if (microseconds < 0) throw new ArgumentOutOfRangeException(nameof(microseconds));
-            if (Paused) return 0;
+            // Nor is time saved up, or any AI order given, while an Officer is still to be chosen (PCH-002).
+            if (Paused || State.AwaitsOfficerChoice) return 0;
             _pending = checked(_pending + microseconds * State.Settings.StepsPerSecond);
             var taken = 0;
             while (_pending >= MicrosecondsPerSecond && State.Report == null)
