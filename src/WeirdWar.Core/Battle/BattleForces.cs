@@ -42,10 +42,7 @@ namespace WeirdWar.Core.Battle
     /// </summary>
     public sealed class BattleSection
     {
-        private readonly List<FixedVector2> _waypoints = new List<FixedVector2>();
-
-        // Whether each waypoint is sprinted to, in step with _waypoints (CMD-024).
-        private readonly List<bool> _sprints = new List<bool>();
+        private readonly WaypointQueue _orders = new WaypointQueue();
 
         private readonly BattleMap _map;
         private readonly BattleEdge _ownEdge;
@@ -176,7 +173,7 @@ namespace WeirdWar.Core.Battle
         /// and at least 1 as in auto-resolve (VIC-003).</summary>
         internal void TryEscape(Fixed routedHealth)
         {
-            if (!IsRouting || _waypoints.Count > 0 || !IsOnOwnEdge(Position)) return;
+            if (!IsRouting || Waypoints.Count > 0 || !IsOnOwnEdge(Position)) return;
             Escape(routedHealth);
         }
 
@@ -186,7 +183,7 @@ namespace WeirdWar.Core.Battle
             ClearWaypoints();
             IsRouting = false;
             HasEscaped = true;
-            _stop = false;
+            _orders.EndStop();
             var most = MaxHealth * routedHealth;
             if (most < Fixed.One) most = Fixed.One;
             if (Health > most) Health = most;
@@ -208,7 +205,7 @@ namespace WeirdWar.Core.Battle
                 return;
             }
             // Already turned off for cover.
-            if (_waypoints.Count == 0 || !IsOnOwnEdge(_waypoints[0])) return;
+            if (Waypoints.Count == 0 || !IsOnOwnEdge(Waypoints[0])) return;
             var toEdge = (_map.PointOnEdge(Position, _ownEdge) - Position).Length;
             // Ordering keeps the map's order on a tie.
             var near = _map.Cover.Select(c => c.NearestPoint(Position))
@@ -227,7 +224,7 @@ namespace WeirdWar.Core.Battle
             if (IsDestroyed || !IsRouting || Morale <= threshold) return;
             IsRouting = false;
             ClearWaypoints();
-            _stop = false;
+            _orders.EndStop();
         }
 
         /// <summary>The Section's type data: armour, anti-armour and defence (HIE-011, HIE-013).</summary>
@@ -244,9 +241,6 @@ namespace WeirdWar.Core.Battle
 
         /// <summary>The first clock step at which the Section may fire again (CMD-022).</summary>
         internal int NextFiringStep { get; set; }
-
-        // A Stop was given: pending while there are waypoints, holding once there are none (CMD-006).
-        private bool _stop;
 
         // Whether the last step moved the Section to keep up with the one it protects (CMD-010).
         internal bool IsFollowing { get; private set; }
@@ -299,7 +293,7 @@ namespace WeirdWar.Core.Battle
             SprintDistance = BattleSettings.StepDistance(settings.SprintSpeed(type.Id), settings.StepsPerSecond);
             // Centimetres per second to distance per step (P-CMD-10).
             StepDistance = BattleSettings.StepDistance(settings.WalkSpeed(type.Id), settings.StepsPerSecond);
-            Waypoints = _waypoints.AsReadOnly();
+            Waypoints = _orders.Waypoints;
             // P-HIE-01 and P-HIE-02, from the Section type data (DLV-014).
             MaxHealth = Fixed.FromInt(checked(type.MaxUnits * type.HealthPerUnit));
             HealthPerUnit = Fixed.FromInt(type.HealthPerUnit);
@@ -351,13 +345,11 @@ namespace WeirdWar.Core.Battle
             }
         }
 
-        private bool IsSprinting => _waypoints.Count > 0 && _sprints[0];
-
         /// <summary>Why the Section may not fire at this step, or null (CMD-019, CMD-022, CMD-025).</summary>
         internal string? CannotFire(int step)
         {
             if (IsRouting || HasEscaped) return "A routing Section does not fire.";
-            if (IsSprinting) return "A sprinting Section does not fire.";
+            if (_orders.IsSprinting) return "A sprinting Section does not fire.";
             if (IsMoving && !FiresWhileMoving) return "That Section does not fire while moving.";
             if (step < NextFiringStep) return "That Section is not ready to fire again.";
             return null;
@@ -395,41 +387,27 @@ namespace WeirdWar.Core.Battle
         /// <summary>Waypoints still to reach, in order (CMD-005).</summary>
         public IReadOnlyList<FixedVector2> Waypoints { get; }
 
-        public SectionOrder Order => _waypoints.Count > 0 ? SectionOrder.Moving
-            : _stop ? SectionOrder.Holding : SectionOrder.DefaultBehaviour;
+        public SectionOrder Order => _orders.Order;
 
         /// <summary>The cover taken on arriving at a waypoint, until the Section moves again (CMD-005).</summary>
         public CoverObject? Cover { get; private set; }
 
-        internal IReadOnlyList<bool> Sprints => _sprints;
+        internal IReadOnlyList<bool> Sprints => _orders.Sprints;
 
         /// <summary>A Stop that applies after the last waypoint (CMD-006).</summary>
-        public bool StopPending => _stop && _waypoints.Count > 0;
+        public bool StopPending => _orders.StopPending;
 
-        /// <summary>Appends to the queue (CMD-020). A Move ends a hold; a pending Stop stays the final order.</summary>
-        internal void Move(IReadOnlyList<FixedVector2> waypoints, bool sprint)
-        {
-            if (_waypoints.Count == 0) _stop = false;
-            _waypoints.AddRange(waypoints);
-            _sprints.AddRange(Enumerable.Repeat(sprint, waypoints.Count));
-        }
+        internal void Move(IReadOnlyList<FixedVector2> waypoints, bool sprint) => _orders.Move(waypoints, sprint);
 
-        internal void Stop() => _stop = true;
+        internal void Stop() => _orders.Stop();
 
-        /// <summary>A pending Stop or a hold stays, so the Section holds where it is (CMD-007).</summary>
-        internal void ClearWaypoints()
-        {
-            _waypoints.Clear();
-            _sprints.Clear();
-        }
+        internal void ClearWaypoints() => _orders.Clear();
 
         /// <summary>Walk straight to the own side's edge and hold there (CMD-011).</summary>
         internal void FallBack()
         {
             Engage(null, null, null);
-            ClearWaypoints();
-            Move(new[] { _map.PointOnEdge(Position, _ownEdge) }, false);
-            Stop();
+            _orders.FallBack(_map.PointOnEdge(Position, _ownEdge));
         }
 
         /// <summary>Replaces the engagement order: a Section has at most one (CMD-008, CMD-009, CMD-010).</summary>
@@ -443,7 +421,7 @@ namespace WeirdWar.Core.Battle
         /// <summary>A hold, now or pending, would keep the Section from its ward, so Protect clears it (CMD-010).</summary>
         internal void Protect(BattleSection ward)
         {
-            _stop = false;
+            _orders.EndStop();
             Engage(null, null, ward);
         }
 
@@ -486,25 +464,14 @@ namespace WeirdWar.Core.Battle
             // Any step that was not a default walk forgets the cover being made for (DAI-002).
             if (!IsAdvancing) HeadingFor = null;
             IsAdvancing = false;
-            if (IsDestroyed || _waypoints.Count == 0) return false;
-            var target = _waypoints[0];
-            var delta = target - Position;
-            var length = delta.Length;
-            var step = _sprints[0] ? SprintDistance : StepDistance;
-            if (length <= step)
-            {
-                Position = target;
-                _waypoints.RemoveAt(0);
-                _sprints.RemoveAt(0);
-                Cover = _map.CoverNear(target, _coverDistance);
-                return true;
-            }
-            Cover = null;
-            Position += new FixedVector2(Part(delta.X, length, step), Part(delta.Y, length, step));
+            if (IsDestroyed || Waypoints.Count == 0) return false;
+            var target = Waypoints[0];
+            Position = _orders.Step(Position, StepDistance, SprintDistance, out var arrived);
+            Cover = arrived ? _map.CoverNear(target, _coverDistance) : null;
             return true;
         }
 
-        private static Fixed Part(Fixed component, Fixed length, Fixed step) =>
+        internal static Fixed Part(Fixed component, Fixed length, Fixed step) =>
             Fixed.FromRaw(checked(component.Raw * step.Raw) / length.Raw);
 
         // Rounded away from zero: rounding down can stop a follow 1 raw unit short for good, as both parts of so
@@ -560,6 +527,79 @@ namespace WeirdWar.Core.Battle
         }
     }
 
+    /// <summary>
+    /// The movement orders of a Section or an Officer: queued waypoints and a Stop (CMD-005 to CMD-007, CMD-011,
+    /// CMD-018).
+    /// </summary>
+    internal sealed class WaypointQueue
+    {
+        private readonly List<FixedVector2> _waypoints = new List<FixedVector2>();
+
+        // Whether each waypoint is sprinted to, in step with _waypoints (CMD-024).
+        private readonly List<bool> _sprints = new List<bool>();
+
+        // A Stop was given: pending while there are waypoints, holding once there are none (CMD-006).
+        private bool _stop;
+
+        public WaypointQueue()
+        {
+            Waypoints = _waypoints.AsReadOnly();
+        }
+
+        public IReadOnlyList<FixedVector2> Waypoints { get; }
+        public IReadOnlyList<bool> Sprints => _sprints;
+        public bool IsSprinting => _waypoints.Count > 0 && _sprints[0];
+        public bool StopPending => _stop && _waypoints.Count > 0;
+
+        public SectionOrder Order => _waypoints.Count > 0 ? SectionOrder.Moving
+            : _stop ? SectionOrder.Holding : SectionOrder.DefaultBehaviour;
+
+        /// <summary>Appends to the queue (CMD-020). A Move ends a hold; a pending Stop stays the final order.</summary>
+        public void Move(IReadOnlyList<FixedVector2> waypoints, bool sprint)
+        {
+            if (_waypoints.Count == 0) _stop = false;
+            _waypoints.AddRange(waypoints);
+            _sprints.AddRange(Enumerable.Repeat(sprint, waypoints.Count));
+        }
+
+        public void Stop() => _stop = true;
+
+        public void EndStop() => _stop = false;
+
+        /// <summary>A pending Stop or a hold stays, so it holds where it is (CMD-007).</summary>
+        public void Clear()
+        {
+            _waypoints.Clear();
+            _sprints.Clear();
+        }
+
+        /// <summary>Walk straight to the point on the own side's edge and hold there (CMD-011).</summary>
+        public void FallBack(FixedVector2 edge)
+        {
+            Clear();
+            Move(new[] { edge }, false);
+            Stop();
+        }
+
+        /// <summary>
+        /// Where one step's walk or sprint towards the first waypoint ends, dropping the waypoint on arrival.
+        /// Distance left over on arrival is not carried on. There must be a waypoint.
+        /// </summary>
+        public FixedVector2 Step(FixedVector2 position, Fixed walk, Fixed sprint, out bool arrived)
+        {
+            var target = _waypoints[0];
+            var delta = target - position;
+            var length = delta.Length;
+            var step = _sprints[0] ? sprint : walk;
+            arrived = length <= step;
+            if (!arrived)
+                return position + new FixedVector2(BattleSection.Part(delta.X, length, step), BattleSection.Part(delta.Y, length, step));
+            _waypoints.RemoveAt(0);
+            _sprints.RemoveAt(0);
+            return target;
+        }
+    }
+
     /// <summary>What a Section's orders have it doing. Default behaviour itself is the DAI rules' (CMD-012).</summary>
     public enum SectionOrder { DefaultBehaviour, Moving, Holding }
 
@@ -568,8 +608,10 @@ namespace WeirdWar.Core.Battle
     {
         private readonly BattleMap _map;
 
-        internal BattleOfficer(int id, BattleOfficerSetup setup, BattleSettings settings, BattleMap map)
+        internal BattleOfficer(int id, BattleOfficerSetup setup, BattleSettings settings, BattleMap map, BattleEdge ownEdge)
         {
+            _ownEdge = ownEdge;
+            Waypoints = _orders.Waypoints;
             Id = id;
             OfficerId = setup.OfficerId;
             Position = setup.Position;
@@ -593,9 +635,48 @@ namespace WeirdWar.Core.Battle
         private readonly int _aiSpread;
         private readonly int _aiFiringInterval;
 
+        private readonly BattleEdge _ownEdge;
+
+        // The orders of an Officer no player controls (CMD-018).
+        private readonly WaypointQueue _orders = new WaypointQueue();
+
+        private bool _playerControlled;
+
         /// <summary>Whether a player controls this Officer; the AI runs every other one (DAI-005). It passes on when
-        /// the Officer dies (PCH-003).</summary>
-        public bool IsPlayerControlled { get; internal set; }
+        /// the Officer dies (PCH-003). Taking control drops the Officer's orders (CMD-018).</summary>
+        public bool IsPlayerControlled
+        {
+            get => _playerControlled;
+            internal set
+            {
+                _playerControlled = value;
+                if (!value) return;
+                _orders.Clear();
+                _orders.EndStop();
+            }
+        }
+
+        /// <summary>Waypoints still to reach, in order (CMD-018, CMD-005).</summary>
+        public IReadOnlyList<FixedVector2> Waypoints { get; }
+
+        /// <summary>What the Officer's orders have it doing; with none, DAI-005 applies.</summary>
+        public SectionOrder Order => _orders.Order;
+
+        /// <summary>A Stop that applies after the last waypoint (CMD-006).</summary>
+        public bool StopPending => _orders.StopPending;
+
+        internal IReadOnlyList<bool> Sprints => _orders.Sprints;
+
+        // Whether this step moved the Officer along its waypoints.
+        private bool _walked;
+
+        internal void MoveTo(IReadOnlyList<FixedVector2> waypoints, bool sprint) => _orders.Move(waypoints, sprint);
+
+        internal void Hold() => _orders.Stop();
+
+        internal void ClearWaypoints() => _orders.Clear();
+
+        internal void FallBack() => _orders.FallBack(_map.PointOnEdge(Position, _ownEdge));
 
         // Whether this step moved the Officer to keep up with a Section (DAI-005).
         internal bool IsFollowing { get; private set; }
@@ -614,8 +695,10 @@ namespace WeirdWar.Core.Battle
         /// <summary>The way the Officer is moving, or null when standing.</summary>
         public FixedAngle? Heading { get; private set; }
 
-        /// <summary>Whether the move is a sprint (CMD-024).</summary>
-        public bool IsSprinting { get; private set; }
+        /// <summary>Whether the move, by heading or to a waypoint, is a sprint (CMD-024).</summary>
+        public bool IsSprinting => _headingSprint || _orders.IsSprinting;
+
+        private bool _headingSprint;
 
         internal Weapon Weapon { get; }
         internal int FiringInterval { get; }
@@ -626,20 +709,28 @@ namespace WeirdWar.Core.Battle
         internal void Move(FixedAngle heading, bool sprint)
         {
             Heading = heading;
-            IsSprinting = sprint;
+            _headingSprint = sprint;
         }
 
         internal void Stop()
         {
             Heading = null;
-            IsSprinting = false;
+            _headingSprint = false;
         }
 
         /// <summary>One step's walk or sprint, stopping at the map's edge.</summary>
         internal void Walk()
         {
             IsFollowing = false;
-            if (IsDead || !(Heading is FixedAngle heading)) return;
+            _walked = false;
+            if (IsDead) return;
+            if (Waypoints.Count > 0)
+            {
+                Position = _orders.Step(Position, StepDistance, SprintDistance, out _);
+                _walked = true;
+                return;
+            }
+            if (!(Heading is FixedAngle heading)) return;
             var moved = Position + new FixedVector2(heading.Cos(), heading.Sin()) * (IsSprinting ? SprintDistance : StepDistance);
             Position = new FixedVector2(Within(moved.X, _map.Min.X, _map.Max.X), Within(moved.Y, _map.Min.Y, _map.Max.Y));
         }
@@ -647,6 +738,8 @@ namespace WeirdWar.Core.Battle
         /// <summary>One step's walk towards a Section, no nearer than <paramref name="distance"/> (DAI-005, CMD-010).</summary>
         internal void Follow(FixedVector2 ward, Fixed distance)
         {
+            // Orders come first, and a step that walked them takes no follow step as well (CMD-018).
+            if (_walked || Order != SectionOrder.DefaultBehaviour) return;
             var delta = ward - Position;
             var length = delta.Length;
             if (length <= distance) return;
@@ -669,7 +762,7 @@ namespace WeirdWar.Core.Battle
         internal void Fire(BattleState state)
         {
             // Moving widens the spread (CMD-023), and so does AI control (DAI-007, PCH-014).
-            var spread = Weapon.Spread + (Heading != null || IsFollowing ? _movingSpread : 0)
+            var spread = Weapon.Spread + (Heading != null || IsFollowing || Order == SectionOrder.Moving ? _movingSpread : 0)
                 + (IsPlayerControlled ? 0 : _aiSpread);
             for (var shot = 0; shot < Weapon.ShotsPerFiring; shot++)
             {
@@ -718,7 +811,8 @@ namespace WeirdWar.Core.Battle
                         setup.Map, setup.Map.SideEdges[sideIndex], brigade.DefenderBonus.DefencePoints,
                         // Each Section starts at its Brigade's base, changed by supply (MOR-004, MOR-019).
                         StartingMorale(brigade, settings, defaultMorale))).ToArray()),
-                    new BattleOfficer(nextOfficer++, brigade.Officer, settings, setup.Map), brigade.DefenderBonus)).ToArray()))).ToArray());
+                    new BattleOfficer(nextOfficer++, brigade.Officer, settings, setup.Map,
+                        setup.Map.SideEdges[sideIndex]), brigade.DefenderBonus)).ToArray()))).ToArray());
         }
     }
 }

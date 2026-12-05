@@ -221,9 +221,10 @@ public class BattleOrderTests
 
         Assert.NotEmpty(commands);
         // An Officer is its own Unit, in no Section (HIE-006), and takes its own actions (PCH-009). Choosing the
-        // Officer to play is no order (PCH-002).
+        // Officer to play is no order (PCH-002). An Officer no player controls is ordered by its own number (CMD-018).
         Assert.All(commands.Except(new[] { typeof(ChooseOfficerCommand) }), t => Assert.True(
-            typeof(SectionCommand).IsAssignableFrom(t) || typeof(OfficerCommand).IsAssignableFrom(t), t.Name));
+            typeof(SectionCommand).IsAssignableFrom(t) || typeof(OfficerCommand).IsAssignableFrom(t)
+            || typeof(OfficerOrderCommand).IsAssignableFrom(t), t.Name));
         Assert.All(commands.SelectMany(t => t.GetProperties()), p => Assert.DoesNotContain("Unit", p.Name));
     }
 

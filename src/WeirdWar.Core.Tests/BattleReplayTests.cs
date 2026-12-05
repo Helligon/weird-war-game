@@ -7,7 +7,7 @@ public class BattleReplayTests
 {
     // Pinned (MUL-017): Linux CI and a Mac must both reach it. A deliberate change to the rules, the hashed text or
     // section-types.json moves it; anything else that does is a divergence.
-    private const string PinnedHash = "649ea1e5db33cadd7f9ad66429c1cf04c864c19157cb7f3a9aff862bd0adcfc9";
+    private const string PinnedHash = "dfc34330c31db12b4ae7ba13283b0eea1496289f8941e04dbe99586cd56a6c9b";
 
     private const int EndStep = 120;
 
@@ -84,6 +84,11 @@ public class BattleReplayTests
         (45, new ClearWaypointsCommand(4)),
         (90, new FallBackCommand(1)),
         (100, new OfficerFireCommand(2)),
+        // Red's other Officer, which no player has (CMD-018).
+        (101, new OfficerWaypointsCommand(1, true, At(-20, 30), At(-10, 30))),
+        (102, new OfficerHoldCommand(1)),
+        (105, new OfficerClearWaypointsCommand(1)),
+        (106, new OfficerFallBackCommand(1)),
     };
 
     private static BattleState Run()
