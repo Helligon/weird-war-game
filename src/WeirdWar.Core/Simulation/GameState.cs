@@ -577,6 +577,17 @@ namespace WeirdWar.Core.Simulation
         }
 
         /// <summary>
+        /// Wounds the named officer of a Brigade that survived the battle it fell in, for P-OFF-02 of the owner's turns (OFF-010,
+        /// OFF-020). Until acting officers are built the Generic Officer leads (OFF-018, DEC-176). May only be called from inside a command's Apply (DLV-013).
+        /// </summary>
+        internal void WoundOfficer(Brigade brigade)
+        {
+            if (brigade.OfficerId == Officer.Generic) return;
+            Officers.Wound(brigade.Faction, brigade.OfficerId, OfficerRules!.WoundedTurns());
+            brigade.OfficerId = Officer.Generic;
+        }
+
+        /// <summary>
         /// Battles that have started and not been resolved (TRN-003, TRN-008, TRN-036). The battle result command ends one. In the hash, so replay must reproduce it (TEC-008).
         /// </summary>
         public IReadOnlyList<PendingBattle> Battles => _battles;
@@ -789,6 +800,8 @@ namespace WeirdWar.Core.Simulation
             sb.Append("map=").Append(Map == null ? "none" : Map.Digest()).Append('\n');
             if (Map != null) sb.Append("parameters=").Append(_parametersDigest).Append('\n');
             sb.Append("sectiontypes=").Append(SectionTypes == null ? "none" : Hex(Sha256(Encoding.UTF8.GetBytes(SectionTypes.CanonicalText())))).Append('\n');
+            // CMP-014, OFF-009: written only when on, so a game with it off hashes as before.
+            if (IronOfficers) sb.Append("ironofficers\n");
             foreach (var f in Factions)
             {
                 sb.Append("faction=").Append(f.Id).Append(" reserve=").Append(f.Reserve.ToString(CultureInfo.InvariantCulture))

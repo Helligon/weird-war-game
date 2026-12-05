@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using WeirdWar.Core.Maps;
 using WeirdWar.Core.Serialization;
 using WeirdWar.Core.Simulation;
 
@@ -35,6 +36,8 @@ namespace WeirdWar.Core.Commands
     /// starting health (ROS-009), so a real battle yields no gains; they are kept for the log format.
     /// When the attacker wins, the defender retreats or, with no usable hex, is destroyed (TRN-013, TRN-014), and the attacker moves
     /// into the vacated hex for no SP (TRN-011); a wiped-out attacker moves nowhere. Reinforcing Brigades never move (BIN-015).
+    /// With Iron Officers off, a named Officer who fell is wounded, and a surviving Brigade takes the Generic Officer
+    /// (OFF-010, OFF-018, OFF-020).
     /// </summary>
     public sealed class BattleResultCommand : IBattleResponseCommand, IEquatable<BattleResultCommand>
     {
@@ -43,8 +46,10 @@ namespace WeirdWar.Core.Commands
         private static readonly string[] OutcomeNames = { "attackerWins", "defenderWins", "draw" }; // in BattleOutcome order
 
         public BattleResultCommand(string? faction, int attackerBrigadeId, BattleOutcome outcome, IEnumerable<SectionLoss> losses,
-            IEnumerable<(int BrigadeId, int SectionIndex)>? escaped = null, IEnumerable<SectionLoss>? gains = null)
+            IEnumerable<(int BrigadeId, int SectionIndex)>? escaped = null, IEnumerable<SectionLoss>? gains = null,
+            IEnumerable<int>? fallenOfficers = null)
         {
+            FallenOfficers = Array.AsReadOnly(fallenOfficers?.ToArray() ?? new int[0]);
             Escaped = Array.AsReadOnly(escaped?.ToArray() ?? new (int, int)[0]);
             Gains = Array.AsReadOnly(gains?.ToArray() ?? new SectionLoss[0]);
             Issuer = faction ?? "";
@@ -64,6 +69,9 @@ namespace WeirdWar.Core.Commands
         public IReadOnlyList<(int BrigadeId, int SectionIndex)> Escaped { get; }
         /// <summary>Health gained: here <see cref="SectionLoss.Health"/> is added to the Section.</summary>
         public IReadOnlyList<SectionLoss> Gains { get; }
+
+        /// <summary>The Brigades whose named Officer died in the battle (OFF-010).</summary>
+        public IReadOnlyList<int> FallenOfficers { get; }
 
         public string? Validate(GameState state)
         {
@@ -103,6 +111,13 @@ namespace WeirdWar.Core.Commands
                 if (Losses.Any(l => l.BrigadeId == brigadeId && l.SectionIndex == index && l.Health >= section.Health))
                     return "A destroyed Section cannot have escaped (VIC-003)";
             }
+            var fallen = new HashSet<int>();
+            foreach (var brigadeId in FallenOfficers)
+            {
+                if (!battle.Involves(brigadeId)) return "Brigade " + brigadeId + " is not in this battle";
+                if (!fallen.Add(brigadeId)) return "The Officer of Brigade " + brigadeId + " falls twice";
+            }
+            if (FallenOfficers.Count > 0 && !state.IronOfficers) _ = state.OfficerRules!.WoundedTurns(); // as below (DLV-014)
             if (Escaped.Count > 0) _ = state.BattleRules!.EscapedMoraleLoss(); // a missing or bad value fails before anything changes (DLV-014)
             return null;
         }
@@ -149,7 +164,19 @@ namespace WeirdWar.Core.Commands
                 var brigade = state.Brigades.SingleOrDefault(b => b.Id == escapes.Key);
                 if (brigade != null) state.ChangeMorale(brigade, -escapes.Count() * state.BattleRules!.EscapedMoraleLoss());
             }
-            if (Outcome != BattleOutcome.AttackerWins) return;
+            if (Outcome == BattleOutcome.AttackerWins) Advance(state, attacker, defender, vacated);
+            // OFF-010, OFF-020: last, so that a Brigade wiped out above, in its retreat too, is handled as wiped out (OFF-014).
+            // Permadeath under Iron Officers is not built (OFF-009).
+            if (state.IronOfficers) return;
+            foreach (var brigadeId in FallenOfficers)
+            {
+                var brigade = state.Brigades.SingleOrDefault(b => b.Id == brigadeId);
+                if (brigade != null) state.WoundOfficer(brigade);
+            }
+        }
+
+        private static void Advance(GameState state, Brigade attacker, Brigade defender, HexCoord vacated)
+        {
             // TRN-013, TRN-014: a defender that survived its losses retreats, away from the hex the attack came from.
             if (state.Brigades.Contains(defender)) Retreat.AfterDefeat(state, defender, attacker.Position);
             // TRN-011: no SP. An ST is then captured as usual (TRN-009); an HQ is not (TRN-009).
@@ -173,6 +200,8 @@ namespace WeirdWar.Core.Commands
                     ["section"] = (long)e.SectionIndex,
                 }).ToList();
             if (Gains.Count > 0) json["gains"] = Write(Gains);
+            if (FallenOfficers.Count > 0)
+                json["fallenOfficers"] = FallenOfficers.Select(id => (object?)new Dictionary<string, object?> { ["brigade"] = (long)id }).ToList();
             return CommandRegistry.WithIssuer(json, Issuer);
         }
 
@@ -191,7 +220,8 @@ namespace WeirdWar.Core.Commands
             var losses = Items(json, "losses").Select(l => new SectionLoss(Int(l, "brigade"), Int(l, "section"), Int(l, "health")));
             var escaped = Items(json, "escaped").Select(e => (Int(e, "brigade"), Int(e, "section")));
             var gains = Items(json, "gains").Select(g => new SectionLoss(Int(g, "brigade"), Int(g, "section"), Int(g, "health")));
-            return new BattleResultCommand(CommandRegistry.OptionalIssuer(json), Int(json, "attacker"), (BattleOutcome)outcome, losses, escaped, gains);
+            return new BattleResultCommand(CommandRegistry.OptionalIssuer(json), Int(json, "attacker"), (BattleOutcome)outcome, losses, escaped, gains,
+                Items(json, "fallenOfficers").Select(f => Int(f, "brigade")));
         }
 
         // An absent field is an empty list.
@@ -212,7 +242,7 @@ namespace WeirdWar.Core.Commands
 
         public bool Equals(BattleResultCommand? other) => other != null && other.Issuer == Issuer
             && other.AttackerBrigadeId == AttackerBrigadeId && other.Outcome == Outcome && other.Losses.SequenceEqual(Losses)
-            && other.Escaped.SequenceEqual(Escaped) && other.Gains.SequenceEqual(Gains);
+            && other.Escaped.SequenceEqual(Escaped) && other.Gains.SequenceEqual(Gains) && other.FallenOfficers.SequenceEqual(FallenOfficers);
         public override bool Equals(object? obj) => Equals(obj as BattleResultCommand);
         public override int GetHashCode() => HashCode.Combine(Issuer, AttackerBrigadeId, Outcome, Losses.Count);
     }
