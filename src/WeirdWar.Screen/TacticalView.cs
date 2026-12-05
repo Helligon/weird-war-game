@@ -68,6 +68,8 @@ namespace WeirdWar.Screen
     /// behind the Officer (CMD-002, CMP-005), unless the player resumes time in the view, when the AI has the player's
     /// Officer (CMD-004). With no Officer left it is the only view (PCH-006). Pausing and selecting are not part of the
     /// battle's state.
+    /// Before a battle on a map with zones starts it is also the deployment screen: the only view until the player has
+    /// finished, where Sections are selected and placed (DEP-001).
     /// </summary>
     public sealed class TacticalView
     {
@@ -96,13 +98,21 @@ namespace WeirdWar.Screen
         public bool IsOpen { get; private set; }
 
         /// <summary>Whether the view is anything but third person: the Officer then gets no input.</summary>
-        public bool Active => IsOpen || _progress > 0;
+        public bool Active => Deploying || IsOpen || _progress > 0;
+
+        /// <summary>Whether the player's side has yet to finish deploying, on a map with zones (DEP-001).</summary>
+        public bool Deploying => _session.State.Map.DeploymentPercent > 0
+            && !_session.State.Sides[_session.OwnSide].HasDeployed;
+
+        /// <summary>The played side's zone while it deploys, in metres, otherwise null (DEP-009).</summary>
+        public GroundRect? Zone => Deploying && _session.State.Map.DeploymentZone(_session.OwnSide) is DeploymentZone zone
+            ? GroundRect.Between(zone.Min, zone.Max) : (GroundRect?)null;
 
         /// <summary>Whether the player has resumed time in the view (CMD-002).</summary>
         public bool TimeRunning { get; private set; }
 
         /// <summary>Whether the camera has arrived above the map.</summary>
-        public bool Arrived => IsOpen && _progress >= 1;
+        public bool Arrived => Deploying || (IsOpen && _progress >= 1);
 
         /// <summary><see cref="BattleSection.Id"/> of the one selected Section.</summary>
         public int? SelectedSectionId { get; private set; }
@@ -118,7 +128,7 @@ namespace WeirdWar.Screen
             : null;
 
         /// <summary>The orders the selection may be given by button or key.</summary>
-        public IReadOnlyList<TacticalOrder> Offered => SelectedKey != null ? AllOrders : Array.Empty<TacticalOrder>();
+        public IReadOnlyList<TacticalOrder> Offered => SelectedKey != null && !Deploying ? AllOrders : Array.Empty<TacticalOrder>();
 
         /// <summary>Why the battle refused the last order to the selection, or null.</summary>
         public string? Refusal { get; private set; }
@@ -194,6 +204,12 @@ namespace WeirdWar.Screen
         {
             var sent = new List<IBattleCommand>();
             _controls.Follow();
+            if (Deploying)
+            {
+                if (input.Deselect) Choose(null);
+                else if (input.Click) Place(input, aspect, sent);
+                return sent;
+            }
             if (NoOfficerLeft)
             {
                 // PCH-006: there is nowhere to sweep from or back to.
@@ -219,6 +235,32 @@ namespace WeirdWar.Screen
             if (input.TargetGroundOrder) Give(TacticalOrder.TargetGround, sent);
             if (input.ProtectOrder) Give(TacticalOrder.Protect, sent);
             return sent;
+        }
+
+        /// <summary>
+        /// Ends the player's deployment, by command (DEP-001, DLV-013), and goes behind the Officer. Returns the commands
+        /// sent.
+        /// </summary>
+        public IReadOnlyList<IBattleCommand> FinishDeploying()
+        {
+            var sent = new List<IBattleCommand>();
+            if (!Deploying) return sent;
+            Choose(null);
+            Command(new FinishDeployingCommand(_session.OwnSide), sent);
+            return sent;
+        }
+
+        // A click on a friendly Unit selects its Section; elsewhere it places the selected one, which the battle may
+        // refuse (DEP-001, DEP-009). It stays selected, to be moved again.
+        private void Place(OfficerInput input, float aspect, List<IBattleCommand> sent)
+        {
+            var picked = Pick(input, aspect).Section;
+            if (picked != null && Own().Contains(picked)) Choose(picked.Id);
+            else if (SelectedSectionId is int id)
+            {
+                var (east, north) = Under(input, aspect, 0);
+                Send(new PlaceSectionCommand(id, new FixedVector2(ToFixed(east), ToFixed(north))), sent);
+            }
         }
 
         /// <summary>Selects a friendly Section, in the tactical view only (CMD-001).</summary>
@@ -295,6 +337,7 @@ namespace WeirdWar.Screen
         /// <summary>Where the camera now is, or null in third person with no Officer to be behind.</summary>
         public ViewPose? Camera(float aspect)
         {
+            if (Deploying) return Above(aspect);
             if (!(_controls.Camera is CameraPose third)) return Active ? Above(aspect) : (ViewPose?)null;
             var (east, north) = (third.LookX - third.X, third.LookY - third.Y);
             var behind = new ViewPose(third.X, third.Y, third.Height,
