@@ -11,13 +11,20 @@ public class OfficerControlsTests
     private static (SkirmishSession Session, OfficerControls Controls) Start()
     {
         var session = SkirmishSession.Load(SkirmishSession.Start);
+        Assert.True(session.Choose(Own(session).Id));
         return (session, new OfficerControls(session, new ThirdPersonSettings()));
     }
 
     private static BattleOfficer Own(SkirmishSession session) => session.State.Sides[session.OwnSide].Brigades[0].Officer;
 
-    private static IReadOnlyList<IBattleCommand> Settle(OfficerControls controls, OfficerInput input) =>
-        Enumerable.Range(0, 240).SelectMany(_ => controls.Update(input, Frame)).ToList();
+    private static IReadOnlyList<IBattleCommand> Settle(SkirmishSession session, OfficerControls controls,
+        OfficerInput input) =>
+        Enumerable.Range(0, 240).SelectMany(_ =>
+        {
+            var sent = controls.Update(input, Frame);
+            session.Elapse(Frame);
+            return sent;
+        }).ToList();
 
     private static int Degrees(FixedAngle angle) => (int)Math.Round(angle.Raw * 360.0 / 4294967296.0) % 360;
 
@@ -34,17 +41,17 @@ public class OfficerControlsTests
         var (session, controls) = Start();
         // Turn off east first, so the heading is seen to follow the aim.
         controls.Update(new OfficerInput { LookX = -200 }, Frame);
-        Settle(controls, default);
+        Settle(session, controls, default);
         var aim = Degrees(Own(session).Facing);
         Assert.NotEqual(0, aim);
         var held = new OfficerInput { Forward = forward, Back = back, Left = left, Right = right };
 
-        var sent = Settle(controls, held);
+        var sent = Settle(session, controls, held);
 
         var move = Assert.IsType<OfficerMoveCommand>(Assert.Single(sent));
         Assert.Equal((aim + turn) % 360, Degrees(move.Heading));
         Assert.False(move.Sprint);
-        Assert.IsType<OfficerStopCommand>(Assert.Single(Settle(controls, default)));
+        Assert.IsType<OfficerStopCommand>(Assert.Single(Settle(session, controls, default)));
         Assert.Null(Own(session).Heading);
     }
 
@@ -53,6 +60,7 @@ public class OfficerControlsTests
     {
         var (session, controls) = Start();
         controls.Update(new OfficerInput { Forward = true }, Frame);
+        session.Elapse(0.04);
 
         var sprint = controls.Update(new OfficerInput { Forward = true, Sprint = true }, Frame);
 
@@ -64,10 +72,10 @@ public class OfficerControlsTests
     [Fact]
     public void PCH_010_opposite_keys_and_sprint_alone_send_nothing()
     {
-        var (_, controls) = Start();
+        var (session, controls) = Start();
 
-        Assert.Empty(Settle(controls, new OfficerInput { Forward = true, Back = true, Sprint = true }));
-        Assert.Empty(Settle(controls, new OfficerInput { Sprint = true }));
+        Assert.Empty(Settle(session, controls, new OfficerInput { Forward = true, Back = true, Sprint = true }));
+        Assert.Empty(Settle(session, controls, new OfficerInput { Sprint = true }));
     }
 
     [Fact]
@@ -75,13 +83,13 @@ public class OfficerControlsTests
     {
         var (session, controls) = Start();
 
-        var sent = controls.Update(new OfficerInput { LookX = 100 }, Frame).Concat(Settle(controls, default)).ToList();
+        var sent = controls.Update(new OfficerInput { LookX = 100 }, Frame).Concat(Settle(session, controls, default)).ToList();
 
         Assert.NotEmpty(sent);
         Assert.All(sent, c => Assert.IsType<OfficerAimCommand>(c));
         var expected = 360 - (int)Math.Round(100 * new ThirdPersonSettings().DegreesPerPixel);
         Assert.Equal(expected, Degrees(Own(session).Facing));
-        Assert.Empty(Settle(controls, default));
+        Assert.Empty(Settle(session, controls, default));
     }
 
     [Fact]
@@ -93,7 +101,7 @@ public class OfficerControlsTests
 
         Assert.IsType<OfficerFireCommand>(Assert.Single(sent));
         Assert.Single(session.State.Shots);
-        Assert.Empty(Settle(controls, default));
+        Assert.Empty(Settle(session, controls, default));
     }
 
     [Fact]
@@ -102,6 +110,7 @@ public class OfficerControlsTests
         var (session, controls) = Start();
         controls.Update(new OfficerInput { LookX = 400 }, Frame);
         controls.Update(default, Frame);
+        session.Elapse(0.04);
 
         controls.Update(new OfficerInput { Click = true }, Frame);
 
@@ -116,6 +125,7 @@ public class OfficerControlsTests
     {
         var (session, controls) = Start();
         controls.Update(new OfficerInput { Forward = true }, Frame);
+        session.Elapse(0.1);
 
         var freed = controls.Update(new OfficerInput { Forward = true, Free = true }, Frame);
 
@@ -199,9 +209,12 @@ public class OfficerControlsTests
     {
         var (session, controls) = Start();
         var untouched = SkirmishSession.Load(SkirmishSession.Start);
+        Assert.True(untouched.Choose(Own(untouched).Id));
 
-        var sent = Settle(controls, new OfficerInput { Forward = true, LookX = 3, Click = true });
+        var sent = Settle(session, controls, new OfficerInput { Forward = true, LookX = 3, Click = true });
         session.Elapse(1);
+        // As long as the settling took, in the same slices.
+        for (var i = 0; i < 240; i++) untouched.Elapse(Frame);
         untouched.Elapse(1);
 
         Assert.All(sent, c => Assert.Equal(Own(session).Id, Assert.IsAssignableFrom<OfficerCommand>(c).OfficerId));
@@ -217,19 +230,18 @@ public class OfficerControlsTests
     [Fact]
     public void PCH_001_when_control_passes_the_camera_and_input_follow_the_new_Officer()
     {
-        // The player's first Officer stands among the enemy; a second waits at home.
+        // The player's first Officer stands among the enemy; the second waits at home, facing north.
         var json = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Data", "skirmish.json"))
-            .Replace("\"at\": [-58, 0]", "\"at\": [52, 0]");
-        const string second = "{ \"officer\": { \"id\": \"generic\", \"at\": [-58, 8], \"facing\": 90, \"player\": false }, "
-            + "\"sections\": [ { \"type\": \"medic\", \"at\": [-58, 12], \"facing\": 0 } ] },";
-        json = json.Insert(json.IndexOf("\"brigades\": [", StringComparison.Ordinal) + "\"brigades\": [".Length, second);
+            .Replace("\"at\": [-58, -20]", "\"at\": [52, 0]")
+            .Replace("\"at\": [-58, 14], \"facing\": 0", "\"at\": [-58, 14], \"facing\": 90");
         var parameters = ParameterTable.LoadShipped();
         var types = SectionTypeTable.LoadShipped();
         var session = new SkirmishSession(Skirmish.Parse(json, types).Start(
             BattleSettings.LoadShipped(), types, new HitRules(parameters), new BattleRules(parameters)), 0);
+        Assert.True(session.Choose(Own(session).Id));
         var controls = new OfficerControls(session, new ThirdPersonSettings());
         var old = controls.Officer!;
-        var next = session.State.Sides[0].Brigades[0].Officer;
+        var next = session.State.Sides[0].Brigades[1].Officer;
         for (var i = 0; i < 600 && !old.IsDead; i++) session.Elapse(1);
         Assert.True(old.IsDead);
 
@@ -239,6 +251,75 @@ public class OfficerControlsTests
         Assert.Equal(next.Id, Assert.IsType<OfficerMoveCommand>(Assert.Single(sent)).OfficerId);
         Assert.Equal(90, Degrees(controls.Aim));
         Assert.Equal(SkirmishSession.Metres(next.Position.X), controls.Camera!.Value.X, 3);
+    }
+
+    [Fact]
+    public void PCH_010_turning_and_walking_send_at_most_one_aim_and_one_move_a_step()
+    {
+        var (session, controls) = Start();
+        var sent = new List<(int Step, Type Type)>();
+        for (var i = 0; i < 120; i++)
+        {
+            // Several frames to a step.
+            foreach (var command in controls.Update(new OfficerInput { Forward = true, LookX = 5 }, 1.0 / 240))
+                sent.Add((session.State.Step, command.GetType()));
+            session.Elapse(1.0 / 240);
+        }
+
+        Assert.Contains(sent, c => c.Type == typeof(OfficerAimCommand));
+        Assert.Contains(sent, c => c.Type == typeof(OfficerMoveCommand));
+        Assert.Equal(sent.Distinct().Count(), sent.Count);
+    }
+
+    [Fact]
+    public void PCH_012_a_click_after_the_aim_was_sent_fires_in_the_next_step_along_the_new_aim()
+    {
+        var (session, controls) = Start();
+        controls.Update(new OfficerInput { LookX = 400 }, Frame);
+
+        Assert.Empty(controls.Update(new OfficerInput { Click = true }, Frame));
+        session.Elapse(0.04);
+        var sent = controls.Update(default, Frame);
+
+        Assert.IsType<OfficerAimCommand>(sent[0]);
+        Assert.IsType<OfficerFireCommand>(sent[1]);
+        Assert.Equal(controls.Aim, Own(session).Facing);
+    }
+
+    [Fact]
+    public void PCH_002_both_Officers_are_offered_and_no_step_is_taken_until_one_is_chosen()
+    {
+        var session = SkirmishSession.Load(SkirmishSession.Start);
+        var controls = new OfficerControls(session, new ThirdPersonSettings());
+
+        Assert.Equal(new[] { ("Officer 1", "Riflemen 1, Riflemen 2, Medic 1"), ("Officer 2", "Shotgunners 1, Heavy Infantry 1") },
+            session.Choices.Select(c => (c.Name, c.Sections)));
+        Assert.Empty(controls.Update(new OfficerInput { Forward = true, Click = true, LookX = 40, Free = true }, Frame));
+        session.Elapse(5);
+
+        Assert.Equal(0, session.State.Step);
+        Assert.Empty(session.State.Log);
+        Assert.Null(controls.Officer);
+        Assert.Null(controls.Camera);
+        Assert.True(controls.Captured);
+    }
+
+    [Fact]
+    public void PCH_002_the_camera_follows_the_chosen_Officer()
+    {
+        var session = SkirmishSession.Load(SkirmishSession.Start);
+        var controls = new OfficerControls(session, new ThirdPersonSettings());
+        var second = session.State.Sides[session.OwnSide].Brigades[1].Officer;
+
+        Assert.True(session.Choose(session.Choices[1].OfficerId));
+        controls.Update(default, Frame);
+
+        Assert.Empty(session.Choices);
+        Assert.Same(second, controls.Officer);
+        Assert.False(Own(session).IsPlayerControlled);
+        Assert.Equal(SkirmishSession.Metres(second.Position.Y), controls.Camera!.Value.Y, 3);
+        session.Elapse(1);
+        Assert.Equal(30, session.State.Step);
     }
 
     [Fact]

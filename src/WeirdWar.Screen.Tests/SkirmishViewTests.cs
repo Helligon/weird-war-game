@@ -6,7 +6,13 @@ namespace WeirdWar.Screen.Tests;
 
 public class SkirmishViewTests
 {
-    private static SkirmishSession Load(string situation = SkirmishSession.Start) => SkirmishSession.Load(situation);
+    // Past the choice of Officer, so that the clock runs.
+    private static SkirmishSession Load(string situation = SkirmishSession.Start)
+    {
+        var session = SkirmishSession.Load(situation);
+        if (session.Choices.Count > 0) Assert.True(session.Choose(session.Choices[0].OfficerId));
+        return session;
+    }
 
     private static IEnumerable<BattleSection> Sections(SkirmishSession session, int side) =>
         session.State.Sides[side].Brigades.SelectMany(b => b.Sections);
@@ -36,11 +42,14 @@ public class SkirmishViewTests
         var session = Load();
         var labels = session.Labels;
 
-        Assert.Equal(12, labels.Select(l => l.Key).Distinct().Count());
-        Assert.Equal(12, labels.Count);
+        Assert.Equal(13, labels.Select(l => l.Key).Distinct().Count());
+        Assert.Equal(13, labels.Count);
         foreach (var own in new[] { true, false })
-            Assert.Equal(new[] { "Heavy Infantry 1", "Medic 1", "Officer 1", "Riflemen 1", "Riflemen 2", "Shotgunners 1" },
-                labels.Where(l => l.Own == own).Select(l => l.Text).OrderBy(t => t, StringComparer.Ordinal));
+        {
+            var expected = new List<string> { "Heavy Infantry 1", "Medic 1", "Officer 1", "Riflemen 1", "Riflemen 2", "Shotgunners 1" };
+            if (own) expected.Insert(3, "Officer 2");
+            Assert.Equal(expected, labels.Where(l => l.Own == own).Select(l => l.Text).OrderBy(t => t, StringComparer.Ordinal));
+        }
     }
 
     [Fact]
@@ -65,7 +74,7 @@ public class SkirmishViewTests
     {
         var session = Load();
         var riflemen = Sections(session, session.OwnSide).Take(2).ToArray();
-        var third = Sections(session, session.OwnSide).ElementAt(2);
+        var third = Sections(session, session.OwnSide).ElementAt(3);
         var officer = session.State.Sides[1 - session.OwnSide].Brigades[0].Officer;
 
         Destroy(riflemen[0]);

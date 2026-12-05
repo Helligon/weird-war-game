@@ -82,6 +82,13 @@ namespace WeirdWar.Screen
         private readonly SkirmishSession _session;
         private EasedTurn _turn;
 
+        // The step of the last aim and move sent: only one of each counts in a step, so no more are sent.
+        private int _aimStep = -1;
+        private int _moveStep = -1;
+
+        // A click whose shot waits for the aim to catch up in the next step (PCH-012).
+        private bool _fire;
+
         public OfficerControls(SkirmishSession session, ThirdPersonSettings settings)
         {
             _session = session ?? throw new ArgumentNullException(nameof(session));
@@ -123,6 +130,8 @@ namespace WeirdWar.Screen
         {
             var sent = new List<IBattleCommand>();
             Follow();
+            // The picker has the mouse: nothing pressed there is meant for an Officer.
+            if (_session.State.AwaitsOfficerChoice) return sent;
             // The click that takes the mouse back does nothing else.
             var held = Captured;
             if (input.Free) Captured = false;
@@ -134,13 +143,19 @@ namespace WeirdWar.Screen
             _turn.Target -= input.LookX * Settings.DegreesPerPixel / 360;
             _turn.Advance(seconds);
             var id = Officer.Id;
-            if (!Aim.Equals(Officer.Facing)) Send(sent, new OfficerAimCommand(id, Aim));
+            var step = _session.State.Step;
+            if (!Aim.Equals(Officer.Facing) && step != _aimStep)
+            {
+                Send(sent, new OfficerAimCommand(id, Aim));
+                _aimStep = step;
+            }
 
             var ahead = (input.Forward ? 1 : 0) - (input.Back ? 1 : 0);
             var left = (input.Left ? 1 : 0) - (input.Right ? 1 : 0);
+            IBattleCommand? move = null;
             if (ahead == 0 && left == 0)
             {
-                if (Officer.Heading != null) Send(sent, new OfficerStopCommand(id));
+                if (Officer.Heading != null) move = new OfficerStopCommand(id);
             }
             else
             {
@@ -148,11 +163,21 @@ namespace WeirdWar.Screen
                 var eighths = (int)Math.Round(Math.Atan2(left, ahead) / (Math.PI / 4));
                 var heading = Aim + FixedAngle.FromDegrees(eighths * 45);
                 if (!heading.Equals(Officer.Heading) || input.Sprint != Officer.IsSprinting)
-                    Send(sent, new OfficerMoveCommand(id, heading, input.Sprint));
+                    move = new OfficerMoveCommand(id, heading, input.Sprint);
+            }
+            if (move != null && step != _moveStep)
+            {
+                Send(sent, move);
+                _moveStep = step;
             }
 
             // After the aim and the move, so the shot uses both.
-            if (input.Click) Send(sent, new OfficerFireCommand(id));
+            _fire |= input.Click;
+            if (_fire && Aim.Equals(Officer.Facing))
+            {
+                Send(sent, new OfficerFireCommand(id));
+                _fire = false;
+            }
             return sent;
         }
 
@@ -162,13 +187,18 @@ namespace WeirdWar.Screen
             sent.Add(command);
         }
 
-        // PCH-001, PCH-003: when control has passed, the view starts out facing as the new Officer does.
-        private void Follow()
+        /// <summary>
+        /// Takes up the player's Officer once chosen, or the next when control has passed (PCH-001, PCH-002, PCH-003):
+        /// the view starts out facing as it does.
+        /// </summary>
+        public void Follow()
         {
             var now = _session.State.Sides[_session.OwnSide].Brigades.Select(b => b.Officer)
                 .FirstOrDefault(o => o.IsPlayerControlled && !o.IsDead);
             if (now == Officer) return;
             Officer = now;
+            _aimStep = _moveStep = -1;
+            _fire = false;
             if (now != null) _turn = new EasedTurn(Settings.EasingSeconds, now.Facing.Raw / AngleUnits);
         }
     }

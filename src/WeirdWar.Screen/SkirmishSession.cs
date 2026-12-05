@@ -49,6 +49,21 @@ namespace WeirdWar.Screen
         public bool Officer { get; }
     }
 
+    /// <summary>One Officer the player may choose: its name on the map and its Brigade's Sections (PCH-002).</summary>
+    public readonly struct OfficerChoice
+    {
+        public OfficerChoice(int officerId, string name, string sections)
+        {
+            OfficerId = officerId;
+            Name = name;
+            Sections = sections;
+        }
+
+        public int OfficerId { get; }
+        public string Name { get; }
+        public string Sections { get; }
+    }
+
     /// <summary>
     /// What the battle scene shows of a skirmish, read from the core (DLV-012). Real-time battles have no fog of war, so
     /// both sides are always shown (FOW-011).
@@ -115,6 +130,9 @@ namespace WeirdWar.Screen
             var session = new SkirmishSession(
                 skirmish.Start(BattleSettings.LoadShipped(), types, new HitRules(parameters), new BattleRules(parameters)),
                 1 - skirmish.AiSide);
+            // The screenshot positions further on are played as the first Officer.
+            if (situation != Start && session.State.AwaitsOfficerChoice)
+                session.Choose(session.State.Sides[session.OwnSide].Brigades[0].Officer.Id);
             if (situation == Advance)
                 for (var i = 0; i < AdvanceSeconds; i++) session.Runner.Elapse(1_000_000);
             if (situation == Over) session.Charge();
@@ -144,6 +162,17 @@ namespace WeirdWar.Screen
             }
             if (State.Report == null) throw new InvalidOperationException("The skirmish did not end.");
         }
+
+        /// <summary>The Officers to choose from, or none once there is nothing to choose (PCH-002).</summary>
+        public IReadOnlyList<OfficerChoice> Choices => !State.Sides[OwnSide].AwaitsOfficerChoice
+            ? Array.Empty<OfficerChoice>()
+            : State.Sides[OwnSide].Brigades.Where(b => !b.Officer.IsDead).Select(b => new OfficerChoice(b.Officer.Id,
+                    _officers.First(o => o.Officer == b.Officer).Name,
+                    string.Join(", ", b.Sections.Select(s => _sections.First(n => n.Section == s).Name))))
+                .ToList();
+
+        /// <summary>Chooses the Officer to play, by command (DLV-013). False if the battle refuses it.</summary>
+        public bool Choose(int officerId) => State.ApplyCommand(new ChooseOfficerCommand(officerId)).Accepted;
 
         /// <summary>Every living Unit and Officer on the map, of both sides (FOW-011).</summary>
         public IReadOnlyList<SkirmishFigure> Figures =>
