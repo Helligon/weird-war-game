@@ -88,7 +88,8 @@ namespace WeirdWar.Core.Battle
         /// <summary>One step's natural recovery at a rate in points a second (MOR-013, MOR-014).</summary>
         internal void Recover(int step, int pointsPerSecond)
         {
-            if (IsDestroyed || IsTakingFire(step) || Morale >= StartingMorale)
+            // A routing Section does not recover on the run: it needs cover (MOR-012).
+            if (IsDestroyed || IsRouting || HasEscaped || IsTakingFire(step) || Morale >= StartingMorale)
             {
                 RecoveryProgress = 0;
                 return;
@@ -101,6 +102,43 @@ namespace WeirdWar.Core.Battle
 
         /// <summary>Told once, when the Section is destroyed.</summary>
         internal Action<BattleSection>? Destroyed { get; set; }
+
+        /// <summary>Told after each morale event on a Section still in the battle (MOR-010).</summary>
+        internal Action<BattleSection>? Shaken { get; set; }
+
+        /// <summary>A morale-changing event: the change, then the chance to rout (MOR-010).</summary>
+        internal void Shake(int points)
+        {
+            if (IsDestroyed || HasEscaped || points == 0) return;
+            ChangeMorale(points);
+            Shaken?.Invoke(this);
+        }
+
+        /// <summary>Whether the Section is running for its own side's edge (MOR-009, VIC-002).</summary>
+        public bool IsRouting { get; private set; }
+
+        /// <summary>Whether it routed and left the map: it survives, out of the battle (VIC-003).</summary>
+        public bool HasEscaped { get; private set; }
+
+        /// <summary>Drops every order and walks straight to the own side's edge (MOR-009, VIC-002).</summary>
+        internal void Rout()
+        {
+            FallBack();
+            IsRouting = true;
+        }
+
+        /// <summary>Leaves the battle if a routing Section has reached its edge, keeping at most P-VIC-01 of full health,
+        /// and at least 1 as in auto-resolve (VIC-003).</summary>
+        internal void TryEscape(Fixed routedHealth)
+        {
+            if (!IsRouting || _waypoints.Count > 0) return;
+            IsRouting = false;
+            HasEscaped = true;
+            _stop = false;
+            var most = MaxHealth * routedHealth;
+            if (most < Fixed.One) most = Fixed.One;
+            if (Health > most) Health = most;
+        }
 
         /// <summary>The Section's type data: armour, anti-armour and defence (HIE-011, HIE-013).</summary>
         internal SectionType Type { get; }
@@ -209,7 +247,8 @@ namespace WeirdWar.Core.Battle
             get
             {
                 var across = new FixedVector2(-Facing.Sin(), Facing.Cos());
-                var positions = new FixedVector2[UnitCount];
+                // An escaped Section is not on the map: nothing can aim at it or hit it (VIC-003).
+                var positions = new FixedVector2[HasEscaped ? 0 : UnitCount];
                 for (var i = 0; i < positions.Length; i++)
                     positions[i] = Position + across * Fixed.FromRaw(_unitSpacing.Raw * (2 * i - (positions.Length - 1)) / 2);
                 return positions;
@@ -221,6 +260,7 @@ namespace WeirdWar.Core.Battle
         /// <summary>Why the Section may not fire at this step, or null (CMD-019, CMD-022, CMD-025).</summary>
         internal string? CannotFire(int step)
         {
+            if (IsRouting || HasEscaped) return "A routing Section does not fire.";
             if (IsSprinting) return "A sprinting Section does not fire.";
             if (IsMoving && !FiresWhileMoving) return "That Section does not fire while moving.";
             if (step < NextFiringStep) return "That Section is not ready to fire again.";
@@ -317,7 +357,7 @@ namespace WeirdWar.Core.Battle
         /// </summary>
         internal void Follow(Fixed distance)
         {
-            if (IsDestroyed || Order != SectionOrder.DefaultBehaviour || Protected == null || Protected.IsDestroyed) return;
+            if (IsDestroyed || Order != SectionOrder.DefaultBehaviour || Protected == null || Protected.IsDestroyed || Protected.HasEscaped) return;
             var delta = Protected.Position - Position;
             var length = delta.Length;
             if (length <= distance) return;
@@ -377,14 +417,20 @@ namespace WeirdWar.Core.Battle
         internal void Damage(Fixed amount)
         {
             if (amount < Fixed.Zero) throw new ArgumentOutOfRangeException(nameof(amount));
-            if (IsDestroyed) return;
+            if (IsDestroyed || HasEscaped) return;
             var lost = amount >= Health ? Health : amount;
             var before = CasualtyShares();
             Health -= lost;
             HealthLost += lost;
             // Counted on the total, so small losses add up (MOR-019).
-            ChangeMorale(checked((int)(CasualtyShares() - before) * _casualtyMorale));
-            if (IsDestroyed) Destroyed?.Invoke(this);
+            var change = checked((int)(CasualtyShares() - before) * _casualtyMorale);
+            if (IsDestroyed)
+            {
+                IsRouting = false;
+                ChangeMorale(change);
+                Destroyed?.Invoke(this);
+            }
+            else Shake(change);
         }
 
         // How many whole shares of full health, each of P-MOR-05's percent, have been lost.

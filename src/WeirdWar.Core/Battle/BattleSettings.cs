@@ -53,7 +53,10 @@ namespace WeirdWar.Core.Battle
         /// <summary>Morale of nearby friends when a Section is destroyed: 0 or less (P-MOR-05).</summary>
         public int FriendlyDestroyedMorale { get; private set; }
 
-        /// <summary>Morale of each Section that fired on a destroyed enemy (P-MOR-05).</summary>
+        /// <summary>Morale of nearby friends when a Section routs: 0 or less (P-MOR-05).</summary>
+        public int FriendlyRoutedMorale { get; private set; }
+
+        /// <summary>Morale of each Section that fired on an enemy that is destroyed or routs (P-MOR-05).</summary>
         public int EnemyDestroyedMorale { get; private set; }
 
         /// <summary>Morale of a side's Sections when one of its Officers dies: 0 or less (P-MOR-05).</summary>
@@ -145,7 +148,7 @@ namespace WeirdWar.Core.Battle
         internal string MoraleEventText() => string.Join(" ", new[]
             {
                 CasualtyMorale, CasualtyHealthPercent, FriendlyDestroyedMorale, EnemyDestroyedMorale, OfficerDeathMorale,
-                MoraleNearby, LeaderlessPenalty,
+                MoraleNearby, LeaderlessPenalty, FriendlyRoutedMorale,
             }.Select(v => v.ToString(CultureInfo.InvariantCulture)));
 
         internal string MoraleRecoveryText() => string.Format(CultureInfo.InvariantCulture, "{0} {1} {2}",
@@ -170,6 +173,7 @@ namespace WeirdWar.Core.Battle
                 CasualtyMorale = Number(morale, "casualty", -BattleRules.MaxMorale, 0),
                 CasualtyHealthPercent = Number(morale, "casualty-health-percent", 1, 100),
                 FriendlyDestroyedMorale = Number(morale, "friendly-destroyed", -BattleRules.MaxMorale, 0),
+                FriendlyRoutedMorale = Number(morale, "friendly-routed", -BattleRules.MaxMorale, 0),
                 EnemyDestroyedMorale = Number(morale, "enemy-destroyed", 0, BattleRules.MaxMorale),
                 OfficerDeathMorale = Number(morale, "officer-death", -BattleRules.MaxMorale, 0),
                 MoraleNearby = Positive(morale, "nearby", MaxRange),

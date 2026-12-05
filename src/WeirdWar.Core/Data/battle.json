@@ -17,7 +17,7 @@
   "P-CMD-15": 500,
   "P-HIE-02": { "officer": 6 },
   "P-HIE-05": 20,
-  "P-MOR-05": { "well-supplied": 10, "overextended": -10, "casualty": -1, "casualty-health-percent": 2, "friendly-destroyed": -10, "enemy-destroyed": 5, "officer-death": -10, "nearby": 20, "cover-recovery-factor": 2 },
+  "P-MOR-05": { "well-supplied": 10, "overextended": -10, "casualty": -1, "casualty-health-percent": 2, "friendly-destroyed": -10, "friendly-routed": -5, "enemy-destroyed": 5, "officer-death": -10, "nearby": 20, "cover-recovery-factor": 2 },
   "P-MOR-06": 1,
   "P-MOR-09": 5,
   "P-PCH-01": 20
