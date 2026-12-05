@@ -28,6 +28,8 @@ With no orders, Sections behave very simply, so that players are encouraged to g
 | P-DAI-01 | Nearby cover distance (DAI-001) | 25 m (Spike 2 placeholder) | proposed |
 | P-DAI-02 | Protect distance: how far in front of the protected Section an uncontrolled officer stands (DAI-005, DEC-102) | 6 m (Spike 2 placeholder) | proposed |
 | P-DAI-03 | Time between an uncontrolled officer's shots (DAI-005, DEC-102) | 2 s (Spike 2 placeholder) | proposed |
+| P-DAI-05 | Extra spread of an uncontrolled officer's shots, in tenths of a degree (DAI-007) | 30 | placeholder |
+| P-DAI-06 | An uncontrolled officer's firing interval, as a percentage of its weapon's (DAI-007) | 200 | placeholder |
 
 ## Edge cases
 - **Spike 2 balance (DEC-104, for the SP2-44 learning note):** the AI Officer currently decides battles, because its 80 m rifle outranges a Section's 30 m range. No rule changes. The SP2-44 learning note MUST cover this, with the other spike stand-ins (DEC-099, DEC-102).
