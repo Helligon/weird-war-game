@@ -7,7 +7,7 @@ public class BattleRoutTests
 {
     // Riflemen walk 1.5 m a second, 30 steps a second.
     private static readonly string Json =
-        "{" + TestWeapons.Json("riflemen") + "\"stepsPerSecond\":30,\"P-CMD-01\":2,\"P-CMD-04\":3,\"P-CMD-09\":{\"riflemen\":300,\"officer\":300},\"P-CMD-10\":{\"riflemen\":150,\"officer\":150}}";
+        "{" + TestWeapons.Json("riflemen") + "\"stepsPerSecond\":30,\"P-CMD-01\":2,\"P-CMD-04\":3,\"P-DAI-01\":25,\"P-CMD-09\":{\"riflemen\":300,\"officer\":300},\"P-CMD-10\":{\"riflemen\":150,\"officer\":150}}";
 
     private static FixedVector2 At(int x, int y) => new(Fixed.FromInt(x), Fixed.FromInt(y));
 
@@ -23,11 +23,11 @@ public class BattleRoutTests
             .Select(line => line.StartsWith(id + " ") ? id + " = " + value : line))));
 
     // Red (West edge): Sections 0, 1 (20 m off), 2 (21 m off). Blue (East edge): 3 and 4.
-    private static BattleState Battle(BattleRules? rules = null, ulong seed = 1) => new(BattleSettings.Parse(Json), seed,
+    private static BattleState Battle(BattleRules? rules = null, ulong seed = 1, params DefenceArea[] defences) => new(BattleSettings.Parse(Json), seed,
         new BattleSetup(
             new SideSetup("red", new[] { Brigade(At(-97, 0), At(-97, 20), At(-97, -21)) }),
             new SideSetup("blue", new[] { Brigade(At(-60, 0), At(50, -60)) }),
-            new BattleMap(At(-100, -100), At(100, 100), BattleEdge.West, BattleEdge.East)),
+            new BattleMap(At(-100, -100), At(100, 100), BattleEdge.West, BattleEdge.East, defences)),
         SectionTypeTable.LoadShipped(), TestHits.Shipped, rules ?? TestHits.Rules);
 
     private static ulong AfterOneDraw(ulong position)
@@ -358,7 +358,9 @@ public class BattleRoutTests
     [Fact]
     public void VIC_003_a_protector_does_not_follow_a_ward_that_has_escaped()
     {
-        var state = Battle();
+        // Defences everywhere: once its ward is gone the protector has no orders, and only holding there keeps it
+        // from moving by default (DAI-001, DAI-003).
+        var state = Battle(defences: new DefenceArea(At(-100, -100), At(100, 100)));
         Assert.True(state.ApplyCommand(new ProtectCommand(1, 0)).Accepted);
         Rout(state, 0);
         Run(state, 90);

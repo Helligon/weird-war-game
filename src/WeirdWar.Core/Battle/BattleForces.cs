@@ -96,8 +96,13 @@ namespace WeirdWar.Core.Battle
             _attackers.TryGetValue(attacker, out var last) && step - last <= _takingFireSteps;
 
         /// <summary>With no orders and in defences, the Section holds its position (DAI-003).</summary>
-        public bool HoldsByDefault => Order == SectionOrder.DefaultBehaviour && Target == null && GroundTarget == null
-            && Protected == null && _map.Defences.Any(d => d.Contains(Position));
+        public bool HoldsByDefault => HasNoOrders && _map.Defences.Any(d => d.Contains(Position));
+
+        // An order whose Section is gone is no order (DAI-002, DAI-006).
+        internal bool HasNoOrders => Order == SectionOrder.DefaultBehaviour && GroundTarget == null
+            && IsGone(Target) && IsGone(Protected);
+
+        private static bool IsGone(BattleSection? other) => other == null || other.IsDestroyed || other.HasEscaped;
 
         /// <summary>
         /// The one meaning of "taking fire" (MOR-014): an enemy shot hit the Section, or an enemy Section fired
@@ -243,7 +248,13 @@ namespace WeirdWar.Core.Battle
         // Whether the last step moved the Section to keep up with the one it protects (CMD-010).
         internal bool IsFollowing { get; private set; }
 
-        private bool IsMoving => Order == SectionOrder.Moving || IsFollowing;
+        // Whether the last step moved the Section by default behaviour (DAI-001).
+        internal bool IsAdvancing { get; private set; }
+
+        // The cover a default walk is making for, kept until it is reached or can no longer be taken (DAI-001).
+        internal CoverObject? HeadingFor { get; private set; }
+
+        private bool IsMoving => Order == SectionOrder.Moving || IsFollowing || IsAdvancing;
 
         /// <summary>The enemy Section to attack, or null (CMD-008).</summary>
         public BattleSection? Target { get; private set; }
@@ -449,10 +460,29 @@ namespace WeirdWar.Core.Battle
             IsFollowing = true;
         }
 
+        /// <summary>Takes cover the Section is already standing on (DAI-001).</summary>
+        internal void TakeCover(CoverObject cover) => Cover = cover;
+
+        /// <summary>One step's default walk towards a point, taking <paramref name="cover"/> on arriving (DAI-001).</summary>
+        internal void Advance(FixedVector2 point, CoverObject? cover)
+        {
+            var delta = point - Position;
+            var length = delta.Length;
+            var arrives = length <= StepDistance;
+            Position = arrives ? point
+                : Position + new FixedVector2(Part(delta.X, length, StepDistance), Part(delta.Y, length, StepDistance));
+            Cover = arrives ? cover : null;
+            HeadingFor = arrives ? null : cover;
+            IsAdvancing = true;
+        }
+
         /// <summary>One step's walk or sprint towards the next waypoint. Distance left over on arrival is not carried on.</summary>
         internal bool Walk()
         {
             IsFollowing = false;
+            // Any step that was not a default walk forgets the cover being made for (DAI-002).
+            if (!IsAdvancing) HeadingFor = null;
+            IsAdvancing = false;
             if (IsDestroyed || _waypoints.Count == 0) return false;
             var target = _waypoints[0];
             var delta = target - Position;

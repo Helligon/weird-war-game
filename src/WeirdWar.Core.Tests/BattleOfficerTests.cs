@@ -7,7 +7,7 @@ public class BattleOfficerTests
 {
     // 10 steps a second: the Officer walks 1 m and sprints 2 m a step, and may fire every 10 steps. No spread.
     private const string Json =
-        "{\"stepsPerSecond\":10,\"P-CMD-01\":2,\"P-CMD-04\":3," +
+        "{\"stepsPerSecond\":10,\"P-CMD-01\":2,\"P-CMD-04\":3,\"P-DAI-01\":25," +
         "\"P-CMD-09\":{\"riflemen\":2000,\"officer\":2000},\"P-CMD-10\":{\"riflemen\":1000,\"officer\":1000}," +
         "\"weapons\":{\"riflemen\":\"rifle\",\"officer\":\"officer-rifle\"}," +
         "\"P-CMD-05\":{\"rifle\":100,\"officer-rifle\":100},\"P-CMD-06\":{\"rifle\":60,\"officer-rifle\":60}," +
@@ -148,7 +148,7 @@ public class BattleOfficerTests
         var officer = Battle(Setup(blue: target, cover: cover));
         // A one-Unit Section at the same place as the Officer; the Officer is moved out of its way.
         var setup = Setup(red: new[] { new SectionSetup("riflemen", 2, At(0, 0), East) }, blue: target, cover: cover);
-        var section = Battle(setup).HoldFire();
+        var section = Battle(setup).HoldFire().HoldStill();
         officer.HoldFire();
         Do(section, new OfficerMoveCommand(0, North, false));
         Steps(section, 5);

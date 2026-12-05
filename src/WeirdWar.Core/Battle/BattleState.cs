@@ -93,7 +93,7 @@ namespace WeirdWar.Core.Battle
         internal void Record(BattleShot shot) => _shots.Add(shot);
 
         /// <summary>Takes one fixed step, in which Sections (CMD-005) and Officers walk, protectors keep up
-        /// (CMD-010) and Sections fire when they can (DAI-006). Nothing else moves the clock.</summary>
+        /// (CMD-010), Sections with no orders move (DAI-001) and Sections fire when they can (DAI-006). Nothing else moves the clock.</summary>
         public void Advance()
         {
             if (Report != null) return;
@@ -108,6 +108,8 @@ namespace WeirdWar.Core.Battle
             foreach (var section in walked) section.TryEscape(HitRules.ToFixed(_rout.EscapedHealth));
             // After all walking, so a protector sees where its ward now is whatever their order.
             foreach (var section in Sections.Except(walked)) section.Follow(Settings.ProtectDistance);
+            // Last, so Sections with no orders head for where the enemy now is (DAI-001).
+            foreach (var section in Sections.Except(walked)) Engagement.Advance(this, section);
             foreach (var section in Sections) Engagement.Fire(this, section);
             // After all firing, so a Section fired on this step does not recover in it.
             foreach (var section in Sections) section.Recover(Step, RecoveryRate(section));
@@ -256,6 +258,7 @@ namespace WeirdWar.Core.Battle
             text.Append("moralerecovery=").Append(Settings.MoraleRecoveryText()).Append('\n');
             text.Append("rout=").Append(RoutText()).Append('\n');
             text.Append("healing=").Append(Settings.HealingText()).Append('\n');
+            text.Append("nearbycover=").Append(Settings.NearbyCoverDistance).Append('\n');
             text.Append("armourshare=").Append(Hits.ArmourShare.Raw).Append('\n');
             // The rest of the report follows from the Sections and Officers below.
             text.Append("winner=").Append(Report?.Winner.ToString() ?? "-").Append('\n');
@@ -288,8 +291,12 @@ namespace WeirdWar.Core.Battle
                             s.Id, s.TypeId, s.Health.Raw, s.MaxHealth.Raw, s.HealthPerUnit.Raw, s.Position.X.Raw, s.Position.Y.Raw, s.Facing.Raw));
                         // Cover is hashed by its place in the map's list, or -1 for none.
                         var cover = -1;
+                        var headingFor = -1;
                         for (var i = 0; i < Map.Cover.Count; i++)
+                        {
                             if (Map.Cover[i] == s.Cover) cover = i;
+                            if (Map.Cover[i] == s.HeadingFor) headingFor = i;
+                        }
                         text.Append(string.Format(CultureInfo.InvariantCulture,
                             "order={0} stoppending={1} stepdistance={2} sprintdistance={3} cover={4}",
                             s.Order, s.StopPending ? 1 : 0, s.StepDistance.Raw, s.SprintDistance.Raw, cover));
@@ -297,8 +304,8 @@ namespace WeirdWar.Core.Battle
                             text.Append(string.Format(CultureInfo.InvariantCulture, " {0},{1},{2}",
                                 s.Waypoints[i].X.Raw, s.Waypoints[i].Y.Raw, s.Sprints[i] ? 1 : 0));
                         text.Append('\n');
-                        text.Append(string.Format(CultureInfo.InvariantCulture, "attack={0} ground={1} protect={2} following={3}\n",
-                            s.Target?.Id ?? -1, s.GroundTarget?.Canonical ?? "-", s.Protected?.Id ?? -1, s.IsFollowing ? 1 : 0));
+                        text.Append(string.Format(CultureInfo.InvariantCulture, "attack={0} ground={1} protect={2} following={3} advancing={4} headingfor={5}\n",
+                            s.Target?.Id ?? -1, s.GroundTarget?.Canonical ?? "-", s.Protected?.Id ?? -1, s.IsFollowing ? 1 : 0, s.IsAdvancing ? 1 : 0, headingFor));
                         text.Append(string.Format(CultureInfo.InvariantCulture, "target={0} weaponkind={1} defence={2} morale={3}\n",
                             s.Type.Target, s.Type.Weapon, s.Defence.Raw, s.Morale));
                         text.Append(string.Format(CultureInfo.InvariantCulture,

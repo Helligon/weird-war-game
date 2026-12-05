@@ -9,7 +9,7 @@ public class BattleStateTests
     private static BattleSettings Settings() => BattleSettings.Parse(SettingsJson(30));
 
     private static string SettingsJson(int stepsPerSecond) =>
-        "{" + TestWeapons.Json("riflemen") + "\"stepsPerSecond\":" + stepsPerSecond + ",\"P-CMD-01\":2,\"P-CMD-04\":3,\"P-CMD-09\":{\"riflemen\":300,\"officer\":300},\"P-CMD-10\":{\"riflemen\":150,\"officer\":150}}";
+        "{" + TestWeapons.Json("riflemen") + "\"stepsPerSecond\":" + stepsPerSecond + ",\"P-CMD-01\":2,\"P-CMD-04\":3,\"P-DAI-01\":25,\"P-CMD-09\":{\"riflemen\":300,\"officer\":300},\"P-CMD-10\":{\"riflemen\":150,\"officer\":150}}";
 
     // One Officer a side and no Sections: with no Units at all a battle is over at once (VIC-001).
     private static SideSetup Side(string faction) => new(faction, new[]

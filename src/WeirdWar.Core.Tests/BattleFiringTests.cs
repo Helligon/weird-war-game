@@ -8,7 +8,7 @@ public class BattleFiringTests
 {
     // 10 steps a second, so 60 rounds a minute is one firing every 10 steps. No spread unless a test asks for it.
     private static string Json(int rifleSpread = 0, int movingPenalty = 0, int pellets = 6) =>
-        "{\"stepsPerSecond\":10,\"P-CMD-01\":2,\"P-CMD-04\":3," +
+        "{\"stepsPerSecond\":10,\"P-CMD-01\":2,\"P-CMD-04\":3,\"P-DAI-01\":25," +
         "\"P-CMD-09\":{\"riflemen\":300,\"shotgunners\":300,\"sappers\":300,\"medic\":300,\"heavy-infantry\":200,\"field-gun\":150,\"officer\":300}," +
         "\"P-CMD-10\":{\"riflemen\":150,\"shotgunners\":150,\"sappers\":150,\"medic\":150,\"heavy-infantry\":120,\"field-gun\":100,\"officer\":150}," +
         "\"weapons\":{\"riflemen\":\"rifle\",\"shotgunners\":\"shotgun\",\"sappers\":\"rifle\",\"medic\":\"rifle\",\"heavy-infantry\":\"rifle\",\"field-gun\":\"rifle\",\"officer\":\"rifle\"}," +
@@ -110,7 +110,7 @@ public class BattleFiringTests
     // The largest angle between a shot and its aim over many firings, in angle units.
     private static long Widest(int spread, int penalty, bool moving)
     {
-        var state = Battle(new[] { One("riflemen", 0, 0) }, None, Json(spread, penalty));
+        var state = Battle(new[] { One("riflemen", 0, 0) }, None, Json(spread, penalty)).HoldStill();
         var widest = 0L;
         for (var i = 0; i < 200; i++)
         {
@@ -154,6 +154,7 @@ public class BattleFiringTests
         Assert.Equal(mayFire ? 1 : 0, state.Shots.Count);
         if (!mayFire) Assert.Equal(before, state.ComputeHash());
 
+        Do(state, new StopCommand(0));
         Do(state, new ClearWaypointsCommand(0));
         Steps(state, 10);
         Assert.Single(Fire(state, 0, At(50, 0)));

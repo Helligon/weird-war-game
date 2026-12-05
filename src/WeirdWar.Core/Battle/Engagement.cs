@@ -21,8 +21,8 @@ namespace WeirdWar.Core.Battle
     }
 
     /// <summary>
-    /// The firing Sections do on their own, with or without an engagement order. A Section is in reach when it can
-    /// hit from where it stands: nothing here moves a Section towards an enemy. Shots follow the ordinary model (HIE-012), so
+    /// What Sections do on their own: moving when they have no orders, and firing with or without an engagement
+    /// order. A Section is in reach when it can hit from where it stands. Shots follow the ordinary model (HIE-012), so
     /// anything in the way is hit.
     /// </summary>
     internal static class Engagement
@@ -35,6 +35,46 @@ namespace WeirdWar.Core.Battle
             if (section.IsDestroyed || section.CannotFire(state.Step) != null) return;
             if (Aim(state, section) is FixedVector2 aim && !aim.Equals(section.Position)) section.Fire(state, aim);
         }
+
+        /// <summary>
+        /// One step of default movement (DAI-001): into nearby cover if that needs no backing away, otherwise
+        /// towards the nearest enemy until it is in range. Orders (DAI-002), defences (DAI-003) and routing stop it.
+        /// </summary>
+        public static void Advance(BattleState state, BattleSection section)
+        {
+            if (section.IsDestroyed || section.IsRouting || section.HasEscaped || !section.HasNoOrders || section.HoldsByDefault)
+                return;
+            var enemies = Enemies(state, section).SelectMany(e => e.Points).ToList();
+            if (enemies.Count == 0) return;
+            var enemy = enemies.OrderBy(p => (p - section.Position).Length).First();
+            var inRange = InReach(section, enemies) != null;
+            // In cover it stays while it can fire, and leaves only to close: no hopping to other cover.
+            if (section.Cover != null)
+            {
+                if (!inRange) section.Advance(enemy, null);
+                return;
+            }
+            var nearby = Fixed.FromInt(state.Settings.NearbyCoverDistance);
+            // The cover already being made for comes first, so that cover passed on the way does not turn it back.
+            // Ordering keeps the map's order on a tie. Out of range, cover it is already walking over is passed.
+            var cover = state.Map.Cover
+                .Select(c => (Block: c, Point: c.NearestPoint(section.Position)))
+                .Where(c => (c.Point - section.Position).Length <= nearby
+                    && (c.Point.Equals(section.Position) ? inRange : !BacksAway(section.Position, c.Point, enemy)))
+                .OrderBy(c => c.Block == section.HeadingFor ? 0 : 1)
+                .ThenBy(c => (c.Point - section.Position).Length)
+                .FirstOrDefault();
+            if (cover.Block == null)
+            {
+                if (!inRange) section.Advance(enemy, null);
+            }
+            else if (cover.Point.Equals(section.Position)) section.TakeCover(cover.Block);
+            else section.Advance(cover.Point, cover.Block);
+        }
+
+        // Whether any part of the straight walk leads away from the enemy: it does if the end of it does.
+        private static bool BacksAway(FixedVector2 from, FixedVector2 to, FixedVector2 enemy) =>
+            FixedVector2.Dot(to - from, enemy - to) < Fixed.Zero;
 
         private static FixedVector2? Aim(BattleState state, BattleSection section)
         {
