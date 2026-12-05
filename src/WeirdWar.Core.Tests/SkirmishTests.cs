@@ -118,7 +118,9 @@ public class SkirmishTests
         Assert.All(skirmish.Setup.Sides, side => Assert.Equal(
             new[] { "riflemen", "riflemen", "medic", "shotgunners", "heavy-infantry" }.OrderBy(t => t),
             side.Brigades.SelectMany(b => b.Sections).Select(s => s.TypeId).OrderBy(t => t)));
-        Assert.Single(skirmish.Setup.Sides[1].Brigades);
+        Assert.Equal(new[] { "riflemen", "riflemen", "shotgunners", "heavy-infantry", "medic" },
+            Assert.Single(skirmish.Setup.Sides[1].Brigades).Sections.Select(s => s.TypeId));
+        Assert.False(skirmish.Setup.Sides[1].Brigades[0].Officer.PlayerControlled);
         Assert.False(skirmish.Setup.Sides[1].PlayerChooses);
     }
 
