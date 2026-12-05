@@ -42,8 +42,8 @@ namespace WeirdWar.Core.Simulation
         public IReadOnlyDictionary<string, IReadOnlyList<string>> Unlocked { get; }
 
         /// <summary>
-        /// The Iron Officers setting (CMP-003, OFF-009), off by default. Interim (Q-92 open): it is part of the game definition kept in a save's header
-        /// (CMP-014), not of the state hash and not a log entry. Permadeath itself is not built.
+        /// The Iron Officers setting (CMP-003, OFF-009), off by default. It is part of the game definition kept in a save's header
+        /// and, when on, of the state hash (CMP-014); it is not a log entry. Permadeath itself is not built.
         /// </summary>
         public bool IronOfficers { get; }
     }
@@ -67,7 +67,8 @@ namespace WeirdWar.Core.Simulation
         /// <summary>Turns of the owning Faction an officer stays wounded after a wipe-out (P-OFF-04).</summary>
         public int WipeOutCooldown { get; }
 
-        /// <summary>Turns of the owning Faction an officer who fell in battle stays wounded (P-OFF-02, OFF-020). Read when needed.</summary>
+        /// <summary>Turns of the owning Faction an officer who fell in battle stays wounded (P-OFF-02, OFF-020). Read when needed, not at game start: adding it to every parameter
+        /// table would change the pinned data version of tables that never wound an officer this way.</summary>
         internal int WoundedTurns()
         {
             var turns = _parameters.GetInt("P-OFF-02");

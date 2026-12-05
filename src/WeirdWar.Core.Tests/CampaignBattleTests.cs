@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 using WeirdWar.Core.Battle;
 using WeirdWar.Core.Commands;
 using WeirdWar.Core.Maps;
@@ -27,12 +29,13 @@ public class CampaignBattleTests
 
     private static readonly BattleMapPieces Pieces = BattleMapPieces.LoadShipped();
 
-    private static GameState Pending(string location = "", int? defenderSp = null, int? attackerSp = null, OfficerSetup? officers = null)
+    private static GameState Pending(string location = "", int? defenderSp = null, int? attackerSp = null, OfficerSetup? officers = null,
+        ParameterTable? parameters = null)
     {
         var map = MapImporter.Parse(MapJson(location));
         var game = officers == null
             ? StartedGame.New(7, map, SectionTypeTable.LoadShipped(), ParameterTable.LoadShipped())
-            : StartedGame.New(7, map, SectionTypeTable.LoadShipped(), ParameterTable.LoadShipped(), officers,
+            : StartedGame.New(7, map, SectionTypeTable.LoadShipped(), parameters ?? ParameterTable.LoadShipped(), officers,
                 new Dictionary<string, string> { ["west"] = "haig", ["east"] = "foch" });
         Brigade(game, Defender).Position = HexCoord.FromOffset(0, 1);
         // Supply is fixed when the battle starts (BIN-002).
@@ -601,11 +604,22 @@ public class CampaignBattleTests
         Assert.Equal(hash, game.ComputeHash());
     }
 
+    // P-OFF-02 and P-OFF-04 both ship as 3; here they differ, so the tests show which one is used.
+    private const int WoundedTurns = 2;
+
+    private static ParameterTable Parameters()
+    {
+        var shipped = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Data", "parameters.txt"));
+        var changed = Regex.Replace(shipped, "(?m)^P-OFF-02 = 3", "P-OFF-02 = " + WoundedTurns);
+        Assert.NotEqual(shipped, changed);
+        return ParameterTable.Parse(changed);
+    }
+
     // West's starting Brigade is led by haig and east's by foch.
     private static GameState Officered(bool ironOfficers = false)
     {
         var unlocked = new Dictionary<string, IReadOnlyList<string>> { ["west"] = new[] { "haig" }, ["east"] = new[] { "foch" } };
-        var game = Pending(officers: new OfficerSetup(unlocked, ironOfficers));
+        var game = Pending(officers: new OfficerSetup(unlocked, ironOfficers), parameters: Parameters());
         Accept(game, new ChooseBattleCommand("east", Attacker, DefenderChoice.Fight));
         Accept(game, new ReinforceCommand("east", Attacker, null));
         Accept(game, new ReinforceCommand("west", Attacker, null));
@@ -635,13 +649,14 @@ public class CampaignBattleTests
     {
         var game = Officered();
         var twin = Officered();
-        var turns = ParameterTable.LoadShipped().GetInt("P-OFF-02");
 
         var command = OfficerFalls(game);
         Accept(game, command);
 
         Assert.Equal(new[] { "foch" }, game.Officers.Wounded("east"));
-        Assert.Equal(turns, game.Officers.CooldownLeft("east", "foch"));
+        Assert.Equal(WoundedTurns, game.Officers.CooldownLeft("east", "foch"));
+        // The wiped-out attacker takes P-OFF-04.
+        Assert.Equal(ParameterTable.LoadShipped().GetInt("P-OFF-04"), game.Officers.CooldownLeft("west", "haig"));
         Assert.False(game.Officers.IsAvailable("east", "foch"));
         Assert.Equal(Officer.Generic, Brigade(game, Defender).OfficerId);
         // OFF-014: the wiped-out attacker's Officer is wounded as before.
@@ -673,10 +688,9 @@ public class CampaignBattleTests
     {
         var game = Officered();
         Accept(game, OfficerFalls(game));
-        var turns = ParameterTable.LoadShipped().GetInt("P-OFF-02");
 
         // The battle was in west's turn, so east's turns are all still to come.
-        for (var turn = 0; turn < turns; turn++)
+        for (var turn = 0; turn < WoundedTurns; turn++)
         {
             Accept(game, new EndTurnCommand("west"));
             Assert.False(game.Officers.IsAvailable("east", "foch"));

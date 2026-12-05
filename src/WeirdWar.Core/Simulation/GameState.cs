@@ -800,6 +800,8 @@ namespace WeirdWar.Core.Simulation
             sb.Append("map=").Append(Map == null ? "none" : Map.Digest()).Append('\n');
             if (Map != null) sb.Append("parameters=").Append(_parametersDigest).Append('\n');
             sb.Append("sectiontypes=").Append(SectionTypes == null ? "none" : Hex(Sha256(Encoding.UTF8.GetBytes(SectionTypes.CanonicalText())))).Append('\n');
+            // CMP-014, OFF-009: written only when on, so a game with it off hashes as before.
+            if (IronOfficers) sb.Append("ironofficers\n");
             foreach (var f in Factions)
             {
                 sb.Append("faction=").Append(f.Id).Append(" reserve=").Append(f.Reserve.ToString(CultureInfo.InvariantCulture))
