@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace WeirdWar.Core.Battle
 {
@@ -79,6 +80,9 @@ namespace WeirdWar.Core.Battle
         /// <summary>The weapon's damage per shot when a Unit or Officer is struck (HIE-016), otherwise zero. This is before armour
         /// and defence (HIE-013, HIE-014), which an Officer has none of.</summary>
         public Fixed Damage { get; internal set; }
+
+        /// <summary>The share of defence low cover adds for what was struck (HIE-017, P-HIE-05), otherwise zero.</summary>
+        public Fixed LowCoverDefence { get; internal set; }
     }
 
     /// <summary>Shots as straight lines on the battle plane (HIE-012): no hit chance anywhere.</summary>
@@ -95,14 +99,15 @@ namespace WeirdWar.Core.Battle
             // A Unit standing on the aim point fires the way its Section would.
             if (to.Equals(default)) to = aim - shooter.Position;
             var direction = Stray(state, FixedAngle.Atan2(to.Y, to.X), spread);
-            return Resolve(state, new BattleShot(shooter.Id, unit, origin, direction), shooter.Weapon, shooter, null);
+            return Resolve(state, new BattleShot(shooter.Id, unit, origin, direction), shooter.Weapon, state.SideOf(shooter));
         }
 
         /// <summary>One shot from an Officer along its aim: the same model (HIE-012).</summary>
         public static BattleShot Shoot(BattleState state, BattleOfficer shooter, FixedAngle aim, int spread)
         {
             var shot = new BattleShot(-1, -1, shooter.Position, Stray(state, aim, spread)) { ShooterOfficerId = shooter.Id };
-            return Resolve(state, shot, shooter.Weapon, null, shooter);
+            var own = state.SideOf(shooter);
+            return Resolve(state, shot, shooter.Weapon, own);
         }
 
         private static FixedAngle Stray(BattleState state, FixedAngle aim, int spread)
@@ -112,8 +117,7 @@ namespace WeirdWar.Core.Battle
             return aim + FixedAngle.FromRaw(unchecked((uint)stray));
         }
 
-        private static BattleShot Resolve(BattleState state, BattleShot shot, Weapon weapon, BattleSection? ownSection,
-            BattleOfficer? self)
+        private static BattleShot Resolve(BattleState state, BattleShot shot, Weapon weapon, BattleSide own)
         {
             var origin = shot.Origin;
             var along = new FixedVector2(shot.Direction.Cos(), shot.Direction.Sin());
@@ -131,7 +135,8 @@ namespace WeirdWar.Core.Battle
                 return true;
             }
 
-            foreach (var cover in state.Map.Cover)
+            // Low cover is fired over (HIE-017).
+            foreach (var cover in state.Map.Cover.Where(c => c.Height == CoverHeight.Tall))
                 if (Nearer(ToBlock(origin, along, cover)))
                 {
                     shot.Kind = ShotHitKind.Cover;
@@ -141,8 +146,8 @@ namespace WeirdWar.Core.Battle
             var radius = state.Settings.TargetRadius;
             foreach (var section in state.Sections)
             {
-                // A Section's own Units never block each other.
-                if (section == ownSection) continue;
+                // A shot passes through its own side: there is no friendly fire (HIE-018).
+                if (state.SideOf(section) == own) continue;
                 var positions = section.UnitPositions;
                 for (var i = 0; i < positions.Count; i++)
                     if (Nearer(ToCircle(origin, along, positions[i], radius)))
@@ -153,10 +158,10 @@ namespace WeirdWar.Core.Battle
                     }
             }
 
-            foreach (var side in state.Sides)
+            foreach (var side in state.Sides.Where(side => side != own))
                 foreach (var brigade in side.Brigades)
-                    // The dead stop no shots, and nobody is struck by their own.
-                    if (brigade.Officer != self && !brigade.Officer.IsDead
+                    // The dead stop no shots.
+                    if (!brigade.Officer.IsDead
                         && Nearer(ToCircle(origin, along, brigade.Officer.Position, radius)))
                     {
                         shot.Kind = ShotHitKind.Officer;
@@ -165,7 +170,19 @@ namespace WeirdWar.Core.Battle
 
             shot.End = origin + along * nearest;
             if (shot.Kind == ShotHitKind.Unit || shot.Kind == ShotHitKind.Officer) shot.Damage = Fixed.FromInt(weapon.Damage);
+            FixedVector2? struck = shot.Section?.UnitPositions[shot.Unit] ?? shot.Officer?.Position;
+            if (struck is FixedVector2 target && CrossedLowCover(state, origin, along, nearest, target))
+                shot.LowCoverDefence = Fixed.FromRatio(state.Settings.LowCoverDefence, 100);
             return shot;
+        }
+
+        // Whether the shot, before it stopped, crossed low cover that the target is next to (HIE-017, P-CMD-04).
+        private static bool CrossedLowCover(BattleState state, FixedVector2 origin, FixedVector2 along, Fixed travelled,
+            FixedVector2 target)
+        {
+            var next = Fixed.FromInt(state.Settings.CoverDistance);
+            return state.Map.Cover.Any(c => c.Height == CoverHeight.Low && c.DistanceToEdge(target) <= next
+                && ToBlock(origin, along, c) is Fixed entered && entered <= travelled);
         }
 
         /// <summary>How far along the line a circle is first met, or null if it is not.</summary>

@@ -7,7 +7,7 @@ public class BattleReplayTests
 {
     // Pinned (MUL-017): Linux CI and a Mac must both reach it. A deliberate change to the rules, the hashed text or
     // section-types.json moves it; anything else that does is a divergence.
-    private const string PinnedHash = "d37699909a78adcc09c7c2513e97f44ed57f11c0485102909d8b2b3bf15b5197";
+    private const string PinnedHash = "dfc34330c31db12b4ae7ba13283b0eea1496289f8941e04dbe99586cd56a6c9b";
 
     private const int EndStep = 120;
 
@@ -15,7 +15,7 @@ public class BattleReplayTests
 
     // Test values, so tuning battle.json does not move the pinned hash. Odd speeds and spreads make the rounding work.
     private const string Json =
-        "{\"stepsPerSecond\":30,\"P-CMD-01\":3,\"P-CMD-04\":3," +
+        "{\"stepsPerSecond\":30,\"P-CMD-01\":3,\"P-CMD-04\":3,\"P-DAI-01\":25," +
         "\"P-CMD-09\":{\"riflemen\":1700,\"heavy-infantry\":1100,\"field-gun\":700,\"officer\":1900}," +
         "\"P-CMD-10\":{\"riflemen\":700,\"heavy-infantry\":500,\"field-gun\":300,\"officer\":900}," +
         "\"weapons\":{\"riflemen\":\"rifle\",\"heavy-infantry\":\"mg\",\"field-gun\":\"gun\",\"officer\":\"pistol\"}," +
@@ -23,8 +23,8 @@ public class BattleReplayTests
         "\"P-CMD-06\":{\"rifle\":90,\"mg\":240,\"gun\":40,\"pistol\":120}," +
         "\"P-CMD-07\":{\"rifle\":17,\"mg\":43,\"gun\":11,\"pistol\":13},\"P-CMD-08\":29," +
         "\"P-CMD-11\":{\"rifle\":1,\"mg\":2,\"gun\":1,\"pistol\":1},\"P-CMD-12\":70," +
-        "\"P-CMD-13\":{\"rifle\":1,\"mg\":1,\"gun\":3,\"pistol\":1},\"P-CMD-14\":170,\"P-CMD-15\":600," +
-        "\"P-HIE-02\":{\"officer\":30}}";
+        "\"P-CMD-13\":{\"rifle\":1,\"mg\":1,\"gun\":3,\"pistol\":1},\"P-CMD-14\":170,\"P-CMD-15\":600,\"P-DAI-02\":6,\"P-DAI-03\":2,\"P-DAI-05\":30,\"P-DAI-06\":200," +
+        "\"P-HIE-05\":20,\"P-MOR-05\":{\"well-supplied\":10,\"overextended\":-10,\"casualty\":-1,\"casualty-health-percent\":2,\"friendly-destroyed\":-10,\"friendly-routed\":-5,\"enemy-destroyed\":5,\"officer-death\":-10,\"nearby\":20,\"cover-recovery-factor\":2},\"P-MOR-06\":1,\"P-MOR-09\":5,\"P-PCH-01\":20,\"P-ROS-02\":{\"health-per-minute\":60,\"reach\":10},\"P-HIE-02\":{\"officer\":30}}";
 
     private static BattleSettings Settings(string json = Json) => BattleSettings.Parse(json);
 
@@ -34,23 +34,29 @@ public class BattleReplayTests
         new(type, SectionTypeTable.LoadShipped().Get(type).MaxUnits * SectionTypeTable.LoadShipped().Get(type).HealthPerUnit,
             At(x, y), FixedAngle.FromDegrees(facing));
 
-    // Sections 0 to 2 and Officer 0 are red; Sections 3 to 5 and Officer 1 are blue.
+    // Sections 0 to 2 and Officers 0 and 1 are red; Sections 3 to 5 and Officers 2 and 3 are blue. Officer 3 is
+    // the AI's, so that the pinned hash covers it (DAI-005).
     private static BattleSetup Setup()
     {
         var map = new BattleMap(At(-100, -100), At(100, 100), BattleEdge.West, BattleEdge.East,
-            new CoverObject(At(-6, -8), At(-4, -2)), new CoverObject(At(5, 6), At(8, 9)));
+            new CoverObject(At(-6, -8), At(-4, -2)), new CoverObject(At(5, 6), At(8, 9)),
+            new CoverObject(At(22, -2), At(23, 12), CoverHeight.Low));
         return new BattleSetup(
             new SideSetup("red", new[]
             {
                 new BrigadeSetup(
                     new[] { Section("riflemen", -25, -10, 0), Section("heavy-infantry", -25, 5, 0), Section("field-gun", -40, 0, 0) },
                     new BattleOfficerSetup("generic", At(-20, 14), default)),
-            }),
+                // A second Officer, so that red has a choice to make (PCH-002).
+                new BrigadeSetup(Array.Empty<SectionSetup>(), new BattleOfficerSetup("generic", At(-30, 40), default)),
+            }, playerChooses: true),
             new SideSetup("blue", new[]
             {
                 new BrigadeSetup(
                     new[] { Section("riflemen", 25, -10, 180), Section("heavy-infantry", 25, 5, 180), Section("riflemen", 38, 12, 180) },
-                    new BattleOfficerSetup("generic", At(20, 14), FixedAngle.FromDegrees(180)), new DefenderBonus(10, 10)),
+                    new BattleOfficerSetup("generic", At(20, 14), FixedAngle.FromDegrees(180), playerControlled: true), new DefenderBonus(10, 10)),
+                new BrigadeSetup(Array.Empty<SectionSetup>(),
+                    new BattleOfficerSetup("generic", At(15, 25), FixedAngle.FromDegrees(180))),
             }),
             map);
     }
@@ -58,29 +64,36 @@ public class BattleReplayTests
     // Every command of the battle so far, at the step it is given (MUL-015).
     private static readonly (int Step, IBattleCommand Command)[] Script =
     {
+        (0, new ChooseOfficerCommand(0)),
         (0, new MoveCommand(0, At(-11, -7), At(-3, -1))),
         (0, new MoveCommand(3, true, At(12, -3))),
         (0, new TargetCommand(1, 4)),
         (0, new TargetGroundCommand(2, At(22, 0), Fixed.FromInt(9))),
         (0, new ProtectCommand(5, 3)),
+        // Before the first step: afterwards a Section fires by itself as soon as it can (DAI-006).
+        (0, new FireCommand(4, At(-25, 5))),
         (0, new OfficerMoveCommand(0, FixedAngle.FromDegrees(-13), true)),
-        (0, new OfficerAimCommand(1, FixedAngle.FromDegrees(180))),
-        (5, new OfficerFireCommand(1)),
+        (0, new OfficerAimCommand(2, FixedAngle.FromDegrees(180))),
+        (5, new OfficerFireCommand(2)),
         (10, new StopCommand(0)),
         (20, new OfficerStopCommand(0)),
         (21, new OfficerAimCommand(0, FixedAngle.FromDegrees(-11))),
         (22, new OfficerFireCommand(0)),
         (30, new MoveCommand(4, At(6, 11))),
-        (40, new OfficerMoveCommand(1, FixedAngle.FromDegrees(217), false)),
+        (40, new OfficerMoveCommand(2, FixedAngle.FromDegrees(217), false)),
         (45, new ClearWaypointsCommand(4)),
-        (46, new FireCommand(4, At(-25, 5))),
-        (90, new FallBackCommand(3)),
-        (100, new OfficerFireCommand(1)),
+        (90, new FallBackCommand(1)),
+        (100, new OfficerFireCommand(2)),
+        // Red's other Officer, which no player has (CMD-018).
+        (101, new OfficerWaypointsCommand(1, true, At(-20, 30), At(-10, 30))),
+        (102, new OfficerHoldCommand(1)),
+        (105, new OfficerClearWaypointsCommand(1)),
+        (106, new OfficerFallBackCommand(1)),
     };
 
     private static BattleState Run()
     {
-        var state = new BattleState(Settings(), Seed, Setup(), SectionTypeTable.LoadShipped(), TestHits.Shipped);
+        var state = new BattleState(Settings(), Seed, Setup(), SectionTypeTable.LoadShipped(), TestHits.Shipped, TestHits.Rules);
         foreach (var (step, command) in Script)
         {
             while (state.Step < step) state.Advance();
@@ -92,7 +105,7 @@ public class BattleReplayTests
     }
 
     private static BattleState Load(string log, string json = Json) =>
-        BattleLogFile.Replay(log, Settings(json), SectionTypeTable.LoadShipped(), TestHits.Shipped);
+        BattleLogFile.Replay(log, Settings(json), SectionTypeTable.LoadShipped(), TestHits.Shipped, TestHits.Rules);
 
     private static void Refused(BattleLogError error, string log, string json = Json) =>
         Assert.Equal(error, Assert.Throws<BattleLogException>(() => Load(log, json)).Error);
@@ -111,7 +124,7 @@ public class BattleReplayTests
             .Where(t => !t.IsAbstract && typeof(IBattleCommand).IsAssignableFrom(t));
         Assert.Empty(commands.Except(Script.Select(s => s.Command.GetType())));
 
-        var state = new BattleState(Settings(), Seed, Setup(), SectionTypeTable.LoadShipped(), TestHits.Shipped);
+        var state = new BattleState(Settings(), Seed, Setup(), SectionTypeTable.LoadShipped(), TestHits.Shipped, TestHits.Rules);
         var shots = new List<BattleShot>();
         var followed = false;
         foreach (var step in Enumerable.Range(0, EndStep))
@@ -126,10 +139,12 @@ public class BattleReplayTests
 
         Assert.True(followed);
         foreach (var id in new[] { 1, 2 }) Assert.Contains(shots, s => s.ShooterSectionId == id); // Target and Target ground
-        foreach (var id in new[] { 0, 1 }) Assert.Contains(shots, s => s.ShooterOfficerId == id);
+        foreach (var id in new[] { 0, 2, 3 }) Assert.Contains(shots, s => s.ShooterOfficerId == id);
+        Assert.NotEqual(At(15, 25), state.Officers.Single(o => o.Id == 3).Position);
         Assert.Contains(shots, s => s.Kind == ShotHitKind.Cover);
         Assert.Contains(shots, s => s.Kind == ShotHitKind.Unit);
         Assert.Contains(shots, s => s.Kind == ShotHitKind.Officer);
+        Assert.Contains(shots, s => s.LowCoverDefence > Fixed.Zero);
         Assert.Contains(state.Sections, s => s.Health < s.MaxHealth);
         Assert.NotEqual(At(-25, -10), state.Sections.First().Position);
     }

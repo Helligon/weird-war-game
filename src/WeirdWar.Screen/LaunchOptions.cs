@@ -6,9 +6,14 @@ namespace WeirdWar.Screen
     /// <summary>The app's own command-line arguments. Others (Unity's) are ignored.</summary>
     public sealed class LaunchOptions
     {
-        private LaunchOptions(string? screenshotPath, string situation, bool reveal, bool zoom, IReadOnlyList<(int Column, int Row)> clicks,
+        private LaunchOptions(bool skirmish, bool overview, bool tactical, bool orders, bool target, string? screenshotPath, string situation, bool reveal, bool zoom, IReadOnlyList<(int Column, int Row)> clicks,
             IReadOnlyList<string> presses, (int Width, int Height) window)
         {
+            Skirmish = skirmish;
+            Overview = overview;
+            Tactical = tactical;
+            Orders = orders;
+            Target = target;
             Presses = presses;
             Window = window;
             Clicks = clicks;
@@ -17,6 +22,21 @@ namespace WeirdWar.Screen
             ScreenshotPath = screenshotPath;
             Situation = situation;
         }
+
+        /// <summary>"-skirmish": play the standalone battle instead of the campaign. -situation then names a battle position.</summary>
+        public bool Skirmish { get; }
+
+        /// <summary>"-overview": show the skirmish from the fixed camera over the whole map, with no controls.</summary>
+        public bool Overview { get; }
+
+        /// <summary>"-tactical": a screenshot run of the skirmish switches to the tactical view and selects a Section.</summary>
+        public bool Tactical { get; }
+
+        /// <summary>"-orders": with -tactical, the run also orders the selected Section.</summary>
+        public bool Orders { get; }
+
+        /// <summary>"-target": with -tactical, the run also targets an enemy Section and presses Protect.</summary>
+        public bool Target { get; }
 
         /// <summary>"-screenshot path": render, save a PNG there and quit. Null for a normal start.</summary>
         public string? ScreenshotPath { get; }
@@ -41,6 +61,11 @@ namespace WeirdWar.Screen
 
         public static LaunchOptions Parse(string[] args)
         {
+            var skirmish = false;
+            var overview = false;
+            var tactical = false;
+            var orders = false;
+            var target = false;
             string? screenshot = null;
             var situation = Situations.Start;
             var reveal = false;
@@ -51,6 +76,11 @@ namespace WeirdWar.Screen
             for (var i = 0; i < args.Length; i++)
             {
                 if (args[i] == "-screenshot") screenshot = Value(args, ref i);
+                else if (args[i] == "-skirmish") skirmish = true;
+                else if (args[i] == "-overview") overview = true;
+                else if (args[i] == "-tactical") tactical = true;
+                else if (args[i] == "-orders") orders = true;
+                else if (args[i] == "-target") target = true;
                 else if (args[i] == "-situation") situation = Value(args, ref i);
                 else if (args[i] == "-reveal") reveal = true;
                 else if (args[i] == "-zoom") zoom = true;
@@ -58,7 +88,7 @@ namespace WeirdWar.Screen
                 else if (args[i] == "-press") presses.Add(Value(args, ref i));
                 else if (args[i] == "-window") window = Size(Value(args, ref i));
             }
-            return new LaunchOptions(screenshot, situation, reveal, zoom, clicks, presses, window);
+            return new LaunchOptions(skirmish, overview, tactical, orders, target, screenshot, situation, reveal, zoom, clicks, presses, window);
         }
 
         private static (int, int) Size(string value)

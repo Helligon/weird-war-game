@@ -19,6 +19,8 @@ namespace WeirdWar.Core.Battle
             var section = state.Sections.FirstOrDefault(s => s.Id == SectionId);
             if (section == null) return "There is no Section " + SectionId.ToString(CultureInfo.InvariantCulture) + ".";
             if (section.IsDestroyed) return "That Section has been destroyed.";
+            if (section.HasEscaped) return "That Section has left the battle.";
+            if (section.IsRouting) return "A routing Section takes no orders.";
             return Validate(state, section);
         }
 
@@ -49,16 +51,21 @@ namespace WeirdWar.Core.Battle
 
         public bool Sprint { get; }
 
-        public override string Canonical => Name("move") + (Sprint ? " sprint" : "") + string.Concat(Waypoints.Select(w =>
+        public override string Canonical => Name("move") + (Sprint ? " sprint" : "") + Points(Waypoints);
+
+        internal static string Points(IReadOnlyList<FixedVector2> points) => string.Concat(points.Select(w =>
             string.Format(CultureInfo.InvariantCulture, " {0},{1}", w.X.Raw, w.Y.Raw)));
 
-        private protected override string? Validate(BattleState state, BattleSection section)
+        private protected override string? Validate(BattleState state, BattleSection section) =>
+            Refusal(state, "A Section", section.Waypoints.Count, Waypoints);
+
+        // Shared with an Officer's Move (CMD-018).
+        internal static string? Refusal(BattleState state, string who, int queued, IReadOnlyList<FixedVector2> added)
         {
-            if (Waypoints.Count == 0) return "A Move needs at least one waypoint.";
-            if (Waypoints.Count > state.Settings.MaxWaypoints - section.Waypoints.Count)
-                return "A Section can have at most " + state.Settings.MaxWaypoints.ToString(CultureInfo.InvariantCulture) + " waypoints.";
-            if (!Waypoints.All(state.Map.Contains)) return "That is off the battlefield.";
-            return null;
+            if (added.Count == 0) return "A Move needs at least one waypoint.";
+            if (added.Count > state.Settings.MaxWaypoints - queued)
+                return who + " can have at most " + state.Settings.MaxWaypoints.ToString(CultureInfo.InvariantCulture) + " waypoints.";
+            return added.All(state.Map.Contains) ? null : "That is off the battlefield.";
         }
 
         private protected override void Apply(BattleSection section) => section.Move(Waypoints, Sprint);
@@ -120,6 +127,7 @@ namespace WeirdWar.Core.Battle
             var target = state.Sections.FirstOrDefault(s => s.Id == TargetSectionId);
             if (target == null) return "There is no Section " + TargetSectionId.ToString(CultureInfo.InvariantCulture) + ".";
             if (target.IsDestroyed) return "That Section has been destroyed.";
+            if (target.HasEscaped) return "That Section has left the battle.";
             return state.SideOf(target) == state.SideOf(section) ? "Only an enemy Section can be targeted." : null;
         }
 
@@ -165,6 +173,7 @@ namespace WeirdWar.Core.Battle
             var ally = state.Sections.FirstOrDefault(s => s.Id == AllySectionId);
             if (ally == null) return "There is no Section " + AllySectionId.ToString(CultureInfo.InvariantCulture) + ".";
             if (ally.IsDestroyed) return "That Section has been destroyed.";
+            if (ally.HasEscaped) return "That Section has left the battle.";
             if (ally == section) return "A Section cannot protect itself.";
             return state.SideOf(ally) != state.SideOf(section) ? "Only an allied Section can be protected." : null;
         }

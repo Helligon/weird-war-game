@@ -33,11 +33,17 @@ namespace WeirdWar.Core.Battle
 
     public sealed class SideSetup
     {
-        public SideSetup(string factionId, IEnumerable<BrigadeSetup> brigades)
+        public SideSetup(string factionId, IEnumerable<BrigadeSetup> brigades, bool playerChooses = false)
         {
             FactionId = BattleSetup.Id(factionId, nameof(factionId));
             Brigades = Array.AsReadOnly(brigades.ToArray());
+            PlayerChooses = playerChooses;
+            if (playerChooses && Brigades.Any(b => b.Officer.PlayerControlled))
+                throw new ArgumentException("No Officer is controlled before the player has chosen (PCH-002).");
         }
+
+        /// <summary>Whether a player picks which of this side's Officers to play before the first step (PCH-002).</summary>
+        public bool PlayerChooses { get; }
 
         public string FactionId { get; }
         public IReadOnlyList<BrigadeSetup> Brigades { get; }
@@ -46,8 +52,12 @@ namespace WeirdWar.Core.Battle
     /// <summary>A Brigade as it enters battle. It may have fewer Sections than it was formed with (HIE-005).</summary>
     public sealed class BrigadeSetup
     {
-        public BrigadeSetup(IEnumerable<SectionSetup> sections, BattleOfficerSetup officer, DefenderBonus defenderBonus = default)
+        public BrigadeSetup(IEnumerable<SectionSetup> sections, BattleOfficerSetup officer, DefenderBonus defenderBonus = default,
+            int? baseMorale = null, SupplyState supply = SupplyState.Supplied)
         {
+            if (baseMorale < 0 || baseMorale > BattleRules.MaxMorale) throw new ArgumentOutOfRangeException(nameof(baseMorale));
+            BaseMorale = baseMorale;
+            Supply = supply;
             if (defenderBonus.DefencePoints < 0) throw new ArgumentOutOfRangeException(nameof(defenderBonus));
             DefenderBonus = defenderBonus;
             Sections = Array.AsReadOnly(sections.ToArray());
@@ -59,6 +69,12 @@ namespace WeirdWar.Core.Battle
 
         /// <summary>This Brigade's defender bonus, or none. Who gets it is decided outside the battle (HIE-014, P-MAP-08).</summary>
         public DefenderBonus DefenderBonus { get; }
+
+        /// <summary>The Brigade's base morale (MOR-002), or null for the default (P-MOR-01).</summary>
+        public int? BaseMorale { get; }
+
+        /// <summary>Its supply state at the start of the battle (SUP-003, MOR-019).</summary>
+        public SupplyState Supply { get; }
     }
 
     public sealed class SectionSetup
@@ -79,8 +95,9 @@ namespace WeirdWar.Core.Battle
 
     public sealed class BattleOfficerSetup
     {
-        public BattleOfficerSetup(string officerId, FixedVector2 position, FixedAngle facing)
+        public BattleOfficerSetup(string officerId, FixedVector2 position, FixedAngle facing, bool playerControlled = false)
         {
+            PlayerControlled = playerControlled;
             OfficerId = BattleSetup.Id(officerId, nameof(officerId));
             Position = position;
             Facing = facing;
@@ -89,5 +106,8 @@ namespace WeirdWar.Core.Battle
         public string OfficerId { get; }
         public FixedVector2 Position { get; }
         public FixedAngle Facing { get; }
+
+        /// <summary>Whether a player controls this Officer; the AI runs every other one (DAI-005).</summary>
+        public bool PlayerControlled { get; }
     }
 }
