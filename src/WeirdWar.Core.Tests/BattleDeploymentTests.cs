@@ -92,6 +92,34 @@ public class BattleDeploymentTests
     }
 
     [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void CMD_017_each_of_12_Sections_starts_in_its_zone_and_can_be_given_an_order(int side)
+    {
+        var map = Plain;
+        var health = SectionTypeTable.LoadShipped().Get("riflemen").Health;
+        // Two Brigades of six Sections, each with its Officer.
+        SideSetup Twelve(int s)
+        {
+            var places = map.DefaultDeployment(s, 14);
+            return new SideSetup(s == 0 ? "west" : "east", new[] { 0, 7 }.Select(first => new BrigadeSetup(
+                places.Skip(first).Take(6).Select(at => new SectionSetup("riflemen", health, at, default)).ToArray(),
+                new BattleOfficerSetup("generic", places[first + 6], default))).ToArray());
+        }
+
+        var state = Start(new BattleSetup(Twelve(0), Twelve(1), map));
+        var zone = map.DeploymentZone(side)!;
+        var sections = state.Sides[side].Brigades.SelectMany(b => b.Sections).ToList();
+
+        Assert.Equal(12, sections.Count);
+        Assert.All(sections, s => Assert.True(s.Position.X >= zone.Min.X && s.Position.X <= zone.Max.X
+            && s.Position.Y >= zone.Min.Y && s.Position.Y <= zone.Max.Y));
+        // The first step ends deployment, so that orders are taken.
+        state.Advance();
+        Assert.All(sections, s => Assert.True(state.ApplyCommand(new MoveCommand(s.Id, At(0, 0))).Accepted));
+    }
+
+    [Theory]
     [InlineData(BattleEdge.West, -30, -20, -18, 20)]
     [InlineData(BattleEdge.East, 18, -20, 30, 20)]
     [InlineData(BattleEdge.South, -30, -20, 30, -12)]
