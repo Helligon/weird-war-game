@@ -141,12 +141,12 @@ namespace WeirdWar.Core.Battle
                 Settings.StepsPerSecond, Seed, Step, Random.Position, _log.Count, _logDigest, Settings.MaxWaypoints));
             text.Append(string.Format(CultureInfo.InvariantCulture, "coverdistance={0}\nmap={1},{2} {3},{4} edges={5},{6}\n",
                 Settings.CoverDistance, Map.Min.X.Raw, Map.Min.Y.Raw, Map.Max.X.Raw, Map.Max.Y.Raw, Map.SideEdges[0], Map.SideEdges[1]));
-            text.Append(string.Format(CultureInfo.InvariantCulture, "movingspread={0} radius={1} spacing={2} protect={3}\n",
-                Settings.MovingSpread, Settings.TargetRadius.Raw, Settings.UnitSpacing.Raw, Settings.ProtectDistance.Raw));
+            text.Append(string.Format(CultureInfo.InvariantCulture, "movingspread={0} radius={1} spacing={2} protect={3} lowcover={4}\n",
+                Settings.MovingSpread, Settings.TargetRadius.Raw, Settings.UnitSpacing.Raw, Settings.ProtectDistance.Raw, Settings.LowCoverDefence));
             text.Append("armourshare=").Append(Hits.ArmourShare.Raw).Append('\n');
             foreach (var c in Map.Cover)
-                text.Append(string.Format(CultureInfo.InvariantCulture, "cover={0},{1} {2},{3}\n",
-                    c.Min.X.Raw, c.Min.Y.Raw, c.Max.X.Raw, c.Max.Y.Raw));
+                text.Append(string.Format(CultureInfo.InvariantCulture, "cover={0},{1} {2},{3} {4}\n",
+                    c.Min.X.Raw, c.Min.Y.Raw, c.Max.X.Raw, c.Max.Y.Raw, c.Height));
             foreach (var side in Sides)
             {
                 text.Append("side=").Append(side.FactionId).Append('\n');
@@ -191,9 +191,9 @@ namespace WeirdWar.Core.Battle
                 }
             }
             foreach (var shot in _shots)
-                text.Append(string.Format(CultureInfo.InvariantCulture, "shot={0},{1} direction={2} end={3},{4} hit={5} section={6} unit={7} officer={8} hitofficer={9}\n",
+                text.Append(string.Format(CultureInfo.InvariantCulture, "shot={0},{1} direction={2} end={3},{4} hit={5} section={6} unit={7} officer={8} hitofficer={9} lowcover={10}\n",
                     shot.ShooterSectionId, shot.ShooterUnit, shot.Direction.Raw, shot.End.X.Raw, shot.End.Y.Raw, shot.Kind,
-                    shot.Section?.Id ?? -1, shot.Unit, shot.ShooterOfficerId, shot.Officer?.Id ?? -1));
+                    shot.Section?.Id ?? -1, shot.Unit, shot.ShooterOfficerId, shot.Officer?.Id ?? -1, shot.LowCoverDefence.Raw));
             return Sha256(text.ToString());
         }
 

@@ -21,7 +21,7 @@ namespace WeirdWar.Core.Battle
 
         private BattleSettings(int officerHealth, SortedDictionary<string, Weapon> weapons, int movingSpread, Fixed targetRadius,
             Fixed unitSpacing, Fixed protectDistance, int stepsPerSecond, int maxWaypoints, int coverDistance,
-            SortedDictionary<string, int> walkSpeeds, SortedDictionary<string, int> sprintSpeeds)
+            SortedDictionary<string, int> walkSpeeds, SortedDictionary<string, int> sprintSpeeds, int lowCoverDefence)
         {
             OfficerHealth = officerHealth;
             _weapons = weapons;
@@ -30,6 +30,7 @@ namespace WeirdWar.Core.Battle
             UnitSpacing = unitSpacing;
             ProtectDistance = protectDistance;
             CoverDistance = coverDistance;
+            LowCoverDefence = lowCoverDefence;
             _sprintSpeeds = sprintSpeeds;
             StepsPerSecond = stepsPerSecond;
             MaxWaypoints = maxWaypoints;
@@ -50,6 +51,9 @@ namespace WeirdWar.Core.Battle
 
         /// <summary>How close to cover's edge a waypoint counts as next to it, in metres (CMD-005, P-CMD-04).</summary>
         public int CoverDistance { get; }
+
+        /// <summary>Defence low cover adds against a shot that crossed it, in percentage points (HIE-017, P-HIE-05).</summary>
+        public int LowCoverDefence { get; }
 
         /// <summary>Spread added while moving, in tenths of a degree (CMD-023, P-CMD-08).</summary>
         public int MovingSpread { get; }
@@ -87,7 +91,7 @@ namespace WeirdWar.Core.Battle
             void Line(params object[] parts) => text.Append(string.Join(" ",
                 parts.Select(p => Convert.ToString(p, CultureInfo.InvariantCulture)))).Append('\n');
             Line("battle", StepsPerSecond, MaxWaypoints, CoverDistance, OfficerHealth, MovingSpread,
-                TargetRadius.Raw, UnitSpacing.Raw, ProtectDistance.Raw);
+                TargetRadius.Raw, UnitSpacing.Raw, ProtectDistance.Raw, LowCoverDefence);
             foreach (var speed in _walkSpeeds) Line("walk", speed.Key, speed.Value);
             foreach (var speed in _sprintSpeeds) Line("sprint", speed.Key, speed.Value);
             foreach (var carried in _weapons)
@@ -109,7 +113,7 @@ namespace WeirdWar.Core.Battle
             var sprintSpeeds = Speeds(values, "P-CMD-09", stepsPerSecond);
             return new BattleSettings(Positive(Group(values, "P-HIE-02"), OfficerKey, MaxHealth), Weapons(values), Number(values, "P-CMD-08", 0, MaxSpread),
                 Metres(values, "P-CMD-12"), Metres(values, "P-CMD-14"), Metres(values, "P-CMD-15"), stepsPerSecond, maxWaypoints, coverDistance,
-                walkSpeeds, sprintSpeeds);
+                walkSpeeds, sprintSpeeds, Number(values, "P-HIE-05", 0, 100));
         }
 
         private static Dictionary<string, object?> Group(Dictionary<string, object?> values, string key) =>

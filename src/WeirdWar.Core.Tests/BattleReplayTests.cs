@@ -7,7 +7,7 @@ public class BattleReplayTests
 {
     // Pinned (MUL-017): Linux CI and a Mac must both reach it. A deliberate change to the rules, the hashed text or
     // section-types.json moves it; anything else that does is a divergence.
-    private const string PinnedHash = "d37699909a78adcc09c7c2513e97f44ed57f11c0485102909d8b2b3bf15b5197";
+    private const string PinnedHash = "0bbadf8aa3b8c241c92579e811b7ca8c4185a4f50119023fd9bbcc6e28e7308f";
 
     private const int EndStep = 120;
 
@@ -24,7 +24,7 @@ public class BattleReplayTests
         "\"P-CMD-07\":{\"rifle\":17,\"mg\":43,\"gun\":11,\"pistol\":13},\"P-CMD-08\":29," +
         "\"P-CMD-11\":{\"rifle\":1,\"mg\":2,\"gun\":1,\"pistol\":1},\"P-CMD-12\":70," +
         "\"P-CMD-13\":{\"rifle\":1,\"mg\":1,\"gun\":3,\"pistol\":1},\"P-CMD-14\":170,\"P-CMD-15\":600," +
-        "\"P-HIE-02\":{\"officer\":30}}";
+        "\"P-HIE-05\":20,\"P-HIE-02\":{\"officer\":30}}";
 
     private static BattleSettings Settings(string json = Json) => BattleSettings.Parse(json);
 
@@ -38,7 +38,8 @@ public class BattleReplayTests
     private static BattleSetup Setup()
     {
         var map = new BattleMap(At(-100, -100), At(100, 100), BattleEdge.West, BattleEdge.East,
-            new CoverObject(At(-6, -8), At(-4, -2)), new CoverObject(At(5, 6), At(8, 9)));
+            new CoverObject(At(-6, -8), At(-4, -2)), new CoverObject(At(5, 6), At(8, 9)),
+            new CoverObject(At(22, -2), At(23, 12), CoverHeight.Low));
         return new BattleSetup(
             new SideSetup("red", new[]
             {
@@ -130,6 +131,7 @@ public class BattleReplayTests
         Assert.Contains(shots, s => s.Kind == ShotHitKind.Cover);
         Assert.Contains(shots, s => s.Kind == ShotHitKind.Unit);
         Assert.Contains(shots, s => s.Kind == ShotHitKind.Officer);
+        Assert.Contains(shots, s => s.LowCoverDefence > Fixed.Zero);
         Assert.Contains(state.Sections, s => s.Health < s.MaxHealth);
         Assert.NotEqual(At(-25, -10), state.Sections.First().Position);
     }

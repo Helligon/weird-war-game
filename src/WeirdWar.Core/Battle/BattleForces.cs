@@ -175,8 +175,8 @@ namespace WeirdWar.Core.Battle
                     var fired = Ballistics.Shoot(state, this, unit, positions[unit], aim, spread);
                     state.Record(fired);
                     // Each shot lands before the next is resolved, so a Unit it removes no longer stands in the way.
-                    fired.Section?.Hit(state.Hits, fired.Damage, Type.Weapon);
-                    fired.Officer?.Damage(fired.Damage);
+                    fired.Section?.Hit(state.Hits, fired.Damage, Type.Weapon, fired.LowCoverDefence);
+                    fired.Officer?.Hit(fired.Damage, fired.LowCoverDefence);
                 }
             NextFiringStep = checked(state.Step + FiringInterval);
         }
@@ -286,13 +286,18 @@ namespace WeirdWar.Core.Battle
         }
 
         /// <summary>
-        /// A hit on any Unit comes off the shared health (HIE-015), after armour (HIE-013) and defence (HIE-014).
+        /// A hit on any Unit comes off the shared health (HIE-015), after armour (HIE-013) and defence (HIE-014),
+        /// to which low cover may add (HIE-017).
         /// </summary>
-        internal void Hit(HitRules hits, Fixed damage, WeaponKind weapon)
+        internal void Hit(HitRules hits, Fixed damage, WeaponKind weapon, Fixed coverDefence = default)
         {
             if (weapon == WeaponKind.Ordinary && Type.Target == TargetKind.Armoured) damage *= hits.ArmourShare;
-            Damage(damage * (Fixed.One - Defence));
+            Damage(AfterDefence(damage, Defence + coverDefence));
         }
+
+        // Defence takes its share off, at most all (HIE-014).
+        internal static Fixed AfterDefence(Fixed damage, Fixed defence) =>
+            defence >= Fixed.One ? Fixed.Zero : damage * (Fixed.One - defence);
 
         internal void Damage(Fixed amount)
         {
@@ -396,11 +401,14 @@ namespace WeirdWar.Core.Battle
             {
                 var fired = Ballistics.Shoot(state, this, Facing, spread);
                 state.Record(fired);
-                fired.Section?.Hit(state.Hits, fired.Damage, WeaponKind.Ordinary);
-                fired.Officer?.Damage(fired.Damage);
+                fired.Section?.Hit(state.Hits, fired.Damage, WeaponKind.Ordinary, fired.LowCoverDefence);
+                fired.Officer?.Hit(fired.Damage, fired.LowCoverDefence);
             }
             NextFiringStep = checked(state.Step + FiringInterval);
         }
+
+        /// <summary>A hit by a shot: only low cover takes anything off it (HIE-017).</summary>
+        internal void Hit(Fixed damage, Fixed coverDefence) => Damage(BattleSection.AfterDefence(damage, coverDefence));
 
         /// <summary>An Officer has no defence value: HIE-011 and P-HIE-04 give them to Sections only.</summary>
         internal void Damage(Fixed amount)

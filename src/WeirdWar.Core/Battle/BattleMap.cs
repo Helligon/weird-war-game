@@ -7,18 +7,23 @@ namespace WeirdWar.Core.Battle
     /// <summary>A side of the battlefield. West and East are the lowest and highest X, South and North the lowest and highest Y.</summary>
     public enum BattleEdge { West, East, South, North }
 
+    /// <summary>Tall cover stops every shot; low cover is fired over and adds defence (HIE-017).</summary>
+    public enum CoverHeight { Low, Tall }
+
     /// <summary>A block of cover: a rectangle in line with the map's edges. Distances are in metres.</summary>
     public sealed class CoverObject
     {
-        public CoverObject(FixedVector2 min, FixedVector2 max)
+        public CoverObject(FixedVector2 min, FixedVector2 max, CoverHeight height = CoverHeight.Tall)
         {
             if (min.X >= max.X || min.Y >= max.Y) throw new ArgumentException("Cover needs its low corner below its high corner.");
             Min = min;
             Max = max;
+            Height = height;
         }
 
         public FixedVector2 Min { get; }
         public FixedVector2 Max { get; }
+        public CoverHeight Height { get; }
 
         /// <summary>How far a point is from the block's edge, from outside or inside (CMD-005).</summary>
         internal Fixed DistanceToEdge(FixedVector2 point)
