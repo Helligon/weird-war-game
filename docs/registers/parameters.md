@@ -94,7 +94,7 @@ Every tunable value in one place, generated from the **Parameters** tables in th
 | P-BOM-05 | Damage reduction on ST / Major ST; the ordinary ST share is also used for trenches (BOM-028, MAP-061) | – | open | [[bombardment]] |
 | P-BOM-06 | HQ bombardment range | – | open | [[bombardment]] |
 | P-CMD-01 | Max queued waypoints per Section | 2 | decided | [[commands]] |
-| P-CMD-02 | Max Sections per side in battle | 10 | decided | [[commands]] |
+| P-CMD-02 | Max Sections per side in battle | 12 | decided | [[commands]] |
 | P-CMD-04 | Next-to-cover distance: a waypoint this close to a cover object's edge counts as next to it (CMD-005, DEC-100) | 3 m (Spike 2 placeholder) | proposed | [[commands]] |
 | P-CMD-05 | Weapon range, per weapon, in metres (CMD-021, DEC-116). Keys (TEC-017), by weapon, in this order: `rifle`, `shotgun`, `sniper-rifle`, `machine-gun`, `pistol`, `gun`, `officer-rifle`. Carried by: riflemen and sappers `rifle`, shotgunners `shotgun`, snipers `sniper-rifle`, heavy infantry `machine-gun`, medic `pistol`, field gun `gun`, Officers `officer-rifle` | `rifle=100 shotgun=30 sniper-rifle=200 machine-gun=80 pistol=25 gun=250 officer-rifle=100` | placeholder | [[commands]] |
 | P-CMD-06 | Rate of fire, per weapon, in firings a minute for each Unit (CMD-022, DEC-116). Keys as P-CMD-05 | `rifle=15 shotgun=20 sniper-rifle=8 machine-gun=120 pistol=30 gun=6 officer-rifle=15` | placeholder | [[commands]] |
@@ -113,22 +113,23 @@ Every tunable value in one place, generated from the **Parameters** tables in th
 | P-DAI-03 | Time between an uncontrolled officer's shots (DAI-005, DEC-102) | 2 s (Spike 2 placeholder) | proposed | [[default-ai-behaviour]] |
 | P-DAI-05 | Extra spread of an uncontrolled officer's shots, in tenths of a degree (DAI-007) | 30 | placeholder | [[default-ai-behaviour]] |
 | P-DAI-06 | An uncontrolled officer's firing interval, as a percentage of its weapon's (DAI-007) | 200 | placeholder | [[default-ai-behaviour]] |
-| P-DEP-01 | Terrain → pattern weights | – | open | [[deployment]] |
+| P-DEP-01 | Terrain → pattern weights: the matching pattern of DEP-003 70%, the other three 10% each | – | placeholder | [[deployment]] |
 | P-DEP-02 | Max Brigades per side (= 2) | – | decided | [[deployment]] |
-| P-DEP-03 | Overextended reinforcement timer (longer than P-DEP-05; DEC-111 removed the separate Low tier and the longest-timer row; its number, 04, is not reused) | – | open | [[deployment]] |
-| P-DEP-05 | Well Supplied / Supplied reinforcement timer (short) | – | open | [[deployment]] |
+| P-DEP-03 | Overextended reinforcement timer (longer than P-DEP-05; DEC-111 removed the separate Low tier and the longest-timer row; its number, 04, is not reused): 120 s | – | placeholder | [[deployment]] |
+| P-DEP-05 | Well Supplied / Supplied reinforcement timer (short): 60 s | – | placeholder | [[deployment]] |
 | P-DEP-06 | Deployment-zone depth | – | 15–20% of map depth (decided) | [[deployment]] |
 | P-MOR-01 | Default Brigade base morale, out of 100 (DEC-142) | 50 | placeholder | [[morale]] |
 | P-MOR-02 | Rout threshold | 20% | decided | [[morale]] |
 | P-MOR-03 | Rout chance formula | 100 − 5 × morale | decided | [[morale]] |
-| P-MOR-04 | When the rout chance is rolled | On each morale-changing event | decided | [[morale]] |
+| P-MOR-04 | When the rout chance is rolled | On each event that lowers morale | decided | [[morale]] |
 | P-MOR-05 | Morale change per event (catalogue) | The event table above; "nearby" is 20 m | placeholder | [[morale]] |
 | P-MOR-06 | Natural morale recovery rate | 1 percentage point per second | placeholder | [[morale]] |
 | P-MOR-07 | Base morale change after a win / loss (DEC-139) | 10 percentage points, up after a win and down after a loss (DEC-140) | placeholder | [[morale]] |
 | P-MOR-08 | How near cover must be for a routing Section to detour to it (MOR-012) | 25 m | placeholder | [[morale]] |
 | P-MOR-09 | How long after a hit, or a near shot, a Section still counts as taking fire (MOR-014) | 5 s | placeholder | [[morale]] |
+| P-MOR-10 | How long a routing Section under fire waits in cover before running on (MOR-012) | 3 s | placeholder | [[morale]] |
 | P-PCH-01 | Leaderless morale penalty: 20 percentage points, on top of the loss for the death itself | – | placeholder | [[player-character]] |
-| P-VIC-01 | Escaped-rout health (at most 25% of full) and morale penalty (open) | – | placeholder | [[victory-and-routing]] |
+| P-VIC-01 | Escaped-rout health (at most 25% of full, rounded up to a whole number, DEC-175) and morale penalty (open) | – | placeholder | [[victory-and-routing]] |
 | P-VIC-02 | Rout threshold (see P-MOR-02) | – | decided | [[victory-and-routing]] |
 | P-VIC-03 | Brigade base morale lost per escaped routed Section: 2 points | – | placeholder | [[victory-and-routing]] |
 | P-ARO-01 | Battles as ARO | 5 | decided | [[aro-progression]] |

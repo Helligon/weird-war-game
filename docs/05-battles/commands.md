@@ -16,7 +16,7 @@ The player gives orders to Sections from a tactical view. The command set is del
 ## Rules
 ### Tactical view
 - **CMD-001** (`decided`): The player MUST enter a tactical view to give commands.
-- **CMD-002** (`decided`): In single-player, the tactical view MUST pause the battle.
+- **CMD-002** (`decided`): In single-player, the tactical view MUST pause the battle. (DEC-175) The player MUST be able to resume time from within that view, and pause it again.
 - **CMD-003** (`decided`): In multiplayer, the tactical view MUST NOT pause the battle (it stays live).
 - **CMD-004** (`decided`): While the player is in the tactical view, their character MUST keep fighting under AI control (see [[player-character]]).
 
@@ -26,7 +26,7 @@ The player gives orders to Sections from a tactical view. The command set is del
 - **CMD-007** (`decided`, revised by DEC-173) **Clear waypoints:** the player MUST be able to clear a Section's waypoints explicitly. This is the only way to cancel queued movement. The Section does not go on to the cleared waypoints and returns to default behaviour, unless a Stop is pending, in which case it holds where it is (CMD-006, DEC-100). A Section that is already holding keeps holding.
 - **CMD-008** (`decided`) **Target:** the player selects an enemy Section for a Section to attack. Moving to waypoints and stopping MUST take priority over targeting.
 - **CMD-009** (`decided`, revised by DEC-172) **Target ground:** Target MUST also accept an area of ground, for any Section. In the first version, artillery fires directly like other weapons; arcing fire and area blasts come later.
-- **CMD-010** (`decided`, revised by DEC-173) **Protect:** the player selects an allied Section to guard. The protecting Section MUST keep in front of it, between it and the nearest enemy, at the Protect distance (P-CMD-15), and engage the nearest enemy it can reach without leaving that place. It walks and does not sprint to keep up, so a faster ward may leave it behind. (DEC-174) With no enemy left, it moves to the nearest cover.
+- **CMD-010** (`decided`, revised by DEC-173) **Protect:** the player selects an allied Section to guard. The protecting Section MUST keep in front of it, between it and the nearest enemy, at the Protect distance (P-CMD-15), and engage the nearest enemy it can reach without leaving that place. It walks and does not sprint to keep up, so a faster ward may leave it behind. (DEC-174) With no enemy left, it moves to the nearest cover. (DEC-175) A Section that is being protected MUST NOT protect another: an order that would break this MUST be refused.
 - **CMD-011** (`decided`, revised by DEC-096) **Fall back:** the Section MUST clear its queued waypoints, move towards its own side's map edge in good order, and hold there. This is not a rout.
 - **CMD-012** (`decided`, DEC-094): Without a Stop at the end of its orders, a Section reaching its last waypoint MUST return to its default behaviour (see [[default-ai-behaviour]]).
 
@@ -35,7 +35,7 @@ The player gives orders to Sections from a tactical view. The command set is del
 - **CMD-019** (`decided`, revised by DEC-172): Sections MAY fire while moving, with wider spread (P-CMD-08). Heavy and Artillery Sections MUST NOT fire while moving.
 - **CMD-020** (`decided`, DEC-096): A Move given to a Section that already has queued waypoints MUST add its waypoints to the queue, up to P-CMD-01 in total. A Move that would go over P-CMD-01 MUST be rejected.
 - **CMD-016** (`decided`): Commands MUST be given to one Section at a time. There is no group selection. A command that names a Section that does not exist, or targets one, MUST be rejected (DEC-097).
-- **CMD-017** (`decided`): Design assumption: a side has at most about 10 Sections in a battle (2 Brigades × 5 Sections; P-CMD-02), plus up to 2 officers, 2 heroes and a Garrison Section (MAP-051), so group selection isn't needed. (The +1 Section bonus, BRG-022, can take this to 12.)
+- **CMD-017** (`decided`): Design assumption: a side has at most about 10, and up to 12, Sections in a battle (2 Brigades × 5 Sections; P-CMD-02), plus up to 2 officers, 2 heroes and a Garrison Section (MAP-051), so group selection isn't needed. (The +1 Section bonus, BRG-022, can take this to 12.)
 
 ### Abilities
 - **CMD-013** (`decided`): Sections MUST NOT have abilities that the player triggers.
@@ -59,7 +59,7 @@ The player gives orders to Sections from a tactical view. The command set is del
 | ID | Name | Value | Status |
 |---|---|---|---|
 | P-CMD-01 | Max queued waypoints per Section | 2 | decided |
-| P-CMD-02 | Max Sections per side in battle | 10 | decided |
+| P-CMD-02 | Max Sections per side in battle | 12 | decided |
 | P-CMD-04 | Next-to-cover distance: a waypoint this close to a cover object's edge counts as next to it (CMD-005, DEC-100) | 3 m (Spike 2 placeholder) | proposed |
 | P-CMD-05 | Weapon range, per weapon, in metres (CMD-021, DEC-116). Keys (TEC-017), by weapon, in this order: `rifle`, `shotgun`, `sniper-rifle`, `machine-gun`, `pistol`, `gun`, `officer-rifle`. Carried by: riflemen and sappers `rifle`, shotgunners `shotgun`, snipers `sniper-rifle`, heavy infantry `machine-gun`, medic `pistol`, field gun `gun`, Officers `officer-rifle` | `rifle=100 shotgun=30 sniper-rifle=200 machine-gun=80 pistol=25 gun=250 officer-rifle=100` | placeholder |
 | P-CMD-06 | Rate of fire, per weapon, in firings a minute for each Unit (CMD-022, DEC-116). Keys as P-CMD-05 | `rifle=15 shotgun=20 sniper-rifle=8 machine-gun=120 pistol=30 gun=6 officer-rifle=15` | placeholder |

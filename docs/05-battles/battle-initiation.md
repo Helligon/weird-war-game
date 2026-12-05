@@ -5,7 +5,7 @@ status: decided
 phase: unassigned
 tags: [battle, campaign]
 related: ["[[supply]]", "[[deployment]]", "[[campaign-mode]]", "[[multiplayer]]"]
-updated: 2026-12-04
+updated: 2026-12-05
 ---
 
 # Battle initiation
@@ -18,6 +18,7 @@ A battle starts when a Brigade attacks an enemy Brigade by moving onto its hex. 
 - **BIN-002** (`decided`): The supply state of each Brigade MUST be fixed when the battle starts (see [[supply]]).
 - **BIN-003** (`decided`): Auto-resolve MUST always be available in the campaign.
 - **BIN-004** (`decided`, revised by DEC-141 and DEC-143): In 2-player mode, auto-resolve MUST only happen if both players agree: after an offer, the attacker accepts or insists on fighting, before naming reinforcements. In single-player the human player MUST always choose between fighting and auto-resolve, whether attacking or defending. (DEC-143) When the human attacks and the AI defender does not retreat (BIN-005), the human MUST then choose fight or auto-resolve, ignoring any AI offer, and then name a reinforcement (BIN-010).
+- **BIN-029** (`decided`, DEC-175): When a campaign battle is fought in real time, the players MUST choose on Fight which side is played; the AI plays the other.
 - **BIN-005** (`decided`, revised by DEC-141): The **defender** MUST first pick one of:
   1. **Fight**: play the battle in real time.
   2. **Retreat**: only with P-BIN-01 SP, not Overextended (BIN-006) and with a usable hex (TRN-017). The defender picks the hex, the attacker moves into the vacated hex (TRN-011), and the retreating Brigade takes a morale hit (P-BIN-02).

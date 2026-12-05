@@ -31,3 +31,4 @@ Ideas explicitly marked "later" or "maybe" by the design owner. **Do not ticket.
 | Different map sizes, including larger maps | "eventually" | [[map-and-locations]] |
 | Neutral AI "mob" Brigades and STs on larger maps, battled for small bonuses, aligned to no Faction | Much later, with larger maps | [[map-and-locations]], [[ai-opponents]] |
 | Time limits on battles | "for now" none | [[victory-and-routing]] |
+| Two single-player campaigns, one for the Central Powers and one for the Western Entente, then an Eastern Entente one | "north star" (DEC-175) | [[campaign-mode]] |
