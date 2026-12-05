@@ -100,6 +100,23 @@ namespace WeirdWar.Core.Battle
             ChangeMorale(points < StartingMorale - Morale ? points : StartingMorale - Morale);
         }
 
+        /// <summary>Healing towards the next point of health, in points times steps a minute.</summary>
+        internal int HealingProgress { get; private set; }
+
+        /// <summary>One step's healing by a Medic, none while taking fire (ROS-009).</summary>
+        internal void Heal(int step, bool medicInReach, int healthPerMinute)
+        {
+            if (!medicInReach || IsDestroyed || HasEscaped || IsTakingFire(step) || Health >= MaxHealth)
+            {
+                HealingProgress = 0;
+                return;
+            }
+            HealingProgress += healthPerMinute;
+            var stepsPerMinute = 60 * _stepsPerSecond;
+            Restore(Fixed.FromInt(HealingProgress / stepsPerMinute));
+            HealingProgress %= stepsPerMinute;
+        }
+
         /// <summary>Told once, when the Section is destroyed.</summary>
         internal Action<BattleSection>? Destroyed { get; set; }
 

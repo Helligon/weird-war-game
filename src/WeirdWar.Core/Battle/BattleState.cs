@@ -111,6 +111,9 @@ namespace WeirdWar.Core.Battle
             foreach (var section in Sections) Engagement.Fire(this, section);
             // After all firing, so a Section fired on this step does not recover in it.
             foreach (var section in Sections) section.Recover(Step, RecoveryRate(section));
+            // After all firing too. A Medic nearby heals, however many there are (ROS-004, ROS-009).
+            foreach (var section in Sections)
+                section.Heal(Step, IsNearMedic(section), Settings.HealingPerMinute);
             // After recovery, so it rallies on the step its morale climbs back (MOR-012).
             foreach (var section in Sections) section.TryRally(_rout.Threshold);
             // Once the whole step is done, so both sides can go in it (VIC-007).
@@ -136,6 +139,15 @@ namespace WeirdWar.Core.Battle
 
         private static bool IsOut(BattleSide side) => side.Brigades.All(brigade =>
             brigade.Officer.IsDead && brigade.Sections.All(s => s.IsDestroyed || s.IsRouting || s.HasEscaped));
+
+        // A Medic Section of its own side, itself included, that is still in the battle (ROS-009).
+        private bool IsNearMedic(BattleSection section)
+        {
+            var reach = Fixed.FromInt(Settings.HealingReach);
+            return SideOf(section).Brigades.SelectMany(brigade => brigade.Sections).Any(medic =>
+                medic.TypeId == AutoResolveRules.MedicTypeId && !medic.IsDestroyed && !medic.HasEscaped
+                && (medic.Position - section.Position).Length <= reach);
+        }
 
         // Doubled (P-MOR-05) in cover near a living friendly Officer (MOR-019).
         private int RecoveryRate(BattleSection section)
@@ -243,6 +255,7 @@ namespace WeirdWar.Core.Battle
             text.Append("moraleevents=").Append(Settings.MoraleEventText()).Append('\n');
             text.Append("moralerecovery=").Append(Settings.MoraleRecoveryText()).Append('\n');
             text.Append("rout=").Append(RoutText()).Append('\n');
+            text.Append("healing=").Append(Settings.HealingText()).Append('\n');
             text.Append("armourshare=").Append(Hits.ArmourShare.Raw).Append('\n');
             // The rest of the report follows from the Sections and Officers below.
             text.Append("winner=").Append(Report?.Winner.ToString() ?? "-").Append('\n');
@@ -295,6 +308,7 @@ namespace WeirdWar.Core.Battle
                             s.IsRouting ? 1 : 0, s.HasEscaped ? 1 : 0));
                         text.Append(string.Format(CultureInfo.InvariantCulture, "startmorale={0} lastfired={1} recovery={2}\n",
                             s.StartingMorale, s.LastFiredOnStep, s.RecoveryProgress));
+                        text.Append("healing=").Append(s.HealingProgress).Append('\n');
                     }
                 }
             }

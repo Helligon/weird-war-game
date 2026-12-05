@@ -77,6 +77,12 @@ namespace WeirdWar.Core.Battle
         /// <summary>Seconds after the last shot that a Section still counts as taking fire (MOR-014, P-MOR-09).</summary>
         public int TakingFireSeconds { get; private set; }
 
+        /// <summary>Health a Medic gives a Section back each minute (ROS-009, P-ROS-02).</summary>
+        public int HealingPerMinute { get; private set; }
+
+        /// <summary>How near a Medic a Section is healed, in metres (ROS-009, P-ROS-02).</summary>
+        public int HealingReach { get; private set; }
+
         /// <summary>The key for Officers in the values listed by type: an Officer is not a Section type (HIE-006).</summary>
         internal const string OfficerKey = "officer";
 
@@ -135,6 +141,7 @@ namespace WeirdWar.Core.Battle
             Line("morale", WellSuppliedMorale, OverextendedMorale);
             Line("moraleevents", MoraleEventText());
             Line("moralerecovery", MoraleRecoveryText());
+            Line("healing", HealingText());
             foreach (var speed in _walkSpeeds) Line("walk", speed.Key, speed.Value);
             foreach (var speed in _sprintSpeeds) Line("sprint", speed.Key, speed.Value);
             foreach (var carried in _weapons)
@@ -154,6 +161,8 @@ namespace WeirdWar.Core.Battle
         internal string MoraleRecoveryText() => string.Format(CultureInfo.InvariantCulture, "{0} {1} {2}",
             MoraleRecovery, CoverRecoveryFactor, TakingFireSeconds);
 
+        internal string HealingText() => string.Format(CultureInfo.InvariantCulture, "{0} {1}", HealingPerMinute, HealingReach);
+
         public static BattleSettings Parse(string json)
         {
             var values = Json.Parse(json) as Dictionary<string, object?>
@@ -164,6 +173,7 @@ namespace WeirdWar.Core.Battle
             var walkSpeeds = Speeds(values, "P-CMD-10", stepsPerSecond);
             var sprintSpeeds = Speeds(values, "P-CMD-09", stepsPerSecond);
             var morale = Group(values, "P-MOR-05");
+            var healing = Group(values, "P-ROS-02");
             return new BattleSettings(Positive(Group(values, "P-HIE-02"), OfficerKey, MaxHealth), Weapons(values), Number(values, "P-CMD-08", 0, MaxSpread),
                 Metres(values, "P-CMD-12"), Metres(values, "P-CMD-14"), Metres(values, "P-CMD-15"), stepsPerSecond, maxWaypoints, coverDistance,
                 walkSpeeds, sprintSpeeds, Number(values, "P-HIE-05", 0, 100))
@@ -181,6 +191,8 @@ namespace WeirdWar.Core.Battle
                 MoraleRecovery = Number(values, "P-MOR-06", 0, BattleRules.MaxMorale),
                 CoverRecoveryFactor = Number(morale, "cover-recovery-factor", 1, MaxRecoveryFactor),
                 TakingFireSeconds = Number(values, "P-MOR-09", 0, MaxTakingFireSeconds),
+                HealingPerMinute = Number(healing, "health-per-minute", 0, MaxHealingPerMinute),
+                HealingReach = Positive(healing, "reach", MaxRange),
             };
         }
 
@@ -245,6 +257,7 @@ namespace WeirdWar.Core.Battle
         private const int MaxHealth = 10000;
         private const int MaxRecoveryFactor = 10;
         private const int MaxTakingFireSeconds = 3600;
+        private const int MaxHealingPerMinute = 60000;
 
         private static int Positive(Dictionary<string, object?> values, string key, int max) => Number(values, key, 1, max);
 
