@@ -238,10 +238,12 @@ namespace WeirdWar.Unity.Tests
                 CollectionAssert.AreEqual(new[] { "order-Stop", "order-ClearWaypoints", "order-FallBack" },
                     root.Q(SkirmishScreen.OrdersName).Query<Button>().ToList().Select(b => b.name).ToList());
 
-                system.Press(keys.xKey);
-                system.Press(keys.cKey);
-                system.Press(keys.fKey);
-                screen.Play(0.1);
+                foreach (var key in new[] { keys.xKey, keys.cKey, keys.fKey })
+                {
+                    system.Press(key);
+                    screen.Play(0.1);
+                    system.Release(key);
+                }
 
                 Assert.IsTrue(session.State.Log.Any(e => e.Command is StopCommand));
                 Assert.IsTrue(session.State.Log.Any(e => e.Command is ClearWaypointsCommand));
