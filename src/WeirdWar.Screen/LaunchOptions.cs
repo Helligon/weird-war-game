@@ -6,9 +6,10 @@ namespace WeirdWar.Screen
     /// <summary>The app's own command-line arguments. Others (Unity's) are ignored.</summary>
     public sealed class LaunchOptions
     {
-        private LaunchOptions(string? screenshotPath, string situation, bool reveal, bool zoom, IReadOnlyList<(int Column, int Row)> clicks,
+        private LaunchOptions(bool skirmish, string? screenshotPath, string situation, bool reveal, bool zoom, IReadOnlyList<(int Column, int Row)> clicks,
             IReadOnlyList<string> presses, (int Width, int Height) window)
         {
+            Skirmish = skirmish;
             Presses = presses;
             Window = window;
             Clicks = clicks;
@@ -17,6 +18,9 @@ namespace WeirdWar.Screen
             ScreenshotPath = screenshotPath;
             Situation = situation;
         }
+
+        /// <summary>"-skirmish": play the standalone battle instead of the campaign. -situation then names a battle position.</summary>
+        public bool Skirmish { get; }
 
         /// <summary>"-screenshot path": render, save a PNG there and quit. Null for a normal start.</summary>
         public string? ScreenshotPath { get; }
@@ -41,6 +45,7 @@ namespace WeirdWar.Screen
 
         public static LaunchOptions Parse(string[] args)
         {
+            var skirmish = false;
             string? screenshot = null;
             var situation = Situations.Start;
             var reveal = false;
@@ -51,6 +56,7 @@ namespace WeirdWar.Screen
             for (var i = 0; i < args.Length; i++)
             {
                 if (args[i] == "-screenshot") screenshot = Value(args, ref i);
+                else if (args[i] == "-skirmish") skirmish = true;
                 else if (args[i] == "-situation") situation = Value(args, ref i);
                 else if (args[i] == "-reveal") reveal = true;
                 else if (args[i] == "-zoom") zoom = true;
@@ -58,7 +64,7 @@ namespace WeirdWar.Screen
                 else if (args[i] == "-press") presses.Add(Value(args, ref i));
                 else if (args[i] == "-window") window = Size(Value(args, ref i));
             }
-            return new LaunchOptions(screenshot, situation, reveal, zoom, clicks, presses, window);
+            return new LaunchOptions(skirmish, screenshot, situation, reveal, zoom, clicks, presses, window);
         }
 
         private static (int, int) Size(string value)
