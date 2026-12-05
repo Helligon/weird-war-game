@@ -5,5 +5,8 @@
     "com.unity.modules.imageconversion": "1.0.0",
     "com.unity.modules.screencapture": "1.0.0",
     "com.unity.modules.uielements": "1.0.0"
-  }
+  },
+  "testables": [
+    "com.unity.inputsystem"
+  ]
 }

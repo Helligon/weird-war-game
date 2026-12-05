@@ -2,7 +2,6 @@ using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.UIElements;
 using WeirdWar.Core.Battle;
 using WeirdWar.Screen;
@@ -85,15 +84,16 @@ namespace WeirdWar.Unity.Tests
         {
             var session = Show(SkirmishSession.Start);
             var screen = host.GetComponent<SkirmishScreen>();
-            var keys = InputSystem.AddDevice<Keyboard>();
-            var mouse = InputSystem.AddDevice<Mouse>();
+            // The fixture swaps in a clean Input System with only these devices, and puts the real one back.
+            var system = new InputTestFixture();
+            system.Setup();
             try
             {
-                keys.MakeCurrent();
-                mouse.MakeCurrent();
-                InputSystem.QueueStateEvent(keys, new KeyboardState(Key.W, Key.LeftShift));
-                InputSystem.QueueStateEvent(mouse, new MouseState { delta = new Vector2(100, 0) });
-                InputSystem.Update();
+                var keys = InputSystem.AddDevice<Keyboard>();
+                var mouse = InputSystem.AddDevice<Mouse>();
+                system.Press(keys.wKey);
+                system.Press(keys.leftShiftKey);
+                system.Set(mouse.delta, new Vector2(100, 0));
                 screen.Play(0.1);
 
                 var officer = screen.Controls.Officer;
@@ -101,24 +101,22 @@ namespace WeirdWar.Unity.Tests
                 Assert.IsTrue(officer.IsSprinting);
                 Assert.IsTrue(session.State.Log.Any(e => e.Command is OfficerAimCommand));
 
-                InputSystem.QueueStateEvent(keys, new KeyboardState());
-                InputSystem.QueueStateEvent(mouse, new MouseState().WithButton(UnityEngine.InputSystem.LowLevel.MouseButton.Left));
-                InputSystem.Update();
+                system.Release(keys.wKey);
+                system.Release(keys.leftShiftKey);
+                system.Press(mouse.leftButton);
                 screen.Play(0.1);
 
                 Assert.IsNull(officer.Heading);
                 Assert.AreEqual(1, session.State.Log.Count(e => e.Command is OfficerFireCommand));
 
-                InputSystem.QueueStateEvent(keys, new KeyboardState(Key.Escape));
-                InputSystem.Update();
+                system.Press(keys.escapeKey);
                 screen.Play(0.1);
 
                 Assert.IsFalse(screen.Controls.Captured);
             }
             finally
             {
-                InputSystem.RemoveDevice(keys);
-                InputSystem.RemoveDevice(mouse);
+                system.TearDown();
             }
         }
 

@@ -6,6 +6,7 @@
         "UnityEditor.TestRunner",
         "WeirdWar.Unity",
         "Unity.InputSystem",
+        "Unity.InputSystem.TestFramework",
         "WeirdWar.Unity.Editor"
     ],
     "includePlatforms": [
