@@ -184,8 +184,9 @@ namespace WeirdWar.Core.Simulation
                 if (side.Health[i] == 0) destroyed++;
                 // Points are the percentage of full health lost, to the nearest whole, halves up (BIN-026).
                 var full = side.Types[i].Health;
-                LoseMorale(side, i, (int)((200L * lost + full) / (2L * full)));
-                shaken[i] = true;
+                var points = (int)((200L * lost + full) / (2L * full));
+                LoseMorale(side, i, points);
+                shaken[i] = points > 0;
             }
 
             for (var i = 0; i < side.Count; i++)
@@ -197,7 +198,7 @@ namespace WeirdWar.Core.Simulation
                     shaken[i] = true;
                 }
 
-                // Only after a morale-changing event (MOR-010).
+                // Only after an event that lowers morale (MOR-010).
                 var chance = shaken[i] ? RoutChance(side.Morale[i]) : 0;
                 if (chance > 0 && random.NextInt(100) < chance) side.Routed[i] = true;
             }

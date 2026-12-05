@@ -156,15 +156,15 @@ namespace WeirdWar.Core.Battle
         /// <summary>Told once, when the Section is destroyed.</summary>
         internal Action<BattleSection>? Destroyed { get; set; }
 
-        /// <summary>Told after each morale event on a Section still in the battle (MOR-010).</summary>
+        /// <summary>Told after each event that lowers the morale of a Section still in the battle (MOR-010).</summary>
         internal Action<BattleSection>? Shaken { get; set; }
 
-        /// <summary>A morale-changing event: the change, then the chance to rout (MOR-010).</summary>
+        /// <summary>A morale-changing event: the change, then, if it lowers morale, the chance to rout (MOR-010).</summary>
         internal void Shake(int points)
         {
             if (IsDestroyed || HasEscaped || points == 0) return;
             ChangeMorale(points);
-            Shaken?.Invoke(this);
+            if (points < 0) Shaken?.Invoke(this);
         }
 
         /// <summary>Whether the Section is running for its own side's edge (MOR-009, VIC-002).</summary>
