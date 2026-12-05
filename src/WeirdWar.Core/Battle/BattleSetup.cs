@@ -80,7 +80,7 @@ namespace WeirdWar.Core.Battle
             if (baseMorale < 0 || baseMorale > BattleRules.MaxMorale) throw new ArgumentOutOfRangeException(nameof(baseMorale));
             BaseMorale = baseMorale;
             Supply = supply;
-            if (defenderBonus.DefencePoints < 0) throw new ArgumentOutOfRangeException(nameof(defenderBonus));
+            if (defenderBonus.MoralePoints < 0 || defenderBonus.DefencePoints < 0) throw new ArgumentOutOfRangeException(nameof(defenderBonus));
             DefenderBonus = defenderBonus;
             Sections = Array.AsReadOnly(sections.ToArray());
             Officer = officer ?? throw new ArgumentNullException(nameof(officer));
@@ -89,7 +89,7 @@ namespace WeirdWar.Core.Battle
         public IReadOnlyList<SectionSetup> Sections { get; }
         public BattleOfficerSetup Officer { get; }
 
-        /// <summary>This Brigade's defender bonus, or none. Who gets it is decided outside the battle (HIE-014, P-MAP-08).</summary>
+        /// <summary>This Brigade's defender bonus, or none. Who gets it is decided outside the battle (MAP-030, HIE-014, P-MAP-08).</summary>
         public DefenderBonus DefenderBonus { get; }
 
         /// <summary>The Brigade's base morale (MOR-002), or null for the default (P-MOR-01).</summary>

@@ -948,7 +948,7 @@ namespace WeirdWar.Core.Battle
         {
             var supply = brigade.Supply == SupplyState.WellSupplied ? settings.WellSuppliedMorale
                 : brigade.Supply == SupplyState.Overextended ? settings.OverextendedMorale : 0;
-            return BattleSection.ClampMorale((brigade.BaseMorale ?? defaultMorale) + supply);
+            return BattleSection.ClampMorale((long)(brigade.BaseMorale ?? defaultMorale) + supply + brigade.DefenderBonus.MoralePoints);
         }
 
         public static IReadOnlyList<BattleSide> Build(BattleSetup setup, SectionTypeTable types, BattleSettings settings,
@@ -959,7 +959,7 @@ namespace WeirdWar.Core.Battle
             BattleBrigade Brigade(BrigadeSetup brigade, BattleEdge ownEdge) => new BattleBrigade(
                 Array.AsReadOnly(brigade.Sections.Select(s => new BattleSection(nextId++, s, types.Get(s.TypeId), settings,
                     setup.Map, ownEdge, brigade.DefenderBonus.DefencePoints,
-                    // Each Section starts at its Brigade's base, changed by supply (MOR-004, MOR-019).
+                    // Each Section starts at its Brigade's base, changed by supply and any defender bonus (MOR-004, MOR-019, MAP-030).
                     StartingMorale(brigade, settings, defaultMorale))).ToArray()),
                 new BattleOfficer(nextOfficer++, brigade.Officer, settings, setup.Map, ownEdge),
                 brigade.DefenderBonus, brigade.Supply);

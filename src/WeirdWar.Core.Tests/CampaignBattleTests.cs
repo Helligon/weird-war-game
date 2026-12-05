@@ -22,6 +22,7 @@ public class CampaignBattleTests
         "\"west\":{\"brigade\":{\"sections\":[\"riflemen\",\"heavy-infantry\",\"field-gun\"]}}}}";
 
     private const string SupplySt = ",{\"id\":\"st\",\"type\":\"supply\",\"at\":[0,1]}";
+    private const string MajorSt = ",{\"id\":\"st\",\"type\":\"major\",\"at\":[0,1]}";
     private const int Defender = 1, Attacker = 2; // map setup: east is Brigade 1, west is 2
 
     private static readonly BattleMapPieces Pieces = BattleMapPieces.LoadShipped();
@@ -117,14 +118,41 @@ public class CampaignBattleTests
     }
 
     [Fact]
-    public void MAP_030_only_the_defender_gets_the_defence_bonus_and_no_morale_bonus_here()
+    public void MAP_030_only_the_defender_gets_the_bonus()
     {
         var game = Fighting(SupplySt);
 
         var sides = Build(game).Setup.Sides;
 
         Assert.Equal(default, sides[0].Brigades[0].DefenderBonus);
-        Assert.Equal(new DefenderBonus(0, 10), sides[1].Brigades[0].DefenderBonus);
+        Assert.Equal(new DefenderBonus(10, 10), sides[1].Brigades[0].DefenderBonus);
+    }
+
+    // P-MAP-08 is 10 morale points.
+    [Theory]
+    [InlineData(63, 10)]
+    [InlineData(95, 10)] // morale stops at 100 (MOR-001)
+    public void MAP_030_Sections_defending_a_Major_ST_start_with_the_morale_points_on_top(int baseMorale, int bonus)
+    {
+        var game = Fighting(MajorSt);
+        Brigade(game, Defender).ChangedMorale = baseMorale;
+        Brigade(game, Attacker).ChangedMorale = baseMorale;
+        var built = Build(game);
+        Assert.All(built.Setup.Sides.Select(s => s.Brigades[0]), b => Assert.Equal(SupplyState.WellSupplied, b.Supply));
+        var supplied = baseMorale + BattleSettings.LoadShipped().WellSuppliedMorale;
+
+        var battle = Start(game, built.Setup, built.Seed);
+
+        Assert.All(Sections(battle, 1), s => Assert.Equal(Math.Min(100, supplied + bonus), s.Morale));
+        Assert.All(Sections(battle, 0), s => Assert.Equal(Math.Min(100, supplied), s.Morale));
+    }
+
+    [Fact]
+    public void MAP_030_reinforcing_Brigades_get_no_bonus_at_a_Major_ST()
+    {
+        var sides = Build(Reinforced((1, 0), (0, 1), MajorSt)).Setup.Sides;
+
+        Assert.All(sides, s => Assert.Equal(default, s.Reinforcement!.DefenderBonus));
     }
 
     [Fact]
@@ -309,9 +337,9 @@ public class CampaignBattleTests
     }
 
     // A friend of each side next to the battle hex (0,1), both named as reinforcements. West's friend has no SP.
-    private static GameState Reinforced((int Q, int R) west, (int Q, int R) east)
+    private static GameState Reinforced((int Q, int R) west, (int Q, int R) east, string location = "")
     {
-        var game = Fighting();
+        var game = Fighting(location);
         var hex = Brigade(game, Defender).Position;
         foreach (var (id, faction, step, sp) in new[] { (3, "west", west, 0), (4, "east", east, 90) })
             ((List<Brigade>)game.Brigades).Add(new Brigade(id, faction, sp, new HexCoord(hex.Q + step.Q, hex.R + step.R),
@@ -372,14 +400,14 @@ public class CampaignBattleTests
         var built = Build(game);
         var battle = Start(game, built.Setup, built.Seed);
         for (var side = 0; side < 2; side++) Assert.True(battle.ApplyCommand(new FinishDeployingCommand(side)).Accepted);
-        var steps = BattleSettings.LoadShipped().ReinforcementSeconds(SupplyState.Overextended) * 30;
+        var steps = BattleSettings.LoadShipped().ReinforcementSeconds(SupplyState.Overextended)
+            * BattleSettings.LoadShipped().StepsPerSecond;
         // The two sides hold, so that neither reaches the other before the reinforcements are in.
         foreach (var side in new[] { 0, 1 })
             foreach (var section in Sections(battle, side)) Assert.True(battle.ApplyCommand(new StopCommand(section.Id)).Accepted);
         for (var i = 0; i < steps && battle.Report == null; i++) battle.Advance();
         Assert.Null(battle.Report);
         var late = battle.Sides[0].Brigades[1].Sections;
-        var before = late.Select(s => s.Health).ToArray();
         Kill(late[0]);
         Escape(late[1]);
         foreach (var section in battle.Sides[1].Brigades.SelectMany(b => b.Sections).ToList()) Kill(section);
@@ -405,6 +433,7 @@ public class CampaignBattleTests
         Accept(game, new ReinforceCommand("east", Attacker, null));
         Accept(game, new ReinforceCommand("west", Attacker, 3));
         var position = Brigade(game, 3).Position;
+        var morale = game.MoraleOf(Brigade(game, 3));
         var built = Build(game);
         var battle = Start(game, built.Setup, built.Seed);
         for (var side = 0; side < 2; side++) Assert.True(battle.ApplyCommand(new FinishDeployingCommand(side)).Accepted);
@@ -417,6 +446,8 @@ public class CampaignBattleTests
         Assert.DoesNotContain(command.Losses, l => l.BrigadeId == 3);
         Assert.All(Brigade(game, 3).Sections, s => Assert.Equal(10, s.Health));
         Assert.Equal(position, Brigade(game, 3).Position);
+        // MOR-015: it still rises with its side.
+        Assert.Equal(morale + game.BattleRules!.MoraleChange, game.MoraleOf(Brigade(game, 3)));
     }
 
     private static IReadOnlyList<BattleSection> Sections(BattleState battle, int side) => battle.Sides[side].Brigades[0].Sections;
