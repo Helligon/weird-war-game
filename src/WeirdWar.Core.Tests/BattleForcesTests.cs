@@ -28,7 +28,7 @@ public class BattleForcesTests
         new BattleMap(new(Fixed.FromInt(-16384), Fixed.FromInt(-16384)), new(Fixed.FromInt(16384), Fixed.FromInt(16384)), BattleEdge.West, BattleEdge.East));
 
     private static BattleState Battle(BattleSetup setup) =>
-        new(BattleSettings.Parse("{" + TestWeapons.Json("squad", "beast") + "\"stepsPerSecond\":30,\"P-CMD-01\":2,\"P-CMD-04\":3,\"P-CMD-09\":{\"squad\":300,\"beast\":300,\"officer\":300},\"P-CMD-10\":{\"squad\":150,\"beast\":150,\"officer\":150}}"), 1, setup, Types(), TestHits.Shipped);
+        new(BattleSettings.Parse("{" + TestWeapons.Json("squad", "beast") + "\"stepsPerSecond\":30,\"P-CMD-01\":2,\"P-CMD-04\":3,\"P-CMD-09\":{\"squad\":300,\"beast\":300,\"officer\":300},\"P-CMD-10\":{\"squad\":150,\"beast\":150,\"officer\":150}}"), 1, setup, Types(), TestHits.Shipped, TestHits.Rules);
 
     private static BattleSection First(BattleState state) => state.Sides[0].Brigades[0].Sections[0];
 
@@ -173,7 +173,7 @@ public class BattleForcesTests
         var start = played.ComputeHash();
         First(played).Damage(Fixed.One);
 
-        var replayed = BattleState.Replay(played.Settings, 1, setup, Types(), TestHits.Shipped, played.Log, 0);
+        var replayed = BattleState.Replay(played.Settings, 1, setup, Types(), TestHits.Shipped, TestHits.Rules, played.Log, 0);
 
         Assert.Equal(start, replayed.ComputeHash());
     }

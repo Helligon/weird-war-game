@@ -15,7 +15,7 @@ public class BattleFiringTests
         "\"P-CMD-05\":{\"rifle\":100,\"shotgun\":30},\"P-CMD-06\":{\"rifle\":60,\"shotgun\":45}," +
         "\"P-CMD-07\":{\"rifle\":" + rifleSpread + ",\"shotgun\":80},\"P-CMD-08\":" + movingPenalty + "," +
         "\"P-CMD-11\":{\"rifle\":1,\"shotgun\":" + pellets + "},\"P-CMD-12\":50,\"P-CMD-13\":{\"rifle\":3,\"shotgun\":1}," +
-        "\"P-CMD-14\":200,\"P-CMD-15\":500,\"P-HIE-05\":20,\"P-HIE-02\":{\"officer\":6}}";
+        "\"P-CMD-14\":200,\"P-CMD-15\":500,\"P-HIE-05\":20,\"P-MOR-05\":{\"well-supplied\":10,\"overextended\":-10},\"P-HIE-02\":{\"officer\":6}}";
 
     private static FixedVector2 At(int x, int y) => new(Fixed.FromInt(x), Fixed.FromInt(y));
 
@@ -31,7 +31,7 @@ public class BattleFiringTests
             new SideSetup("red", new[] { new BrigadeSetup(red, new BattleOfficerSetup("generic", redOfficer ?? At(-400, -400), default)) }),
             new SideSetup("blue", new[] { new BrigadeSetup(blue, new BattleOfficerSetup("generic", blueOfficer ?? At(400, 400), default)) }),
             map);
-        return new BattleState(BattleSettings.Parse(json ?? Json()), seed, setup, SectionTypeTable.LoadShipped(), TestHits.Shipped);
+        return new BattleState(BattleSettings.Parse(json ?? Json()), seed, setup, SectionTypeTable.LoadShipped(), TestHits.Shipped, TestHits.Rules);
     }
 
     private static SectionSetup[] None => Array.Empty<SectionSetup>();
@@ -193,7 +193,7 @@ public class BattleFiringTests
             }),
             new SideSetup("blue", new[] { new BrigadeSetup(new[] { One("riflemen", 30, 0) }, Officer(400, 400)) }),
             map);
-        return new BattleState(BattleSettings.Parse(Json()), 1, setup, SectionTypeTable.LoadShipped(), TestHits.Shipped);
+        return new BattleState(BattleSettings.Parse(Json()), 1, setup, SectionTypeTable.LoadShipped(), TestHits.Shipped, TestHits.Rules);
     }
 
     private static void AssertOnlyTheEnemyIsHit(BattleState state, BattleShot shot)
@@ -342,7 +342,7 @@ public class BattleFiringTests
             new SideSetup("red", new[] { new BrigadeSetup(new[] { One(shooter, 0, 0) }, new BattleOfficerSetup("generic", At(-400, -400), default)) }),
             new SideSetup("blue", new[] { new BrigadeSetup(new[] { target }, new BattleOfficerSetup("generic", At(400, 400), default), bonus) }),
             map);
-        var state = new BattleState(BattleSettings.Parse(Json()), 1, setup, SectionTypeTable.LoadShipped(), TestHits.Shipped);
+        var state = new BattleState(BattleSettings.Parse(Json()), 1, setup, SectionTypeTable.LoadShipped(), TestHits.Shipped, TestHits.Rules);
         var before = Section(state, 1).Health;
         Assert.Equal(ShotHitKind.Unit, Assert.Single(Fire(state, 0, At(20, 0))).Kind);
         return before - Section(state, 1).Health;
@@ -408,7 +408,7 @@ public class BattleFiringTests
         var setup = new BattleSetup(
             new SideSetup("red", new[] { new BrigadeSetup(new[] { Full(type) }, officer, new DefenderBonus(0, bonusPoints)) }),
             new SideSetup("blue", Array.Empty<BrigadeSetup>()), map);
-        return Section(new BattleState(BattleSettings.LoadShipped(), 1, setup, SectionTypeTable.LoadShipped(), TestHits.Shipped), 0);
+        return Section(new BattleState(BattleSettings.LoadShipped(), 1, setup, SectionTypeTable.LoadShipped(), TestHits.Shipped, TestHits.Rules), 0);
     }
 
     [Fact]
@@ -494,7 +494,7 @@ public class BattleFiringTests
                 new SideSetup("red", new[] { new BrigadeSetup(new[] { One("shotgunners", 0, 0) }, new BattleOfficerSetup("generic", At(-400, -400), default)) }),
                 new SideSetup("blue", new[] { new BrigadeSetup(None, new BattleOfficerSetup("generic", At(400, 400), default)) }),
                 one.Map),
-            SectionTypeTable.LoadShipped(), TestHits.Shipped, one.Log, 0);
+            SectionTypeTable.LoadShipped(), TestHits.Shipped, TestHits.Rules, one.Log, 0);
 
         Assert.Equal(one.ComputeHash(), replayed.ComputeHash());
         Assert.Equal(one.Shots.Select(s => s.Direction), replayed.Shots.Select(s => s.Direction));
