@@ -179,16 +179,15 @@ namespace WeirdWar.Core.Battle
         }
 
         // Whether low cover protects the target against this shot (HIE-017). Inside a block: any shot from outside it. Next to
-        // one (P-CMD-04): a shot that crossed it before stopping, unless the shooter is inside or next to that block too.
+        // one (P-CMD-04): a shot that crossed it before stopping, unless the shooter is inside that block.
         private static bool InLowCover(BattleState state, FixedVector2 origin, FixedVector2 along, Fixed travelled,
             FixedVector2 target)
         {
             var next = Fixed.FromInt(state.Settings.CoverDistance);
             bool Inside(CoverObject c, FixedVector2 point) => c.NearestPoint(point).Equals(point);
             bool NextTo(CoverObject c, FixedVector2 point) => Inside(c, point) || c.DistanceToEdge(point) <= next;
-            return state.Map.Cover.Any(c => c.Height == CoverHeight.Low && (Inside(c, target)
-                ? !Inside(c, origin)
-                : NextTo(c, target) && !NextTo(c, origin) && ToBlock(origin, along, c) is Fixed entered && entered <= travelled));
+            return state.Map.Cover.Any(c => c.Height == CoverHeight.Low && !Inside(c, origin) && (Inside(c, target)
+                || NextTo(c, target) && ToBlock(origin, along, c) is Fixed entered && entered <= travelled));
         }
 
         /// <summary>How far along the line a circle is first met, or null if it is not.</summary>

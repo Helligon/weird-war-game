@@ -175,13 +175,13 @@ public class BattleRoutTests
 
     // Red Section 0 starts at the middle, 100 m from its own West edge.
     private static BattleState Field(CoverObject[]? cover = null, int baseMorale = 50, FixedVector2? officer = null,
-        BattleRules? rules = null, string? settings = null) => new BattleState(BattleSettings.Parse(settings ?? Json), 1,
+        BattleRules? rules = null, string? settings = null, FixedVector2? enemy = null) => new BattleState(BattleSettings.Parse(settings ?? Json), 1,
         new BattleSetup(
             // Section 1 stays out of it, so that red is still in the battle when Section 0 routs (VIC-001).
             new SideSetup("red", new[] { new BrigadeSetup(new[]
                 { new SectionSetup("riflemen", Full, At(0, 0), default), new SectionSetup("riflemen", Full, At(90, 90), default) },
                 new BattleOfficerSetup("generic", officer ?? At(0, 90), default, playerControlled: true), baseMorale: baseMorale) }),
-            new SideSetup("blue", new[] { Brigade(At(90, -90)) }),
+            new SideSetup("blue", new[] { Brigade(enemy ?? At(90, -90)) }),
             new BattleMap(At(-100, -100), At(100, 100), BattleEdge.West, BattleEdge.East, cover ?? Array.Empty<CoverObject>())),
         SectionTypeTable.LoadShipped(), TestHits.Shipped, rules ?? TestHits.Rules).HoldFire(1).HoldStill(1);
 
@@ -350,13 +350,18 @@ public class BattleRoutTests
     [Fact]
     public void MOR_012_P_MOR_10_a_shot_on_the_last_step_of_the_wait_counts()
     {
-        var state = Waiting();
+        // Blue Section 2 is in range, and silent until the step the wait ends.
+        var state = Field(new[] { Block(-2, -2) }, enemy: At(30, 0)).HoldFire(2).HoldStill(2);
+        Rout(state, 0);
+        Run(state, 1);
         ShootAt(state, 0);
         Run(state, 89);
-        ShootAt(state, 0);
+        Assert.NotNull(Section(state, 0).Cover);
+        state.Ready(2);
 
         Run(state, 1);
 
+        Assert.NotEmpty(state.Shots);
         Assert.Equal(new[] { At(-100, 0) }, Section(state, 0).Waypoints);
     }
 
@@ -385,6 +390,8 @@ public class BattleRoutTests
 
         Run(state, 120);
 
+        Assert.Null(state.Report);
+        Assert.True(Section(state, 0).IsRouting);
         Assert.NotNull(Section(state, 0).Cover);
         Assert.Empty(Section(state, 0).Waypoints);
     }
@@ -400,6 +407,8 @@ public class BattleRoutTests
 
         Run(state, 120);
 
+        Assert.Null(state.Report);
+        Assert.True(Section(state, 0).IsRouting);
         Assert.NotNull(Section(state, 0).Cover);
     }
 

@@ -137,11 +137,26 @@ public class BattleCoverTests
 
     [Theory]
     [InlineData(-1, 1)]  // the shooter is inside it
-    [InlineData(1, 2)]   // next to it
-    [InlineData(3, 17)]  // exactly P-CMD-04 from shooter and target
+    [InlineData(-1, 17)] // inside it, with the target next to it
+    [InlineData(1, 2)]   // next to the shooter only
     public void HIE_017_the_shooters_own_low_cover_gives_its_target_no_bonus(int fromX, int toX)
     {
         AssertRifle(1m - OwnDefence, Taken(Block(CoverHeight.Low, fromX, toX)));
+    }
+
+    [Theory]
+    [InlineData(0, 20)]
+    [InlineData(20, 0)]
+    public void HIE_017_two_sections_next_to_one_low_wall_both_get_P_HIE_05(int from, int to)
+    {
+        // Exactly P-CMD-04 from both sides.
+        var state = Battle(Setup(new[] { new SectionSetup("riflemen", 2, At(from, 0), default) },
+            new[] { new SectionSetup("riflemen", 2, At(to, 0), default) }, null,
+            new[] { Block(CoverHeight.Low, 3, 17) }));
+        var shot = Fire(state, 0, At(to, 0));
+
+        Assert.Same(state.Sections.Last(), shot.Section);
+        Assert.Equal(Fixed.FromRatio(20, 100), shot.LowCoverDefence);
     }
 
     [Fact]
