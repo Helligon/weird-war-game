@@ -128,7 +128,8 @@ public class CampaignBattleTests
     {
         var battle = Build(Fighting(SupplySt));
 
-        var expected = Pieces.Generate(TerrainType.Open, battle.Seed, LocationType.Supply);
+        var expected = Pieces.Generate(TerrainType.Open, battle.Seed, LocationType.Supply,
+            attackerEdge: BattleEdge.North); // the attacker came from the north (DEP-007)
         string Blocks(BattleMap map) => string.Join(";", map.Cover.Select(c => (c.Min, c.Max, c.Height))) + "|"
             + string.Join(";", map.Defences.Select(d => (d.Min, d.Max)));
         Assert.Equal(Blocks(expected), Blocks(battle.Setup.Map));
@@ -172,8 +173,77 @@ public class CampaignBattleTests
             var brigade = setup.Sides[side].Brigades[0];
             var layout = setup.Map.DefaultDeployment(side, brigade.Sections.Count + 1);
             Assert.Equal(layout, brigade.Sections.Select(s => s.Position).Append(brigade.Officer.Position));
-            Assert.All(brigade.Sections, s => Assert.Equal(FixedAngle.FromDegrees(side == 0 ? 0 : 180), s.Facing));
+            Assert.All(brigade.Sections, s => Assert.Equal(FixedAngle.FromDegrees(side == 0 ? 270 : 90), s.Facing));
         }
+    }
+
+    // The six steps in axial (q, r): south-east, north-east, north, north-west, south-west and south.
+    [Theory]
+    [InlineData(1, 0, BattleEdge.East, BattleEdge.West)]
+    [InlineData(1, -1, BattleEdge.East, BattleEdge.West)]
+    [InlineData(0, -1, BattleEdge.North, BattleEdge.South)]
+    [InlineData(-1, 0, BattleEdge.West, BattleEdge.East)]
+    [InlineData(-1, 1, BattleEdge.West, BattleEdge.East)]
+    [InlineData(0, 1, BattleEdge.South, BattleEdge.North)]
+    public void DEP_007_the_attackers_edge_faces_the_hex_it_attacked_from_and_the_defenders_is_opposite(
+        int q, int r, BattleEdge attacker, BattleEdge defender)
+    {
+        var setup = Build(AttackedFrom(q, r)).Setup;
+
+        Assert.Equal(new[] { attacker, defender }, setup.Map.SideEdges);
+    }
+
+    [Theory]
+    [InlineData(1, 0)]
+    [InlineData(0, -1)]
+    [InlineData(-1, 0)]
+    [InlineData(0, 1)]
+    public void DEP_009_BMP_008_each_sides_zone_and_the_ST_cover_are_on_its_own_side(int q, int r)
+    {
+        var game = AttackedFrom(q, r);
+        game.AddTrenches(Brigade(game, Defender).Position);
+        var built = Build(game);
+        var map = built.Setup.Map;
+
+        // How far a point is from the middle of the map towards a side's edge.
+        long Towards(int side, FixedVector2 p) => map.SideEdges[side] switch
+        {
+            BattleEdge.West => -p.X.Raw,
+            BattleEdge.East => p.X.Raw,
+            BattleEdge.South => -p.Y.Raw,
+            _ => p.Y.Raw,
+        };
+        for (var side = 0; side < 2; side++)
+        {
+            var zone = map.DeploymentZone(side)!;
+            Assert.True(Towards(side, zone.Min) > 0 && Towards(side, zone.Max) > 0);
+            var brigade = built.Setup.Sides[side].Brigades[0];
+            Assert.All(brigade.Sections, s =>
+            {
+                Assert.True(Towards(side, s.Position) > 0);
+                // Facing the far side.
+                var edge = map.SideEdges[side];
+                Assert.Equal(FixedAngle.FromDegrees(edge == BattleEdge.West ? 0 : edge == BattleEdge.South ? 90
+                    : edge == BattleEdge.East ? 180 : 270), s.Facing);
+            });
+        }
+        // What the ST and the trenches add to the terrain's cover is all on the defender's side.
+        var plain = Pieces.Generate(TerrainType.Open, built.Seed).Cover.Count;
+        var added = map.Cover.Skip(plain).ToList();
+        Assert.NotEmpty(added);
+        Assert.All(added, c => Assert.True(Towards(1, c.Min) > 0 && Towards(1, c.Max) > 0));
+        Assert.NotEmpty(map.Defences);
+        Assert.All(map.Defences, d => Assert.True(Towards(1, d.Min) > 0 && Towards(1, d.Max) > 0));
+        Start(game, built.Setup, built.Seed);
+    }
+
+    // A battle at a Supply ST with the attacker on the given neighbour of the defender's hex.
+    private static GameState AttackedFrom(int q, int r)
+    {
+        var game = Fighting(SupplySt);
+        var hex = Brigade(game, Defender).Position;
+        Brigade(game, Attacker).Position = new HexCoord(hex.Q + q, hex.R + r);
+        return game;
     }
 
     // Fighting, with both sides having declined to reinforce (BIN-005).

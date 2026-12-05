@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using WeirdWar.Core.Commands;
+using WeirdWar.Core.Maps;
 using WeirdWar.Core.Simulation;
 
 namespace WeirdWar.Core.Battle
@@ -49,9 +50,11 @@ namespace WeirdWar.Core.Battle
             var seed = new SeededRandom(new SeededRandom(state.Seed).NextUInt64()
                 ^ ((ulong)state.TurnNumber << 32 | (uint)attackerBrigadeId)).NextUInt64();
             var hex = defender.Position;
+            // DEP-007: the attacker's edge faces the hex it attacked from, which it still stands on (TRN-008).
             // TRN-010: the map of whatever is on the defender's hex (BMP-001, BMP-002, CRD-028).
             var map = pieces.Generate(state.Map!.TerrainAt(hex), seed,
-                state.Locations.FirstOrDefault(l => l.Position == hex)?.Type, state.HasTrenches(hex));
+                state.Locations.FirstOrDefault(l => l.Position == hex)?.Type, state.HasTrenches(hex),
+                EdgeTowards(hex, attacker.Position));
             // Defence only: the morale part of the bonus is not applied here (HIE-014, MAP-030).
             var bonus = new DefenderBonus(0, state.DefenderBonusRules.For(state, pending, defender.Id).DefencePoints);
 
@@ -108,6 +111,13 @@ namespace WeirdWar.Core.Battle
                 : BattleOutcome.Draw;
             return new BattleResultCommand(faction, _brigadeIds[0], outcome, losses, escaped, gains);
         }
+
+        // The map edge nearest the direction of a neighbouring hex. Hexes are flat-top (MAP-017): north and south are
+        // straight, and the four diagonals lie nearer east or west.
+        private static BattleEdge EdgeTowards(HexCoord hex, HexCoord neighbour) =>
+            neighbour.Q > hex.Q ? BattleEdge.East
+            : neighbour.Q < hex.Q ? BattleEdge.West
+            : neighbour.R < hex.R ? BattleEdge.North : BattleEdge.South;
 
         // Towards the far side from its own edge.
         private static FixedAngle Facing(BattleEdge edge) => FixedAngle.FromDegrees(

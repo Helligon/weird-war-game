@@ -112,6 +112,7 @@ public class BattleMapPiecesTests
 
     [Theory]
     [InlineData("\"edges\":[\"west\",\"east\"]", "\"edges\":[\"west\",\"west\"]")]
+    [InlineData("\"edges\":[\"west\",\"east\"]", "\"edges\":[\"west\",\"north\"]")]
     [InlineData("\"min\":[-10,-10],", "")]
     [InlineData("\"P-DEP-06\":20,", "")]
     [InlineData("\"P-DEP-06\":20", "\"P-DEP-06\":51")]

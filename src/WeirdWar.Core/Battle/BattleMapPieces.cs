@@ -11,10 +11,14 @@ namespace WeirdWar.Core.Battle
     /// <summary>
     /// The hand-made greybox pieces battle maps are built from (BMP-009, Data/battle-pieces.json, DLV-014). Each terrain
     /// has strips of alternative pieces, and a map takes one piece from each strip. A location or trenches add fixed pieces
-    /// of defences in the second side's half: the defender is the second side (BMP-008).
+    /// of defences in the second side's half: the defender is the second side (BMP-008). The pieces are authored with the
+    /// sides on the data's two edges; the whole map is turned to put them on others (DEP-007).
     /// </summary>
     public sealed class BattleMapPieces
     {
+        // The edges in the order a quarter turn anticlockwise takes one to the next.
+        private static readonly BattleEdge[] Turning = { BattleEdge.West, BattleEdge.South, BattleEdge.East, BattleEdge.North };
+
         // Keeps the map's draws off the stream a battle of the same seed rolls from. Not a tunable.
         private const ulong MapStream = 0x6D61702D70696563UL;
 
@@ -49,7 +53,10 @@ namespace WeirdWar.Core.Battle
         /// location on the hex (BMP-002, BMP-008, MAP-005) and the trenches of a trenched hex (CRD-028). The location itself
         /// is off the map (BMP-007).
         /// </summary>
-        public BattleMap Generate(TerrainType terrain, ulong seed, LocationType? location = null, bool trenched = false)
+        /// <param name="attackerEdge">The first side's edge, the second side's being opposite (DEP-007), or null for the
+        /// data's. The same map is turned to it, keeping its size, so north and south swap its width and depth.</param>
+        public BattleMap Generate(TerrainType terrain, ulong seed, LocationType? location = null, bool trenched = false,
+            BattleEdge? attackerEdge = null)
         {
             if (!_terrain.TryGetValue(terrain, out var strips))
                 throw new ArgumentException("There are no battle map pieces for " + terrain + " terrain.", nameof(terrain));
@@ -59,7 +66,22 @@ namespace WeirdWar.Core.Battle
             var defences = names.Union(trenched ? _trenched : Array.Empty<string>()).Select(n => _defences[n]).ToArray();
             var cover = strips.SelectMany(strip => strip[random.NextInt(strip.Length)])
                 .Concat(defences.SelectMany(d => d.Cover)).ToArray();
-            return new BattleMap(_min, _max, _edges[0], _edges[1], _deploymentPercent, defences.SelectMany(d => d.Areas).ToArray(), cover);
+            var turns = attackerEdge is BattleEdge edge
+                ? (Array.IndexOf(Turning, edge) - Array.IndexOf(Turning, _edges[0]) + 4) % 4 : 0;
+
+            (FixedVector2 Min, FixedVector2 Max) Turned(FixedVector2 min, FixedVector2 max)
+            {
+                for (var i = 0; i < turns; i++)
+                    (min, max) = (new FixedVector2(-max.Y, min.X), new FixedVector2(-min.Y, max.X));
+                return (min, max);
+            }
+
+            var bounds = Turned(_min, _max);
+            return new BattleMap(bounds.Min, bounds.Max, Turning[(Array.IndexOf(Turning, _edges[0]) + turns) % 4],
+                Turning[(Array.IndexOf(Turning, _edges[1]) + turns) % 4], _deploymentPercent,
+                defences.SelectMany(d => d.Areas).Select(a => Turned(a.Min, a.Max))
+                    .Select(a => new DefenceArea(a.Min, a.Max)).ToArray(),
+                cover.Select(c => { var t = Turned(c.Min, c.Max); return new CoverObject(t.Min, t.Max, c.Height); }).ToArray());
         }
 
         public static BattleMapPieces LoadShipped() =>
@@ -76,8 +98,8 @@ namespace WeirdWar.Core.Battle
         {
             var root = Object(Json.Parse(json));
             var edges = List(root, "edges").Select(Named<BattleEdge>).ToArray();
-            if (edges.Length != 2 || edges[0] == edges[1])
-                throw new FormatException("Battle map pieces must give each side its own edge (BMP-004).");
+            if (edges.Length != 2 || (Array.IndexOf(Turning, edges[0]) + 2) % 4 != Array.IndexOf(Turning, edges[1]))
+                throw new FormatException("Battle map pieces must give the sides opposite edges (BMP-004, DEP-007).");
             var terrain = Object(Field(root, "terrain")).ToDictionary(
                 entry => Named<TerrainType>(entry.Key),
                 entry => Items(entry.Value).Select(strip => Items(strip).Select(piece =>
