@@ -199,7 +199,7 @@ namespace WeirdWar.Screen
             _campaignBattle = CampaignBattle.From(State, query.AttackerBrigadeId, faction, BattleMapPieces.LoadShipped());
             var pending = State.Battles[0];
             var hex = State.Brigades.First(b => b.Id == pending.DefenderId).Position;
-            // BMP-007: an ST or FOB on the defender's hex is shown beside the battlefield, not in it.
+            // BMP-007: an ST or FOB on the defender's hex is shown beside the battlefield, not in it. The HQ is deliberately left out: BMP-007 names only an ST or FOB (question P4 asked).
             var station = State.Locations.FirstOrDefault(l => l.Position == hex && l.Type != LocationType.Hq);
             var battle = new BattleState(BattleSettings.LoadShipped(), _campaignBattle.Seed, _campaignBattle.Setup,
                 State.SectionTypes!, new HitRules(ParameterTable.LoadShipped()), State.BattleRules!);

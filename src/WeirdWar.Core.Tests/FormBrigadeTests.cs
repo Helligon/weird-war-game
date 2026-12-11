@@ -544,7 +544,7 @@ public class FormBrigadeTests
         Accept(game, new ConfirmBrigadeCommand("west", "moreau"));
         var led = game.Brigades.Last();
         while (game.Brigades.Contains(led)) game.RemoveSectionFromBrigade(led, 0, wipedOut: true); // a wipe-out wounds the officer
-        Assert.Equal(3, game.Officers.CooldownLeft("west", "moreau"));
+        Assert.Equal(3 + 1, game.Officers.CooldownLeft("west", "moreau")); // in west's own turn, which is counted at its end too (OFF-017, DEC-177)
         Accept(game, new RollBrigadeCommand("west", "hq-west", 3));
 
         AssertRejected(game, new ConfirmBrigadeCommand("west", "moreau"), "not available");
