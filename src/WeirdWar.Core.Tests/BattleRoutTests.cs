@@ -161,6 +161,33 @@ public class BattleRoutTests
         Assert.Equal(At(-100, 0), Section(state, 0).Position);
     }
 
+    [Theory]
+    [InlineData(BattleEdge.North, 0, 0, 40)]
+    [InlineData(BattleEdge.North, 1, 0, -40)]
+    [InlineData(BattleEdge.South, 0, 0, -40)]
+    [InlineData(BattleEdge.South, 1, 0, 40)]
+    [InlineData(BattleEdge.East, 0, 54, 0)]
+    [InlineData(BattleEdge.West, 0, -54, 0)]
+    public void DEP_007_MOR_009_a_routing_section_leaves_by_its_own_sides_edge_of_the_unturned_108_by_80_map(
+        BattleEdge attacker, int side, int x, int y)
+    {
+        var map = BattleMapPieces.LoadShipped().Generate(WeirdWar.Core.Maps.TerrainType.Open, 7, attackerEdge: attacker);
+        var places = new[] { map.DefaultDeployment(0, 2), map.DefaultDeployment(1, 2) };
+        BrigadeSetup Side(int i) => new(new[] { new SectionSetup("riflemen", Full, places[i][0], default) },
+            new BattleOfficerSetup("generic", places[i][1], default, playerControlled: i == 0), baseMorale: 50);
+        var state = new BattleState(BattleSettings.Parse(Json), 1,
+            new BattleSetup(new SideSetup("red", new[] { Side(0) }), new SideSetup("blue", new[] { Side(1) }), map),
+            SectionTypeTable.LoadShipped(), TestHits.Shipped, TestHits.Rules);
+        var id = state.Sides[side].Brigades[0].Sections[0].Id;
+        var before = Section(state, id).Position;
+
+        Rout(state, id);
+
+        // Straight across to the edge: the other coordinate stays.
+        Assert.Equal(new[] { new FixedVector2(x == 0 ? before.X : Fixed.FromInt(x), y == 0 ? before.Y : Fixed.FromInt(y)) },
+            Section(state, id).Waypoints);
+    }
+
     [Fact]
     public void MOR_009_a_routing_section_takes_no_orders()
     {

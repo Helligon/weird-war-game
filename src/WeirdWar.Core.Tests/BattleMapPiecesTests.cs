@@ -212,4 +212,98 @@ public class BattleMapPiecesTests
         Assert.All(map.Cover, c => Assert.True(c.Max.X < map.Max.X));
         Assert.All(map.Defences, d => Assert.True(d.Max.X < map.Max.X));
     }
+
+    [Theory]
+    [InlineData(BattleEdge.North, BattleEdge.South)]
+    [InlineData(BattleEdge.South, BattleEdge.North)]
+    [InlineData(BattleEdge.East, BattleEdge.West)]
+    [InlineData(BattleEdge.West, BattleEdge.East)]
+    public void DEP_007_the_map_is_108_by_80_whichever_way_the_attack_comes(BattleEdge attacker, BattleEdge defender)
+    {
+        var map = Shipped.Generate(TerrainType.Open, 7, LocationType.Supply, true, attacker);
+
+        Assert.Equal((Fixed.FromInt(108), Fixed.FromInt(80)), (map.Max.X - map.Min.X, map.Max.Y - map.Min.Y));
+        Assert.Equal(new[] { attacker, defender }, map.SideEdges);
+    }
+
+    // How far a point is from the middle of the map towards a side's edge, as a fraction of the way to it (1 is the edge).
+    private static FixedVector2 Middle(CoverObject c) =>
+        new(Fixed.FromRaw((c.Min.X.Raw + c.Max.X.Raw) / 2), Fixed.FromRaw((c.Min.Y.Raw + c.Max.Y.Raw) / 2));
+
+    private static double Towards(BattleMap map, int side, FixedVector2 p) => map.SideEdges[side] switch
+    {
+        BattleEdge.West => -p.X.Raw / (double)map.Max.X.Raw,
+        BattleEdge.East => p.X.Raw / (double)map.Max.X.Raw,
+        BattleEdge.South => -p.Y.Raw / (double)map.Max.Y.Raw,
+        _ => p.Y.Raw / (double)map.Max.Y.Raw,
+    };
+
+    [Theory]
+    [InlineData(BattleEdge.North)]
+    [InlineData(BattleEdge.South)]
+    [InlineData(BattleEdge.East)]
+    public void DEP_007_cover_defences_and_zones_lie_in_the_same_places_to_the_sides_edges_as_when_attacking_from_the_west(
+        BattleEdge attacker)
+    {
+        // Each block is as far towards the first side's edge as the west's is, to within a tenth.
+        var west = Shipped.Generate(TerrainType.Open, 7, LocationType.Supply, true);
+        var map = Shipped.Generate(TerrainType.Open, 7, LocationType.Supply, true, attacker);
+
+        Assert.Equal(west.Cover.Count, map.Cover.Count);
+        Assert.Equal(west.Defences.Count, map.Defences.Count);
+        for (var i = 0; i < west.Cover.Count; i++)
+        {
+            var was = Towards(west, 0, Middle(west.Cover[i]));
+            var c = map.Cover[i];
+            Assert.InRange(Towards(map, 0, Middle(c)), was - 0.1, was + 0.1);
+            Assert.True(c.Min.X >= map.Min.X && c.Max.X <= map.Max.X && c.Min.Y >= map.Min.Y && c.Max.Y <= map.Max.Y);
+            // Along the edges (x for north and south, y for east and west) a block keeps its metres; between them it scales.
+            if (attacker is BattleEdge.North or BattleEdge.South)
+            {
+                Assert.Equal((west.Cover[i].Min.Y.Raw, west.Cover[i].Max.Y.Raw), attacker == BattleEdge.North
+                    ? (c.Min.X.Raw, c.Max.X.Raw) : (-c.Max.X.Raw, -c.Min.X.Raw));
+            }
+        }
+        // Trenches sit in the defender's deployment zone (DEP-009).
+        var zone = map.DeploymentZone(1)!;
+        Assert.All(map.Defences, d => Assert.True(zone.Contains(d.Min) && zone.Contains(d.Max)));
+        // And a zone is P-DEP-06 of the distance between the edges, whichever they are.
+        var between = attacker is BattleEdge.North or BattleEdge.South ? map.Max.Y - map.Min.Y : map.Max.X - map.Min.X;
+        var zoneDepth = attacker is BattleEdge.North or BattleEdge.South
+            ? map.DeploymentZone(0)!.Max.Y - map.DeploymentZone(0)!.Min.Y
+            : map.DeploymentZone(0)!.Max.X - map.DeploymentZone(0)!.Min.X;
+        Assert.Equal(between.Raw * map.DeploymentPercent / 100, zoneDepth.Raw);
+    }
+
+    [Theory]
+    [InlineData(BattleEdge.North)]
+    [InlineData(BattleEdge.South)]
+    public void DEP_007_a_river_crossings_gap_and_bridge_still_line_up_when_the_attack_is_north_or_south(BattleEdge attacker)
+    {
+        for (ulong seed = 0; seed < 50; seed++)
+        {
+            var west = Shipped.Generate(TerrainType.River, seed);
+            var map = Shipped.Generate(TerrainType.River, seed, attackerEdge: attacker);
+            Assert.Equal(west.Cover.Count, map.Cover.Count);
+            for (var i = 0; i < west.Cover.Count; i++)
+            {
+                var (was, now) = (west.Cover[i], map.Cover[i]);
+                // The river's banks and bridges keep the same stretch along the edges, so the gap and the bridge match.
+                var along = attacker == BattleEdge.North ? (now.Min.X, now.Max.X) : (-now.Max.X, -now.Min.X);
+                Assert.Equal((was.Min.Y, was.Max.Y), along);
+                // Between the edges the whole piece is scaled by 80/108, so a bridge still spans from bank to bank.
+                long Scaled(Fixed x) => x.Raw * 80 / 108;
+                var between = attacker == BattleEdge.North ? (-Scaled(was.Max.X), -Scaled(was.Min.X)) : (Scaled(was.Min.X), Scaled(was.Max.X));
+                Assert.InRange(now.Min.Y.Raw - between.Item1, -2, 2);
+                Assert.InRange(now.Max.Y.Raw - between.Item2, -2, 2);
+            }
+        }
+    }
+
+    [Fact]
+    public void DEP_007_a_map_deeper_than_it_is_wide_is_an_error_at_load()
+    {
+        Assert.Throws<FormatException>(() => BattleMapPieces.Parse(Tiny.Replace("\"min\":[-10,-10],\"max\":[10,10]",
+            "\"min\":[-10,-20],\"max\":[10,20]")));
+    }
 }

@@ -268,6 +268,9 @@ public class CampaignBattleTests
         var setup = Build(AttackedFrom(q, r)).Setup;
 
         Assert.Equal(new[] { attacker, defender }, setup.Map.SideEdges);
+        // The map is not turned: 108 m wide and 80 m deep in every case.
+        Assert.Equal((Fixed.FromInt(108), Fixed.FromInt(80)),
+            (setup.Map.Max.X - setup.Map.Min.X, setup.Map.Max.Y - setup.Map.Min.Y));
     }
 
     [Theory]
@@ -343,6 +346,15 @@ public class CampaignBattleTests
         return (game, built, battle);
     }
 
+    // The attacker on the east of the battle hex, so that the sides are the map's 108 m apart and out of rifle range at
+    // the start (the map is 80 m between north and south, DEP-007).
+    private static GameState FromTheEast(GameState game)
+    {
+        var hex = Brigade(game, Defender).Position;
+        Brigade(game, Attacker).Position = new HexCoord(hex.Q + 1, hex.R);
+        return game;
+    }
+
     // A friend of each side next to the battle hex (0,1), both named as reinforcements. West's friend has no SP.
     private static GameState Reinforced((int Q, int R) west, (int Q, int R) east, string location = "",
         string eastOfficer = Officer.Generic)
@@ -404,8 +416,8 @@ public class CampaignBattleTests
     [Fact]
     public void DEP_004_VIC_009_the_result_applies_to_a_reinforcement_that_arrived()
     {
-        var game = Reinforced((1, 0), (0, 1));
-        var twin = Reinforced((1, 0), (0, 1));
+        var game = FromTheEast(Reinforced((1, -1), (0, 1)));
+        var twin = FromTheEast(Reinforced((1, -1), (0, 1)));
         var built = Build(game);
         var battle = Start(game, built.Setup, built.Seed);
         for (var side = 0; side < 2; side++) Assert.True(battle.ApplyCommand(new FinishDeployingCommand(side)).Accepted);
@@ -727,7 +739,7 @@ public class CampaignBattleTests
     [Fact]
     public void OFF_010_DEP_004_a_reinforcements_Officer_who_dies_is_wounded()
     {
-        var game = Reinforced((1, 0), (0, 1), eastOfficer: "joffre");
+        var game = FromTheEast(Reinforced((1, -1), (0, 1), eastOfficer: "joffre"));
         var built = Build(game);
         var battle = Start(game, built.Setup, built.Seed);
         for (var side = 0; side < 2; side++) Assert.True(battle.ApplyCommand(new FinishDeployingCommand(side)).Accepted);
