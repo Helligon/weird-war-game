@@ -167,6 +167,25 @@ public class CampaignFightTests
     }
 
     [Fact]
+    public void BMP_007_a_battle_at_a_FOB_has_the_FOB_just_off_the_battlefield_and_not_in_it()
+    {
+        var s = Attacked(Situations.Build("contact"));
+        var defender = s.State.Brigades.First(b => b.Id == s.State.Battles[0].DefenderId);
+        var fob = s.State.Locations.First(l => l.Type == LocationType.Supply);
+        fob.Upgraded = true; // made a FOB for the test (MAP-012)
+        defender.Position = fob.Position;
+        Assert.True(s.Fight());
+        Reinforcements(s);
+
+        Assert.True(s.PlaySide(1));
+
+        Assert.Equal("FOB", s.Fighting!.Backdrop);
+        // A label only: the battle is built from the same setup, so the map is the same 108 by 80 as with no FOB (DEP-007).
+        var ground = GroundRect.Between(s.Fighting.State.Map.Min, s.Fighting.State.Map.Max);
+        Assert.Equal(108 * 80, ground.Width * ground.Depth, 1);
+    }
+
+    [Fact]
     public void BMP_007_a_battle_away_from_any_ST_has_no_backdrop()
     {
         var s = Chosen();
