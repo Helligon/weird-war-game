@@ -41,7 +41,7 @@ Normally a player chooses where its forces are placed. Overextended Brigades are
 | Overextended | Longer (P-DEP-03) |
 
 - ~~DEP-008~~: replaced by DEP-006 (revised). Reinforcements never choose their deployment (DEC-074).
-- **DEP-007** (`decided`): Reinforcements MUST enter from the map edge matching where they are on the campaign map relative to the battle hex. (DEC-175) The attacker's edge faces the hex it attacked from and the defender's is opposite; each reinforcement takes the nearest of the four edges to its campaign direction. (DEC-177) The battle map keeps its shape, 108 m wide and 80 m deep, whichever way the attack comes: only the edges the sides use change.
+- **DEP-007** (`decided`): Reinforcements MUST enter from the map edge matching where they are on the campaign map relative to the battle hex. (DEC-175) The attacker's edge faces the hex it attacked from and the defender's is opposite; each reinforcement takes the nearest of the four edges to its campaign direction. (DEC-177) The battle map keeps its shape whichever way the attack comes: only the edges the sides use change. (DEC-178) Every battle map is square, 100 m by 100 m, so every direction of attack is the same.
 
 ## Parameters
 | ID | Name | Status |
