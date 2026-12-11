@@ -569,11 +569,17 @@ namespace WeirdWar.Core.Simulation
             }
         }
 
+        /// <summary>
+        /// OFF-017, OFF-020 (DEC-177): the countdown steps to start an officer on, so the owner goes without them for <paramref name="turns"/> further turns of their own. An officer who falls during the owner's
+        /// own turn, before that turn ends, has the turn they fell in counted at its end, so it is added. The end-of-turn phase counts down before desertion, so a wipe-out by desertion needs nothing added.
+        /// </summary>
+        private int AwayTurns(string faction, int turns) => faction == ActiveFaction && Phase != TurnPhase.EndOfTurn ? turns + 1 : turns;
+
         /// <summary>Takes a destroyed Brigade off the map: a named officer is wounded and returns after the P-OFF-04 cooldown (UPK-004, OFF-014, OFF-017). May only be called from inside a command's Apply (DLV-013).</summary>
         internal void WipeOut(Brigade brigade)
         {
             _brigades.Remove(brigade);
-            Officers.Wound(brigade.Faction, brigade.OfficerId, OfficerRules!.WipeOutCooldown);
+            Officers.Wound(brigade.Faction, brigade.OfficerId, AwayTurns(brigade.Faction, OfficerRules!.WipeOutCooldown));
         }
 
         /// <summary>
@@ -583,7 +589,7 @@ namespace WeirdWar.Core.Simulation
         internal void WoundOfficer(Brigade brigade)
         {
             if (brigade.OfficerId == Officer.Generic) return;
-            Officers.Wound(brigade.Faction, brigade.OfficerId, OfficerRules!.WoundedTurns());
+            Officers.Wound(brigade.Faction, brigade.OfficerId, AwayTurns(brigade.Faction, OfficerRules!.WoundedTurns()));
             brigade.OfficerId = Officer.Generic;
         }
 

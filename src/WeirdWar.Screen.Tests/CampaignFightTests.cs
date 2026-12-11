@@ -180,7 +180,9 @@ public class CampaignFightTests
         Assert.True(s.PlaySide(1));
 
         Assert.Equal("FOB", s.Fighting!.Backdrop);
-        // A label only: the battle is built from the same setup, so the map is the same 108 by 80 as with no FOB (DEP-007).
+        // The label is the only thing the FOB adds to the view: the battle itself is still built from the FOB's hex, with its defences (MAP-030, P-MAP-08)...
+        Assert.True(s.Fighting.State.Sides[1].Brigades[0].DefenderBonus.DefencePoints > 0);
+        // ...and the map is the same 108 by 80 as with no FOB (DEP-007).
         var ground = GroundRect.Between(s.Fighting.State.Map.Min, s.Fighting.State.Map.Max);
         Assert.Equal(108 * 80, ground.Width * ground.Depth, 1);
     }

@@ -118,7 +118,8 @@ public class SaveIronOfficersTests
             ParameterTable.Parse(parameters), SaveTests.Cards());
 
         Assert.Equal(new[] { "foch" }, loaded.Officers.Wounded(led.Faction));
-        Assert.Equal(2, loaded.Officers.CooldownLeft(led.Faction, "foch"));
+        // P-OFF-02 = 2 further turns of the owner's own, plus the turn it fell in if that was the owner's (OFF-017, DEC-177).
+        Assert.Equal(2 + (led.Faction == game.ActiveFaction ? 1 : 0), loaded.Officers.CooldownLeft(led.Faction, "foch"));
         Assert.Equal(Officer.Generic, loaded.Brigades.Single(b => b.Id == led.Id).OfficerId);
         Assert.Equal(game.ComputeHash(), loaded.ComputeHash());
     }

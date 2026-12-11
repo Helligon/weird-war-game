@@ -619,19 +619,19 @@ public class CampaignBattleTests
     // P-OFF-02 and P-OFF-04 both ship as 3; here they differ, so the tests show which one is used.
     private const int WoundedTurns = 2;
 
-    private static ParameterTable Parameters()
+    private static ParameterTable Parameters(int wounded = WoundedTurns, int wipeOut = 3)
     {
         var shipped = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Data", "parameters.txt"));
-        var changed = Regex.Replace(shipped, "(?m)^P-OFF-02 = 3", "P-OFF-02 = " + WoundedTurns);
-        Assert.NotEqual(shipped, changed);
+        var changed = Regex.Replace(shipped, "(?m)^P-OFF-02 = 3", "P-OFF-02 = " + wounded);
+        changed = Regex.Replace(changed, "(?m)^P-OFF-04 = 3", "P-OFF-04 = " + wipeOut);
         return ParameterTable.Parse(changed);
     }
 
     // West's starting Brigade is led by haig and east's by foch.
-    private static GameState Officered(bool ironOfficers = false)
+    private static GameState Officered(bool ironOfficers = false, ParameterTable? parameters = null)
     {
         var unlocked = new Dictionary<string, IReadOnlyList<string>> { ["west"] = new[] { "haig" }, ["east"] = new[] { "foch" } };
-        var game = Pending(officers: new OfficerSetup(unlocked, ironOfficers), parameters: Parameters());
+        var game = Pending(officers: new OfficerSetup(unlocked, ironOfficers), parameters: parameters ?? Parameters());
         Accept(game, new ChooseBattleCommand("east", Attacker, DefenderChoice.Fight));
         Accept(game, new ReinforceCommand("east", Attacker, null));
         Accept(game, new ReinforceCommand("west", Attacker, null));
@@ -667,8 +667,8 @@ public class CampaignBattleTests
 
         Assert.Equal(new[] { "foch" }, game.Officers.Wounded("east"));
         Assert.Equal(WoundedTurns, game.Officers.CooldownLeft("east", "foch"));
-        // The wiped-out attacker takes P-OFF-04.
-        Assert.Equal(ParameterTable.LoadShipped().GetInt("P-OFF-04"), game.Officers.CooldownLeft("west", "haig"));
+        // The wiped-out attacker takes P-OFF-04, and the turn it fell in is not one of them (OFF-017, DEC-177).
+        Assert.Equal(ParameterTable.LoadShipped().GetInt("P-OFF-04") + 1, game.Officers.CooldownLeft("west", "haig"));
         Assert.False(game.Officers.IsAvailable("east", "foch"));
         Assert.Equal(Officer.Generic, Brigade(game, Defender).OfficerId);
         // OFF-014: the wiped-out attacker's Officer is wounded as before.
@@ -711,6 +711,92 @@ public class CampaignBattleTests
 
         Assert.True(game.Officers.IsAvailable("east", "foch"));
         Assert.Empty(game.Officers.Wounded("east"));
+    }
+
+    // The attacker wins and keeps its Brigade, but its Officer falls.
+    private static BattleResultCommand AttackerOfficerFalls(GameState game)
+    {
+        var built = Build(game);
+        var battle = Start(game, built.Setup, built.Seed);
+        for (var side = 0; side < 2; side++) Assert.True(battle.ApplyCommand(new FinishDeployingCommand(side)).Accepted);
+        foreach (var section in Sections(battle, 1)) Kill(section);
+        return Finish(built, battle, 0);
+    }
+
+    // Ends turns until the officer is back, and returns how many of the owner's own turns ended meanwhile.
+    private static int OwnTurnsEnded(GameState game, string owner, string officer)
+    {
+        var ended = 0;
+        while (!game.Officers.IsAvailable(owner, officer) && ended < 10)
+        {
+            var active = game.ActiveFaction!;
+            Accept(game, new EndTurnCommand(active));
+            if (active == owner) ended++;
+        }
+        return ended;
+    }
+
+    [Fact]
+    public void OFF_020_OFF_017_an_attackers_Officer_who_falls_in_its_own_turn_is_out_for_the_data_number_of_further_own_turns()
+    {
+        var game = Officered();
+
+        var command = AttackerOfficerFalls(game);
+        Accept(game, command);
+
+        Assert.Equal(new[] { "haig" }, game.Officers.Wounded("west"));
+        Assert.Equal(WoundedTurns + 1, game.Officers.CooldownLeft("west", "haig")); // the turn it fell in is counted at its end, and is not one of the further turns
+        Accept(game, new EndTurnCommand("west"));
+        Assert.Equal(WoundedTurns, game.Officers.CooldownLeft("west", "haig"));
+        Accept(game, new EndTurnCommand("east"));
+        for (var turn = 1; turn <= WoundedTurns; turn++)
+        {
+            Assert.False(game.Officers.IsAvailable("west", "haig"), "out for further own turn " + turn);
+            Accept(game, new EndTurnCommand("west"));
+            Accept(game, new EndTurnCommand("east"));
+        }
+        Assert.True(game.Officers.IsAvailable("west", "haig")); // back on the turn after
+    }
+
+    [Fact]
+    public void OFF_020_OFF_017_a_defenders_Officer_who_falls_in_the_attackers_turn_misses_only_its_own_owners_turns()
+    {
+        var game = Officered();
+
+        Accept(game, OfficerFalls(game));
+
+        Assert.Equal(WoundedTurns, game.Officers.CooldownLeft("east", "foch"));
+        Accept(game, new EndTurnCommand("west")); // the opponent's turn does not count
+        Assert.Equal(WoundedTurns, game.Officers.CooldownLeft("east", "foch"));
+        Assert.Equal(WoundedTurns, OwnTurnsEnded(game, "east", "foch"));
+        Assert.True(game.Officers.IsAvailable("east", "foch"));
+    }
+
+    [Fact]
+    public void OFF_017_a_wiped_out_attackers_Officer_returns_after_the_data_cooldown_of_further_own_turns()
+    {
+        var game = Officered();
+
+        Accept(game, OfficerFalls(game)); // the attacker loses every Section, in its own turn
+
+        Assert.Equal(3 + 1, game.Officers.CooldownLeft("west", "haig"));
+        Assert.Equal(3 + 1, OwnTurnsEnded(game, "west", "haig")); // the turn it fell in, then three further
+        Assert.True(game.Officers.IsAvailable("west", "haig"));
+    }
+
+    [Fact]
+    public void OFF_017_P_OFF_02_P_OFF_04_a_changed_value_in_data_changes_the_absence()
+    {
+        var game = Officered(parameters: Parameters(wounded: 1, wipeOut: 2));
+
+        Accept(game, OfficerFalls(game));
+
+        Assert.Equal(1, game.Officers.CooldownLeft("east", "foch")); // defender, P-OFF-02
+        Assert.Equal(2 + 1, game.Officers.CooldownLeft("west", "haig")); // attacker in its own turn, P-OFF-04 and the turn it fell in
+
+        var wounded = Officered(parameters: Parameters(wounded: 1));
+        Accept(wounded, AttackerOfficerFalls(wounded));
+        Assert.Equal(1 + 1, wounded.Officers.CooldownLeft("west", "haig"));
     }
 
     [Fact]
