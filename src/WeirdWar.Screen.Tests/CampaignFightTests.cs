@@ -189,9 +189,9 @@ public class CampaignFightTests
         Assert.Equal("FOB", s.Fighting!.Backdrop);
         // The battle is still built from the FOB's hex, so the defence comes from the FOB (the plain battle above has none) (MAP-030, P-MAP-08)...
         Assert.True(s.Fighting.State.Sides[1].Brigades[0].DefenderBonus.DefencePoints > 0);
-        // ...and the map is the same 108 by 80 as with no FOB (DEP-007).
+        // ...and the map is the same 100 by 100 as with no FOB (DEP-007).
         var ground = GroundRect.Between(s.Fighting.State.Map.Min, s.Fighting.State.Map.Max);
-        Assert.Equal(108 * 80, ground.Width * ground.Depth, 1);
+        Assert.Equal(100 * 100, ground.Width * ground.Depth, 1);
     }
 
     [Fact]
@@ -208,9 +208,9 @@ public class CampaignFightTests
     [InlineData(BattleEdge.South, BattleEdge.North)]
     public void BMP_007_the_backdrop_is_off_the_map_clear_of_both_edges_and_in_the_whole_map_views(BattleEdge a, BattleEdge b)
     {
-        // The map is 108 by 80 whichever way the attack comes (DEP-007).
+        // The map is 100 by 100 whichever way the attack comes (DEP-007).
         var sideways = a == BattleEdge.West;
-        var max = new FixedVector2(Fixed.FromInt(54), Fixed.FromInt(40));
+        var max = new FixedVector2(Fixed.FromInt(50), Fixed.FromInt(50));
         var map = new BattleMap(new FixedVector2(-max.X, -max.Y), max, a, b);
         var ground = GroundRect.Between(map.Min, map.Max);
 

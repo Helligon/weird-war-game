@@ -162,7 +162,7 @@ public class DeploymentViewTests
     [InlineData(BattleEdge.South, 1)]
     [InlineData(BattleEdge.East, 0)]
     [InlineData(BattleEdge.West, 1)]
-    public void DEP_007_the_view_from_above_frames_the_whole_108_by_80_map_with_the_players_edge_at_the_bottom(
+    public void DEP_007_the_view_from_above_frames_the_whole_100_by_100_map_with_the_players_edge_at_the_bottom(
         BattleEdge attacker, int player)
     {
         var (session, _, view) = Open(player: player, attacker: attacker);
@@ -171,7 +171,7 @@ public class DeploymentViewTests
         var half = camera.Height * Math.Tan(new ThirdPersonSettings().FieldOfView * Math.PI / 360);
         var yaw = camera.Yaw * Math.PI / 180;
 
-        Assert.Equal((Fixed.FromInt(108), Fixed.FromInt(80)), (map.Max.X - map.Min.X, map.Max.Y - map.Min.Y));
+        Assert.Equal((Fixed.FromInt(100), Fixed.FromInt(100)), (map.Max.X - map.Min.X, map.Max.Y - map.Min.Y));
         var ups = new List<double>();
         foreach (var x in new[] { map.Min.X, map.Max.X })
             foreach (var y in new[] { map.Min.Y, map.Max.Y })

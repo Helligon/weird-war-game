@@ -11,7 +11,7 @@ public class BattleDeploymentTests
 {
     private static FixedVector2 At(int x, int y) => new(Fixed.FromInt(x), Fixed.FromInt(y));
 
-    // 108 m between the west and east edges, so each zone is 21.6 m deep.
+    // 100 m between the west and east edges, so each zone is 20 m deep.
     private static BattleMap Plain => BattleMapPieces.LoadShipped().Generate(TerrainType.Open, 7);
 
     private static BrigadeSetup Brigade(FixedVector2 at, SupplyState supply = SupplyState.Supplied) => new(
@@ -153,9 +153,9 @@ public class BattleDeploymentTests
     [InlineData(0, 0, 0)]     // between the zones
     [InlineData(0, 40, 0)]    // the other side's zone
     [InlineData(1, -40, 0)]
-    [InlineData(1, 32, 0)]    // just short of the zone
+    [InlineData(1, 29, 0)]    // just short of the zone
     [InlineData(1, 55, 0)]    // off the map
-    [InlineData(1, 40, 41)]
+    [InlineData(1, 40, 51)]
     [InlineData(9, 40, 0)]    // no such Section
     public void DEP_001_a_place_outside_the_zone_is_rejected(int id, int x, int y) =>
         Rejected(Start(Setup(Plain)), id, At(x, y));
@@ -236,7 +236,7 @@ public class BattleDeploymentTests
     [Fact]
     public void DEP_009_shipped_maps_give_each_side_P_DEP_06_of_the_depth()
     {
-        var depth = Fixed.FromRaw(Fixed.FromInt(108).Raw * 20 / 100);
+        var depth = Fixed.FromRaw(Fixed.FromInt(100).Raw * 20 / 100);
 
         Assert.Equal(Plain.Min.X + depth, Plain.DeploymentZone(0)!.Max.X);
         Assert.Equal(Plain.Max.X - depth, Plain.DeploymentZone(1)!.Min.X);

@@ -1,63 +1,63 @@
 {
-  "status": "Greybox battle-map pieces (BMP-009, DEC-170): sizes and positions are placeholders to tune. Distances are in metres. Each terrain lists strips, and a map takes one piece, a list of cover blocks, from each strip. Defences are added for the location on the hex or its trenches, in the second (defending) side's half; barbed wire is only low cover. P-DEP-06 is the depth of each side's deployment zone, in percent of the distance between the edges (decided as 15 to 20, DEP-009); trenches and sandbags sit inside the defender's zone. patterns holds the sizes of the Overextended deployment patterns (DEP-002), in whole metres: the spacing of the column, the least gap between scattered places, the spacing within a cluster and the gap between the two halves. P-DEP-01 (placeholder) is the percent chance of the pattern matching the terrain and of each other one (DEP-003). The pattern sizes must fit a zone for P-CMD-02 Sections and an Officer. The width keeps infantry crossing within P-BMP-01 (60 to 90 s) at the P-CMD-10 walking speeds",
+  "status": "Greybox battle-map pieces (BMP-009, DEC-170): sizes and positions are placeholders to tune. Distances are in metres. Each terrain lists strips, and a map takes one piece, a list of cover blocks, from each strip. Defences are added for the location on the hex or its trenches, in the second (defending) side's half; barbed wire is only low cover. P-DEP-06 is the depth of each side's deployment zone, in percent of the distance between the edges (decided as 15 to 20, DEP-009); trenches and sandbags sit inside the defender's zone. patterns holds the sizes of the Overextended deployment patterns (DEP-002), in whole metres: the spacing of the column, the least gap between scattered places, the spacing within a cluster and the gap between the two halves. P-DEP-01 (placeholder) is the percent chance of the pattern matching the terrain and of each other one (DEP-003). The pattern sizes must fit a zone for P-CMD-02 Sections and an Officer. The map is a 100 m square (DEC-178), the same whichever way the attack comes. Its size keeps infantry crossing within P-BMP-01 (60 to 90 s) at the P-CMD-10 walking speeds",
   "P-DEP-06": 20,
   "P-DEP-01": { "match": 70, "other": 10 },
   "P-CMD-02": 12,
   "patterns": { "column-spacing": 5, "scattered-gap": 3, "bunched-spacing": 3, "split-gap": 30 },
-  "min": [-54, -40],
-  "max": [54, 40],
+  "min": [-50, -50],
+  "max": [50, 50],
   "edges": ["west", "east"],
   "terrain": {
     "open": [
       [
-        [{"min": [-38, -30], "max": [-36, -22], "height": "low"}, {"min": [-30, -6], "max": [-28, 2], "height": "tall"}, {"min": [-36, 18], "max": [-34, 26], "height": "low"}],
-        [{"min": [-34, -24], "max": [-30, -18], "height": "tall"}, {"min": [-24, -4], "max": [-22, 4], "height": "low"}, {"min": [-34, 14], "max": [-30, 20], "height": "tall"}]
+        [{"min": [-35, -37], "max": [-33, -27], "height": "low"}, {"min": [-28, -7], "max": [-26, 3], "height": "tall"}, {"min": [-33, 23], "max": [-31, 33], "height": "low"}],
+        [{"min": [-31, -30], "max": [-28, -22], "height": "tall"}, {"min": [-22, -5], "max": [-20, 5], "height": "low"}, {"min": [-31, 18], "max": [-28, 25], "height": "tall"}]
       ],
       [
-        [{"min": [-10, -24], "max": [-6, -18], "height": "tall"}, {"min": [-3, -3], "max": [3, 3], "height": "low"}, {"min": [6, 18], "max": [10, 24], "height": "tall"}],
-        [{"min": [-6, 18], "max": [-4, 28], "height": "low"}, {"min": [-4, -8], "max": [4, -6], "height": "low"}, {"min": [-4, 6], "max": [4, 8], "height": "low"}, {"min": [4, -28], "max": [6, -18], "height": "low"}]
+        [{"min": [-9, -30], "max": [-6, -22], "height": "tall"}, {"min": [-3, -4], "max": [3, 4], "height": "low"}, {"min": [6, 23], "max": [9, 30], "height": "tall"}],
+        [{"min": [-6, 23], "max": [-4, 35], "height": "low"}, {"min": [-4, -10], "max": [4, -7], "height": "low"}, {"min": [-4, 8], "max": [4, 10], "height": "low"}, {"min": [4, -35], "max": [6, -22], "height": "low"}]
       ],
       [
-        [{"min": [36, -30], "max": [38, -22], "height": "low"}, {"min": [28, -6], "max": [30, 2], "height": "tall"}, {"min": [34, 18], "max": [36, 26], "height": "low"}],
-        [{"min": [30, -24], "max": [34, -18], "height": "tall"}, {"min": [22, -4], "max": [24, 4], "height": "low"}, {"min": [30, 14], "max": [34, 20], "height": "tall"}]
+        [{"min": [33, -37], "max": [35, -27], "height": "low"}, {"min": [26, -7], "max": [28, 3], "height": "tall"}, {"min": [31, 23], "max": [33, 33], "height": "low"}],
+        [{"min": [28, -30], "max": [31, -22], "height": "tall"}, {"min": [20, -5], "max": [22, 5], "height": "low"}, {"min": [28, 18], "max": [31, 25], "height": "tall"}]
       ]
     ],
     "river": [
       [
-        [{"min": [-38, -30], "max": [-36, -22], "height": "low"}, {"min": [-30, -6], "max": [-28, 2], "height": "tall"}, {"min": [-36, 18], "max": [-34, 26], "height": "low"}],
-        [{"min": [-34, -24], "max": [-30, -18], "height": "tall"}, {"min": [-24, -4], "max": [-22, 4], "height": "low"}, {"min": [-34, 14], "max": [-30, 20], "height": "tall"}]
+        [{"min": [-35, -37], "max": [-33, -27], "height": "low"}, {"min": [-28, -7], "max": [-26, 3], "height": "tall"}, {"min": [-33, 23], "max": [-31, 33], "height": "low"}],
+        [{"min": [-31, -30], "max": [-28, -22], "height": "tall"}, {"min": [-22, -5], "max": [-20, 5], "height": "low"}, {"min": [-31, 18], "max": [-28, 25], "height": "tall"}]
       ],
       [
-        [{"min": [-8, -36], "max": [-6, -22], "height": "low"}, {"min": [-8, -14], "max": [-6, 36], "height": "low"}, {"min": [6, -36], "max": [8, -22], "height": "low"}, {"min": [6, -14], "max": [8, 36], "height": "low"}, {"min": [-6, -22], "max": [6, -21], "height": "low"}, {"min": [-6, -15], "max": [6, -14], "height": "low"}],
-        [{"min": [-8, -36], "max": [-6, -4], "height": "low"}, {"min": [-8, 4], "max": [-6, 36], "height": "low"}, {"min": [6, -36], "max": [8, -4], "height": "low"}, {"min": [6, 4], "max": [8, 36], "height": "low"}, {"min": [-6, -4], "max": [6, -3], "height": "low"}, {"min": [-6, 3], "max": [6, 4], "height": "low"}],
-        [{"min": [-8, -36], "max": [-6, 14], "height": "low"}, {"min": [-8, 22], "max": [-6, 36], "height": "low"}, {"min": [6, -36], "max": [8, 14], "height": "low"}, {"min": [6, 22], "max": [8, 36], "height": "low"}, {"min": [-6, 14], "max": [6, 15], "height": "low"}, {"min": [-6, 21], "max": [6, 22], "height": "low"}]
+        [{"min": [-7, -45], "max": [-6, -27], "height": "low"}, {"min": [-7, -17], "max": [-6, 45], "height": "low"}, {"min": [6, -45], "max": [7, -27], "height": "low"}, {"min": [6, -17], "max": [7, 45], "height": "low"}, {"min": [-6, -27], "max": [6, -26], "height": "low"}, {"min": [-6, -19], "max": [6, -17], "height": "low"}],
+        [{"min": [-7, -45], "max": [-6, -5], "height": "low"}, {"min": [-7, 5], "max": [-6, 45], "height": "low"}, {"min": [6, -45], "max": [7, -5], "height": "low"}, {"min": [6, 5], "max": [7, 45], "height": "low"}, {"min": [-6, -5], "max": [6, -4], "height": "low"}, {"min": [-6, 4], "max": [6, 5], "height": "low"}],
+        [{"min": [-7, -45], "max": [-6, 18], "height": "low"}, {"min": [-7, 28], "max": [-6, 45], "height": "low"}, {"min": [6, -45], "max": [7, 18], "height": "low"}, {"min": [6, 28], "max": [7, 45], "height": "low"}, {"min": [-6, 18], "max": [6, 19], "height": "low"}, {"min": [-6, 26], "max": [6, 28], "height": "low"}]
       ],
       [
-        [{"min": [36, -30], "max": [38, -22], "height": "low"}, {"min": [28, -6], "max": [30, 2], "height": "tall"}, {"min": [34, 18], "max": [36, 26], "height": "low"}],
-        [{"min": [30, -24], "max": [34, -18], "height": "tall"}, {"min": [22, -4], "max": [24, 4], "height": "low"}, {"min": [30, 14], "max": [34, 20], "height": "tall"}]
+        [{"min": [33, -37], "max": [35, -27], "height": "low"}, {"min": [26, -7], "max": [28, 3], "height": "tall"}, {"min": [31, 23], "max": [33, 33], "height": "low"}],
+        [{"min": [28, -30], "max": [31, -22], "height": "tall"}, {"min": [20, -5], "max": [22, 5], "height": "low"}, {"min": [28, 18], "max": [31, 25], "height": "tall"}]
       ]
     ]
   },
   "defences": {
     "pieces": {
       "wire": {
-        "cover": [{"min": [11, -34], "max": [12, -18], "height": "low"}, {"min": [11, -12], "max": [12, -2], "height": "low"}, {"min": [11, 2], "max": [12, 12], "height": "low"}, {"min": [11, 18], "max": [12, 34], "height": "low"}],
+        "cover": [{"min": [10, -42], "max": [11, -22], "height": "low"}, {"min": [10, -15], "max": [11, -2], "height": "low"}, {"min": [10, 3], "max": [11, 15], "height": "low"}, {"min": [10, 23], "max": [11, 43], "height": "low"}],
         "areas": []
       },
       "sandbags": {
-        "cover": [{"min": [37, -22], "max": [38, -18], "height": "low"}, {"min": [37, -2], "max": [38, 2], "height": "low"}, {"min": [37, 18], "max": [38, 22], "height": "low"}],
+        "cover": [{"min": [34, -27], "max": [35, -22], "height": "low"}, {"min": [34, -2], "max": [35, 3], "height": "low"}, {"min": [34, 23], "max": [35, 28], "height": "low"}],
         "areas": []
       },
       "trench": {
-        "cover": [{"min": [39, -32], "max": [40, -14], "height": "low"}, {"min": [39, -8], "max": [40, 8], "height": "low"}, {"min": [39, 14], "max": [40, 32], "height": "low"}],
-        "areas": [{"min": [40, -32], "max": [44, -14]}, {"min": [40, -8], "max": [44, 8]}, {"min": [40, 14], "max": [44, 32]}]
+        "cover": [{"min": [36, -40], "max": [37, -17], "height": "low"}, {"min": [36, -10], "max": [37, 10], "height": "low"}, {"min": [36, 18], "max": [37, 40], "height": "low"}],
+        "areas": [{"min": [37, -40], "max": [41, -17]}, {"min": [37, -10], "max": [41, 10]}, {"min": [37, 18], "max": [41, 40]}]
       },
       "second-trench": {
-        "cover": [{"min": [45, -32], "max": [46, -14], "height": "low"}, {"min": [45, -8], "max": [46, 8], "height": "low"}, {"min": [45, 14], "max": [46, 32], "height": "low"}],
-        "areas": [{"min": [46, -32], "max": [50, -14]}, {"min": [46, -8], "max": [50, 8]}, {"min": [46, 14], "max": [50, 32]}]
+        "cover": [{"min": [42, -40], "max": [43, -17], "height": "low"}, {"min": [42, -10], "max": [43, 10], "height": "low"}, {"min": [42, 18], "max": [43, 40], "height": "low"}],
+        "areas": [{"min": [43, -40], "max": [46, -17]}, {"min": [43, -10], "max": [46, 10]}, {"min": [43, 18], "max": [46, 40]}]
       },
       "bunkers": {
-        "cover": [{"min": [51, -24], "max": [53, -20], "height": "tall"}, {"min": [51, -2], "max": [53, 2], "height": "tall"}, {"min": [51, 20], "max": [53, 24], "height": "tall"}],
+        "cover": [{"min": [47, -30], "max": [49, -25], "height": "tall"}, {"min": [47, -2], "max": [49, 3], "height": "tall"}, {"min": [47, 25], "max": [49, 30], "height": "tall"}],
         "areas": []
       }
     },
