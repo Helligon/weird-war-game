@@ -3,7 +3,7 @@ id: REG-P
 title: Parameters register
 status: decided
 tags: [register]
-updated: 2026-12-05
+updated: 2026-12-11
 ---
 
 # Parameters register
@@ -118,6 +118,10 @@ Every tunable value in one place, generated from the **Parameters** tables in th
 | P-DEP-03 | Overextended reinforcement timer (longer than P-DEP-05; DEC-111 removed the separate Low tier and the longest-timer row; its number, 04, is not reused): 120 s | – | placeholder | [[deployment]] |
 | P-DEP-05 | Well Supplied / Supplied reinforcement timer (short): 60 s | – | placeholder | [[deployment]] |
 | P-DEP-06 | Deployment-zone depth | – | 15–20% of map depth (decided) | [[deployment]] |
+| P-DEP-07 | Overextended pattern: spacing of Sections in Caught on the march, in metres (DEP-002, DEC-177) | `5` | placeholder | [[deployment]] |
+| P-DEP-08 | Overextended pattern: smallest gap between Sections in Scattered, in metres | `3` | placeholder | [[deployment]] |
+| P-DEP-09 | Overextended pattern: spacing of Sections in Bunched, in metres | `3` | placeholder | [[deployment]] |
+| P-DEP-10 | Overextended pattern: gap between the two groups in Split, in metres | `30` | placeholder | [[deployment]] |
 | P-MOR-01 | Default Brigade base morale, out of 100 (DEC-142) | 50 | placeholder | [[morale]] |
 | P-MOR-02 | Rout threshold | 20% | decided | [[morale]] |
 | P-MOR-03 | Rout chance formula | 100 − 5 × morale | decided | [[morale]] |

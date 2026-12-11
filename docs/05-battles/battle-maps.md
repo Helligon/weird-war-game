@@ -5,7 +5,7 @@ status: decided
 phase: unassigned
 tags: [battle, map]
 related: ["[[map-and-locations]]", "[[deployment]]"]
-updated: 2026-12-05
+updated: 2026-12-11
 ---
 
 # Battle maps
@@ -16,7 +16,7 @@ Battle maps are generated from the terrain of the campaign location where the ba
 ## Rules
 - **BMP-001** (`decided`): A battle map MUST be generated from the campaign location's terrain.
 - **BMP-002** (`decided`): A battle at an ST MUST give the defender defences, as ST-specific cover on the battlefield (BMP-008).
-- **BMP-007** (`decided`): The defended ST itself MUST sit just off the battle map: visible as a backdrop but not part of the battlefield.
+- **BMP-007** (`decided`): The defended ST itself MUST sit just off the battle map: visible as a backdrop but not part of the battlefield. (DEC-177) A FOB on the defended hex is shown the same way.
 - **BMP-008** (`decided`): ST-specific cover MUST be placed in front of the ST on the defender's side, for example:
 
 | Location | Cover |
