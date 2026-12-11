@@ -624,6 +624,8 @@ public class CampaignBattleTests
         var shipped = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Data", "parameters.txt"));
         var changed = Regex.Replace(shipped, "(?m)^P-OFF-02 = 3", "P-OFF-02 = " + wounded);
         changed = Regex.Replace(changed, "(?m)^P-OFF-04 = 3", "P-OFF-04 = " + wipeOut);
+        // The replacement must really have changed the data, or a test would pass on the shipped value.
+        if (wounded != 3 || wipeOut != 3) Assert.NotEqual(shipped, changed);
         return ParameterTable.Parse(changed);
     }
 

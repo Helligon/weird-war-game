@@ -118,8 +118,8 @@ public class SaveIronOfficersTests
             ParameterTable.Parse(parameters), SaveTests.Cards());
 
         Assert.Equal(new[] { "foch" }, loaded.Officers.Wounded(led.Faction));
-        // P-OFF-02 = 2 further turns of the owner's own, plus the turn it fell in if that was the owner's (OFF-017, DEC-177).
-        Assert.Equal(2 + (led.Faction == game.ActiveFaction ? 1 : 0), loaded.Officers.CooldownLeft(led.Faction, "foch"));
+        // P-OFF-02 = 2 further turns of the owner's own (OFF-017, DEC-177). The fallen officer's Brigade is the attacker's and the battle is in the attacker's turn, so the turn it fell in is not counted: 2 + 1.
+        Assert.Equal(3, loaded.Officers.CooldownLeft(led.Faction, "foch"));
         Assert.Equal(Officer.Generic, loaded.Brigades.Single(b => b.Id == led.Id).OfficerId);
         Assert.Equal(game.ComputeHash(), loaded.ComputeHash());
     }
