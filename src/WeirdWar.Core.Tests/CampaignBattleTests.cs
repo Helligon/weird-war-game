@@ -268,8 +268,8 @@ public class CampaignBattleTests
         var setup = Build(AttackedFrom(q, r)).Setup;
 
         Assert.Equal(new[] { attacker, defender }, setup.Map.SideEdges);
-        // The map is not turned: 108 m wide and 80 m deep in every case.
-        Assert.Equal((Fixed.FromInt(108), Fixed.FromInt(80)),
+        // The map is a 100 m square in every case.
+        Assert.Equal((Fixed.FromInt(100), Fixed.FromInt(100)),
             (setup.Map.Max.X - setup.Map.Min.X, setup.Map.Max.Y - setup.Map.Min.Y));
     }
 
@@ -346,8 +346,8 @@ public class CampaignBattleTests
         return (game, built, battle);
     }
 
-    // The attacker on the east of the battle hex, so that the sides are the map's 108 m apart and out of rifle range at
-    // the start (the map is 80 m between north and south, DEP-007).
+    // The attacker on the east of the battle hex, so that the sides are on the west and east edges, the map's 100 m apart
+    // and out of rifle range at the start (DEP-007).
     private static GameState FromTheEast(GameState game)
     {
         var hex = Brigade(game, Defender).Position;

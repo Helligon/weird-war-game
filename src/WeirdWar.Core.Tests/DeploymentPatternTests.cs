@@ -149,13 +149,13 @@ public class DeploymentPatternTests
         return Shipped.Replace(from, to);
     }
 
-    // The largest that fits 13 places in the shipped zones, then one metre more. East and west: 80 m along the edge and 21.6 m
-    // deep. North and south (DEP-007): 108 m along the edge and 16 m deep, so a cluster is shallower.
+    // The largest that fits 13 places in the shipped zones, then one metre more. The map is a 100 m square (DEP-007), so
+    // every zone is 100 m along the edge and 20 m deep, whichever way the attack comes.
     [Theory]
-    [InlineData("\"column-spacing\": 5", "\"column-spacing\": 6", "\"column-spacing\": 7")]
-    [InlineData("\"scattered-gap\": 3", "\"scattered-gap\": 6", "\"scattered-gap\": 7")]
-    [InlineData("\"bunched-spacing\": 3", "\"bunched-spacing\": 5", "\"bunched-spacing\": 6")]
-    [InlineData("\"split-gap\": 30", "\"split-gap\": 68", "\"split-gap\": 69")]
+    [InlineData("\"column-spacing\": 5", "\"column-spacing\": 8", "\"column-spacing\": 9")]
+    [InlineData("\"scattered-gap\": 3", "\"scattered-gap\": 7", "\"scattered-gap\": 8")]
+    [InlineData("\"bunched-spacing\": 3", "\"bunched-spacing\": 6", "\"bunched-spacing\": 7")]
+    [InlineData("\"split-gap\": 30", "\"split-gap\": 88", "\"split-gap\": 89")]
     public void DEP_002_a_pattern_too_large_for_the_zone_is_an_error_at_load(string from, string fits, string over)
     {
         var pieces = BattleMapPieces.Parse(Changed(from, fits));
