@@ -5,7 +5,7 @@ status: decided
 phase: unassigned
 tags: [modes]
 related: ["[[ai-opponents]]", "[[officers]]", "[[battle-initiation]]"]
-updated: 2026-12-03
+updated: 2026-12-11
 ---
 
 # Campaign mode
@@ -26,7 +26,7 @@ A single-player campaign against AI Factions, similar to other strategy games.
 - **CMP-011** (`decided`): In Iron Officers mode, there MUST be a single save slot that is always overwritten, so a dead officer can't be undone by loading an older save.
 - **CMP-012** (`decided`): The Iron Officers option MUST clearly explain, when ticked, that it means permadeath **and** a single overwritten save.
 - **CMP-013** (`decided`): In Onslaught and similar scenarios, defences MUST come from Cards (e.g. Dig in, Fortified Position, Hasty Repairs), capturing STs, upgrading STs so they can defend themselves, and fielding Brigades that counter the incoming enemy.
-- **CMP-014** (`decided`, DEC-133): A save MUST be the game definition plus the command log, and loading it MUST rebuild the game by replaying the log (BRG-038, DLV-013). The log header MUST hold the seed, a reference to the map (its name and digest) and the data version. The map file is separate, like the parameters, and MUST NOT be stored in the log (BRG-038). A save needs the log file and the map file. (DEC-136) A save MUST also store the game's state hash (TEC-008) at the time of saving. Loading MUST replay the log and reject the save if the replayed hash differs from the stored one, which catches edited and corrupted saves. The map name in the header is supplied by the caller when saving (a map file may carry its own name later). The Iron Officers flag (OFF-009, CMP-011) MUST be stored in the save header, as a mode of the save and not as part of the game state. Interim: once permadeath is built (OFF-009, OFF-010), the flag MUST move into the hash or the data version; the Story that builds permadeath does this. This applies to CMP-010 and CMP-011.
+- **CMP-014** (`decided`, DEC-133): A save MUST be the game definition plus the command log, and loading it MUST rebuild the game by replaying the log (BRG-038, DLV-013). The log header MUST hold the seed, a reference to the map (its name and digest) and the data version. The map file is separate, like the parameters, and MUST NOT be stored in the log (BRG-038). A save needs the log file and the map file. (DEC-136) A save MUST also store the game's state hash (TEC-008) at the time of saving. Loading MUST replay the log and reject the save if the replayed hash differs from the stored one, which catches edited and corrupted saves. The map name in the header is supplied by the caller when saving (a map file may carry its own name later). The Iron Officers flag (OFF-009, CMP-011) MUST be stored in the save header, as a mode of the save and not as part of the game state. Interim: once permadeath is built (OFF-009, OFF-010), the flag MUST move into the hash or the data version; the Story that builds permadeath does this. This applies to CMP-010 and CMP-011. (DEC-177) Permadeath-related wounding (OFF-010) is now built, so the Iron Officers flag is also part of the state hash when it is on, and editing it in a save is rejected.
 - **CMP-005** (`decided`): Pausing in the tactical view MUST be enabled (CMD-002).
 
 ## Open questions

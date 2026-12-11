@@ -5,7 +5,7 @@ status: decided
 phase: unassigned
 tags: [leaders, progression]
 related: ["[[aro-progression]]", "[[officer-veterancy]]", "[[heroes]]", "[[player-character]]", "[[multiplayer]]"]
-updated: 2026-12-05
+updated: 2026-12-11
 ---
 
 # Officers
@@ -27,11 +27,11 @@ Every Brigade is led by an Officer, a separate Unit the player can play as. Offi
 - **OFF-008** (`proposed`): Some bonuses SHOULD affect the campaign map (e.g. "Quartermaster: −10% upkeep", "Forced March: +1 move before going Overextended").
 
 ### Death, wounds and replacement
-- **OFF-009** (`decided`): The campaign MUST have an **Iron Officers** setting: when on, officers and heroes who die in battle are permanently dead and cannot be used for the rest of the game. An ARO who dies loses their progress (ARO-009). (DEC-136) Until permadeath is built (OFF-010), the flag is stored in the save header and not in the game state (CMP-014); the Story that builds permadeath moves it into the hash or the data version.
+- **OFF-009** (`decided`): The campaign MUST have an **Iron Officers** setting: when on, officers and heroes who die in battle are permanently dead and cannot be used for the rest of the game. An ARO who dies loses their progress (ARO-009). (DEC-136) (DEC-177) The flag is stored in the save header and is also part of the state hash when it is on (CMP-014).
 - **OFF-010** (`decided`): In standard mode (Iron Officers off), **every** officer who falls in battle, AROs included, MUST be **wounded** and out of action for a number of turns (P-OFF-02), then recover.
 - **OFF-011** (`decided`, see OFF-022): If no named officer is available to lead a Brigade, the player MUST be able to pick a **Generic Officer** (basic stats, no bonuses) **or** promote a Unit to **ARO** (see [[aro-progression]]).
 
-- **OFF-017** (`decided`, revised by DEC-127): A wounded officer whose Brigade was wiped out MUST return to the available roster after a 3-turn cooldown (P-OFF-04). Every officer cooldown and wounded duration (P-OFF-04, and the wounded duration in OFF-020 and P-OFF-02) MUST count the **owner's own turns**. "Out for 3 turns" means the owner goes without the officer for 3 of their own turns, and the officer is back on the 4th.
+- **OFF-017** (`decided`, revised by DEC-127): A wounded officer whose Brigade was wiped out MUST return to the available roster after a 3-turn cooldown (P-OFF-04). Every officer cooldown and wounded duration (P-OFF-04, and the wounded duration in OFF-020 and P-OFF-02) MUST count the **owner's own turns**. "Out for 3 turns" means the owner goes without the officer for 3 of their own turns, and the officer is back on the 4th. (DEC-177) This includes an officer who falls during the owner's own turn: the owner goes without them for three further turns, not counting the current one.
 - **OFF-018** (`decided`): When an officer is wounded but their Brigade survives, the player MUST pick a different officer from their roster or collection to lead it as **acting officer**. (DEC-176) Until this is built, a Brigade whose Officer falls in a real-time battle is led by the Generic Officer.
 - **OFF-019** (`decided`): When the wounded officer recovers, the player MUST choose to either reinstate them (the acting officer returns to the roster) or keep the acting officer (the recovered officer returns to the roster).
 - **OFF-020** (`decided`, revised by DEC-127): A wounded officer MUST be out of action for 3 turns (P-OFF-02), counted as the owner's own turns (OFF-017).

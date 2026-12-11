@@ -5,7 +5,7 @@ status: decided
 phase: unassigned
 tags: [battle]
 related: ["[[supply]]", "[[battle-maps]]"]
-updated: 2026-12-05
+updated: 2026-12-11
 ---
 
 # Deployment and reinforcements
@@ -41,7 +41,7 @@ Normally a player chooses where its forces are placed. Overextended Brigades are
 | Overextended | Longer (P-DEP-03) |
 
 - ~~DEP-008~~: replaced by DEP-006 (revised). Reinforcements never choose their deployment (DEC-074).
-- **DEP-007** (`decided`): Reinforcements MUST enter from the map edge matching where they are on the campaign map relative to the battle hex. (DEC-175) The attacker's edge faces the hex it attacked from and the defender's is opposite; each reinforcement takes the nearest of the four edges to its campaign direction.
+- **DEP-007** (`decided`): Reinforcements MUST enter from the map edge matching where they are on the campaign map relative to the battle hex. (DEC-175) The attacker's edge faces the hex it attacked from and the defender's is opposite; each reinforcement takes the nearest of the four edges to its campaign direction. (DEC-177) The battle map keeps its shape, 108 m wide and 80 m deep, whichever way the attack comes: only the edges the sides use change.
 
 ## Parameters
 | ID | Name | Status |
@@ -51,6 +51,10 @@ Normally a player chooses where its forces are placed. Overextended Brigades are
 | P-DEP-03 | Overextended reinforcement timer (longer than P-DEP-05; DEC-111 removed the separate Low tier and the longest-timer row; its number, 04, is not reused): 120 s | placeholder |
 | P-DEP-05 | Well Supplied / Supplied reinforcement timer (short): 60 s | placeholder |
 | P-DEP-06 | Deployment-zone depth | 15–20% of map depth (decided) |
+| P-DEP-07 | Overextended pattern: spacing of Sections in Caught on the march, in metres (DEP-002, DEC-177) | `5` | placeholder |
+| P-DEP-08 | Overextended pattern: smallest gap between Sections in Scattered, in metres | `3` | placeholder |
+| P-DEP-09 | Overextended pattern: spacing of Sections in Bunched, in metres | `3` | placeholder |
+| P-DEP-10 | Overextended pattern: gap between the two groups in Split, in metres | `30` | placeholder |
 
 ## Open questions
 - Q-DEP-01 (answered → DEP-006, DEP-008): Supplied reinforcements choose where they deploy, the same as Well Supplied.
