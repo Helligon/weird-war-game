@@ -12,7 +12,7 @@ namespace WeirdWar.Core.Battle
     /// The hand-made greybox pieces battle maps are built from (BMP-009, Data/battle-pieces.json, DLV-014). Each terrain
     /// has strips of alternative pieces, and a map takes one piece from each strip. A location or trenches add fixed pieces
     /// of defences in the second side's half: the defender is the second side (BMP-008). The pieces are authored with the
-    /// sides on the data's two edges; the whole map is turned to put them on others (DEP-007).
+    /// sides on the data's two edges; the map is kept 108 by 80 and the pieces turned to put them on others (DEP-007).
     /// </summary>
     public sealed class BattleMapPieces
     {
@@ -69,7 +69,7 @@ namespace WeirdWar.Core.Battle
         /// is off the map (BMP-007).
         /// </summary>
         /// <param name="attackerEdge">The first side's edge, the second side's being opposite (DEP-007), or null for the
-        /// data's. The same map is turned to it, keeping its size, so north and south swap its width and depth.</param>
+        /// data's. The map keeps its size whichever it is; for north and south its pieces are turned and spread over it.</param>
         public BattleMap Generate(TerrainType terrain, ulong seed, LocationType? location = null, bool trenched = false,
             BattleEdge? attackerEdge = null)
         {
@@ -91,12 +91,40 @@ namespace WeirdWar.Core.Battle
                 return (min, max);
             }
 
-            var bounds = Turned(_min, _max);
-            return new BattleMap(bounds.Min, bounds.Max, Turning[(Array.IndexOf(Turning, _edges[0]) + turns) % 4],
+            // North and south: the pieces are turned a quarter, which swaps width and depth, and then stretched back over
+            // the unturned map, so that each lies the same fraction of the way between the sides' edges (DEP-007).
+            var sideways = turns % 2 == 0;
+            var turnedBounds = Turned(_min, _max);
+            var width = (_max.X - _min.X).Raw;
+            var depth = (_max.Y - _min.Y).Raw;
+
+            (FixedVector2 Min, FixedVector2 Max) Placed(FixedVector2 min, FixedVector2 max)
+            {
+                var turned = Turned(min, max);
+                if (sideways) return turned;
+                // The block keeps its size in metres; only its centre is moved, and kept on the map.
+                var size = turned.Max - turned.Min;
+                long Centre(long low, long high, long fromLow, long fromSize, long toLow, long toSize) =>
+                    toLow + ((low + high) / 2 - fromLow) * toSize / fromSize;
+                long Low(long centre, long length, long mapLow, long mapSize)
+                {
+                    var low = centre - length / 2;
+                    var high = mapLow + mapSize - length;
+                    return low > high ? high : low < mapLow ? mapLow : low;
+                }
+                var cx = Centre(turned.Min.X.Raw, turned.Max.X.Raw, turnedBounds.Min.X.Raw, depth, _min.X.Raw, width);
+                var cy = Centre(turned.Min.Y.Raw, turned.Max.Y.Raw, turnedBounds.Min.Y.Raw, width, _min.Y.Raw, depth);
+                var x = Low(cx, size.X.Raw, _min.X.Raw, width);
+                var y = Low(cy, size.Y.Raw, _min.Y.Raw, depth);
+                return (new FixedVector2(Fixed.FromRaw(x), Fixed.FromRaw(y)),
+                    new FixedVector2(Fixed.FromRaw(x + size.X.Raw), Fixed.FromRaw(y + size.Y.Raw)));
+            }
+
+            return new BattleMap(_min, _max, Turning[(Array.IndexOf(Turning, _edges[0]) + turns) % 4],
                 Turning[(Array.IndexOf(Turning, _edges[1]) + turns) % 4], _deploymentPercent,
-                defences.SelectMany(d => d.Areas).Select(a => Turned(a.Min, a.Max))
+                defences.SelectMany(d => d.Areas).Select(a => Placed(a.Min, a.Max))
                     .Select(a => new DefenceArea(a.Min, a.Max)).ToArray(),
-                cover.Select(c => { var t = Turned(c.Min, c.Max); return new CoverObject(t.Min, t.Max, c.Height); }).ToArray());
+                cover.Select(c => { var t = Placed(c.Min, c.Max); return new CoverObject(t.Min, t.Max, c.Height); }).ToArray());
         }
 
         /// <summary>
@@ -243,7 +271,9 @@ namespace WeirdWar.Core.Battle
             var patterns = new PatternSizes(Size("column-spacing"), Size("scattered-gap"), Size("bunched-spacing"), Size("split-gap"));
             if (!(Field(root, "P-CMD-02") is long most) || most < 1 || most > 100)
                 throw new FormatException("Battle map pieces need \"P-CMD-02\": the most Sections a side, from 1 to 100.");
-            CheckFit(patterns, (int)most + 1, min, max, edges[0], (int)depth);
+            // The map is not turned, so the sides may lie along either axis (DEP-007).
+            CheckFit(patterns, (int)most + 1, (max.Y - min.Y).Raw, (max.X - min.X).Raw, (int)depth);
+            CheckFit(patterns, (int)most + 1, (max.X - min.X).Raw, (max.Y - min.Y).Raw, (int)depth);
             var weights = Object(Field(root, "P-DEP-01"));
             if (!(Field(weights, "match") is long match) || !(Field(weights, "other") is long other)
                 || match < 0 || match > 100 || other < 0 || other > 100 || match + 3 * other != 100)
@@ -252,12 +282,10 @@ namespace WeirdWar.Core.Battle
         }
 
         // Every pattern of the largest Brigade must lie inside a zone, or the seed that picks it would fail (DEP-002).
-        // Turning the map keeps each zone's size, so one check covers every edge. Smaller Brigades need less room.
-        private static void CheckFit(PatternSizes sizes, int count, FixedVector2 min, FixedVector2 max, BattleEdge edge, int percent)
+        // Smaller Brigades need less room. Length is along a side's edge, across is between the edges.
+        private static void CheckFit(PatternSizes sizes, int count, long length, long across, int percent)
         {
-            var alongY = edge == BattleEdge.West || edge == BattleEdge.East;
-            var length = (alongY ? max.Y - min.Y : max.X - min.X).Raw;
-            var depth = (alongY ? max.X - min.X : max.Y - min.Y).Raw * percent / 100;
+            var depth = across * percent / 100;
             long Metres(int value) => Fixed.FromInt(value).Raw;
             int Wide(int places)
             {

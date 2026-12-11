@@ -180,10 +180,9 @@ public class CampaignFightTests
     [InlineData(BattleEdge.South, BattleEdge.North)]
     public void BMP_007_the_backdrop_is_off_the_map_clear_of_both_edges_and_in_the_whole_map_views(BattleEdge a, BattleEdge b)
     {
-        var half = Fixed.FromInt(40);
-        var long_ = Fixed.FromInt(54);
+        // The map is 108 by 80 whichever way the attack comes (DEP-007).
         var sideways = a == BattleEdge.West;
-        var max = new FixedVector2(sideways ? long_ : half, sideways ? half : long_);
+        var max = new FixedVector2(Fixed.FromInt(54), Fixed.FromInt(40));
         var map = new BattleMap(new FixedVector2(-max.X, -max.Y), max, a, b);
         var ground = GroundRect.Between(map.Min, map.Max);
 

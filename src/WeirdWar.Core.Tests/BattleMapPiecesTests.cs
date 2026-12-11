@@ -212,4 +212,65 @@ public class BattleMapPiecesTests
         Assert.All(map.Cover, c => Assert.True(c.Max.X < map.Max.X));
         Assert.All(map.Defences, d => Assert.True(d.Max.X < map.Max.X));
     }
+
+    [Theory]
+    [InlineData(BattleEdge.North, BattleEdge.South)]
+    [InlineData(BattleEdge.South, BattleEdge.North)]
+    [InlineData(BattleEdge.East, BattleEdge.West)]
+    [InlineData(BattleEdge.West, BattleEdge.East)]
+    public void DEP_007_the_map_is_108_by_80_whichever_way_the_attack_comes(BattleEdge attacker, BattleEdge defender)
+    {
+        var map = Shipped.Generate(TerrainType.Open, 7, LocationType.Supply, true, attacker);
+
+        Assert.Equal((Fixed.FromInt(108), Fixed.FromInt(80)), (map.Max.X - map.Min.X, map.Max.Y - map.Min.Y));
+        Assert.Equal(new[] { attacker, defender }, map.SideEdges);
+    }
+
+    // How far a point is from the middle of the map towards a side's edge, as a fraction of the way to it (1 is the edge).
+    private static FixedVector2 Middle(CoverObject c) =>
+        new(Fixed.FromRaw((c.Min.X.Raw + c.Max.X.Raw) / 2), Fixed.FromRaw((c.Min.Y.Raw + c.Max.Y.Raw) / 2));
+
+    private static double Towards(BattleMap map, int side, FixedVector2 p) => map.SideEdges[side] switch
+    {
+        BattleEdge.West => -p.X.Raw / (double)map.Max.X.Raw,
+        BattleEdge.East => p.X.Raw / (double)map.Max.X.Raw,
+        BattleEdge.South => -p.Y.Raw / (double)map.Max.Y.Raw,
+        _ => p.Y.Raw / (double)map.Max.Y.Raw,
+    };
+
+    [Theory]
+    [InlineData(BattleEdge.North)]
+    [InlineData(BattleEdge.South)]
+    [InlineData(BattleEdge.East)]
+    public void DEP_007_cover_defences_and_zones_lie_in_the_same_places_to_the_sides_edges_as_when_attacking_from_the_west(
+        BattleEdge attacker)
+    {
+        // The defender's cover and defences are in its half in every case, and the first side's cover is as far towards
+        // its own edge as the west's is, to within a block's size.
+        var west = Shipped.Generate(TerrainType.Open, 7, LocationType.Supply, true);
+        var map = Shipped.Generate(TerrainType.Open, 7, LocationType.Supply, true, attacker);
+
+        Assert.Equal(west.Cover.Count, map.Cover.Count);
+        Assert.Equal(west.Defences.Count, map.Defences.Count);
+        for (var i = 0; i < west.Cover.Count; i++)
+        {
+            var was = Towards(west, 0, Middle(west.Cover[i]));
+            var c = map.Cover[i];
+            Assert.InRange(Towards(map, 0, Middle(c)), was - 0.1, was + 0.1);
+            Assert.True(c.Min.X >= map.Min.X && c.Max.X <= map.Max.X && c.Min.Y >= map.Min.Y && c.Max.Y <= map.Max.Y);
+            // The block keeps its size in metres, turned a quarter for north and south.
+            var wide = (west.Cover[i].Max.X - west.Cover[i].Min.X, west.Cover[i].Max.Y - west.Cover[i].Min.Y);
+            var now = (c.Max.X - c.Min.X, c.Max.Y - c.Min.Y);
+            Assert.Equal(attacker is BattleEdge.North or BattleEdge.South ? (wide.Item2, wide.Item1) : wide, now);
+        }
+        // Trenches sit in the defender's deployment zone (DEP-009).
+        var zone = map.DeploymentZone(1)!;
+        Assert.All(map.Defences, d => Assert.True(zone.Contains(d.Min) && zone.Contains(d.Max)));
+        // And a zone is P-DEP-06 of the distance between the edges, whichever they are.
+        var between = attacker is BattleEdge.North or BattleEdge.South ? map.Max.Y - map.Min.Y : map.Max.X - map.Min.X;
+        var zoneDepth = attacker is BattleEdge.North or BattleEdge.South
+            ? map.DeploymentZone(0)!.Max.Y - map.DeploymentZone(0)!.Min.Y
+            : map.DeploymentZone(0)!.Max.X - map.DeploymentZone(0)!.Min.X;
+        Assert.Equal(between.Raw * map.DeploymentPercent / 100, zoneDepth.Raw);
+    }
 }

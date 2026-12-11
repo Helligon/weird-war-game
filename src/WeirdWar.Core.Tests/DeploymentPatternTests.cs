@@ -149,21 +149,25 @@ public class DeploymentPatternTests
         return Shipped.Replace(from, to);
     }
 
-    // The largest that fits 13 places in the shipped zone, 80 m along the edge and 21.6 m deep, then one metre more.
+    // The largest that fits 13 places in the shipped zones, then one metre more. East and west: 80 m along the edge and 21.6 m
+    // deep. North and south (DEP-007): 108 m along the edge and 16 m deep, so a cluster is shallower.
     [Theory]
     [InlineData("\"column-spacing\": 5", "\"column-spacing\": 6", "\"column-spacing\": 7")]
     [InlineData("\"scattered-gap\": 3", "\"scattered-gap\": 6", "\"scattered-gap\": 7")]
-    [InlineData("\"bunched-spacing\": 3", "\"bunched-spacing\": 7", "\"bunched-spacing\": 8")]
+    [InlineData("\"bunched-spacing\": 3", "\"bunched-spacing\": 5", "\"bunched-spacing\": 6")]
     [InlineData("\"split-gap\": 30", "\"split-gap\": 68", "\"split-gap\": 69")]
     public void DEP_002_a_pattern_too_large_for_the_zone_is_an_error_at_load(string from, string fits, string over)
     {
         var pieces = BattleMapPieces.Parse(Changed(from, fits));
-        var map = pieces.Generate(TerrainType.Open, 7);
-        var zone = map.DeploymentZone(0)!;
-        foreach (var pattern in Enum.GetValues<DeploymentPattern>())
-            for (var count = 1; count <= Largest; count++)
-                Assert.All(pieces.PatternPlaces(map, 0, pattern, count, 3), p => Assert.True(p.X >= zone.Min.X
-                    && p.X <= zone.Max.X && p.Y >= zone.Min.Y && p.Y <= zone.Max.Y));
+        foreach (var edge in Enum.GetValues<BattleEdge>())
+        {
+            var map = pieces.Generate(TerrainType.Open, 7, attackerEdge: edge);
+            var zone = map.DeploymentZone(0)!;
+            foreach (var pattern in Enum.GetValues<DeploymentPattern>())
+                for (var count = 1; count <= Largest; count++)
+                    Assert.All(pieces.PatternPlaces(map, 0, pattern, count, 3), p => Assert.True(p.X >= zone.Min.X
+                        && p.X <= zone.Max.X && p.Y >= zone.Min.Y && p.Y <= zone.Max.Y));
+        }
 
         Assert.Throws<FormatException>(() => BattleMapPieces.Parse(Changed(from, over)));
     }
