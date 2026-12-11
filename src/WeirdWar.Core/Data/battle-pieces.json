@@ -28,9 +28,9 @@
         [{"min": [-31, -30], "max": [-28, -22], "height": "tall"}, {"min": [-22, -5], "max": [-20, 5], "height": "low"}, {"min": [-31, 18], "max": [-28, 25], "height": "tall"}]
       ],
       [
-        [{"min": [-7, -45], "max": [-6, -27], "height": "low"}, {"min": [-7, -17], "max": [-6, 45], "height": "low"}, {"min": [6, -45], "max": [7, -27], "height": "low"}, {"min": [6, -17], "max": [7, 45], "height": "low"}, {"min": [-6, -27], "max": [6, -26], "height": "low"}, {"min": [-6, -19], "max": [6, -17], "height": "low"}],
+        [{"min": [-7, -45], "max": [-6, -27], "height": "low"}, {"min": [-7, -17], "max": [-6, 45], "height": "low"}, {"min": [6, -45], "max": [7, -27], "height": "low"}, {"min": [6, -17], "max": [7, 45], "height": "low"}, {"min": [-6, -27], "max": [6, -26], "height": "low"}, {"min": [-6, -18], "max": [6, -17], "height": "low"}],
         [{"min": [-7, -45], "max": [-6, -5], "height": "low"}, {"min": [-7, 5], "max": [-6, 45], "height": "low"}, {"min": [6, -45], "max": [7, -5], "height": "low"}, {"min": [6, 5], "max": [7, 45], "height": "low"}, {"min": [-6, -5], "max": [6, -4], "height": "low"}, {"min": [-6, 4], "max": [6, 5], "height": "low"}],
-        [{"min": [-7, -45], "max": [-6, 18], "height": "low"}, {"min": [-7, 28], "max": [-6, 45], "height": "low"}, {"min": [6, -45], "max": [7, 18], "height": "low"}, {"min": [6, 28], "max": [7, 45], "height": "low"}, {"min": [-6, 18], "max": [6, 19], "height": "low"}, {"min": [-6, 26], "max": [6, 28], "height": "low"}]
+        [{"min": [-7, -45], "max": [-6, 18], "height": "low"}, {"min": [-7, 28], "max": [-6, 45], "height": "low"}, {"min": [6, -45], "max": [7, 18], "height": "low"}, {"min": [6, 28], "max": [7, 45], "height": "low"}, {"min": [-6, 18], "max": [6, 19], "height": "low"}, {"min": [-6, 27], "max": [6, 28], "height": "low"}]
       ],
       [
         [{"min": [33, -37], "max": [35, -27], "height": "low"}, {"min": [26, -7], "max": [28, 3], "height": "tall"}, {"min": [31, 23], "max": [33, 33], "height": "low"}],
@@ -54,7 +54,7 @@
       },
       "second-trench": {
         "cover": [{"min": [42, -40], "max": [43, -17], "height": "low"}, {"min": [42, -10], "max": [43, 10], "height": "low"}, {"min": [42, 18], "max": [43, 40], "height": "low"}],
-        "areas": [{"min": [43, -40], "max": [46, -17]}, {"min": [43, -10], "max": [46, 10]}, {"min": [43, 18], "max": [46, 40]}]
+        "areas": [{"min": [43, -40], "max": [47, -17]}, {"min": [43, -10], "max": [47, 10]}, {"min": [43, 18], "max": [47, 40]}]
       },
       "bunkers": {
         "cover": [{"min": [47, -30], "max": [49, -25], "height": "tall"}, {"min": [47, -2], "max": [49, 3], "height": "tall"}, {"min": [47, 25], "max": [49, 30], "height": "tall"}],

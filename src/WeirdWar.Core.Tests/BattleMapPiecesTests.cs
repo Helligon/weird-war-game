@@ -295,8 +295,7 @@ public class BattleMapPiecesTests
                 var along = attacker == BattleEdge.North ? (now.Min.X, now.Max.X) : (-now.Max.X, -now.Min.X);
                 Assert.Equal((was.Min.Y, was.Max.Y), along);
                 // Between the edges the piece is only turned (the map is square), so a bridge still spans from bank to bank.
-                long Scaled(Fixed x) => x.Raw;
-                var between = attacker == BattleEdge.North ? (-Scaled(was.Max.X), -Scaled(was.Min.X)) : (Scaled(was.Min.X), Scaled(was.Max.X));
+                var between = attacker == BattleEdge.North ? (-was.Max.X.Raw, -was.Min.X.Raw) : (was.Min.X.Raw, was.Max.X.Raw);
                 Assert.InRange(now.Min.Y.Raw - between.Item1, -2, 2);
                 Assert.InRange(now.Max.Y.Raw - between.Item2, -2, 2);
             }
