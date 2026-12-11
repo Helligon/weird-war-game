@@ -12,13 +12,14 @@ public class DeploymentViewTests
 
     private static BattleMap Map => MapFrom(BattleEdge.West);
 
-    private static BattleMap MapFrom(BattleEdge attacker) =>
-        BattleMapPieces.LoadShipped().Generate(TerrainType.Open, 7, attackerEdge: attacker);
+    private static BattleMap MapFrom(BattleEdge attacker, TerrainType terrain = TerrainType.Open) =>
+        BattleMapPieces.LoadShipped().Generate(terrain, 7, attackerEdge: attacker);
 
     private static (SkirmishSession Session, OfficerControls Controls, TacticalView View) Open(
-        SupplyState supply = SupplyState.Supplied, int player = 0, BattleEdge attacker = BattleEdge.West)
+        SupplyState supply = SupplyState.Supplied, int player = 0, BattleEdge attacker = BattleEdge.West,
+        TerrainType terrain = TerrainType.Open)
     {
-        var map = MapFrom(attacker);
+        var map = MapFrom(attacker, terrain);
         SideSetup Side(int side, string faction)
         {
             var places = map.DefaultDeployment(side, 2);
@@ -192,15 +193,30 @@ public class DeploymentViewTests
     }
 
     [Theory]
-    [InlineData(BattleEdge.North, 0)]
-    [InlineData(BattleEdge.South, 1)]
-    [InlineData(BattleEdge.East, 0)]
-    public void DEP_007_Charge_works_from_the_sides_edges_on_the_unturned_map(BattleEdge attacker, int player)
+    [InlineData(BattleEdge.North, 0, TerrainType.Open)]
+    [InlineData(BattleEdge.North, 1, TerrainType.River)]
+    [InlineData(BattleEdge.South, 0, TerrainType.River)]
+    [InlineData(BattleEdge.South, 1, TerrainType.Open)]
+    [InlineData(BattleEdge.East, 0, TerrainType.Open)]
+    [InlineData(BattleEdge.West, 1, TerrainType.River)]
+    public void DEP_007_Charge_advances_from_the_sides_own_edge_towards_the_far_one_on_the_unturned_map(
+        BattleEdge attacker, int player, TerrainType terrain)
     {
-        var (session, _, _) = Open(player: player, attacker: attacker);
+        var (session, _, _) = Open(player: player, attacker: attacker, terrain: terrain);
+        var map = session.State.Map;
         Assert.True(session.State.ApplyCommand(new FinishDeployingCommand(player)).Accepted);
+
         session.Charge();
 
         Assert.NotNull(session.State.Report);
+        var move = session.State.Log.Select(e => e.Command).OfType<OfficerMoveCommand>().First();
+        // From the middle of the player's zone to the middle of the other's.
+        FixedVector2 Middle(int side) { var z = map.DeploymentZone(side)!; return (z.Min + z.Max) * Fixed.FromRaw(Fixed.One.Raw / 2); }
+        var far = Middle(1 - player) - Middle(player);
+        double Metres(Fixed f) => f.Raw / 65536.0;
+        var (dx, dy) = (Metres(far.X), Metres(far.Y));
+        var length = Math.Sqrt(dx * dx + dy * dy);
+        var along = (Metres(move.Heading.Cos()) * dx + Metres(move.Heading.Sin()) * dy) / length;
+        Assert.True(along > 0.99, "the Officer is sent " + along + " of the way towards the far side");
     }
 }

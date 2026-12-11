@@ -416,8 +416,8 @@ public class CampaignBattleTests
     [Fact]
     public void DEP_004_VIC_009_the_result_applies_to_a_reinforcement_that_arrived()
     {
-        var game = FromTheEast(Reinforced((1, 0), (0, 1)));
-        var twin = FromTheEast(Reinforced((1, 0), (0, 1)));
+        var game = FromTheEast(Reinforced((1, -1), (0, 1)));
+        var twin = FromTheEast(Reinforced((1, -1), (0, 1)));
         var built = Build(game);
         var battle = Start(game, built.Setup, built.Seed);
         for (var side = 0; side < 2; side++) Assert.True(battle.ApplyCommand(new FinishDeployingCommand(side)).Accepted);
@@ -739,7 +739,7 @@ public class CampaignBattleTests
     [Fact]
     public void OFF_010_DEP_004_a_reinforcements_Officer_who_dies_is_wounded()
     {
-        var game = FromTheEast(Reinforced((1, 0), (0, 1), eastOfficer: "joffre"));
+        var game = FromTheEast(Reinforced((1, -1), (0, 1), eastOfficer: "joffre"));
         var built = Build(game);
         var battle = Start(game, built.Setup, built.Seed);
         for (var side = 0; side < 2; side++) Assert.True(battle.ApplyCommand(new FinishDeployingCommand(side)).Accepted);

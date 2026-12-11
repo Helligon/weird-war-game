@@ -91,33 +91,23 @@ namespace WeirdWar.Core.Battle
                 return (min, max);
             }
 
-            // North and south: the pieces are turned a quarter, which swaps width and depth, and then stretched back over
-            // the unturned map, so that each lies the same fraction of the way between the sides' edges (DEP-007).
-            var sideways = turns % 2 == 0;
+            // North and south: each piece is turned a quarter, and then only the axis between the sides' edges is scaled, from
+            // the data's length to the map's depth, so that each piece lies the same fraction of the way between the edges.
+            // Along the edges positions and sizes stay in metres, so a piece of several blocks keeps its gaps (DEP-007).
+            var noQuarterTurn = turns % 2 == 0;
             var turnedBounds = Turned(_min, _max);
-            var width = (_max.X - _min.X).Raw;
             var depth = (_max.Y - _min.Y).Raw;
 
             (FixedVector2 Min, FixedVector2 Max) Placed(FixedVector2 min, FixedVector2 max)
             {
                 var turned = Turned(min, max);
-                if (sideways) return turned;
-                // The block keeps its size in metres; only its centre is moved, and kept on the map.
-                var size = turned.Max - turned.Min;
-                long Centre(long low, long high, long fromLow, long fromSize, long toLow, long toSize) =>
-                    toLow + ((low + high) / 2 - fromLow) * toSize / fromSize;
-                long Low(long centre, long length, long mapLow, long mapSize)
-                {
-                    var low = centre - length / 2;
-                    var high = mapLow + mapSize - length;
-                    return low > high ? high : low < mapLow ? mapLow : low;
-                }
-                var cx = Centre(turned.Min.X.Raw, turned.Max.X.Raw, turnedBounds.Min.X.Raw, depth, _min.X.Raw, width);
-                var cy = Centre(turned.Min.Y.Raw, turned.Max.Y.Raw, turnedBounds.Min.Y.Raw, width, _min.Y.Raw, depth);
-                var x = Low(cx, size.X.Raw, _min.X.Raw, width);
-                var y = Low(cy, size.Y.Raw, _min.Y.Raw, depth);
-                return (new FixedVector2(Fixed.FromRaw(x), Fixed.FromRaw(y)),
-                    new FixedVector2(Fixed.FromRaw(x + size.X.Raw), Fixed.FromRaw(y + size.Y.Raw)));
+                if (noQuarterTurn) return turned;
+                // Along the edge: the same metres from the middle of the map.
+                var shift = (_min.X.Raw + _max.X.Raw) / 2 - (turnedBounds.Min.X.Raw + turnedBounds.Max.X.Raw) / 2;
+                long Between(long y) => _min.Y.Raw + (y - turnedBounds.Min.Y.Raw) * depth / (turnedBounds.Max.Y.Raw - turnedBounds.Min.Y.Raw);
+                var low = new FixedVector2(Fixed.FromRaw(turned.Min.X.Raw + shift), Fixed.FromRaw(Between(turned.Min.Y.Raw)));
+                var high = new FixedVector2(Fixed.FromRaw(turned.Max.X.Raw + shift), Fixed.FromRaw(Between(turned.Max.Y.Raw)));
+                return (low, high);
             }
 
             return new BattleMap(_min, _max, Turning[(Array.IndexOf(Turning, _edges[0]) + turns) % 4],
@@ -260,6 +250,9 @@ namespace WeirdWar.Core.Battle
             // The map's own checks cover the bounds and that every block and area is on the map.
             var min = Point(root, "min");
             var max = Point(root, "max");
+            // Turned a quarter for north and south, a piece's length along the edges must still fit the map (DEP-007).
+            if (max.Y - min.Y > max.X - min.X)
+                throw new FormatException("Battle map pieces: the map must be at least as wide as it is deep (DEP-007).");
             if (!(Field(root, "P-DEP-06") is long depth) || depth < 1 || depth > 50)
                 throw new FormatException("Battle map pieces need \"P-DEP-06\": a whole percentage from 1 to 50 (DEP-009).");
             _ = new BattleMap(min, max, edges[0], edges[1], (int)depth, defences.Values.SelectMany(d => d.Areas).ToArray(),
