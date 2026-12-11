@@ -195,6 +195,40 @@ public class CampaignFightTests
     }
 
     [Fact]
+    public void BMP_007_a_battle_at_an_HQ_has_the_HQ_just_off_the_battlefield_and_not_in_it()
+    {
+        var s = Attacked(Situations.Build("contact"));
+        var defender = s.State.Brigades.First(b => b.Id == s.State.Battles[0].DefenderId);
+        var hq = s.State.Locations.First(l => l.Type == LocationType.Hq);
+        defender.Position = hq.Position; // moved there for the test
+        Assert.True(s.Fight());
+        Reinforcements(s);
+
+        Assert.True(s.PlaySide(1));
+
+        Assert.Equal("HQ", s.Fighting!.Backdrop);
+    }
+
+    [Fact]
+    public void BMP_006_a_battle_at_an_HQ_still_has_its_fortifications_on_the_map()
+    {
+        var plain = Attacked(Situations.Build("contact"));
+        var other = Attacked(Situations.Build("contact"));
+        var defender = other.State.Brigades.First(b => b.Id == other.State.Battles[0].DefenderId);
+        defender.Position = other.State.Locations.First(l => l.Type == LocationType.Hq).Position; // moved there for the test
+        Assert.True(plain.Fight());
+        Assert.True(other.Fight());
+        Reinforcements(plain);
+        Reinforcements(other);
+        Assert.True(plain.PlaySide(1));
+        Assert.True(other.PlaySide(1));
+
+        // Wire, trenches and bunkers add cover and trench areas that a battle on plain ground lacks.
+        Assert.True(other.Fighting!.State.Map.Cover.Count > plain.Fighting!.State.Map.Cover.Count);
+        Assert.Null(plain.Fighting.Backdrop);
+    }
+
+    [Fact]
     public void BMP_007_a_battle_away_from_any_ST_has_no_backdrop()
     {
         var s = Chosen();
