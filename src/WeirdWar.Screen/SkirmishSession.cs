@@ -245,6 +245,8 @@ namespace WeirdWar.Screen
         /// <summary>Passes real time to the battle. Once it has a result it takes no more steps (VIC-006).</summary>
         public void Elapse(double seconds)
         {
+            // As the runner did: time cannot go backwards, and NaN is no time at all.
+            if (!(seconds >= 0)) throw new ArgumentOutOfRangeException(nameof(seconds));
             // In pieces of at most one step, so that each step's shots are seen before the next clears them (CMD-028).
             var piece = Math.Max(1, 1_000_000 / State.Settings.StepsPerSecond);
             Tracers.Observe(State);

@@ -51,8 +51,14 @@ namespace WeirdWar.Screen
         /// <summary>How long a hit marker shows, in seconds.</summary>
         public const float MarkerSeconds = 0.4f;
 
-        private readonly List<(float FromX, float FromY, float ToX, float ToY, bool Officer, bool Hit, int Born)> _live =
-            new List<(float, float, float, float, bool, bool, int)>();
+        private sealed class Live
+        {
+            public float FromX, FromY, ToX, ToY;
+            public bool Officer, Hit, Drawn;
+            public int Born;
+        }
+
+        private readonly List<Live> _live = new List<Live>();
         /// <summary>How many shots have been taken in all.</summary>
         public int Taken { get; private set; }
 
@@ -72,9 +78,13 @@ namespace WeirdWar.Screen
             _seenShots = state.Shots.Count;
             Taken += fresh.Count;
             foreach (var shot in fresh)
-                _live.Add((SkirmishSession.Metres(shot.Origin.X), SkirmishSession.Metres(shot.Origin.Y),
-                    SkirmishSession.Metres(shot.End.X), SkirmishSession.Metres(shot.End.Y), shot.ShooterOfficerId >= 0,
-                    shot.Kind == ShotHitKind.Unit || shot.Kind == ShotHitKind.Officer, state.Step));
+                _live.Add(new Live
+                {
+                    FromX = SkirmishSession.Metres(shot.Origin.X), FromY = SkirmishSession.Metres(shot.Origin.Y),
+                    ToX = SkirmishSession.Metres(shot.End.X), ToY = SkirmishSession.Metres(shot.End.Y),
+                    Officer = shot.ShooterOfficerId >= 0,
+                    Hit = shot.Kind == ShotHitKind.Unit || shot.Kind == ShotHitKind.Officer, Born = state.Step,
+                });
         }
 
         /// <summary>The shots still to draw at the state's step, oldest first.</summary>
@@ -83,9 +93,12 @@ namespace WeirdWar.Screen
             var perSecond = state.Settings.StepsPerSecond;
             var lineSteps = Math.Max(1, (int)Math.Ceiling(TracerSeconds * perSecond));
             var markerSteps = Math.Max(lineSteps, (int)Math.Ceiling(MarkerSeconds * perSecond));
-            _live.RemoveAll(s => state.Step - s.Born >= (s.Hit ? markerSteps : lineSteps));
-            return _live.ConvertAll(s => new ShotTracer(s.FromX, s.FromY, s.ToX, s.ToY, s.Officer,
-                state.Step - s.Born < lineSteps, s.Hit));
+            // A shot is drawn at least once, even if a long frame took more steps than it lasts (CMD-028).
+            _live.RemoveAll(s => s.Drawn && state.Step - s.Born >= (s.Hit ? markerSteps : lineSteps));
+            var shown = _live.ConvertAll(s => new ShotTracer(s.FromX, s.FromY, s.ToX, s.ToY, s.Officer,
+                !s.Drawn || state.Step - s.Born < lineSteps, s.Hit));
+            foreach (var s in _live) s.Drawn = true;
+            return shown;
         }
     }
 }

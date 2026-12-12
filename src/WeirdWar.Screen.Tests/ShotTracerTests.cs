@@ -62,8 +62,7 @@ public class ShotTracerTests
         var other = session.State.Sides[session.OwnSide].Brigades.Select(b => b.Officer).First(o => o.IsPlayerControlled);
         var result = session.State.ApplyCommand(new OfficerFireCommand(other.Id));
         Assert.True(result.Accepted, result.Reason);
-        var fired = true;
-        Assert.True(fired);
+        Assert.Single(session.State.Shots);
         session.Tracers.Observe(session.State);
 
         Assert.Contains(session.Tracers.Shown(session.State), t => t.LineShown && t.OfficerShot
@@ -159,5 +158,42 @@ public class ShotTracerTests
 
         var shown = session.Tracers.Shown(session.State);
         Assert.Contains(shown, t => t.LineShown && t.MarkerShown);
+    }
+
+    [Fact]
+    public void CMD_028_Elapse_in_many_small_frames_and_in_one_long_frame_give_the_same_state_hash()
+    {
+        var small = Load();
+        var long_ = Load();
+        for (var i = 0; i < 100; i++) small.Elapse(0.05);
+        long_.Elapse(5);
+
+        Assert.Equal(small.State.Step, long_.State.Step);
+        Assert.Equal(small.State.ComputeHash(), long_.State.ComputeHash());
+    }
+
+    [Fact]
+    public void CMD_028_a_negative_or_NaN_time_is_refused_as_the_runner_did()
+    {
+        var session = Load();
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => session.Elapse(-0.1));
+        Assert.Throws<ArgumentOutOfRangeException>(() => session.Elapse(double.NaN));
+    }
+
+    [Fact]
+    public void CMD_028_a_frame_covering_more_steps_than_a_tracer_lasts_still_shows_each_shot_once()
+    {
+        var session = Load();
+        // Ten seconds is far longer than a tracer or a marker lasts.
+        session.Elapse(10);
+
+        var shown = session.Tracers.Shown(session.State);
+        Assert.Equal(session.Tracers.Taken, shown.Count);
+        Assert.True(shown.Count > 0);
+        Assert.All(shown, t => Assert.True(t.LineShown));
+        // Drawn once, they go when their time is up, unless new shots come.
+        for (var i = 0; i < StepsOf(ShotTracers.MarkerSeconds, session); i++) session.State.Advance();
+        Assert.DoesNotContain(session.Tracers.Shown(session.State), t => shown.Contains(t));
     }
 }
