@@ -162,13 +162,13 @@ public class BattleRoutTests
     }
 
     [Theory]
-    [InlineData(BattleEdge.North, 0, 0, 40)]
-    [InlineData(BattleEdge.North, 1, 0, -40)]
-    [InlineData(BattleEdge.South, 0, 0, -40)]
-    [InlineData(BattleEdge.South, 1, 0, 40)]
-    [InlineData(BattleEdge.East, 0, 54, 0)]
-    [InlineData(BattleEdge.West, 0, -54, 0)]
-    public void DEP_007_MOR_009_a_routing_section_leaves_by_its_own_sides_edge_of_the_unturned_108_by_80_map(
+    [InlineData(BattleEdge.North, 0, 0, 50)]
+    [InlineData(BattleEdge.North, 1, 0, -50)]
+    [InlineData(BattleEdge.South, 0, 0, -50)]
+    [InlineData(BattleEdge.South, 1, 0, 50)]
+    [InlineData(BattleEdge.East, 0, 50, 0)]
+    [InlineData(BattleEdge.West, 0, -50, 0)]
+    public void DEP_007_MOR_009_a_routing_section_leaves_by_its_own_sides_edge_of_the_100_m_square_map(
         BattleEdge attacker, int side, int x, int y)
     {
         var map = BattleMapPieces.LoadShipped().Generate(WeirdWar.Core.Maps.TerrainType.Open, 7, attackerEdge: attacker);

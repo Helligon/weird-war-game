@@ -189,9 +189,43 @@ public class CampaignFightTests
         Assert.Equal("FOB", s.Fighting!.Backdrop);
         // The battle is still built from the FOB's hex, so the defence comes from the FOB (the plain battle above has none) (MAP-030, P-MAP-08)...
         Assert.True(s.Fighting.State.Sides[1].Brigades[0].DefenderBonus.DefencePoints > 0);
-        // ...and the map is the same 108 by 80 as with no FOB (DEP-007).
+        // ...and the map is the same 100 by 100 as with no FOB (DEP-007).
         var ground = GroundRect.Between(s.Fighting.State.Map.Min, s.Fighting.State.Map.Max);
-        Assert.Equal(108 * 80, ground.Width * ground.Depth, 1);
+        Assert.Equal(100 * 100, ground.Width * ground.Depth, 1);
+    }
+
+    [Fact]
+    public void BMP_007_a_battle_at_an_HQ_has_the_HQ_just_off_the_battlefield_and_not_in_it()
+    {
+        var s = Attacked(Situations.Build("contact"));
+        var defender = s.State.Brigades.First(b => b.Id == s.State.Battles[0].DefenderId);
+        var hq = s.State.Locations.First(l => l.Type == LocationType.Hq);
+        defender.Position = hq.Position; // moved there for the test
+        Assert.True(s.Fight());
+        Reinforcements(s);
+
+        Assert.True(s.PlaySide(1));
+
+        Assert.Equal("HQ", s.Fighting!.Backdrop);
+    }
+
+    [Fact]
+    public void BMP_006_a_battle_at_an_HQ_still_has_its_fortifications_on_the_map()
+    {
+        var plain = Attacked(Situations.Build("contact"));
+        var other = Attacked(Situations.Build("contact"));
+        var defender = other.State.Brigades.First(b => b.Id == other.State.Battles[0].DefenderId);
+        defender.Position = other.State.Locations.First(l => l.Type == LocationType.Hq).Position; // moved there for the test
+        Assert.True(plain.Fight());
+        Assert.True(other.Fight());
+        Reinforcements(plain);
+        Reinforcements(other);
+        Assert.True(plain.PlaySide(1));
+        Assert.True(other.PlaySide(1));
+
+        // Wire, trenches and bunkers add cover and trench areas that a battle on plain ground lacks.
+        Assert.True(other.Fighting!.State.Map.Cover.Count > plain.Fighting!.State.Map.Cover.Count);
+        Assert.Null(plain.Fighting.Backdrop);
     }
 
     [Fact]
@@ -208,9 +242,9 @@ public class CampaignFightTests
     [InlineData(BattleEdge.South, BattleEdge.North)]
     public void BMP_007_the_backdrop_is_off_the_map_clear_of_both_edges_and_in_the_whole_map_views(BattleEdge a, BattleEdge b)
     {
-        // The map is 108 by 80 whichever way the attack comes (DEP-007).
+        // The map is 100 by 100 whichever way the attack comes (DEP-007).
         var sideways = a == BattleEdge.West;
-        var max = new FixedVector2(Fixed.FromInt(54), Fixed.FromInt(40));
+        var max = new FixedVector2(Fixed.FromInt(50), Fixed.FromInt(50));
         var map = new BattleMap(new FixedVector2(-max.X, -max.Y), max, a, b);
         var ground = GroundRect.Between(map.Min, map.Max);
 

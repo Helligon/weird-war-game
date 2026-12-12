@@ -12,7 +12,7 @@ namespace WeirdWar.Core.Battle
     /// The hand-made greybox pieces battle maps are built from (BMP-009, Data/battle-pieces.json, DLV-014). Each terrain
     /// has strips of alternative pieces, and a map takes one piece from each strip. A location or trenches add fixed pieces
     /// of defences in the second side's half: the defender is the second side (BMP-008). The pieces are authored with the
-    /// sides on the data's two edges; the map is kept 108 by 80 and the pieces turned to put them on others (DEP-007).
+    /// sides on the data's two edges; the map is a square, its size from the data, and the pieces are turned to put them on others (DEP-007).
     /// </summary>
     public sealed class BattleMapPieces
     {
@@ -69,7 +69,7 @@ namespace WeirdWar.Core.Battle
         /// is off the map (BMP-007).
         /// </summary>
         /// <param name="attackerEdge">The first side's edge, the second side's being opposite (DEP-007), or null for the
-        /// data's. The map keeps its size whichever it is; for north and south its pieces are turned and spread over it.</param>
+        /// data's. The map keeps its size whichever it is; its pieces are turned a quarter for each step round.</param>
         public BattleMap Generate(TerrainType terrain, ulong seed, LocationType? location = null, bool trenched = false,
             BattleEdge? attackerEdge = null)
         {
@@ -91,30 +91,11 @@ namespace WeirdWar.Core.Battle
                 return (min, max);
             }
 
-            // North and south: each piece is turned a quarter, and then only the axis between the sides' edges is scaled, from
-            // the data's length to the map's depth, so that each piece lies the same fraction of the way between the edges.
-            // Along the edges positions and sizes stay in metres, so a piece of several blocks keeps its gaps (DEP-007).
-            var noQuarterTurn = turns % 2 == 0;
-            var turnedBounds = Turned(_min, _max);
-            var depth = (_max.Y - _min.Y).Raw;
-
-            (FixedVector2 Min, FixedVector2 Max) Placed(FixedVector2 min, FixedVector2 max)
-            {
-                var turned = Turned(min, max);
-                if (noQuarterTurn) return turned;
-                // Along the edge: the same metres from the middle of the map.
-                var shift = (_min.X.Raw + _max.X.Raw) / 2 - (turnedBounds.Min.X.Raw + turnedBounds.Max.X.Raw) / 2;
-                long Between(long y) => _min.Y.Raw + (y - turnedBounds.Min.Y.Raw) * depth / (turnedBounds.Max.Y.Raw - turnedBounds.Min.Y.Raw);
-                var low = new FixedVector2(Fixed.FromRaw(turned.Min.X.Raw + shift), Fixed.FromRaw(Between(turned.Min.Y.Raw)));
-                var high = new FixedVector2(Fixed.FromRaw(turned.Max.X.Raw + shift), Fixed.FromRaw(Between(turned.Max.Y.Raw)));
-                return (low, high);
-            }
-
             return new BattleMap(_min, _max, Turning[(Array.IndexOf(Turning, _edges[0]) + turns) % 4],
                 Turning[(Array.IndexOf(Turning, _edges[1]) + turns) % 4], _deploymentPercent,
-                defences.SelectMany(d => d.Areas).Select(a => Placed(a.Min, a.Max))
+                defences.SelectMany(d => d.Areas).Select(a => Turned(a.Min, a.Max))
                     .Select(a => new DefenceArea(a.Min, a.Max)).ToArray(),
-                cover.Select(c => { var t = Placed(c.Min, c.Max); return new CoverObject(t.Min, t.Max, c.Height); }).ToArray());
+                cover.Select(c => { var t = Turned(c.Min, c.Max); return new CoverObject(t.Min, t.Max, c.Height); }).ToArray());
         }
 
         /// <summary>
@@ -250,9 +231,9 @@ namespace WeirdWar.Core.Battle
             // The map's own checks cover the bounds and that every block and area is on the map.
             var min = Point(root, "min");
             var max = Point(root, "max");
-            // Turned a quarter for north and south, a piece's length along the edges must still fit the map (DEP-007).
-            if (max.Y - min.Y > max.X - min.X)
-                throw new FormatException("Battle map pieces: the map must be at least as wide as it is deep (DEP-007).");
+            // Every battle map is a square, so a quarter turn for north and south fits it exactly (DEP-007).
+            if (max.Y - min.Y != max.X - min.X)
+                throw new FormatException("Battle map pieces: the map must be a square (DEP-007).");
             if (!(Field(root, "P-DEP-06") is long depth) || depth < 1 || depth > 50)
                 throw new FormatException("Battle map pieces need \"P-DEP-06\": a whole percentage from 1 to 50 (DEP-009).");
             _ = new BattleMap(min, max, edges[0], edges[1], (int)depth, defences.Values.SelectMany(d => d.Areas).ToArray(),
