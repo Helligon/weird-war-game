@@ -444,5 +444,41 @@ namespace WeirdWar.Unity.Tests
             Assert.AreEqual(lines, active.Count(t => t.name == SkirmishScreen.TracerName));
             Assert.AreEqual(marks, active.Count(t => t.name == SkirmishScreen.HitMarkerName));
         }
+
+        private int ActiveFigures() => host.GetComponentsInChildren<Transform>()
+            .Count(t => t.gameObject.activeSelf && (t.name == SkirmishScreen.UnitName || t.name == SkirmishScreen.OfficerName));
+
+        [Test]
+        public void PCH_015_tall_cover_hides_enemy_figures_and_labels_in_third_person_and_the_tactical_view_shows_all()
+        {
+            var session = Show(SkirmishSession.Start);
+            var screen = host.GetComponent<SkirmishScreen>();
+            // The second Officer looks east along the tall block at x -44, y 10 to 16.
+            screen.Choose(session.Choices[1].OfficerId);
+            screen.Draw();
+            var eye = host.GetComponent<Camera>().transform.position;
+            var all = session.Figures;
+            var hidden = all.Where(f => !f.Own && CoverSight.TallCoverBetween(session.State.Map,
+                At(eye.x, eye.z), At(f.X, f.Y))).ToList();
+
+            Assert.Greater(hidden.Count, 0);
+            Assert.AreEqual(all.Count - hidden.Count, ActiveFigures());
+            var hiddenLabels = session.Labels.Where(l => !FigureSight.Shown(session.State.Map, (eye.x, eye.z), l.X, l.Y, l.Own)).ToList();
+            Assert.Greater(hiddenLabels.Count, 0);
+            foreach (var label in session.Labels)
+                Assert.AreEqual(hiddenLabels.Contains(label) ? DisplayStyle.None : DisplayStyle.Flex,
+                    root.Q(label.Key).style.display.value, label.Key);
+
+            // Sweeping to the tactical view and back never hides anything on the way.
+            screen.Tactical.Update(new OfficerInput { SwitchView = true }, 0, 1);
+            screen.Tactical.Update(default, 0.1, 1);
+            screen.Draw();
+            Assert.IsTrue(screen.Tactical.Active);
+            Assert.AreEqual(all.Count, ActiveFigures());
+        }
+
+        private static WeirdWar.Core.Battle.FixedVector2 At(float x, float y) => new WeirdWar.Core.Battle.FixedVector2(
+            WeirdWar.Core.Battle.Fixed.FromRaw((long)(x * WeirdWar.Core.Battle.Fixed.One.Raw)),
+            WeirdWar.Core.Battle.Fixed.FromRaw((long)(y * WeirdWar.Core.Battle.Fixed.One.Raw)));
     }
 }
