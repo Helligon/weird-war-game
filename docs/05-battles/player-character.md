@@ -5,7 +5,7 @@ status: decided
 phase: unassigned
 tags: [battle, controls, third-person]
 related: ["[[officers]]", "[[heroes]]", "[[commands]]"]
-updated: 2026-12-05
+updated: 2026-12-12
 ---
 
 # Player character in battle
@@ -27,6 +27,7 @@ In battle, the player fights in third person as an officer or hero, and switches
 - **PCH-013** (`deferred`, DEC-116): Height and vertical camera movement come with 3D, later.
 - **PCH-014** (`decided`, DEC-116): An Officer under AI control MUST be weaker than the same Officer played by the player (see DAI-007).
 - **PCH-008** (`decided`): Officers MUST NOT have active abilities.
+- **PCH-015** (`decided`, DEC-179): In third person, tall cover MUST hide enemy figures and their labels from the player's camera when it stands between the camera and them. Low cover MUST NOT hide them (it is fired over, HIE-017). The player's own side is always shown. The tactical view shows everything. This is only what is drawn: the battle AI keeps full knowledge (DAI-007). It does not make a fog of war (FOW-011).
 - **PCH-007** (`decided`): Heroes MUST fight with special weapons and gear. Active abilities are deferred (HER-010, HER-011). (DEC-175) Built with a later heroes Feature, not RB3.
 
 ## Parameters

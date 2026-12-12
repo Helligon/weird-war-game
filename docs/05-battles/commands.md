@@ -5,7 +5,7 @@ status: decided
 phase: unassigned
 tags: [battle, controls]
 related: ["[[default-ai-behaviour]]", "[[player-character]]", "[[hierarchy]]"]
-updated: 2026-12-05
+updated: 2026-12-12
 ---
 
 # Commands and tactical view
@@ -54,6 +54,9 @@ The player gives orders to Sections from a tactical view. The command set is del
 ### Tactical view display
 - **CMD-026** (`decided`, DEC-116): In the tactical view, targeting an enemy Section (CMD-008) MUST show a red line from the selected Section to the target.
 - **CMD-027** (`decided`, DEC-116): Sections and Officers MUST have name labels.
+- **CMD-028** (`decided`, DEC-179): Every shot fired in a battle, by either side, MUST be drawn as a short-lived tracer from the shooter's weapon, and a shot that hits MUST show a small hit marker on its target. This is shown to the player but changes nothing in the battle.
+- **CMD-029** (`decided`, DEC-179): In third person the screen MUST show whether the Officer's weapon is ready to fire or still waiting for its next shot (CMD-022).
+- Sound for shots is deferred to a later audio Feature (DEC-179).
 
 ## Parameters
 | ID | Name | Value | Status |
