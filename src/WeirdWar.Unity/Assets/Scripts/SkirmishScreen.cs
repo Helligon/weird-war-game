@@ -537,10 +537,18 @@ namespace WeirdWar.Unity
                 Line(panel, DeployRefusalName);
             }
             panel.Query<TextElement>().ForEach(t => t.style.fontSize = textPixels);
+            // DEP-001: the way out of deploying stands out from the panel text.
+            var finish = panel.Q<Button>(DeployFinishName);
+            finish.style.fontSize = textPixels * 3 / 2;
+            finish.style.color = (Color)Colour(Background);
+            finish.style.backgroundColor = (Color)Colour(OfficerMark);
+            finish.style.paddingTop = finish.style.paddingBottom = 10;
+            finish.style.paddingLeft = finish.style.paddingRight = 16;
             var selected = session.Labels.Where(l => l.Key == Tactical.SelectedKey).Select(l => l.Text).FirstOrDefault();
-            panel.Q<Label>(DeployTextName).text = "DEPLOY\n" + (selected == null
+            panel.Q<Label>(DeployTextName).text = "DEPLOY: the battle waits, nothing moves yet\n" + (selected == null
                 ? "Click a Section of yours"
-                : selected + "\nClick in the zone: place\nRight click: deselect");
+                : selected + "\nClick in the zone: place\nRight click: deselect")
+                + "\nPress FINISH DEPLOYING to start the battle";
             var refusal = panel.Q<Label>(DeployRefusalName);
             refusal.text = Tactical.Refusal ?? "";
             refusal.style.display = Tactical.Refusal == null ? DisplayStyle.None : DisplayStyle.Flex;
