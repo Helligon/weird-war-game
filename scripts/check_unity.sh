@@ -127,6 +127,14 @@ LAYOUT=result "$root/scripts/screenshot.sh" "$out/side-choice.png" contact "${fi
 fight+=(-press side-1)
 LAYOUT=battle "$root/scripts/screenshot.sh" "$out/deploy.png" contact "${fight[@]}"
 LAYOUT=battle "$root/scripts/screenshot.sh" "$out/deploy-placed.png" contact "${fight[@]}" -press deploy-place
+# DEP-001: deploy-place above calls the view's Update directly and so never goes through the pointer. These send real Input
+# System mouse clicks to a Section and then to the zone (at three window shapes, as a quick tap, and on a Section's name)
+# and fail unless the Section moved or was selected. Run with -window, so the check for the usual size is skipped.
+"$root/scripts/screenshot.sh" "$out/deploy-clicked.png" contact "${fight[@]}" -press deploy-click -window 1280x720
+"$root/scripts/screenshot.sh" "$out/deploy-clicked-laptop.png" contact "${fight[@]}" -press deploy-click -window 2880x1864
+"$root/scripts/screenshot.sh" "$out/deploy-clicked-wide.png" contact "${fight[@]}" -press deploy-click -window 3440x1440
+"$root/scripts/screenshot.sh" "$out/deploy-tapped.png" contact "${fight[@]}" -press deploy-tap -window 1280x720
+"$root/scripts/screenshot.sh" "$out/deploy-named.png" contact "${fight[@]}" -press deploy-label -window 1280x720
 fight+=(-press deploy-finish)
 LAYOUT=officer "$root/scripts/screenshot.sh" "$out/campaign-battle.png" contact "${fight[@]}"
 "$root/scripts/screenshot.sh" "$out/campaign-after.png" contact "${fight[@]}" -press charge -press battle-continue
@@ -171,7 +179,11 @@ LAYOUT=battle "$root/scripts/screenshot.sh" "$out/skirmish-orders.png" start -sk
 LAYOUT=battle "$root/scripts/screenshot.sh" "$out/skirmish-target.png" start -skirmish -press choose-1 -tactical -target
 # The uncontrolled Officer selected, with its red target line and Protect waiting.
 LAYOUT=battle "$root/scripts/screenshot.sh" "$out/skirmish-officer-target.png" start -skirmish -press choose-1 -tactical -officer -target
+# CMD-028: the step a shot struck, with its tracer and the hit marker.
+LAYOUT=shots "$root/scripts/screenshot.sh" "$out/skirmish-shot.png" shooting -skirmish -overview
+# PCH-015: from behind the second Officer, the enemy behind the tall block at x -44 is not drawn.
+LAYOUT=officer "$root/scripts/screenshot.sh" "$out/skirmish-hidden.png" start -skirmish -press choose-1
 LAYOUT=battle-over "$root/scripts/screenshot.sh" "$out/skirmish-over.png" over -skirmish -overview
 
 echo
-echo "All Unity checks passed. Screenshots: $out/start.png (east), $out/west.png (west), contact.png, spotted.png, revealed.png, selected.png, selected-five.png, zoomed.png, zoomed-selected.png, moved.png, targeting.png, gun-targeting.png, no-target.png, base.png, base-targeting.png, enemy-hq.png, form.png, rolled.png, forming.png, formed.png, resupply.png, resupplied.png, card-confirm.png, card-played.png, card-targeting.png, card-refused.png, recon.png, depot-targets.png, march-pick.png, march-to.png, march-halted.png, march-order.png, guns.png, guns-picked.png, guns-played.png, draw.png, draw-waiting.png, draw-confirmed.png, attack-marked.png, defend.png, retreat-picking.png, retreated.png, defender-reinforce.png, attacker-reinforce.png, fought.png, side-choice.png, deploy.png, deploy-placed.png, campaign-battle.png, campaign-after.png, offered.png, answer.png, accepted.png, auto-resolved.png, summary-closed.png, result.png, result-done.png, won.png, restarted.png, few-turns.png, desertion.png, dug-in.png, dug-in-left.png, ended.png, discarded.png, fill-laptop.png, fill-wide.png, fill-hd.png, fill-selected.png, fill-zoomed.png, fill-result.png, skirmish.png, skirmish-picker.png, skirmish-officer.png, skirmish-tactical.png, skirmish-orders.png, skirmish-target.png, skirmish-officer-target.png, skirmish-advance.png, skirmish-over.png"
+echo "All Unity checks passed. Screenshots: $out/start.png (east), $out/west.png (west), contact.png, spotted.png, revealed.png, selected.png, selected-five.png, zoomed.png, zoomed-selected.png, moved.png, targeting.png, gun-targeting.png, no-target.png, base.png, base-targeting.png, enemy-hq.png, form.png, rolled.png, forming.png, formed.png, resupply.png, resupplied.png, card-confirm.png, card-played.png, card-targeting.png, card-refused.png, recon.png, depot-targets.png, march-pick.png, march-to.png, march-halted.png, march-order.png, guns.png, guns-picked.png, guns-played.png, draw.png, draw-waiting.png, draw-confirmed.png, attack-marked.png, defend.png, retreat-picking.png, retreated.png, defender-reinforce.png, attacker-reinforce.png, fought.png, side-choice.png, deploy.png, deploy-placed.png, campaign-battle.png, campaign-after.png, offered.png, answer.png, accepted.png, auto-resolved.png, summary-closed.png, result.png, result-done.png, won.png, restarted.png, few-turns.png, desertion.png, dug-in.png, dug-in-left.png, ended.png, discarded.png, fill-laptop.png, fill-wide.png, fill-hd.png, fill-selected.png, fill-zoomed.png, fill-result.png, skirmish.png, skirmish-picker.png, skirmish-officer.png, skirmish-tactical.png, skirmish-orders.png, skirmish-target.png, skirmish-officer-target.png, skirmish-advance.png, skirmish-shot.png, skirmish-hidden.png, skirmish-over.png, deploy-clicked.png, deploy-clicked-laptop.png, deploy-clicked-wide.png, deploy-tapped.png, deploy-named.png"

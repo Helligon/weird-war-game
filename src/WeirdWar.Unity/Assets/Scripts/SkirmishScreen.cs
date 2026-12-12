@@ -38,6 +38,11 @@ namespace WeirdWar.Unity
         public const string WaypointName = "waypoint";
         public const string TargetName = "target-line";
         public const string HelpName = "order-help";
+        public const string TracerName = "shot-tracer";
+        public const string HitMarkerName = "hit-marker";
+        public const string ReadyName = "ready-indicator";
+        public const string ReadyTextName = "ready-text";
+        public const string ReadyBarName = "ready-bar";
 
         public const string BackdropObjectName = "backdrop";
         public const string BackdropLabelName = "backdrop-name";
@@ -78,6 +83,17 @@ namespace WeirdWar.Unity
         private const float RouteWidth = 0.5f;
         private const int TargetLine = 0xff1010;
         private const float WaypointSize = 2;
+        // CMD-028: a thin pale line from the weapon, and a larger orange square where a shot struck.
+        private const int TracerColour = 0xfff4b0;
+        private const int HitColour = 0xff8a1c;
+        private const float TracerWidth = 0.3f;
+        // CMD-029: the ready indicator's bar, for ready, waiting for the next shot, and not ready.
+        private const int ReadyColour = 0x60e060;
+        private const int WaitingColour = 0xf0b030;
+        private const int NotReadyColour = 0xd04040;
+        private const float HitMarkerSize = 3;
+        private readonly List<Transform> tracers = new List<Transform>();
+        private readonly List<Transform> hitMarkers = new List<Transform>();
 
         private readonly Dictionary<string, Label> labels = new Dictionary<string, Label>();
         private readonly List<GameObject> figures = new List<GameObject>();
@@ -303,6 +319,41 @@ namespace WeirdWar.Unity
             return Tactical.Refusal != null;
         }
 
+        /// <summary>Screenshot runs only: the battle takes the real mouse, as in play, instead of standing still.</summary>
+        public void TakeTheMouse() => running = true;
+
+        /// <summary>
+        /// Screenshot runs only: where on the screen, in pixels from the bottom left, the first own Section stands and a
+        /// place elsewhere in the zone is, so that a real click can be sent to each (DEP-001).
+        /// </summary>
+        public (Vector2 From, Vector2 To)? PlacingPixels()
+        {
+            if (!(Tactical.Zone is GroundRect strip)) return null;
+            var section = session.State.Sides[session.OwnSide].Brigades[0].Sections[0];
+            Vector2 Pixels(Vector2 metres, float height)
+            {
+                var at = view.WorldToScreenPoint(new Vector3(metres.x, height, metres.y));
+                return new Vector2(at.x, at.y);
+            }
+            var to = strip.Depth > strip.Width ? new Vector2(strip.X, strip.Y + strip.Depth * 0.4f)
+                : new Vector2(strip.X + strip.Width * 0.4f, strip.Y);
+            return (Pixels(new Vector2(SkirmishSession.Metres(section.Position.X), SkirmishSession.Metres(section.Position.Y)),
+                BattleView.UnitHeight / 2), Pixels(to, 0));
+        }
+
+        /// <summary>Screenshot runs only: the centre of the first own Section's name, in window pixels from the bottom left.</summary>
+        public (Vector2 At, string Key)? FirstLabelPixels()
+        {
+            var own = session.Labels.Where(l => l.Own && !l.Officer).Select(l => l.Key).ToList();
+            if (own.Count == 0 || !labels.TryGetValue(own[0], out var box)) return null;
+            var scale = UnityEngine.Screen.width / overlay.layout.width;
+            var c = box.worldBound.center;
+            return (new Vector2(c.x * scale, UnityEngine.Screen.height - c.y * scale), own[0]);
+        }
+
+        /// <summary>Where the first own Section is, for a check that a click moved it.</summary>
+        public FixedVector2 FirstSectionAt => session.State.Sides[session.OwnSide].Brigades[0].Sections[0].Position;
+
         private void ClickGround(Vector2 metres, float height = 0)
         {
             var at = view.WorldToViewportPoint(new Vector3(metres.x, height, metres.y));
@@ -354,9 +405,25 @@ namespace WeirdWar.Unity
                 // A click on the order or time buttons is theirs, not one on the ground behind them.
                 var at = new Vector2((float)input.PointerX * overlay.layout.width,
                     (1 - (float)input.PointerY) * overlay.layout.height);
-                if (new[] { DeployName, OrdersName, TimeName }.Any(n => overlay.Q(n) is VisualElement panel && panel.worldBound.Contains(at)))
+                var deployClick = input.Click && Tactical.Deploying;
+                var swallowedBy = new[] { DeployName, OrdersName, TimeName }
+                    .FirstOrDefault(n => overlay.Q(n) is VisualElement panel && panel.worldBound.Contains(at));
+                if (swallowedBy != null)
+                {
                     input.Click = false;
+                    // DEP-001: a click eaten by a panel must not be silent in the log.
+                    if (deployClick)
+                        Debug.Log("Deploy click swallowed by " + swallowedBy + ": pointer " + at + " in overlay "
+                            + overlay.layout.width + "x" + overlay.layout.height + ", panel " + overlay.Q(swallowedBy).worldBound);
+                    deployClick = false;
+                }
                 Tactical.Update(input, seconds, view.aspect);
+                // DEP-001: a click that places nothing is silent, so each one is logged for a bug report.
+                if (deployClick)
+                    Debug.Log("Deploy click: pointer " + input.PointerX.ToString("0.000") + "," + input.PointerY.ToString("0.000")
+                        + " of view " + view.pixelWidth + "x" + view.pixelHeight + ", window " + UnityEngine.Screen.width + "x"
+                        + UnityEngine.Screen.height + ", overlay " + overlay.layout.width + "x" + overlay.layout.height
+                        + ", selected " + Tactical.SelectedKey + ", refusal " + Tactical.Refusal);
             }
             session.Elapse(seconds);
         }
@@ -372,7 +439,13 @@ namespace WeirdWar.Unity
             var size = ScreenLayout.Fit(UnityEngine.Screen.width, UnityEngine.Screen.height);
             PlaceCamera();
 
-            var now = session.Figures;
+            // PCH-015: from behind the Officer, tall cover hides enemies, asked afresh every frame as the camera moves. The
+            // tactical view, open or sweeping, and the overview show everything.
+            (float, float)? eye = overviewOnly || Tactical.Active || session.Result != null || Controls.Officer == null ? null
+                : (view.transform.position.x, view.transform.position.z);
+            bool Seen(float x, float y, bool own) => FigureSight.Shown(session.State.Map, eye, x, y, own);
+
+            var now = session.Figures.Where(f => Seen(f.X, f.Y, f.Own)).ToList();
             var used = 0;
             foreach (var figure in now)
             {
@@ -402,13 +475,13 @@ namespace WeirdWar.Unity
                 var head = wanted.Officer ? BattleView.OfficerHeight : BattleView.UnitHeight;
                 var at = view.WorldToViewportPoint(new Vector3(wanted.X, head, wanted.Y) + view.transform.up * 0.8f);
                 // Behind the camera, a point would otherwise show mirrored in front.
-                label.style.display = at.z > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+                label.style.display = at.z > 0 && Seen(wanted.X, wanted.Y, wanted.Own) ? DisplayStyle.Flex : DisplayStyle.None;
                 label.style.left = Length.Percent(at.x * 100);
                 label.style.top = Length.Percent((1 - at.y) * 100);
                 label.style.translate = new Translate(Length.Percent(-50), Length.Percent(-100));
             }
 
-            if (!overviewOnly && Tactical.Arrived) Unstack(shown, now);
+            if (!overviewOnly && Tactical.Arrived) Unstack(shown.Where(l => labels[l.Key].style.display != DisplayStyle.None).ToList(), now);
 
             if (backdrop != null)
             {
@@ -426,8 +499,10 @@ namespace WeirdWar.Unity
             DrawPicker(size.TextPixels);
             DrawOrders(size.TextPixels);
             DrawTime(size.TextPixels);
+            DrawReady(size.TextPixels);
             DrawRoute();
             DrawTarget();
+            DrawShots();
 
             if (session.Result is string result && overlay.Q(ResultName) == null)
             {
@@ -606,6 +681,46 @@ namespace WeirdWar.Unity
             refusal.style.display = Tactical.Refusal == null ? DisplayStyle.None : DisplayStyle.Flex;
         }
 
+        // CMD-029: in third person only, whether the Officer's weapon is ready, or waiting for its next shot, at the foot.
+        private void DrawReady(int textPixels)
+        {
+            var panel = overlay.Q(ReadyName);
+            var officer = overviewOnly || Tactical.Active || session.Result != null ? null : Controls.Officer;
+            if (officer == null)
+            {
+                panel?.RemoveFromHierarchy();
+                return;
+            }
+            if (panel == null)
+            {
+                panel = new VisualElement { name = ReadyName, pickingMode = PickingMode.Ignore };
+                panel.style.position = Position.Absolute;
+                panel.style.left = Length.Percent(50);
+                panel.style.bottom = Length.Percent(3);
+                panel.style.width = Length.Percent(14);
+                panel.style.translate = new Translate(Length.Percent(-50), 0);
+                panel.style.backgroundColor = (Color)Colour(Background);
+                var text = Box(panel, ReadyTextName, Background);
+                text.style.position = Position.Relative;
+                text.style.unityTextAlign = TextAnchor.MiddleCenter;
+                var track = new VisualElement { pickingMode = PickingMode.Ignore };
+                track.style.height = Mathf.Max(6, textPixels);
+                var bar = new VisualElement { name = ReadyBarName, pickingMode = PickingMode.Ignore };
+                bar.style.height = Length.Percent(100);
+                track.Add(bar);
+                panel.Add(track);
+                overlay.Add(panel);
+            }
+            var ready = ReadyIndicator.Of(session.State, officer);
+            var label = panel.Q<Label>(ReadyTextName);
+            label.text = ready.Text;
+            label.style.fontSize = textPixels;
+            var fill = panel.Q(ReadyBarName);
+            fill.style.width = Length.Percent(ready.State == WeaponState.NotReady ? 100 : ready.Charged * 100);
+            fill.style.backgroundColor = (Color)Colour(ready.State == WeaponState.Ready ? ReadyColour
+                : ready.State == WeaponState.Waiting ? WaitingColour : NotReadyColour);
+        }
+
         // CMD-002: whether time is running, and the button for it, at the right and clear of the map.
         private void DrawTime(int textPixels)
         {
@@ -677,6 +792,43 @@ namespace WeirdWar.Unity
             targetLine.gameObject.SetActive(line != null);
             if (!(line is var (start, end))) return;
             Stretch(targetLine, new Vector3(start.X, 0.1f, start.Y), new Vector3(end.X, 0.1f, end.Y));
+        }
+
+        // CMD-028: a tracer from each shooter's weapon along its shot, and a marker where one struck. What is shown, and
+        // for how long, is ShotTracers'; the tactical view shows them too, as they are in the world.
+        private void DrawShots()
+        {
+            session.Tracers.Observe(session.State);
+            var shots = session.Tracers.Shown(session.State);
+            var lines = shots.Where(t => t.LineShown).ToList();
+            var marks = shots.Where(t => t.MarkerShown).ToList();
+            Show(tracers, lines.Count, TracerName, TracerColour, 1);
+            Show(hitMarkers, marks.Count, HitMarkerName, HitColour, 2);
+            for (var i = 0; i < lines.Count; i++)
+            {
+                var height = (lines[i].OfficerShot ? BattleView.OfficerHeight : BattleView.UnitHeight) * 0.7f;
+                var from = new Vector3(lines[i].FromX, height, lines[i].FromY);
+                var to = new Vector3(lines[i].ToX, height, lines[i].ToY);
+                tracers[i].localPosition = (from + to) / 2;
+                if (to != from) tracers[i].localRotation = Quaternion.LookRotation(to - from);
+                tracers[i].localScale = new Vector3(TracerWidth, TracerWidth, Vector3.Distance(from, to));
+            }
+            for (var i = 0; i < marks.Count; i++)
+            {
+                hitMarkers[i].localPosition = new Vector3(marks[i].ToX, BattleView.UnitHeight * 0.7f, marks[i].ToY);
+                hitMarkers[i].localScale = Vector3.one * HitMarkerSize;
+            }
+        }
+
+        private void Show(List<Transform> pool, int count, string name, int colour, int over)
+        {
+            while (pool.Count < count)
+            {
+                var mark = Shape(world, name, "Cube.fbx");
+                mark.GetComponent<MeshRenderer>().sharedMaterial = Material(colour, true, 0, over);
+                pool.Add(mark);
+            }
+            for (var i = 0; i < pool.Count; i++) pool[i].gameObject.SetActive(i < count);
         }
 
         private static void Stretch(Transform line, Vector3 from, Vector3 to)
@@ -788,8 +940,8 @@ namespace WeirdWar.Unity
             return shape.transform;
         }
 
-        // FOW-011: nothing hides a Unit or an Officer, so they are drawn after the ground and cover, over them, the
-        // farthest first.
+        // FOW-011: no fog of war. Figures are drawn after the ground and cover, over them, the farthest first; tall cover
+        // hides an enemy by it not being drawn at all (PCH-015, FigureSight).
         // The Officer's marker and the aim line are not shaded, so they read from any side.
         private Material Material(int colour, bool onTop = false, float shade = 1, int over = 0)
         {

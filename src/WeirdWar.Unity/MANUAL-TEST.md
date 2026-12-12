@@ -197,6 +197,7 @@ Start with `open src/WeirdWar.Unity/Builds/WeirdWar.app --args -skirmish`. W, A,
 - [ ] Turning feels like a person, not a tank turret.
 - [ ] The mouse is captured and freed as expected, also after Cmd+Tab away and back.
 - [ ] The camera is behind and above the Officer, and the aim line shows where it points.
+- [ ] An enemy behind tall (dark, high) cover vanishes with its label as the cover comes between it and the camera, and shows again as you move clear; low cover never hides one; your own side is always shown; the tactical view (also while it sweeps) shows everyone (PCH-015).
 - [ ] Movement looks smooth enough (the battle runs 30 steps a second).
 
 ## 19. Choosing the Officer (PCH-002)
@@ -229,6 +230,8 @@ In the tactical view, Space (or the button at the right) resumes and pauses time
 - [ ] While time runs, your Officer moves and fires on its own; Tab gives it back to you.
 - [ ] Pressing the time button does not also add a waypoint.
 - [ ] If both your Officers die (hard to force), the tactical view opens, paused, Tab does nothing, and Sections can still be ordered with time running or paused.
+- [ ] (CMD-028) Every shot, by either side's Sections and Officers and by yours, shows a short pale tracer from the shooter, also in the tactical view; a shot that strikes a Unit or an Officer shows an orange marker there a little longer, and a miss shows none.
+- [ ] (CMD-029) In third person a small bar at the foot of the screen says READY (green) when you can fire. After a shot it says RELOAD with the seconds left and fills (amber) until you can fire again; holding Shift to sprint shows NOT READY (red) and a click then fires nothing. It is not shown in the tactical view.
 
 ## 21. Fighting a campaign battle (BIN-029, SCR-007, BMP-007)
 In the campaign, attack an enemy Brigade and have the defender choose Fight; name any reinforcements or none.
