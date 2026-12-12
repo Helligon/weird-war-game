@@ -94,13 +94,21 @@ namespace WeirdWar.Screen
                 {
                     var y = down ? taken[hit].Y + taken[hit].Height : taken[hit].Y - box.Height;
                     if (!down)
-                        while (y + box.Height > taken[hit].Y) y = MathF.BitDecrement(y);
+                        while (y + box.Height > taken[hit].Y) y = NextBelow(y);
                     box = new ScreenBox(box.X, y, box.Width, box.Height);
                 }
                 taken.Add(box);
                 placed[i] = box;
             }
             return placed;
+        }
+
+        // The next float below a finite one (MathF.BitDecrement is not in netstandard2.1).
+        private static float NextBelow(float y)
+        {
+            if (y == 0) return -float.Epsilon;
+            var bits = BitConverter.SingleToInt32Bits(y);
+            return BitConverter.Int32BitsToSingle(y > 0 ? bits - 1 : bits + 1);
         }
 
         /// <summary>A strip just outside a side's own edge (BMP-004).</summary>
