@@ -13,7 +13,7 @@ public class BattleDefaultMovementTests
         "\"weapons\":{\"riflemen\":\"rifle\",\"heavy-infantry\":\"rifle\",\"officer\":\"rifle\"}," +
         "\"P-CMD-05\":{\"rifle\":50},\"P-CMD-06\":{\"rifle\":60},\"P-CMD-07\":{\"rifle\":0},\"P-CMD-08\":0," +
         "\"P-CMD-11\":{\"rifle\":1},\"P-CMD-12\":50,\"P-CMD-13\":{\"rifle\":1},\"P-CMD-14\":200,\"P-CMD-15\":500,\"P-DAI-02\":6,\"P-DAI-03\":2,\"P-DAI-05\":30,\"P-DAI-06\":200," +
-        "\"P-HIE-05\":20,\"P-MOR-05\":{\"well-supplied\":10,\"overextended\":-10,\"casualty\":0,\"casualty-health-percent\":2,\"friendly-destroyed\":0,\"friendly-routed\":0,\"enemy-destroyed\":0,\"officer-death\":0,\"nearby\":20,\"cover-recovery-factor\":2},\"P-MOR-06\":1,\"P-MOR-09\":5,\"P-PCH-01\":0,\"P-ROS-02\":{\"health-per-minute\":60,\"reach\":10},\"P-HIE-02\":{\"officer\":30}}";
+        "\"P-HIE-05\":20,\"P-DEP-03\":120,\"P-DEP-05\":60,\"P-MOR-05\":{\"well-supplied\":10,\"overextended\":-10,\"casualty\":0,\"casualty-health-percent\":2,\"friendly-destroyed\":0,\"friendly-routed\":0,\"enemy-destroyed\":0,\"officer-death\":0,\"nearby\":20,\"cover-recovery-factor\":2},\"P-MOR-06\":1,\"P-MOR-09\":5,\"P-MOR-10\":3,\"P-PCH-01\":0,\"P-ROS-02\":{\"health-per-minute\":60,\"reach\":10},\"P-HIE-02\":{\"officer\":30}}";
 
     private static FixedVector2 At(int x, int y) => new(Fixed.FromInt(x), Fixed.FromInt(y));
 
@@ -33,7 +33,7 @@ public class BattleDefaultMovementTests
             defences ?? Array.Empty<DefenceArea>(), cover ?? Array.Empty<CoverObject>());
         var setup = new BattleSetup(
             new SideSetup("red", new[] { new BrigadeSetup(red, new BattleOfficerSetup("generic", At(-400, 0), default, playerControlled: true)) }),
-            new SideSetup("blue", new[] { new BrigadeSetup(blue, new BattleOfficerSetup("generic", blueOfficer ?? At(400, 0), default, playerControlled: true)) }),
+            new SideSetup("blue", new[] { new BrigadeSetup(blue.OrBystander(500, -500), new BattleOfficerSetup("generic", blueOfficer ?? At(400, 0), default, playerControlled: true)) }),
             map);
         return new BattleState(BattleSettings.Parse(json), 1, setup, SectionTypeTable.LoadShipped(), TestHits.Shipped, TestHits.Rules);
     }
@@ -197,9 +197,10 @@ public class BattleDefaultMovementTests
         Steps(state, 1);
         var after = Section(state, 0).Position;
 
-        // Fall back walks west and Protect to the ward; none carries on towards the enemy.
+        // Fall back walks west and Protect to its place in front of the ward, not along the default's line to the enemy.
         if (order == "fallback") Assert.True(after.X < before.X);
-        else if (order == "protect") Assert.True(after.X <= before.X);
+        // The ward is off the line to the enemy too.
+        else if (order == "protect") Assert.True(after.Y > before.Y);
         // The Move is off the line to the enemy, so only the order can explain the step north.
         else if (order == "move") Assert.Equal(new FixedVector2(before.X, before.Y + Fixed.One), after);
         else Assert.Equal(before, after);
@@ -291,11 +292,13 @@ public class BattleDefaultMovementTests
     [Fact]
     public void MUL_015_a_battle_with_default_movement_replays_to_the_same_hash()
     {
-        BattleState Play() => Battle(new[] { Rifles(0, 0) }, new[] { Rifles(83, 17) }, new[] { Block(10, 5, 14, 9) });
+        BattleState Play() => Battle(new[] { Rifles(0, 0), TestBystander.At(-500, 500) },
+            new[] { Rifles(83, 17), TestBystander.At(500, -500) }, new[] { Block(10, 5, 14, 9) });
         var played = Play();
         Steps(played, 5);
-        Do(played, new StopCommand(1));
+        Do(played, new StopCommand(2));
         Steps(played, 60);
+        Assert.Null(played.Report);
 
         var replayed = BattleLogFile.Replay(BattleLogFile.Write(played), BattleSettings.Parse(Json),
             SectionTypeTable.LoadShipped(), TestHits.Shipped, TestHits.Rules);

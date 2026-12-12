@@ -8,7 +8,7 @@ public class BattleOfficerChoiceTests
     private static FixedVector2 At(int x, int y) => new(Fixed.FromInt(x), Fixed.FromInt(y));
 
     private static BrigadeSetup Brigade(int x, int y, bool player = false) =>
-        new(Array.Empty<SectionSetup>(), new BattleOfficerSetup("generic", At(x, y), default, player));
+        new(new[] { TestBystander.At(x, y) }, new BattleOfficerSetup("generic", At(x, y), default, player));
 
     // Officers 0 and 1 are the choosing side's, 2 is the enemy's.
     private static BattleSetup Setup(int officers = 2) => new(

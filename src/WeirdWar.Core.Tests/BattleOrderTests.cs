@@ -11,17 +11,17 @@ public class BattleOrderTests
 
     private static FixedVector2 At(int x, int y) => new(Fixed.FromInt(x), Fixed.FromInt(y));
 
-    private static BattleSetup Setup(FixedVector2 start = default)
+    private static BattleSetup Setup(FixedVector2 start = default, params SectionSetup[] redExtra)
     {
-        BrigadeSetup Brigade() => new(
-            new[] { new SectionSetup("riflemen", 10, start, default) },
+        BrigadeSetup Brigade(params SectionSetup[] extra) => new(
+            extra.Prepend(new SectionSetup("riflemen", 10, start, default)).ToArray(),
             new BattleOfficerSetup("generic", default, default, playerControlled: true));
-        return new BattleSetup(new SideSetup("red", new[] { Brigade() }), new SideSetup("blue", new[] { Brigade() }),
+        return new BattleSetup(new SideSetup("red", new[] { Brigade(redExtra) }), new SideSetup("blue", new[] { Brigade() }),
             new BattleMap(new(Fixed.FromInt(-16384), Fixed.FromInt(-16384)), new(Fixed.FromInt(16384), Fixed.FromInt(16384)), BattleEdge.West, BattleEdge.East));
     }
 
-    private static BattleState Battle(FixedVector2 start = default) =>
-        new(Settings(), 1, Setup(start), SectionTypeTable.LoadShipped(), TestHits.Shipped, TestHits.Rules);
+    private static BattleState Battle(FixedVector2 start = default, params SectionSetup[] redExtra) =>
+        new(Settings(), 1, Setup(start, redExtra), SectionTypeTable.LoadShipped(), TestHits.Shipped, TestHits.Rules);
 
     private static BattleSection First(BattleState state) => state.Sides[0].Brigades[0].Sections[0];
 
@@ -65,7 +65,8 @@ public class BattleOrderTests
     [Fact]
     public void CMD_005_a_diagonal_walk_arrives_exactly_at_walking_speed()
     {
-        var state = Battle();
+        // The two Sections start together: silenced, so neither side loses on the way (VIC-001).
+        var state = Battle().HoldFire();
         Do(state, new MoveCommand(0, At(30, 40)));
 
         Steps(state, 25);
@@ -183,11 +184,13 @@ public class BattleOrderTests
     [Fact]
     public void CMD_016_a_destroyed_section_takes_no_orders_and_does_not_walk()
     {
-        var state = Battle();
+        // A second red Section keeps the battle running (VIC-001).
+        var state = Battle(redExtra: TestBystander.At(1000, 1000));
         Do(state, new MoveCommand(0, At(5, 0)));
         First(state).Damage(Fixed.FromInt(100));
         Steps(state, 3);
 
+        Assert.Null(state.Report);
         Assert.Equal(default, First(state).Position);
         Rejected(state, new StopCommand(0));
     }
@@ -221,8 +224,11 @@ public class BattleOrderTests
 
         Assert.NotEmpty(commands);
         // An Officer is its own Unit, in no Section (HIE-006), and takes its own actions (PCH-009). Choosing the
-        // Officer to play is no order (PCH-002). An Officer no player controls is ordered by its own number (CMD-018).
-        Assert.All(commands.Except(new[] { typeof(ChooseOfficerCommand) }), t => Assert.True(
+        // Officer to play is no order (PCH-002), nor is handing it to the AI and back (CMD-004). An Officer no player
+        // controls is ordered by its own number (CMD-018). Finishing deployment is a side's, and no order (DEP-001).
+        Assert.All(commands.Except(new[]
+            { typeof(ChooseOfficerCommand), typeof(OfficerHandOverCommand), typeof(OfficerTakeBackCommand),
+                typeof(FinishDeployingCommand) }), t => Assert.True(
             typeof(SectionCommand).IsAssignableFrom(t) || typeof(OfficerCommand).IsAssignableFrom(t)
             || typeof(OfficerOrderCommand).IsAssignableFrom(t), t.Name));
         Assert.All(commands.SelectMany(t => t.GetProperties()), p => Assert.DoesNotContain("Unit", p.Name));

@@ -52,27 +52,57 @@ public class BattleEndTests
     [Theory]
     [InlineData(0, BattleWinner.Second)]
     [InlineData(1, BattleWinner.First)]
-    public void VIC_001_a_side_wins_when_every_enemy_section_and_officer_is_gone(int loser, BattleWinner winner)
+    public void VIC_001_a_side_wins_when_every_enemy_section_is_gone(int loser, BattleWinner winner)
     {
         var state = Battle(NoRouting);
         foreach (var id in loser == 0 ? new[] { 0, 1 } : new[] { 2, 3 }) Destroy(state, id);
-        KillOfficers(state, loser);
 
         state.Advance();
 
         Assert.Equal(winner, state.Report!.Winner);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void VIC_001_a_side_with_no_section_left_loses_at_once_though_its_officer_lives(bool rout)
+    {
+        var state = Battle();
+        Destroy(state, 0);
+        if (rout) Rout(state, 1);
+        else Destroy(state, 1);
+
+        state.Advance();
+
+        Assert.All(state.Sides[0].Brigades, b => Assert.False(b.Officer.IsDead));
+        Assert.Equal(BattleWinner.Second, state.Report!.Winner);
+    }
+
     [Fact]
-    public void VIC_001_HIE_006_an_officer_still_alive_keeps_his_side_in_the_battle()
+    public void VIC_001_a_side_with_every_officer_dead_and_a_section_fighting_fights_on()
     {
         var state = Battle(NoRouting);
+        KillOfficers(state, 0);
         Destroy(state, 0);
-        Destroy(state, 1);
 
         state.Advance();
 
         Assert.Null(state.Report);
+    }
+
+    [Fact]
+    public void VIC_001_VIC_007_both_last_sections_going_in_the_same_step_with_officers_alive_is_a_draw()
+    {
+        var state = Battle();
+        Destroy(state, 0);
+        Destroy(state, 2);
+        Rout(state, 1);
+        Rout(state, 3);
+
+        state.Advance();
+
+        Assert.All(state.Sides.SelectMany(s => s.Brigades), b => Assert.False(b.Officer.IsDead));
+        Assert.Equal(BattleWinner.Draw, state.Report!.Winner);
     }
 
     [Fact]
@@ -90,7 +120,7 @@ public class BattleEndTests
         Assert.True(section.HasEscaped);
         Assert.False(section.IsRouting);
         Assert.Empty(section.Waypoints);
-        Assert.Equal(Fixed.FromRatio(Full, 4), section.Health);
+        Assert.Equal(Fixed.FromInt((Full + 3) / 4), section.Health); // rounded up (DEC-175)
     }
 
     [Fact]

@@ -30,6 +30,10 @@ namespace WeirdWar.Core.Battle
                 if (map.DeploymentZone(i) is DeploymentZone zone && !Sides[i].Brigades.All(b =>
                         zone.Contains(b.Officer.Position) && b.Sections.All(s => zone.Contains(s.Position))))
                     throw new ArgumentException("Every Section and Officer must start in its side's deployment zone (DEP-001).");
+            // DEP-006: a reinforcement appears on a map edge.
+            foreach (var late in Sides.Select(s => s.Reinforcement).OfType<BrigadeSetup>())
+                if (!late.Sections.Select(s => s.Position).Append(late.Officer.Position).All(map.IsOnEdge))
+                    throw new ArgumentException("A reinforcement must arrive on a map edge (DEP-006).");
         }
 
         public IReadOnlyList<SideSetup> Sides { get; }
@@ -41,11 +45,15 @@ namespace WeirdWar.Core.Battle
 
     public sealed class SideSetup
     {
-        public SideSetup(string factionId, IEnumerable<BrigadeSetup> brigades, bool playerChooses = false)
+        public SideSetup(string factionId, IEnumerable<BrigadeSetup> brigades, bool playerChooses = false,
+            BrigadeSetup? reinforcement = null)
         {
             FactionId = BattleSetup.Id(factionId, nameof(factionId));
             Brigades = Array.AsReadOnly(brigades.ToArray());
             PlayerChooses = playerChooses;
+            Reinforcement = reinforcement;
+            if (reinforcement?.Officer.PlayerControlled == true)
+                throw new ArgumentException("A reinforcement's Officer is not controlled until it has arrived (PCH-002).");
             if (playerChooses && Brigades.Any(b => b.Officer.PlayerControlled))
                 throw new ArgumentException("No Officer is controlled before the player has chosen (PCH-002).");
         }
@@ -55,6 +63,12 @@ namespace WeirdWar.Core.Battle
 
         public string FactionId { get; }
         public IReadOnlyList<BrigadeSetup> Brigades { get; }
+
+        /// <summary>
+        /// A Brigade that is absent at the start and arrives after the timer for its supply state, at the places it gives,
+        /// which are on a map edge (DEP-004, DEP-006), or null for none.
+        /// </summary>
+        public BrigadeSetup? Reinforcement { get; }
     }
 
     /// <summary>A Brigade as it enters battle. It may have fewer Sections than it was formed with (HIE-005).</summary>
@@ -66,7 +80,7 @@ namespace WeirdWar.Core.Battle
             if (baseMorale < 0 || baseMorale > BattleRules.MaxMorale) throw new ArgumentOutOfRangeException(nameof(baseMorale));
             BaseMorale = baseMorale;
             Supply = supply;
-            if (defenderBonus.DefencePoints < 0) throw new ArgumentOutOfRangeException(nameof(defenderBonus));
+            if (defenderBonus.MoralePoints < 0 || defenderBonus.DefencePoints < 0) throw new ArgumentOutOfRangeException(nameof(defenderBonus));
             DefenderBonus = defenderBonus;
             Sections = Array.AsReadOnly(sections.ToArray());
             Officer = officer ?? throw new ArgumentNullException(nameof(officer));
@@ -75,7 +89,7 @@ namespace WeirdWar.Core.Battle
         public IReadOnlyList<SectionSetup> Sections { get; }
         public BattleOfficerSetup Officer { get; }
 
-        /// <summary>This Brigade's defender bonus, or none. Who gets it is decided outside the battle (HIE-014, P-MAP-08).</summary>
+        /// <summary>This Brigade's defender bonus, or none. Who gets it is decided outside the battle (MAP-030, HIE-014, P-MAP-08).</summary>
         public DefenderBonus DefenderBonus { get; }
 
         /// <summary>The Brigade's base morale (MOR-002), or null for the default (P-MOR-01).</summary>

@@ -20,7 +20,7 @@ public class BattleOfficerOrderTests
                 new BattleOfficerSetup("generic", At(0, 0), default, false), baseMorale: 100),
             new BrigadeSetup(Array.Empty<SectionSetup>(), new BattleOfficerSetup("generic", At(200, 0), default, !choose)),
         }, choose),
-        new SideSetup("blue", new[] { new BrigadeSetup(Array.Empty<SectionSetup>(),
+        new SideSetup("blue", new[] { new BrigadeSetup(new[] { TestBystander.At(-500, -500) },
             new BattleOfficerSetup("generic", At(400, 400), default, true)) }),
         new BattleMap(At(-500, -500), At(500, 500), BattleEdge.West, BattleEdge.East));
 

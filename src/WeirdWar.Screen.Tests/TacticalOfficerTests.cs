@@ -42,7 +42,7 @@ public class TacticalOfficerTests
         view.Update(input, Frame, Aspect);
 
     [Fact]
-    public void CMD_018_a_click_on_an_uncontrolled_friendly_Officer_selects_it_and_offers_movement_orders_only()
+    public void CMD_018_a_click_on_an_uncontrolled_friendly_Officer_selects_it_and_offers_the_orders_a_Section_has()
     {
         var (session, controls, view, officer) = Open();
         var section = session.State.Sides[session.OwnSide].Brigades[0].Sections[0];
@@ -54,7 +54,7 @@ public class TacticalOfficerTests
         Assert.Equal(officer.Id, view.SelectedOfficerId);
         Assert.Null(view.SelectedSectionId);
         Assert.Equal("officer-" + officer.Id, view.SelectedKey);
-        Assert.Equal(new[] { TacticalOrder.Stop, TacticalOrder.ClearWaypoints, TacticalOrder.FallBack }, view.Offered);
+        Assert.Equal(Enum.GetValues<TacticalOrder>(), view.Offered);
         Assert.Equal("No orders", view.OrderText);
 
         Assert.True(view.Select(section.Id));
@@ -66,7 +66,7 @@ public class TacticalOfficerTests
     }
 
     [Fact]
-    public void CMD_018_PCH_004_neither_the_players_own_Officer_nor_an_enemy_one_is_selected()
+    public void CMD_018_neither_the_players_own_Officer_nor_an_enemy_one_is_selected()
     {
         var (session, controls, view, _) = Open();
         var own = controls.Officer!;
@@ -140,22 +140,98 @@ public class TacticalOfficerTests
         Assert.Equal("Falling back", view.OrderText);
     }
 
-    [Fact]
-    public void CMD_018_an_Officer_is_offered_no_Target_or_Protect()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void CMD_018_CMD_008_CMD_026_a_click_on_an_enemy_targets_it_and_draws_the_line(bool waypointFirst)
     {
         var (session, controls, view, officer) = Open();
         Assert.True(view.SelectOfficer(officer.Id));
-        var logged = session.State.Log.Count;
+        if (waypointFirst) Press(view, At(controls, view, -20, 5));
         var enemy = session.State.Sides[1 - session.OwnSide].Brigades[0].Sections[0];
-
-        Assert.Empty(view.Give(TacticalOrder.TargetGround));
-        Assert.Empty(view.Give(TacticalOrder.Protect));
-        Assert.Empty(Press(view, new OfficerInput { TargetGroundOrder = true, ProtectOrder = true }));
-        Assert.Empty(Press(view, On(controls, view, enemy.UnitPositions[0], BattleView.UnitHeight)));
-
-        Assert.Null(view.Awaiting);
         Assert.Null(view.TargetLine);
-        Assert.Equal(logged, session.State.Log.Count);
+
+        var sent = Press(view, On(controls, view, enemy.UnitPositions[0], BattleView.UnitHeight));
+
+        var target = Assert.IsType<OfficerTargetCommand>(Assert.Single(sent));
+        Assert.Equal((officer.Id, enemy.Id), (target.OfficerId, target.TargetSectionId));
+        Assert.Same(target, session.State.Log.Last().Command);
+        var line = view.TargetLine!.Value;
+        Assert.Equal(SkirmishSession.Metres(officer.Position.X), line.From.X);
+        Assert.Equal(SkirmishSession.Metres(enemy.Position.X), line.To.X);
+        Assert.Equal(waypointFirst ? "Moving: 1 of 2 waypoints" : "Targeting", view.OrderText);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void CMD_018_CMD_009_target_ground_sends_the_Officers_command(bool key)
+    {
+        var (session, controls, view, officer) = Open();
+        Assert.True(view.SelectOfficer(officer.Id));
+        if (key) Press(view, new OfficerInput { TargetGroundOrder = true });
+        else Assert.Empty(view.Give(TacticalOrder.TargetGround));
+        Assert.Equal(TacticalOrder.TargetGround, view.Awaiting);
+
+        var x = SkirmishSession.Metres(officer.Position.X) + 8;
+        var y = SkirmishSession.Metres(officer.Position.Y);
+        var sent = Press(view, At(controls, view, x, y));
+
+        var ground = Assert.IsType<OfficerTargetGroundCommand>(Assert.Single(sent));
+        Assert.Equal(officer.Id, ground.OfficerId);
+        Assert.Equal(Fixed.FromInt(view.Settings.GroundAreaRadius), ground.Area.Radius);
+        Assert.Null(view.Refusal);
+        Assert.Null(view.Awaiting);
+        Assert.Equal("Targeting ground", view.OrderText);
+        Assert.Null(view.TargetLine);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void CMD_018_CMD_010_protect_then_a_click_on_an_ally_sends_the_Officers_command(bool key)
+    {
+        var (session, controls, view, officer) = Open();
+        Assert.True(view.SelectOfficer(officer.Id));
+        if (key) Press(view, new OfficerInput { ProtectOrder = true });
+        else Assert.Empty(view.Give(TacticalOrder.Protect));
+
+        Assert.Empty(Press(view, At(controls, view, 0, 0)));
+        Assert.Equal(TacticalOrder.Protect, view.Awaiting);
+        var ally = session.State.Sides[session.OwnSide].Brigades[0].Sections[0];
+        var sent = Press(view, On(controls, view, ally.UnitPositions[0], BattleView.UnitHeight));
+
+        var protect = Assert.IsType<OfficerProtectCommand>(Assert.Single(sent));
+        Assert.Equal((officer.Id, ally.Id), (protect.OfficerId, protect.AllySectionId));
+        Assert.Null(view.Refusal);
+        Assert.Null(view.Awaiting);
+        Assert.Equal("Protecting", view.OrderText);
+        Assert.Equal(officer.Id, view.SelectedOfficerId);
+    }
+
+    [Fact]
+    public void CMD_018_of_an_Officer_and_a_Unit_close_together_the_nearer_to_the_click_is_selected()
+    {
+        var (session, controls, view, officer) = Open();
+        var section = session.State.Sides[session.OwnSide].Brigades[0].Sections[0];
+        Assert.True(session.State.ApplyCommand(new StopCommand(section.Id)).Accepted);
+        // Walk the Officer to 2 m beside a Unit; a second walk allows for the Section having re-formed meanwhile.
+        var (unit, beside) = (default(FixedVector2), default(FixedVector2));
+        for (var walk = 0; walk < 2; walk++)
+        {
+            unit = section.UnitPositions[0];
+            beside = new FixedVector2(unit.X + Fixed.FromInt(2), unit.Y);
+            Assert.True(session.State.ApplyCommand(new OfficerWaypointsCommand(officer.Id, beside)).Accepted);
+            for (var i = 0; i < 5000 && officer.Waypoints.Count > 0; i++) session.State.Advance();
+        }
+        Assert.Equal(beside, officer.Position);
+        unit = section.UnitPositions.OrderBy(p => (p - officer.Position).Length).First();
+        var apart = SkirmishSession.Metres((unit - officer.Position).Length);
+        Assert.InRange(apart, 0.5f, (float)view.Settings.PickRadius);
+
+        Press(view, On(controls, view, unit, BattleView.UnitHeight));
+        Assert.Equal(section.Id, view.SelectedSectionId);
+        Press(view, On(controls, view, officer.Position, BattleView.OfficerHeight));
         Assert.Equal(officer.Id, view.SelectedOfficerId);
     }
 }

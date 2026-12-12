@@ -77,6 +77,17 @@ namespace WeirdWar.Core.Battle
         /// <summary>Seconds after the last shot that a Section still counts as taking fire (MOR-014, P-MOR-09).</summary>
         public int TakingFireSeconds { get; private set; }
 
+        /// <summary>Seconds a routing Section shot at in cover waits before it can run on (MOR-012, P-MOR-10).</summary>
+        public int RunOnSeconds { get; private set; }
+
+        // DEP-006: P-DEP-05, and the longer P-DEP-03 for an Overextended Brigade.
+        private int _reinforcementSeconds;
+        private int _overextendedReinforcementSeconds;
+
+        /// <summary>Seconds before a reinforcing Brigade in this supply state arrives (DEP-006, P-DEP-03, P-DEP-05).</summary>
+        public int ReinforcementSeconds(SupplyState supply) =>
+            supply == SupplyState.Overextended ? _overextendedReinforcementSeconds : _reinforcementSeconds;
+
         /// <summary>Health a Medic gives a Section back each minute (ROS-009, P-ROS-02).</summary>
         public int HealingPerMinute { get; private set; }
 
@@ -161,6 +172,7 @@ namespace WeirdWar.Core.Battle
             Line("moraleevents", MoraleEventText());
             Line("moralerecovery", MoraleRecoveryText());
             Line("healing", HealingText());
+            Line("reinforcement", _reinforcementSeconds, _overextendedReinforcementSeconds);
             foreach (var speed in _walkSpeeds) Line("walk", speed.Key, speed.Value);
             foreach (var speed in _sprintSpeeds) Line("sprint", speed.Key, speed.Value);
             foreach (var carried in _weapons)
@@ -177,8 +189,8 @@ namespace WeirdWar.Core.Battle
                 MoraleNearby, LeaderlessPenalty, FriendlyRoutedMorale,
             }.Select(v => v.ToString(CultureInfo.InvariantCulture)));
 
-        internal string MoraleRecoveryText() => string.Format(CultureInfo.InvariantCulture, "{0} {1} {2}",
-            MoraleRecovery, CoverRecoveryFactor, TakingFireSeconds);
+        internal string MoraleRecoveryText() => string.Format(CultureInfo.InvariantCulture, "{0} {1} {2} {3}",
+            MoraleRecovery, CoverRecoveryFactor, TakingFireSeconds, RunOnSeconds);
 
         internal string HealingText() => string.Format(CultureInfo.InvariantCulture, "{0} {1}", HealingPerMinute, HealingReach);
 
@@ -193,10 +205,13 @@ namespace WeirdWar.Core.Battle
             var sprintSpeeds = Speeds(values, "P-CMD-09", stepsPerSecond);
             var morale = Group(values, "P-MOR-05");
             var healing = Group(values, "P-ROS-02");
+            var reinforcementSeconds = Positive(values, "P-DEP-05", MaxReinforcementSeconds);
             return new BattleSettings(Positive(Group(values, "P-HIE-02"), OfficerKey, MaxHealth), Weapons(values), Number(values, "P-CMD-08", 0, MaxSpread),
                 Metres(values, "P-CMD-12"), Metres(values, "P-CMD-14"), Metres(values, "P-CMD-15"), stepsPerSecond, maxWaypoints, coverDistance,
                 walkSpeeds, sprintSpeeds, Number(values, "P-HIE-05", 0, 100))
             {
+                _reinforcementSeconds = reinforcementSeconds,
+                _overextendedReinforcementSeconds = Number(values, "P-DEP-03", reinforcementSeconds + 1, MaxReinforcementSeconds),
                 NearbyCoverDistance = Positive(values, "P-DAI-01", MaxCoverDistance),
                 OfficerProtectDistance = Fixed.FromInt(Positive(values, "P-DAI-02", MaxRange)),
                 OfficerAiFiringSeconds = Positive(values, "P-DAI-03", MaxAiFiringSeconds),
@@ -216,6 +231,7 @@ namespace WeirdWar.Core.Battle
                 MoraleRecovery = Number(values, "P-MOR-06", 0, BattleRules.MaxMorale),
                 CoverRecoveryFactor = Number(morale, "cover-recovery-factor", 1, MaxRecoveryFactor),
                 TakingFireSeconds = Number(values, "P-MOR-09", 0, MaxTakingFireSeconds),
+                RunOnSeconds = Number(values, "P-MOR-10", 1, MaxTakingFireSeconds),
                 HealingPerMinute = Number(healing, "health-per-minute", 0, MaxHealingPerMinute),
                 HealingReach = Positive(healing, "reach", MaxRange),
             };
@@ -282,6 +298,7 @@ namespace WeirdWar.Core.Battle
         private const int MaxHealth = 10000;
         private const int MaxRecoveryFactor = 10;
         private const int MaxTakingFireSeconds = 3600;
+        private const int MaxReinforcementSeconds = 3600;
         private const int MaxHealingPerMinute = 60000;
         private const int MaxAiFiringSeconds = 3600;
         private const int MaxAiIntervalPercent = 1000;

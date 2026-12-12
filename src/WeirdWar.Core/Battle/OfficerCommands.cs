@@ -21,6 +21,7 @@ namespace WeirdWar.Core.Battle
             if (officer == null) return "There is no Officer " + OfficerId.ToString(CultureInfo.InvariantCulture) + ".";
             if (!officer.IsPlayerControlled) return "The player does not control that Officer.";
             if (officer.IsDead) return "That Officer is dead.";
+            if (officer.IsHandedOver) return "The AI has that Officer.";
             return Validate(state, officer);
         }
 
@@ -59,6 +60,53 @@ namespace WeirdWar.Core.Battle
             officer.IsPlayerControlled = true;
             state.SideOf(officer).AwaitsOfficerChoice = false;
         }
+    }
+
+    /// <summary>Gives the player's Officer to the AI while time runs in the tactical view (CMD-004).</summary>
+    public sealed class OfficerHandOverCommand : IBattleCommand
+    {
+        public OfficerHandOverCommand(int officerId) { OfficerId = officerId; }
+
+        /// <summary><see cref="BattleOfficer.Id"/>.</summary>
+        public int OfficerId { get; }
+
+        public string Canonical => "officerhandover " + OfficerId.ToString(CultureInfo.InvariantCulture);
+
+        public string? Validate(BattleState state)
+        {
+            var officer = state.Officers.FirstOrDefault(o => o.Id == OfficerId);
+            if (officer == null || !officer.IsPlayerControlled) return "The player does not control that Officer.";
+            if (officer.IsDead) return "That Officer is dead.";
+            return officer.IsHandedOver ? "The AI has that Officer." : null;
+        }
+
+        public void Apply(BattleState state)
+        {
+            var officer = state.Officers.First(o => o.Id == OfficerId);
+            // A move still held from third person is not the AI's.
+            officer.Stop();
+            officer.IsHandedOver = true;
+        }
+    }
+
+    /// <summary>Returns a handed-over Officer to the player (CMD-004).</summary>
+    public sealed class OfficerTakeBackCommand : IBattleCommand
+    {
+        public OfficerTakeBackCommand(int officerId) { OfficerId = officerId; }
+
+        /// <summary><see cref="BattleOfficer.Id"/>.</summary>
+        public int OfficerId { get; }
+
+        public string Canonical => "officertakeback " + OfficerId.ToString(CultureInfo.InvariantCulture);
+
+        public string? Validate(BattleState state)
+        {
+            var officer = state.Officers.FirstOrDefault(o => o.Id == OfficerId);
+            if (officer == null || !officer.IsHandedOver) return "The AI does not have that Officer.";
+            return officer.IsDead ? "That Officer is dead." : null;
+        }
+
+        public void Apply(BattleState state) => state.Officers.First(o => o.Id == OfficerId).IsHandedOver = false;
     }
 
     /// <summary>Move this way until told otherwise; sprint is a mode of the move (CMD-024).</summary>
@@ -135,11 +183,11 @@ namespace WeirdWar.Core.Battle
             return Validate(state, officer);
         }
 
-        public void Apply(BattleState state) => Apply(state.Officers.First(o => o.Id == OfficerId));
+        public void Apply(BattleState state) => Apply(state, state.Officers.First(o => o.Id == OfficerId));
 
         private protected virtual string? Validate(BattleState state, BattleOfficer officer) => null;
 
-        private protected abstract void Apply(BattleOfficer officer);
+        private protected abstract void Apply(BattleState state, BattleOfficer officer);
 
         private protected string Name(string order) => order + " " + OfficerId.ToString(CultureInfo.InvariantCulture);
     }
@@ -165,7 +213,7 @@ namespace WeirdWar.Core.Battle
         private protected override string? Validate(BattleState state, BattleOfficer officer) =>
             MoveCommand.Refusal(state, "An Officer", officer.Waypoints.Count, Waypoints);
 
-        private protected override void Apply(BattleOfficer officer) => officer.MoveTo(Waypoints, Sprint);
+        private protected override void Apply(BattleState state, BattleOfficer officer) => officer.MoveTo(Waypoints, Sprint);
     }
 
     /// <summary>Stop for an Officer (CMD-018, CMD-006). <see cref="OfficerStopCommand"/> is the third-person one.</summary>
@@ -175,7 +223,7 @@ namespace WeirdWar.Core.Battle
 
         public override string Canonical => Name("officerhold");
 
-        private protected override void Apply(BattleOfficer officer) => officer.Hold();
+        private protected override void Apply(BattleState state, BattleOfficer officer) => officer.Hold();
     }
 
     /// <summary>Clear waypoints for an Officer (CMD-018, CMD-007).</summary>
@@ -185,7 +233,7 @@ namespace WeirdWar.Core.Battle
 
         public override string Canonical => Name("officerclearwaypoints");
 
-        private protected override void Apply(BattleOfficer officer) => officer.ClearWaypoints();
+        private protected override void Apply(BattleState state, BattleOfficer officer) => officer.ClearWaypoints();
     }
 
     /// <summary>Fall back for an Officer (CMD-018, CMD-011).</summary>
@@ -195,6 +243,56 @@ namespace WeirdWar.Core.Battle
 
         public override string Canonical => Name("officerfallback");
 
-        private protected override void Apply(BattleOfficer officer) => officer.FallBack();
+        private protected override void Apply(BattleState state, BattleOfficer officer) => officer.FallBack();
+    }
+
+    /// <summary>Target for an Officer (CMD-018, CMD-008), as <see cref="TargetCommand"/>.</summary>
+    public sealed class OfficerTargetCommand : OfficerOrderCommand
+    {
+        public OfficerTargetCommand(int officerId, int targetSectionId) : base(officerId) { TargetSectionId = targetSectionId; }
+
+        public int TargetSectionId { get; }
+
+        public override string Canonical => Name("officertarget") + " " + TargetSectionId.ToString(CultureInfo.InvariantCulture);
+
+        private protected override string? Validate(BattleState state, BattleOfficer officer) =>
+            TargetCommand.Refusal(state, state.SideOf(officer), TargetSectionId);
+
+        private protected override void Apply(BattleState state, BattleOfficer officer) =>
+            officer.Engage(state.Sections.First(s => s.Id == TargetSectionId), null, null);
+    }
+
+    /// <summary>Target ground for an Officer (CMD-018, CMD-009), as <see cref="TargetGroundCommand"/>.</summary>
+    public sealed class OfficerTargetGroundCommand : OfficerOrderCommand
+    {
+        public OfficerTargetGroundCommand(int officerId, FixedVector2 centre, Fixed radius) : base(officerId)
+        {
+            Area = new GroundArea(centre, radius);
+        }
+
+        public GroundArea Area { get; }
+
+        public override string Canonical => Name("officertargetground") + " " + Area.Canonical;
+
+        private protected override string? Validate(BattleState state, BattleOfficer officer) =>
+            TargetGroundCommand.Refusal(state, officer.Weapon, Area);
+
+        private protected override void Apply(BattleState state, BattleOfficer officer) => officer.Engage(null, Area, null);
+    }
+
+    /// <summary>Protect for an Officer (CMD-018, CMD-010): keep in front of an allied Section.</summary>
+    public sealed class OfficerProtectCommand : OfficerOrderCommand
+    {
+        public OfficerProtectCommand(int officerId, int allySectionId) : base(officerId) { AllySectionId = allySectionId; }
+
+        public int AllySectionId { get; }
+
+        public override string Canonical => Name("officerprotect") + " " + AllySectionId.ToString(CultureInfo.InvariantCulture);
+
+        private protected override string? Validate(BattleState state, BattleOfficer officer) =>
+            ProtectCommand.Refusal(state, state.SideOf(officer), AllySectionId);
+
+        private protected override void Apply(BattleState state, BattleOfficer officer) =>
+            officer.Protect(state.Sections.First(s => s.Id == AllySectionId));
     }
 }

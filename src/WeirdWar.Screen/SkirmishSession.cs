@@ -81,34 +81,45 @@ namespace WeirdWar.Screen
 
         private const int AdvanceSeconds = 20;
         private const int OverLimitSeconds = 600;
-        private const int OverOrderSeconds = 5;
+        private const int OverOrderSeconds = 4;
 
         private readonly List<(BattleSection Section, string Name, bool Own)> _sections =
             new List<(BattleSection, string, bool)>();
         private readonly List<(BattleOfficer Officer, string Name, bool Own)> _officers =
             new List<(BattleOfficer, string, bool)>();
 
-        public SkirmishSession(BattleRunner runner, int ownSide)
+        public SkirmishSession(BattleRunner runner, int ownSide, string? backdrop = null)
         {
+            Backdrop = backdrop;
             Runner = runner ?? throw new ArgumentNullException(nameof(runner));
             OwnSide = ownSide;
-            // Numbered once, so a loss does not rename those left.
+            NameNewcomers();
+        }
+
+        private readonly Dictionary<(int Side, string Type), int> _numbers = new Dictionary<(int, string), int>();
+
+        // Each is numbered once, so a loss does not rename those left; a reinforcement is numbered when it arrives (DEP-004).
+        private void NameNewcomers()
+        {
             for (var side = 0; side < State.Sides.Count; side++)
             {
-                var numbers = new Dictionary<string, int>(StringComparer.Ordinal);
                 var brigades = State.Sides[side].Brigades;
                 for (var brigade = 0; brigade < brigades.Count; brigade++)
                 {
-                    _officers.Add((brigades[brigade].Officer, "Officer " + Number(brigade + 1), side == ownSide));
+                    if (_officers.Any(o => o.Officer == brigades[brigade].Officer)) continue;
+                    _officers.Add((brigades[brigade].Officer, "Officer " + Number(brigade + 1), side == OwnSide));
                     foreach (var section in brigades[brigade].Sections)
                     {
-                        numbers.TryGetValue(section.TypeId, out var number);
-                        numbers[section.TypeId] = ++number;
-                        _sections.Add((section, TypeName(section.TypeId) + " " + Number(number), side == ownSide));
+                        _numbers.TryGetValue((side, section.TypeId), out var number);
+                        _numbers[(side, section.TypeId)] = ++number;
+                        _sections.Add((section, TypeName(section.TypeId) + " " + Number(number), side == OwnSide));
                     }
                 }
             }
         }
+
+        /// <summary>The name of what stands just off the battlefield, or null (BMP-007).</summary>
+        public string? Backdrop { get; }
 
         public BattleRunner Runner { get; }
         public BattleState State => Runner.State;
@@ -139,13 +150,18 @@ namespace WeirdWar.Screen
             return session;
         }
 
-        // Left alone the shipped skirmish stalls, so the player's side is ordered at the enemy until it is decided (DLV-013).
-        private void Charge()
+        /// <summary>
+        /// Screenshot scripts and tests only. Left alone a battle may stall, so the player's side is ordered at the enemy
+        /// until it is decided (DLV-013). An Officer must have been chosen.
+        /// </summary>
+        public void Charge()
         {
             var own = State.Sides[OwnSide].Brigades;
             var enemy = State.Sides[1 - OwnSide].Brigades;
-            var east = FixedAngle.FromDegrees(State.Map.SideEdges[OwnSide] == BattleEdge.West ? 0 : 180);
-            foreach (var brigade in own) State.ApplyCommand(new OfficerMoveCommand(brigade.Officer.Id, east, false));
+            var edge = State.Map.SideEdges[OwnSide];
+            var ahead = FixedAngle.FromDegrees(
+                edge == BattleEdge.West ? 0 : edge == BattleEdge.South ? 90 : edge == BattleEdge.East ? 180 : 270);
+            foreach (var brigade in own) State.ApplyCommand(new OfficerMoveCommand(brigade.Officer.Id, ahead, false));
             for (var second = 0; second < OverLimitSeconds && State.Report == null; second++)
             {
                 if (second % OverOrderSeconds == 0)
@@ -175,21 +191,33 @@ namespace WeirdWar.Screen
         public bool Choose(int officerId) => State.ApplyCommand(new ChooseOfficerCommand(officerId)).Accepted;
 
         /// <summary>Every living Unit and Officer on the map, of both sides (FOW-011).</summary>
-        public IReadOnlyList<SkirmishFigure> Figures =>
-            _sections.SelectMany(s => s.Section.UnitPositions.Select(p =>
+        public IReadOnlyList<SkirmishFigure> Figures
+        {
+            get
+            {
+                NameNewcomers();
+                return _sections.SelectMany(s => s.Section.UnitPositions.Select(p =>
                     new SkirmishFigure(Metres(p.X), Metres(p.Y), s.Own, false)))
                 .Concat(_officers.Where(o => !o.Officer.IsDead).Select(o =>
                     new SkirmishFigure(Metres(o.Officer.Position.X), Metres(o.Officer.Position.Y), o.Own, true)))
                 .ToList();
+            }
+        }
 
         /// <summary>One label for each Section still in the battle and each living Officer (CMD-027).</summary>
-        public IReadOnlyList<SkirmishLabel> Labels =>
-            _sections.Where(s => !s.Section.IsDestroyed && !s.Section.HasEscaped).Select(s => new SkirmishLabel(
+        public IReadOnlyList<SkirmishLabel> Labels
+        {
+            get
+            {
+                NameNewcomers();
+                return _sections.Where(s => !s.Section.IsDestroyed && !s.Section.HasEscaped).Select(s => new SkirmishLabel(
                     "section-" + Number(s.Section.Id), s.Name, Metres(s.Section.Position.X),
                     s.Section.UnitPositions.Max(p => Metres(p.Y)), s.Own, false))
                 .Concat(_officers.Where(o => !o.Officer.IsDead).Select(o => new SkirmishLabel(
                     "officer-" + Number(o.Officer.Id), o.Name, Metres(o.Officer.Position.X), Metres(o.Officer.Position.Y), o.Own, true)))
                 .ToList();
+            }
+        }
 
         /// <summary>How the battle ended for the player, or null while it goes on (VIC-001, VIC-007).</summary>
         public string? Result => State.Report is BattleReport report

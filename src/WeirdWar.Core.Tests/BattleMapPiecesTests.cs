@@ -16,7 +16,7 @@ public class BattleMapPiecesTests
         .Select(c => $"{c.Min.X.Raw},{c.Min.Y.Raw},{c.Max.X.Raw},{c.Max.Y.Raw},{c.Height}").ToArray();
 
     // One strip of two pieces, told apart by where their block starts, and a second strip of one.
-    private const string Tiny = "{\"P-DEP-06\":20,\"min\":[-10,-10],\"max\":[10,10],\"edges\":[\"west\",\"east\"],\"terrain\":{\"open\":["
+    private const string Tiny = "{\"patterns\":{\"column-spacing\":1,\"scattered-gap\":1,\"bunched-spacing\":1,\"split-gap\":10},\"P-CMD-02\":12,\"P-DEP-01\":{\"match\":70,\"other\":10},\"P-DEP-06\":20,\"min\":[-10,-10],\"max\":[10,10],\"edges\":[\"west\",\"east\"],\"terrain\":{\"open\":["
         + "[[{\"min\":[-5,0],\"max\":[-4,1],\"height\":\"low\"}],[{\"min\":[-3,0],\"max\":[-2,1],\"height\":\"low\"}]],"
         + "[[{\"min\":[3,0],\"max\":[4,1],\"height\":\"tall\"}]]]},"
         + "\"defences\":{\"pieces\":{\"trench\":{\"cover\":[{\"min\":[6,0],\"max\":[7,1],\"height\":\"low\"}],\"areas\":[{\"min\":[7,0],\"max\":[8,1]}]}},"
@@ -112,6 +112,7 @@ public class BattleMapPiecesTests
 
     [Theory]
     [InlineData("\"edges\":[\"west\",\"east\"]", "\"edges\":[\"west\",\"west\"]")]
+    [InlineData("\"edges\":[\"west\",\"east\"]", "\"edges\":[\"west\",\"north\"]")]
     [InlineData("\"min\":[-10,-10],", "")]
     [InlineData("\"P-DEP-06\":20,", "")]
     [InlineData("\"P-DEP-06\":20", "\"P-DEP-06\":51")]

@@ -10,16 +10,18 @@ namespace WeirdWar.Core.Battle
     /// </summary>
     public sealed class BattleAi
     {
-        private readonly int _side;
         private readonly bool _attacking;
 
         /// <param name="side">The side it commands, as an index into <see cref="BattleState.Sides"/>.</param>
         public BattleAi(int side, bool attacking)
         {
             if (side < 0 || side > 1) throw new ArgumentOutOfRangeException(nameof(side));
-            _side = side;
+            Side = side;
             _attacking = attacking;
         }
+
+        /// <summary>The side it commands, as an index into <see cref="BattleState.Sides"/>.</summary>
+        public int Side { get; }
 
         /// <summary>Gives the orders now due. Call before each <see cref="BattleState.Advance"/>.</summary>
         public void Command(BattleState state)
@@ -29,7 +31,7 @@ namespace WeirdWar.Core.Battle
             // and any order would end it.
             if (_attacking) return;
             // A Section with waypoints or a hold has its order already: one that rallies has neither again (MOR-012).
-            foreach (var section in state.Sides[_side].Brigades.SelectMany(brigade => brigade.Sections)
+            foreach (var section in state.Sides[Side].Brigades.SelectMany(brigade => brigade.Sections)
                 .Where(s => !s.IsDestroyed && !s.HasEscaped && !s.IsRouting && s.Order == SectionOrder.DefaultBehaviour))
             {
                 // Ordering keeps the map's order on a tie.

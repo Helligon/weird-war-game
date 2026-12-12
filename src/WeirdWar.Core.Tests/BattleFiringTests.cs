@@ -15,7 +15,7 @@ public class BattleFiringTests
         "\"P-CMD-05\":{\"rifle\":100,\"shotgun\":30},\"P-CMD-06\":{\"rifle\":60,\"shotgun\":45}," +
         "\"P-CMD-07\":{\"rifle\":" + rifleSpread + ",\"shotgun\":80},\"P-CMD-08\":" + movingPenalty + "," +
         "\"P-CMD-11\":{\"rifle\":1,\"shotgun\":" + pellets + "},\"P-CMD-12\":50,\"P-CMD-13\":{\"rifle\":3,\"shotgun\":1}," +
-        "\"P-CMD-14\":200,\"P-CMD-15\":500,\"P-DAI-02\":6,\"P-DAI-03\":2,\"P-DAI-05\":30,\"P-DAI-06\":200,\"P-HIE-05\":20,\"P-MOR-05\":{\"well-supplied\":10,\"overextended\":-10,\"casualty\":-1,\"casualty-health-percent\":2,\"friendly-destroyed\":-10,\"friendly-routed\":-5,\"enemy-destroyed\":5,\"officer-death\":-10,\"nearby\":20,\"cover-recovery-factor\":2},\"P-MOR-06\":1,\"P-MOR-09\":5,\"P-PCH-01\":20,\"P-ROS-02\":{\"health-per-minute\":0,\"reach\":10},\"P-HIE-02\":{\"officer\":6}}";
+        "\"P-CMD-14\":200,\"P-CMD-15\":500,\"P-DAI-02\":6,\"P-DAI-03\":2,\"P-DAI-05\":30,\"P-DAI-06\":200,\"P-HIE-05\":20,\"P-DEP-03\":120,\"P-DEP-05\":60,\"P-MOR-05\":{\"well-supplied\":10,\"overextended\":-10,\"casualty\":-1,\"casualty-health-percent\":2,\"friendly-destroyed\":-10,\"friendly-routed\":-5,\"enemy-destroyed\":5,\"officer-death\":-10,\"nearby\":20,\"cover-recovery-factor\":2},\"P-MOR-06\":1,\"P-MOR-09\":5,\"P-MOR-10\":3,\"P-PCH-01\":20,\"P-ROS-02\":{\"health-per-minute\":0,\"reach\":10},\"P-HIE-02\":{\"officer\":6}}";
 
     private static FixedVector2 At(int x, int y) => new(Fixed.FromInt(x), Fixed.FromInt(y));
 
@@ -29,7 +29,7 @@ public class BattleFiringTests
         var map = new BattleMap(At(-500, -500), At(500, 500), BattleEdge.West, BattleEdge.East, cover);
         var setup = new BattleSetup(
             new SideSetup("red", new[] { new BrigadeSetup(red, new BattleOfficerSetup("generic", redOfficer ?? At(-400, -400), default, playerControlled: true)) }),
-            new SideSetup("blue", new[] { new BrigadeSetup(blue, new BattleOfficerSetup("generic", blueOfficer ?? At(400, 400), default, playerControlled: true)) }),
+            new SideSetup("blue", new[] { new BrigadeSetup(blue.OrBystander(500, -500), new BattleOfficerSetup("generic", blueOfficer ?? At(400, 400), default, playerControlled: true)) }),
             map);
         return new BattleState(BattleSettings.Parse(json ?? Json()), seed, setup, SectionTypeTable.LoadShipped(), TestHits.Shipped, TestHits.Rules);
     }
@@ -459,7 +459,7 @@ public class BattleFiringTests
     [Fact]
     public void HIE_015_at_health_0_the_section_is_destroyed_and_stops_no_more_shots()
     {
-        var state = Battle(new[] { One("shotgunners", 0, 0) }, new[] { One("riflemen", 10, 0), One("riflemen", 20, 0) },
+        var state = Battle(new[] { One("shotgunners", 0, 0) }, new[] { One("riflemen", 10, 0), One("riflemen", 20, 0), TestBystander.At(500, -500) },
             Json().Replace("\"shotgun\":80", "\"shotgun\":0"));
         Do(state, new FireCommand(0, At(10, 0)));
         var front = Section(state, 1);
@@ -469,6 +469,7 @@ public class BattleFiringTests
         Assert.Equal(0, front.UnitCount);
         Assert.Equal(3, state.Shots.Count(s => s.Section == front));
         Assert.Contains(state.Shots, s => s.Section == Section(state, 2));
+        Assert.Null(state.Report);
         Assert.False(state.ApplyCommand(new StopCommand(1)).Accepted);
     }
 
@@ -495,7 +496,7 @@ public class BattleFiringTests
         var replayed = BattleState.Replay(BattleSettings.Parse(Json()), 5,
             new BattleSetup(
                 new SideSetup("red", new[] { new BrigadeSetup(new[] { One("shotgunners", 0, 0) }, new BattleOfficerSetup("generic", At(-400, -400), default, playerControlled: true)) }),
-                new SideSetup("blue", new[] { new BrigadeSetup(None, new BattleOfficerSetup("generic", At(400, 400), default, playerControlled: true)) }),
+                new SideSetup("blue", new[] { new BrigadeSetup(None.OrBystander(500, -500), new BattleOfficerSetup("generic", At(400, 400), default, playerControlled: true)) }),
                 one.Map),
             SectionTypeTable.LoadShipped(), TestHits.Shipped, TestHits.Rules, one.Log, 0);
 

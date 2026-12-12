@@ -184,8 +184,9 @@ namespace WeirdWar.Core.Simulation
                 if (side.Health[i] == 0) destroyed++;
                 // Points are the percentage of full health lost, to the nearest whole, halves up (BIN-026).
                 var full = side.Types[i].Health;
-                LoseMorale(side, i, (int)((200L * lost + full) / (2L * full)));
-                shaken[i] = true;
+                var points = (int)((200L * lost + full) / (2L * full));
+                LoseMorale(side, i, points);
+                shaken[i] = points > 0;
             }
 
             for (var i = 0; i < side.Count; i++)
@@ -197,7 +198,7 @@ namespace WeirdWar.Core.Simulation
                     shaken[i] = true;
                 }
 
-                // Only after a morale-changing event (MOR-010).
+                // Only after an event that lowers morale (MOR-010).
                 var chance = shaken[i] ? RoutChance(side.Morale[i]) : 0;
                 if (chance > 0 && random.NextInt(100) < chance) side.Routed[i] = true;
             }
@@ -213,13 +214,13 @@ namespace WeirdWar.Core.Simulation
 
         private static void LoseMorale(SideState side, int i, int points) => side.Morale[i] = Math.Max(0, side.Morale[i] - points);
 
-        /// <summary>An escaped routed Section keeps no more than P-VIC-01 of full health, rounded as BIN-028, at least 1 (VIC-003).</summary>
+        /// <summary>An escaped routed Section keeps no more than P-VIC-01 of full health, rounded up, at least 1 (VIC-003).</summary>
         private void CutRoutedHealth(SideState side)
         {
             for (var i = 0; i < side.Count; i++)
             {
                 if (!side.Routed[i]) continue;
-                var most = Math.Max(1, (int)Math.Round(side.Types[i].Health * _routedHealth, MidpointRounding.AwayFromZero));
+                var most = RoutRules.Cap(side.Types[i].Health, _routedHealth);
                 side.Health[i] = Math.Min(side.Health[i], most);
             }
         }

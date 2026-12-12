@@ -14,7 +14,7 @@ namespace WeirdWar.Unity
 {
     /// <summary>
     /// The greybox battle scene: flat-shaded shapes with name labels, seen from behind the player's Officer
-    /// (PCH-001), from straight above in the tactical view (CMD-001), or by a fixed camera over the whole map when asked for or when the player has no Officer (PCH-006).
+    /// (PCH-001), from straight above in the tactical view (CMD-001), or by a fixed camera over the whole map when asked for or before an Officer is chosen. With no Officer left, only the tactical view is shown (PCH-006).
     /// It reads the battle through <see cref="SkirmishSession"/>, passes input to <see cref="OfficerControls"/> and
     /// holds no rules (DLV-012). Battle X is world X and battle Y is
     /// world Z, in metres.
@@ -39,6 +39,20 @@ namespace WeirdWar.Unity
         public const string TargetName = "target-line";
         public const string HelpName = "order-help";
 
+        public const string BackdropObjectName = "backdrop";
+        public const string BackdropLabelName = "backdrop-name";
+        public const string ContinueName = "battle-continue";
+
+        public const string DeployName = "deploy";
+        public const string DeployTextName = "deploy-text";
+        public const string DeployFinishName = "deploy-finish";
+        public const string DeployRefusalName = "deploy-refusal";
+        public const string ZoneName = "deployment-zone";
+
+        public const string TimeName = "time";
+        public const string TimeTextName = "time-text";
+        public const string TimeButtonName = "time-toggle";
+
         /// <summary>An order button is this followed by the <see cref="TacticalOrder"/>.</summary>
         public const string OrderName = "order-";
 
@@ -56,6 +70,8 @@ namespace WeirdWar.Unity
         private const int OfficerMark = 0xf4e070;
         private const int Background = 0x121218;
         private const int AimLine = 0x40f0f0;
+        private const int BackdropColour = 0x9a9aa8;
+        private const int ZoneColour = 0x8fa8a0;
         // Level with the Officer's head, so it shows above the Officer on screen, and thin.
         private const float AimHeight = BattleView.OfficerHeight;
         private const float AimWidth = 0.1f;
@@ -76,6 +92,10 @@ namespace WeirdWar.Unity
         private Transform targetLine;
         private bool overviewOnly;
         private bool running;
+        // Set for a campaign battle: what Continue does once it is decided.
+        private Action ended;
+        private Label backdrop;
+        private Transform zone;
 
         /// <summary>The player's controls of the battle shown.</summary>
         public OfficerControls Controls { get; private set; }
@@ -95,6 +115,10 @@ namespace WeirdWar.Unity
             overlay.Clear();
             overlay.pickingMode = PickingMode.Ignore;
             overlay.style.flexGrow = 1;
+            // The campaign screen's own size and fill would hide the battlefield.
+            overlay.style.width = overlay.style.height = StyleKeyword.Null;
+            overlay.style.backgroundColor = StyleKeyword.Null;
+            overlay.style.fontSize = StyleKeyword.Null;
             overlay.style.unityFontDefinition = FontDefinition.FromSDFFont(PixelStyle.Font);
             world = new GameObject("battlefield").transform;
             world.SetParent(transform, false);
@@ -110,11 +134,51 @@ namespace WeirdWar.Unity
                 Slab(low ? LowCoverName : TallCoverName, GroundRect.Between(cover.Min, cover.Max), 0,
                     low ? BattleView.LowCoverHeight : BattleView.TallCoverHeight, low ? LowCover : TallCover);
             }
+            // BMP-007: seen, but off the battlefield; nothing in the battle knows of it.
+            backdrop = null;
+            if (session.Backdrop != null)
+            {
+                Slab(BackdropObjectName, BattleView.Backdrop(map), -1, BattleView.BackdropHeight + 1, BackdropColour);
+                backdrop = Box(overlay, BackdropLabelName, Background);
+                backdrop.text = session.Backdrop;
+            }
+            // DEP-009: flat on the ground, under the cover; shown only while deploying.
+            zone = null;
+            if (Tactical.Zone is GroundRect strip) zone = Slab(ZoneName, strip, 0, 0.02f, ZoneColour);
             aimLine = Shape(world, AimName, "Cube.fbx");
             aimLine.GetComponent<MeshRenderer>().sharedMaterial = Material(AimLine, true, 0, 1);
             targetLine = Shape(world, TargetName, "Cube.fbx");
             targetLine.GetComponent<MeshRenderer>().sharedMaterial = Material(TargetLine, true, 0, 1);
             Draw();
+        }
+
+        /// <summary>
+        /// A campaign battle (SCR-007): shown, and played by the clock if live. Once decided, Continue calls
+        /// <paramref name="finished"/>.
+        /// </summary>
+        public void Fight(SkirmishSession battle, Camera camera, VisualElement root, bool live, Action finished)
+        {
+            ended = finished;
+            Show(battle, camera, root);
+            running = live;
+        }
+
+        /// <summary>Takes the battlefield away and frees the mouse. The component is then done with.</summary>
+        public void Close()
+        {
+            session = null;
+            Remove(world.gameObject);
+            foreach (var material in materials.Values) Remove(material);
+            UnityEngine.Cursor.lockState = CursorLockMode.None;
+            UnityEngine.Cursor.visible = true;
+            Remove(this);
+        }
+
+        // EditMode tests cannot use Destroy.
+        private static void Remove(UnityEngine.Object gone)
+        {
+            if (Application.isPlaying) Destroy(gone);
+            else DestroyImmediate(gone);
         }
 
         /// <summary>The app's run: shows the battle and lets the clock go, or saves a still picture and quits.</summary>
@@ -156,11 +220,12 @@ namespace WeirdWar.Unity
                     yield break;
                 }
             }
-            // "-tactical": the switch, the whole sweep, then a click on the first own Section. The key and the mouse
+            // "-tactical": the switch, the whole sweep, then a click on the first own Section, or
+            // with "-officer" on the uncontrolled Officer. The key and the mouse
             // themselves are the EditMode tests'.
-            if (options.Tactical && !ShowTactical())
+            if (options.Tactical && !ShowTactical(options.Officer))
             {
-                Debug.LogError("The tactical view selected no Section");
+                Debug.LogError("The tactical view selected nothing");
                 Application.Quit(1);
                 yield break;
             }
@@ -203,17 +268,39 @@ namespace WeirdWar.Unity
             CampaignScreen.SaveAndQuit(options.ScreenshotPath);
         }
 
-        private bool ShowTactical()
+        private bool ShowTactical(bool officer)
         {
             Tactical.Update(new OfficerInput { SwitchView = true }, 0, view.aspect);
             Tactical.Update(default, Tactical.Settings.SweepSeconds, view.aspect);
             Draw();
+            var brigades = session.State.Sides[session.OwnSide].Brigades;
+            var section = brigades[0].Sections[0];
+            var other = officer ? brigades.Select(b => b.Officer).First(o => !o.IsPlayerControlled) : null;
+            var at = other?.Position ?? section.Position;
+            ClickGround(new Vector2(SkirmishSession.Metres(at.X), SkirmishSession.Metres(at.Y)),
+                (officer ? BattleView.OfficerHeight : BattleView.UnitHeight) / 2);
+            return officer ? Tactical.SelectedOfficerId == other.Id : Tactical.SelectedSectionId == section.Id;
+        }
+
+        /// <summary>
+        /// Screenshot runs only: picks the first own Section, places it elsewhere in the zone, then clicks outside the
+        /// zone to be refused. True if it all went so.
+        /// </summary>
+        public bool ShowPlacing()
+        {
+            if (!(Tactical.Zone is GroundRect strip)) return false;
             var section = session.State.Sides[session.OwnSide].Brigades[0].Sections[0];
-            var at = view.WorldToViewportPoint(new Vector3(SkirmishSession.Metres(section.Position.X),
-                BattleView.UnitHeight / 2, SkirmishSession.Metres(section.Position.Y)));
-            Tactical.Update(new OfficerInput { Click = true, PointerX = at.x, PointerY = at.y }, 0, view.aspect);
-            Draw();
-            return Tactical.SelectedSectionId == section.Id;
+            ClickGround(new Vector2(SkirmishSession.Metres(section.Position.X), SkirmishSession.Metres(section.Position.Y)),
+                BattleView.UnitHeight / 2);
+            var from = section.Position;
+            // Towards one end of the strip, which is its longer way.
+            ClickGround(strip.Depth > strip.Width
+                ? new Vector2(strip.X, strip.Y + strip.Depth * 0.4f)
+                : new Vector2(strip.X + strip.Width * 0.4f, strip.Y));
+            if (section.Position.Equals(from) || Tactical.Refusal != null) return false;
+            var map = GroundRect.Between(session.State.Map.Min, session.State.Map.Max);
+            ClickGround(new Vector2(map.X, map.Y));
+            return Tactical.Refusal != null;
         }
 
         private void ClickGround(Vector2 metres, float height = 0)
@@ -264,10 +351,10 @@ namespace WeirdWar.Unity
             {
                 var input = OfficerInputReader.Read(Keyboard.current, Mouse.current,
                     new Vector2(view.pixelWidth, view.pixelHeight));
-                // A click on the order buttons is theirs, not one on the ground behind them.
-                var orders = overlay.Q(OrdersName);
-                if (orders != null && orders.worldBound.Contains(new Vector2((float)input.PointerX * overlay.layout.width,
-                        (1 - (float)input.PointerY) * overlay.layout.height)))
+                // A click on the order or time buttons is theirs, not one on the ground behind them.
+                var at = new Vector2((float)input.PointerX * overlay.layout.width,
+                    (1 - (float)input.PointerY) * overlay.layout.height);
+                if (new[] { DeployName, OrdersName, TimeName }.Any(n => overlay.Q(n) is VisualElement panel && panel.worldBound.Contains(at)))
                     input.Click = false;
                 Tactical.Update(input, seconds, view.aspect);
             }
@@ -323,8 +410,22 @@ namespace WeirdWar.Unity
 
             if (!overviewOnly && Tactical.Arrived) Unstack(shown, now);
 
+            if (backdrop != null)
+            {
+                var at = BattleView.Backdrop(session.State.Map);
+                var point = view.WorldToViewportPoint(new Vector3(at.X, BattleView.BackdropHeight, at.Y));
+                backdrop.style.display = point.z > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+                backdrop.style.fontSize = size.TextPixels;
+                backdrop.style.left = Length.Percent(point.x * 100);
+                backdrop.style.top = Length.Percent((1 - point.y) * 100);
+                backdrop.style.translate = new Translate(Length.Percent(-50), Length.Percent(-100));
+            }
+
+            if (zone != null) zone.gameObject.SetActive(Tactical.Deploying);
+            DrawDeployment(size.TextPixels);
             DrawPicker(size.TextPixels);
             DrawOrders(size.TextPixels);
+            DrawTime(size.TextPixels);
             DrawRoute();
             DrawTarget();
 
@@ -336,8 +437,19 @@ namespace WeirdWar.Unity
                 box.style.left = Length.Percent(50);
                 box.style.top = Length.Percent(50);
                 box.style.translate = new Translate(Length.Percent(-50), Length.Percent(-50));
+                if (ended != null)
+                {
+                    var next = PickButton(ContinueName, "CONTINUE", () => ended());
+                    next.style.position = Position.Absolute;
+                    next.style.fontSize = size.TextPixels;
+                    next.style.left = Length.Percent(50);
+                    next.style.top = Length.Percent(60);
+                    next.style.translate = new Translate(Length.Percent(-50), 0);
+                    overlay.Add(next);
+                }
             }
             overlay.Q(ResultName)?.BringToFront();
+            overlay.Q(ContinueName)?.BringToFront();
         }
 
         // CMD-017: from straight above, labels are moved off the Units and each other. Their sizes are known once they
@@ -397,11 +509,48 @@ namespace WeirdWar.Unity
             }
         }
 
+        // DEP-001: what to do, why the last placing was refused and the button that finishes, at the left, clear of
+        // the map.
+        private void DrawDeployment(int textPixels)
+        {
+            var panel = overlay.Q(DeployName);
+            if (overviewOnly || !Tactical.Deploying)
+            {
+                panel?.RemoveFromHierarchy();
+                return;
+            }
+            if (panel == null)
+            {
+                panel = new VisualElement { name = DeployName, pickingMode = PickingMode.Ignore };
+                panel.style.position = Position.Absolute;
+                panel.style.left = Length.Percent(1);
+                panel.style.top = Length.Percent(35);
+                panel.style.width = Length.Percent(24);
+                panel.style.alignItems = Align.FlexStart;
+                overlay.Add(panel);
+                Line(panel, DeployTextName);
+                panel.Add(PickButton(DeployFinishName, "FINISH DEPLOYING", () =>
+                {
+                    Tactical.FinishDeploying();
+                    Draw();
+                }));
+                Line(panel, DeployRefusalName);
+            }
+            panel.Query<TextElement>().ForEach(t => t.style.fontSize = textPixels);
+            var selected = session.Labels.Where(l => l.Key == Tactical.SelectedKey).Select(l => l.Text).FirstOrDefault();
+            panel.Q<Label>(DeployTextName).text = "DEPLOY\n" + (selected == null
+                ? "Click a Section of yours"
+                : selected + "\nClick in the zone: place\nRight click: deselect");
+            var refusal = panel.Q<Label>(DeployRefusalName);
+            refusal.text = Tactical.Refusal ?? "";
+            refusal.style.display = Tactical.Refusal == null ? DisplayStyle.None : DisplayStyle.Flex;
+        }
+
         // CMD-013: the selection's current order, the orders it may be given and why the last was refused.
         private void DrawOrders(int textPixels)
         {
             var panel = overlay.Q(OrdersName);
-            if (overviewOnly || !Tactical.Arrived || Tactical.SelectedKey == null)
+            if (overviewOnly || !Tactical.Arrived || Tactical.Deploying || Tactical.SelectedKey == null)
             {
                 panel?.RemoveFromHierarchy();
                 return;
@@ -434,7 +583,7 @@ namespace WeirdWar.Unity
                 Line(panel, RefusalName);
             }
             panel.Query<TextElement>().ForEach(t => t.style.fontSize = textPixels);
-            // CMD-018: an Officer is not offered every order.
+            // Only what the selection is offered.
             foreach (TacticalOrder order in Enum.GetValues(typeof(TacticalOrder)))
                 panel.Q(OrderName + order).style.display =
                     Tactical.Offered.Contains(order) ? DisplayStyle.Flex : DisplayStyle.None;
@@ -443,11 +592,42 @@ namespace WeirdWar.Unity
             panel.Q<Label>(HelpName).text =
                 Tactical.Awaiting == TacticalOrder.TargetGround ? "Click the ground to target\nRight click: cancel"
                 : Tactical.Awaiting == TacticalOrder.Protect ? "Click an ally to protect\nRight click: cancel"
-                : Tactical.SelectedOfficerId != null ? "Click the ground: move\nHold Shift: sprint\nRight click: deselect"
                 : "Click the ground: move\nClick an enemy: target\nHold Shift: sprint\nRight click: deselect";
             var refusal = panel.Q<Label>(RefusalName);
             refusal.text = Tactical.Refusal ?? "";
             refusal.style.display = Tactical.Refusal == null ? DisplayStyle.None : DisplayStyle.Flex;
+        }
+
+        // CMD-002: whether time is running, and the button for it, at the right and clear of the map.
+        private void DrawTime(int textPixels)
+        {
+            var panel = overlay.Q(TimeName);
+            if (overviewOnly || !Tactical.Arrived || Tactical.Deploying || session.Result != null)
+            {
+                panel?.RemoveFromHierarchy();
+                return;
+            }
+            if (panel == null)
+            {
+                panel = new VisualElement { name = TimeName, pickingMode = PickingMode.Ignore };
+                panel.style.position = Position.Absolute;
+                panel.style.right = Length.Percent(1);
+                panel.style.top = Length.Percent(35);
+                panel.style.alignItems = Align.FlexEnd;
+                overlay.Add(panel);
+                Line(panel, TimeTextName);
+                panel.Add(PickButton(TimeButtonName, "", () =>
+                {
+                    Tactical.ToggleTime();
+                    Draw();
+                }));
+            }
+            panel.Query<TextElement>().ForEach(t => t.style.fontSize = textPixels);
+            var text = panel.Q<Label>(TimeTextName);
+            text.text = Tactical.TimeRunning ? "TIME RUNNING" : "PAUSED";
+            text.style.backgroundColor = (Color)Colour(Tactical.TimeRunning ? OfficerMark : Background);
+            text.style.color = Tactical.TimeRunning ? (Color)Colour(Background) : (Color)PixelStyle.Text;
+            panel.Q<Button>(TimeButtonName).text = Tactical.TimeRunning ? "Pause (Space)" : "Resume (Space)";
         }
 
         private static Label Line(VisualElement parent, string name)
@@ -482,7 +662,7 @@ namespace WeirdWar.Unity
             }
         }
 
-        // CMD-026: from the selected Section to the Section it targets, wherever both now are.
+        // CMD-026, CMD-018: from the selected Section or Officer to the Section it targets, wherever both now are.
         private void DrawTarget()
         {
             var line = overviewOnly ? null : Tactical.TargetLine;
@@ -549,7 +729,7 @@ namespace WeirdWar.Unity
             var map = session.State.Map;
             var middle = GroundRect.Between(map.Min, map.Max);
             view.orthographic = true;
-            view.orthographicSize = BattleView.CameraHalfHeight(map, view.aspect);
+            view.orthographicSize = BattleView.CameraHalfHeight(map, view.aspect, session.Backdrop != null);
             view.transform.rotation = Quaternion.Euler(BattleView.CameraPitch, 0, 0);
             view.transform.position = new Vector3(middle.X, 0, middle.Y) - view.transform.forward * 200;
         }
@@ -582,12 +762,13 @@ namespace WeirdWar.Unity
             mark.GetComponent<MeshRenderer>().sharedMaterial = Material(OfficerMark, true, 0);
         }
 
-        private void Slab(string name, GroundRect rect, float bottom, float height, int colour)
+        private Transform Slab(string name, GroundRect rect, float bottom, float height, int colour)
         {
             var slab = Shape(world, name, "Cube.fbx");
             slab.localPosition = new Vector3(rect.X, bottom + height / 2, rect.Y);
             slab.localScale = new Vector3(rect.Width, height, rect.Depth);
             slab.GetComponent<MeshRenderer>().sharedMaterial = Material(colour);
+            return slab;
         }
 
         // Built from meshes rather than CreatePrimitive, which wants the physics module for its colliders.

@@ -208,10 +208,10 @@ Start with `open src/WeirdWar.Unity/Builds/WeirdWar.app --args -skirmish`.
 - [ ] The other Officer is run by the AI.
 
 ## 20. Tactical view (CMD-001, CMD-002, CMD-017, PCH-011)
-Start with `open src/WeirdWar.Unity/Builds/WeirdWar.app --args -skirmish` and choose an Officer. Tab switches the view; in the tactical view a left click selects one of your Sections. With one selected, a left click on the ground adds a waypoint (hold Shift to sprint), X stops, C clears waypoints, F falls back (or use the buttons at the left) and a right click deselects. A left click on an enemy Section targets it; G then a click targets ground; P then a click on one of your Sections protects it. A left click on your other Officer (the one you did not choose) selects it; it takes the move, X, C and F orders only.
+Start with `open src/WeirdWar.Unity/Builds/WeirdWar.app --args -skirmish` and choose an Officer. Tab switches the view; in the tactical view a left click selects one of your Sections. With one selected, a left click on the ground adds a waypoint (hold Shift to sprint), X stops, C clears waypoints, F falls back (or use the buttons at the left) and a right click deselects. A left click on an enemy Section targets it; G then a click targets ground; P then a click on one of your Sections protects it. A left click on your other Officer (the one you did not choose) selects it; it takes the same orders as a Section.
 - [ ] The sweep feels smooth and not too slow.
 - [ ] The top-down view is easy to read, with your edge at the bottom.
-- [ ] Nothing moves while the view is up or sweeping, and the battle carries on once the camera is back.
+- [ ] Nothing moves while the view is paused or sweeping, and the battle carries on once the camera is back.
 - [ ] The selected Section's label stands out; right-clicking clears it.
 - [ ] Holding W while pressing Tab does not leave the Officer walking afterwards.
 - [ ] Selecting and ordering is quick and clear.
@@ -221,8 +221,28 @@ Start with `open src/WeirdWar.Unity/Builds/WeirdWar.app --args -skirmish` and ch
 - [ ] The red line to a targeted Section is clear against the ground and units.
 - [ ] After G or P, it is clear that a click is awaited.
 - [ ] Your other Officer is easy to click and order; your own Officer cannot be selected.
+- [ ] An Officer is easy to pick out and click when standing among Sections.
+- [ ] The red line from your other Officer to its target is clear.
 
-## 21. Notes and Feedback
+In the tactical view, Space (or the button at the right) resumes and pauses time.
+- [ ] It is clear whether time is running.
+- [ ] While time runs, your Officer moves and fires on its own; Tab gives it back to you.
+- [ ] Pressing the time button does not also add a waypoint.
+- [ ] If both your Officers die (hard to force), the tactical view opens, paused, Tab does nothing, and Sections can still be ordered with time running or paused.
+
+## 21. Fighting a campaign battle (BIN-029, SCR-007, BMP-007)
+In the campaign, attack an enemy Brigade and have the defender choose Fight; name any reinforcements or none.
+- [ ] A screen both players can look at asks which side to play, and neither side's cards show.
+- [ ] Picking a side opens the deployment screen at once: the map from above, your zone as a strip along your own edge, and nothing moving or firing.
+- [ ] The zone is easy to tell from the ground, and cover inside it still shows.
+- [ ] Clicking one of your Sections marks it; clicking in the zone moves it there; clicking outside says why not; right click deselects.
+- [ ] FINISH DEPLOYING goes behind your Officer, the zone goes, and the other side fights back.
+- [ ] A battle where the sides come from north and south (a map longer than it is wide) is framed well, also in the tactical view (Tab).
+- [ ] A battle at an ST shows it beside the battlefield, named, and nobody can walk to it.
+- [ ] When the battle is decided, the result and Continue show, the mouse is free, and Continue returns to the campaign with the losses applied.
+- [ ] A second battle in the same game opens cleanly.
+
+## 22. Notes and Feedback
 - resolution too small still - fonts aren't showing well. I am thinking a map zoom function would be good.
 - hex highlighting for movement is too much - it should be more muted.
 - the number of cards you're allowed in your hand is not visible anywhere - can we add "5/8" after where it says "CARDS"

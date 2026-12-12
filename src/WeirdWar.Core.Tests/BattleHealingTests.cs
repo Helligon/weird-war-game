@@ -71,6 +71,29 @@ public class BattleHealingTests
         Assert.Equal(Fixed.FromInt(8), Section(state, 0).Health);
     }
 
+    [Fact]
+    public void ROS_009_a_section_that_started_damaged_is_healed_no_higher_than_its_starting_health()
+    {
+        // Starts at 6 of 10, then loses 2.
+        var state = Battle(others: Setup("riflemen", 6, 0, 5));
+        Hurt(state, 2, 2);
+
+        Run(state, 5 * Second);
+
+        Assert.Equal(Fixed.FromInt(6), Section(state, 2).Health);
+    }
+
+    [Fact]
+    public void ROS_009_healing_a_part_point_stops_at_the_starting_health()
+    {
+        var state = Battle(others: Setup("riflemen", 6, 0, 5));
+        Section(state, 2).Damage(Fixed.One / Fixed.FromInt(2));
+
+        Run(state, 5 * Second);
+
+        Assert.Equal(Fixed.FromInt(6), Section(state, 2).Health);
+    }
+
     [Theory]
     [InlineData(10, 7)]
     [InlineData(11, 6)]
@@ -128,7 +151,8 @@ public class BattleHealingTests
     [Fact]
     public void ROS_009_a_medic_heals_itself()
     {
-        var state = Battle(medicHealth: 3);
+        var state = Battle();
+        Hurt(state, 1, 3);
 
         Run(state, Second);
 
@@ -162,7 +186,8 @@ public class BattleHealingTests
     {
         var state = Battle();
         Hurt(state, 0, 4);
-        Section(state, 0).Escape(Fixed.One);
+        Section(state, 0).Escape(new WeirdWar.Core.Simulation.RoutRules(
+            ParameterTable.Parse("P-MOR-02 = 20\nP-MOR-03 = 5\nP-MOR-08 = 0\nP-VIC-01 = 1\nP-VIC-03 = 2"))); // a cap that cuts nothing
 
         Run(state, Second);
 
@@ -200,6 +225,21 @@ public class BattleHealingTests
             BattleSettings.Parse(Json.Replace(value, other)), SectionTypeTable.LoadShipped(), TestHits.Shipped, TestHits.Rules));
 
         Assert.Equal(BattleLogError.DataMismatch, error.Error);
+    }
+
+    [Fact]
+    public void MUL_017_ROS_009_the_hash_covers_starting_health()
+    {
+        var full = Battle(others: Setup("riflemen", 10, 0, 5));
+        var damaged = Battle(others: Setup("riflemen", 8, 0, 5));
+        // Both end with 6 health and 4 lost, with different limits on healing.
+        Hurt(full, 2, 4);
+        Hurt(damaged, 2, 4);
+        Section(damaged, 2).Restore(Fixed.FromInt(2));
+
+        Assert.Equal(Section(full, 2).Health, Section(damaged, 2).Health);
+        Assert.Equal(Section(full, 2).Morale, Section(damaged, 2).Morale);
+        Assert.NotEqual(full.ComputeHash(), damaged.ComputeHash());
     }
 
     [Fact]

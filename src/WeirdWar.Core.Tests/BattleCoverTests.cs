@@ -12,7 +12,7 @@ public class BattleCoverTests
         "\"weapons\":{\"riflemen\":\"rifle\",\"officer\":\"rifle\"}," +
         "\"P-CMD-05\":{\"rifle\":100},\"P-CMD-06\":{\"rifle\":60},\"P-CMD-07\":{\"rifle\":0},\"P-CMD-08\":0," +
         "\"P-CMD-11\":{\"rifle\":1},\"P-CMD-12\":50,\"P-CMD-13\":{\"rifle\":3},\"P-CMD-14\":200,\"P-CMD-15\":500,\"P-DAI-02\":6,\"P-DAI-03\":2,\"P-DAI-05\":30,\"P-DAI-06\":200," +
-        "\"P-HIE-05\":20,\"P-MOR-05\":{\"well-supplied\":10,\"overextended\":-10,\"casualty\":-1,\"casualty-health-percent\":2,\"friendly-destroyed\":-10,\"friendly-routed\":-5,\"enemy-destroyed\":5,\"officer-death\":-10,\"nearby\":20,\"cover-recovery-factor\":2},\"P-MOR-06\":1,\"P-MOR-09\":5,\"P-PCH-01\":20,\"P-ROS-02\":{\"health-per-minute\":60,\"reach\":10},\"P-HIE-02\":{\"officer\":6}}";
+        "\"P-HIE-05\":20,\"P-DEP-03\":120,\"P-DEP-05\":60,\"P-MOR-05\":{\"well-supplied\":10,\"overextended\":-10,\"casualty\":-1,\"casualty-health-percent\":2,\"friendly-destroyed\":-10,\"friendly-routed\":-5,\"enemy-destroyed\":5,\"officer-death\":-10,\"nearby\":20,\"cover-recovery-factor\":2},\"P-MOR-06\":1,\"P-MOR-09\":5,\"P-MOR-10\":3,\"P-PCH-01\":20,\"P-ROS-02\":{\"health-per-minute\":60,\"reach\":10},\"P-HIE-02\":{\"officer\":6}}";
 
     private static FixedVector2 At(int x, int y) => new(Fixed.FromInt(x), Fixed.FromInt(y));
 
@@ -24,8 +24,8 @@ public class BattleCoverTests
         new("riflemen", SectionTypeTable.LoadShipped().Get("riflemen").Health, At(x, 0), default);
 
     private static BattleSetup Setup(SectionSetup[] red, SectionSetup[] blue, FixedVector2? blueOfficer, CoverObject[] cover) =>
-        new(new SideSetup("red", new[] { new BrigadeSetup(red, new BattleOfficerSetup("generic", At(-400, -400), default, playerControlled: true)) }),
-            new SideSetup("blue", new[] { new BrigadeSetup(blue, new BattleOfficerSetup("generic", blueOfficer ?? At(400, 400), default, playerControlled: true)) }),
+        new(new SideSetup("red", new[] { new BrigadeSetup(red.OrBystander(-500, 500), new BattleOfficerSetup("generic", At(-400, -400), default, playerControlled: true)) }),
+            new SideSetup("blue", new[] { new BrigadeSetup(blue.OrBystander(500, -500), new BattleOfficerSetup("generic", blueOfficer ?? At(400, 400), default, playerControlled: true)) }),
             new BattleMap(At(-500, -500), At(500, 500), BattleEdge.West, BattleEdge.East, cover));
 
     private static BattleState Battle(BattleSetup setup, string json = Json) =>
@@ -107,10 +107,63 @@ public class BattleCoverTests
     [InlineData(21, 23, -6, 6)]  // behind the target
     [InlineData(18, 22, 1, 3)]   // beside the shot's line
     [InlineData(14, 16, -6, 6)]  // crossed, but more than P-CMD-04 from the target
+    [InlineData(1, 2, -6, 6)]    // next to the shooter only
     public void HIE_017_a_target_gets_no_extra_defence_from_low_cover_not_both_crossed_and_next_to_it(
         int fromX, int toX, int fromY, int toY)
     {
         AssertRifle(1m - OwnDefence, Taken(Block(CoverHeight.Low, fromX, toX, fromY, toY)));
+    }
+
+    [Theory]
+    [InlineData(12, 28)] // deeper than P-CMD-04 from every edge
+    [InlineData(20, 28)] // on its edge, so the shot lands before reaching the block
+    public void HIE_017_a_target_inside_low_cover_hit_from_outside_it_gets_P_HIE_05(int fromX, int toX)
+    {
+        AssertRifle(1m - OwnDefence - 0.20m, Taken(Block(CoverHeight.Low, fromX, toX, -8, 8)));
+    }
+
+    [Theory]
+    [InlineData(2, 28)] // the shooter is next to the block the target is inside
+    [InlineData(3, 22)]
+    public void HIE_017_a_target_inside_low_cover_the_shooter_is_only_next_to_gets_P_HIE_05(int fromX, int toX)
+    {
+        AssertRifle(1m - OwnDefence - 0.20m, Taken(Block(CoverHeight.Low, fromX, toX)));
+    }
+
+    [Fact]
+    public void HIE_017_a_shot_from_inside_the_targets_low_cover_meets_no_extra_defence()
+    {
+        AssertRifle(1m - OwnDefence, Taken(Block(CoverHeight.Low, -1, 28)));
+    }
+
+    [Theory]
+    [InlineData(-1, 1)]  // the shooter is inside it
+    [InlineData(-1, 17)] // inside it, with the target next to it
+    public void HIE_017_the_shooters_own_low_cover_gives_its_target_no_bonus(int fromX, int toX)
+    {
+        AssertRifle(1m - OwnDefence, Taken(Block(CoverHeight.Low, fromX, toX)));
+    }
+
+    [Theory]
+    [InlineData(0, 20)]
+    [InlineData(20, 0)]
+    public void HIE_017_two_sections_next_to_one_low_wall_both_get_P_HIE_05(int from, int to)
+    {
+        // Exactly P-CMD-04 from both sides.
+        var state = Battle(Setup(new[] { new SectionSetup("riflemen", 2, At(from, 0), default) },
+            new[] { new SectionSetup("riflemen", 2, At(to, 0), default) }, null,
+            new[] { Block(CoverHeight.Low, 3, 17) }));
+        var shot = Fire(state, 0, At(to, 0));
+
+        Assert.Same(state.Sections.Last(), shot.Section);
+        Assert.Equal(Fixed.FromRatio(20, 100), shot.LowCoverDefence);
+    }
+
+    [Fact]
+    public void HIE_017_the_targets_other_low_cover_still_counts_when_the_shooter_has_its_own()
+    {
+        AssertRifle(1m - OwnDefence - 0.20m,
+            Taken(Block(CoverHeight.Low, 1, 2), Block(CoverHeight.Low, 18, 19)));
     }
 
     [Fact]
@@ -139,10 +192,10 @@ public class BattleCoverTests
     public void HIE_017_an_officers_shot_meets_the_same_low_cover_defence()
     {
         var state = Battle(new BattleSetup(
-            new SideSetup("red", new[] { new BrigadeSetup(Array.Empty<SectionSetup>(), new BattleOfficerSetup("generic", At(0, 0), default, playerControlled: true)) }),
+            new SideSetup("red", new[] { new BrigadeSetup(new[] { TestBystander.At(-500, 500) }, new BattleOfficerSetup("generic", At(0, 0), default, playerControlled: true)) }),
             new SideSetup("blue", new[] { new BrigadeSetup(new[] { Rifles(20) }, new BattleOfficerSetup("generic", At(400, 400), default, playerControlled: true)) }),
             new BattleMap(At(-500, -500), At(500, 500), BattleEdge.West, BattleEdge.East, Block(CoverHeight.Low, 18, 19))));
-        var target = state.Sections.Single();
+        var target = state.Sides[1].Brigades[0].Sections[0];
         var before = target.Health;
         Assert.True(state.ApplyCommand(new OfficerFireCommand(0)).Accepted);
 

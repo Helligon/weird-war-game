@@ -308,6 +308,142 @@ public class TacticalViewTests
         Assert.Null(view.Camera(Aspect));
     }
 
+    private static void Kill(IEnumerable<BattleSide> sides)
+    {
+        // Damage is the core's own, and no command kills.
+        var damage = typeof(BattleOfficer).GetMethod("Damage", System.Reflection.BindingFlags.Instance
+            | System.Reflection.BindingFlags.NonPublic)!;
+        foreach (var officer in sides.SelectMany(s => s.Brigades).Select(b => b.Officer))
+            damage.Invoke(officer, new object[] { officer.Health });
+    }
+
+    [Fact]
+    public void CMD_002_time_is_resumed_and_paused_again_with_the_view_open()
+    {
+        var (session, _, view) = Start();
+        Open(session, view);
+        Assert.False(view.TimeRunning);
+        var step = session.State.Step;
+
+        Play(session, view, new OfficerInput { ToggleTime = true });
+        Play(session, view, default, 60);
+
+        Assert.True(view.IsOpen);
+        Assert.True(view.TimeRunning);
+        Assert.True(session.State.Step > step);
+        Play(session, view, new OfficerInput { ToggleTime = true });
+        var stopped = session.State.Step;
+        Play(session, view, default, 60);
+        Assert.False(view.TimeRunning);
+        Assert.Equal(stopped, session.State.Step);
+    }
+
+    [Fact]
+    public void CMD_002_time_cannot_be_toggled_in_third_person_and_a_reopened_view_is_paused()
+    {
+        var (session, _, view) = Start();
+        Assert.Empty(view.ToggleTime());
+        Assert.False(view.TimeRunning);
+        Open(session, view);
+        view.ToggleTime();
+
+        Play(session, view, new OfficerInput { SwitchView = true });
+        Assert.False(view.TimeRunning);
+        // CMP-005: paused until the camera is back.
+        Assert.True(session.Runner.Paused);
+        Play(session, view, default, 60);
+        Open(session, view);
+
+        Assert.False(view.TimeRunning);
+        Assert.True(session.Runner.Paused);
+    }
+
+    [Fact]
+    public void CMD_004_the_Officer_is_handed_to_the_AI_when_time_runs_and_taken_back_on_leaving_by_command()
+    {
+        var (session, controls, view) = Start();
+        Open(session, view);
+        var officer = controls.Officer!;
+        Assert.False(officer.IsHandedOver);
+
+        var resumed = Play(session, view, new OfficerInput { ToggleTime = true });
+        Assert.IsType<OfficerHandOverCommand>(Assert.Single(resumed));
+        Assert.True(officer.IsHandedOver);
+        Assert.Empty(Play(session, view, new OfficerInput { ToggleTime = true }));
+        Assert.Empty(Play(session, view, new OfficerInput { ToggleTime = true }));
+        var left = Play(session, view, new OfficerInput { SwitchView = true });
+
+        Assert.IsType<OfficerTakeBackCommand>(Assert.Single(left));
+        Assert.False(officer.IsHandedOver);
+        Assert.Equal(new[] { "OfficerHandOverCommand", "OfficerTakeBackCommand" },
+            session.State.Log.Select(e => e.Command.GetType().Name).Where(n => n.Contains("Over") || n.Contains("Back")));
+    }
+
+    [Fact]
+    public void CMD_004_PCH_001_taking_the_Officer_back_aims_where_it_now_faces()
+    {
+        var (session, controls, view) = Start();
+        Open(session, view);
+        var officer = controls.Officer!;
+        Play(session, view, new OfficerInput { ToggleTime = true });
+        // The AI turns the Officer while it has it.
+        var turned = officer.Facing + FixedAngle.FromDegrees(90);
+        Face(officer, turned);
+
+        var sent = Play(session, view, new OfficerInput { SwitchView = true }, 120);
+
+        Assert.DoesNotContain(sent, c => c is OfficerAimCommand);
+        Assert.Equal(turned, controls.Aim);
+        Assert.Equal(turned, officer.Facing);
+    }
+
+    private static void Face(BattleOfficer officer, FixedAngle facing) =>
+        typeof(BattleOfficer).GetProperty(nameof(BattleOfficer.Facing))!.SetValue(officer, facing);
+
+    [Fact]
+    public void PCH_006_CMD_001_with_no_living_Officer_the_tactical_view_opens_paused_and_is_the_only_view()
+    {
+        var (session, _, view) = Start();
+        Play(session, view, default, 10);
+        Kill(new[] { session.State.Sides[session.OwnSide] });
+        var step = session.State.Step;
+
+        view.Update(default, Frame, Aspect);
+
+        Assert.True(view.IsOpen);
+        Assert.True(view.Arrived);
+        Assert.True(session.Runner.Paused);
+        Assert.Equal(90, view.Camera(Aspect)!.Value.Pitch);
+        Play(session, view, new OfficerInput { SwitchView = true }, 60);
+        Assert.True(view.IsOpen);
+        Assert.Equal(step, session.State.Step);
+
+        var section = OwnSections(session)[0];
+        Assert.True(view.Select(section.Id));
+        Assert.NotEmpty(view.Give(TacticalOrder.FallBack));
+        Assert.Null(view.Refusal);
+        Assert.Empty(view.ToggleTime());
+        Play(session, view, default, 60);
+        Assert.True(session.State.Step > step);
+        view.ToggleTime();
+        Assert.True(session.Runner.Paused);
+    }
+
+    [Fact]
+    public void CMD_016_a_selected_Section_destroyed_while_time_runs_is_no_longer_selected()
+    {
+        var (session, _, view) = Start();
+        Open(session, view);
+        var section = OwnSections(session)[0];
+        Assert.True(view.Select(section.Id));
+
+        typeof(BattleSection).GetMethod("Damage", System.Reflection.BindingFlags.Instance
+            | System.Reflection.BindingFlags.NonPublic)!.Invoke(section, new object[] { section.Health });
+
+        Assert.Null(view.SelectedKey);
+        Assert.Empty(view.Offered);
+    }
+
     [Fact]
     public void CMD_017_labels_are_moved_towards_the_middle_until_they_cover_no_Unit_or_other_label()
     {
@@ -338,6 +474,8 @@ public class TacticalViewTests
         Assert.False(LaunchOptions.Parse(new[] { "-skirmish", "-tactical" }).Orders);
         Assert.True(LaunchOptions.Parse(new[] { "-skirmish", "-tactical", "-target" }).Target);
         Assert.False(LaunchOptions.Parse(new[] { "-skirmish", "-tactical" }).Target);
+        Assert.True(LaunchOptions.Parse(new[] { "-skirmish", "-tactical", "-officer" }).Officer);
+        Assert.False(LaunchOptions.Parse(new[] { "-skirmish", "-tactical" }).Officer);
         Assert.True(LaunchOptions.Parse(new[] { "-skirmish", "-tactical" }).Tactical);
         Assert.False(LaunchOptions.Parse(new[] { "-skirmish" }).Tactical);
     }

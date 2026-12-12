@@ -44,6 +44,9 @@ namespace WeirdWar.Screen
         /// <summary>The Protect key went down this frame (tactical view, CMD-010).</summary>
         public bool ProtectOrder;
 
+        /// <summary>The key that resumes or pauses time went down this frame (tactical view, CMD-002).</summary>
+        public bool ToggleTime;
+
         /// <summary>Where the pointer is, 0 to 1 across the view from its left, for the tactical view.</summary>
         public double PointerX;
 
@@ -244,7 +247,16 @@ namespace WeirdWar.Screen
             Officer = now;
             _aimStep = _moveStep = -1;
             _fire = false;
-            if (now != null) _turn = new EasedTurn(Settings.EasingSeconds, now.Facing.Raw / AngleUnits);
+            if (now != null) FaceAsOfficer();
+        }
+
+        /// <summary>
+        /// Points the view the way the Officer now faces, as when it is taken back from the AI, which may have turned it
+        /// (CMD-004, PCH-001).
+        /// </summary>
+        internal void FaceAsOfficer()
+        {
+            if (Officer != null) _turn = new EasedTurn(Settings.EasingSeconds, Officer.Facing.Raw / AngleUnits);
         }
     }
 }

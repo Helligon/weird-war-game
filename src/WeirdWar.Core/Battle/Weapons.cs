@@ -98,7 +98,9 @@ namespace WeirdWar.Core.Battle
             var to = aim - origin;
             // A Unit standing on the aim point fires the way its Section would.
             if (to.Equals(default)) to = aim - shooter.Position;
-            var direction = Stray(state, FixedAngle.Atan2(to.Y, to.X), spread);
+            // The aim can be the Section's own position too, when an enemy stands on it (CMD-010).
+            var way = to.Equals(default) ? shooter.Facing : FixedAngle.Atan2(to.Y, to.X);
+            var direction = Stray(state, way, spread);
             return Resolve(state, new BattleShot(shooter.Id, unit, origin, direction), shooter.Weapon, state.SideOf(shooter));
         }
 
@@ -171,18 +173,21 @@ namespace WeirdWar.Core.Battle
             shot.End = origin + along * nearest;
             if (shot.Kind == ShotHitKind.Unit || shot.Kind == ShotHitKind.Officer) shot.Damage = Fixed.FromInt(weapon.Damage);
             FixedVector2? struck = shot.Section?.UnitPositions[shot.Unit] ?? shot.Officer?.Position;
-            if (struck is FixedVector2 target && CrossedLowCover(state, origin, along, nearest, target))
+            if (struck is FixedVector2 target && InLowCover(state, origin, along, nearest, target))
                 shot.LowCoverDefence = Fixed.FromRatio(state.Settings.LowCoverDefence, 100);
             return shot;
         }
 
-        // Whether the shot, before it stopped, crossed low cover that the target is next to (HIE-017, P-CMD-04).
-        private static bool CrossedLowCover(BattleState state, FixedVector2 origin, FixedVector2 along, Fixed travelled,
+        // Whether low cover protects the target against this shot (HIE-017). Inside a block: any shot from outside it. Next to
+        // one (P-CMD-04): a shot that crossed it before stopping, unless the shooter is inside that block.
+        private static bool InLowCover(BattleState state, FixedVector2 origin, FixedVector2 along, Fixed travelled,
             FixedVector2 target)
         {
             var next = Fixed.FromInt(state.Settings.CoverDistance);
-            return state.Map.Cover.Any(c => c.Height == CoverHeight.Low && c.DistanceToEdge(target) <= next
-                && ToBlock(origin, along, c) is Fixed entered && entered <= travelled);
+            bool Inside(CoverObject c, FixedVector2 point) => c.NearestPoint(point).Equals(point);
+            bool NextTo(CoverObject c, FixedVector2 point) => Inside(c, point) || c.DistanceToEdge(point) <= next;
+            return state.Map.Cover.Any(c => c.Height == CoverHeight.Low && !Inside(c, origin) && (Inside(c, target)
+                || NextTo(c, target) && ToBlock(origin, along, c) is Fixed entered && entered <= travelled));
         }
 
         /// <summary>How far along the line a circle is first met, or null if it is not.</summary>

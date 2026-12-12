@@ -53,33 +53,7 @@ namespace WeirdWar.Core.Battle
                     ["cover"] = map.Cover.Select(c => new object[] { Point(c.Min), Point(c.Max), c.Height.ToString() }).ToList(),
                     ["defences"] = map.Defences.Select(d => new object[] { Point(d.Min), Point(d.Max) }).ToList(),
                 },
-                ["sides"] = state.Setup.Sides.Select(side => new Dictionary<string, object?>
-                {
-                    ["faction"] = side.FactionId,
-                    ["playerChooses"] = side.PlayerChooses,
-                    ["brigades"] = side.Brigades.Select(brigade => new Dictionary<string, object?>
-                    {
-                        ["moraleBonus"] = brigade.DefenderBonus.MoralePoints,
-                        ["defenceBonus"] = brigade.DefenderBonus.DefencePoints,
-                        // Null where the setup gave none, so P-MOR-01 applies.
-                        ["baseMorale"] = brigade.BaseMorale,
-                        ["supply"] = brigade.Supply.ToString(),
-                        ["officer"] = new Dictionary<string, object?>
-                        {
-                            ["id"] = brigade.Officer.OfficerId,
-                            ["position"] = Point(brigade.Officer.Position),
-                            ["facing"] = (long)brigade.Officer.Facing.Raw,
-                            ["player"] = brigade.Officer.PlayerControlled,
-                        },
-                        ["sections"] = brigade.Sections.Select(s => new Dictionary<string, object?>
-                        {
-                            ["type"] = s.TypeId,
-                            ["health"] = s.Health,
-                            ["position"] = Point(s.Position),
-                            ["facing"] = (long)s.Facing.Raw,
-                        }).ToList(),
-                    }).ToList(),
-                }).ToList(),
+                ["sides"] = state.Setup.Sides.Select(Side).ToList(),
                 ["steps"] = state.Step,
                 ["entries"] = state.Log.Select(e => new Dictionary<string, object?>
                 {
@@ -88,6 +62,42 @@ namespace WeirdWar.Core.Battle
                 }).ToList(),
             });
         }
+
+        private static Dictionary<string, object?> Side(SideSetup side)
+        {
+            var json = new Dictionary<string, object?>
+            {
+                ["faction"] = side.FactionId,
+                ["playerChooses"] = side.PlayerChooses,
+                ["brigades"] = side.Brigades.Select(Brigade).ToList(),
+            };
+            // Written only when there is one, so earlier logs are unchanged.
+            if (side.Reinforcement != null) json["reinforcement"] = Brigade(side.Reinforcement);
+            return json;
+        }
+
+        private static Dictionary<string, object?> Brigade(BrigadeSetup brigade) => new Dictionary<string, object?>
+        {
+            ["moraleBonus"] = brigade.DefenderBonus.MoralePoints,
+            ["defenceBonus"] = brigade.DefenderBonus.DefencePoints,
+            // Null where the setup gave none, so P-MOR-01 applies.
+            ["baseMorale"] = brigade.BaseMorale,
+            ["supply"] = brigade.Supply.ToString(),
+            ["officer"] = new Dictionary<string, object?>
+            {
+                ["id"] = brigade.Officer.OfficerId,
+                ["position"] = Point(brigade.Officer.Position),
+                ["facing"] = (long)brigade.Officer.Facing.Raw,
+                ["player"] = brigade.Officer.PlayerControlled,
+            },
+            ["sections"] = brigade.Sections.Select(s => new Dictionary<string, object?>
+            {
+                ["type"] = s.TypeId,
+                ["health"] = s.Health,
+                ["position"] = Point(s.Position),
+                ["facing"] = (long)s.Facing.Raw,
+            }).ToList(),
+        };
 
         /// <summary>
         /// The battle rebuilt from the log and the data, by replaying it (<see cref="BattleState.Replay"/>). Throws
@@ -165,17 +175,21 @@ namespace WeirdWar.Core.Battle
         }
 
         private static SideSetup ReadSide(Dictionary<string, object?> side) =>
-            new SideSetup(Text(side, "faction"), List(Field(side, "brigades")).Select(Object).Select(brigade =>
-            {
-                var officer = Object(Field(brigade, "officer"));
-                var sections = List(Field(brigade, "sections")).Select(Object).Select(s => new SectionSetup(
-                    Text(s, "type"), Int(Field(s, "health")), ReadPoint(Field(s, "position")), ReadAngle(Field(s, "facing"))));
-                return new BrigadeSetup(sections,
-                    new BattleOfficerSetup(Text(officer, "id"), ReadPoint(Field(officer, "position")), ReadAngle(Field(officer, "facing")),
-                        Flag(officer, "player")),
-                    new DefenderBonus(Int(Field(brigade, "moraleBonus")), Int(Field(brigade, "defenceBonus"))),
-                    Field(brigade, "baseMorale") is object morale ? Int(morale) : (int?)null, ReadSupply(Text(brigade, "supply")));
-            }), Flag(side, "playerChooses"));
+            new SideSetup(Text(side, "faction"), List(Field(side, "brigades")).Select(Object).Select(ReadBrigade),
+                Flag(side, "playerChooses"),
+                side.TryGetValue("reinforcement", out var late) ? ReadBrigade(Object(late)) : null);
+
+        private static BrigadeSetup ReadBrigade(Dictionary<string, object?> brigade)
+        {
+            var officer = Object(Field(brigade, "officer"));
+            var sections = List(Field(brigade, "sections")).Select(Object).Select(s => new SectionSetup(
+                Text(s, "type"), Int(Field(s, "health")), ReadPoint(Field(s, "position")), ReadAngle(Field(s, "facing"))));
+            return new BrigadeSetup(sections,
+                new BattleOfficerSetup(Text(officer, "id"), ReadPoint(Field(officer, "position")), ReadAngle(Field(officer, "facing")),
+                    Flag(officer, "player")),
+                new DefenderBonus(Int(Field(brigade, "moraleBonus")), Int(Field(brigade, "defenceBonus"))),
+                Field(brigade, "baseMorale") is object morale ? Int(morale) : (int?)null, ReadSupply(Text(brigade, "supply")));
+        }
 
         private static SupplyState ReadSupply(string text) => text switch
         {
@@ -208,7 +222,10 @@ namespace WeirdWar.Core.Battle
                 "protect" => new ProtectCommand(id, Number(words[2])),
                 "fallback" => new FallBackCommand(id),
                 "place" => new PlaceSectionCommand(id, ReadPair(words[2])),
+                "deployed" => new FinishDeployingCommand(id),
                 "chooseofficer" => new ChooseOfficerCommand(id),
+                "officerhandover" => new OfficerHandOverCommand(id),
+                "officertakeback" => new OfficerTakeBackCommand(id),
                 "officermove" => new OfficerMoveCommand(id, ReadAngle(words[2]), words.Length > 3),
                 "officerstop" => new OfficerStopCommand(id),
                 "officeraim" => new OfficerAimCommand(id, ReadAngle(words[2])),
@@ -217,6 +234,9 @@ namespace WeirdWar.Core.Battle
                 "officerhold" => new OfficerHoldCommand(id),
                 "officerclearwaypoints" => new OfficerClearWaypointsCommand(id),
                 "officerfallback" => new OfficerFallBackCommand(id),
+                "officertarget" => new OfficerTargetCommand(id, Number(words[2])),
+                "officertargetground" => ReadOfficerTargetGround(id, words[2].Split(',')),
+                "officerprotect" => new OfficerProtectCommand(id, Number(words[2])),
                 _ => throw new FormatException("Unknown command \"" + text + "\"."),
             };
             // Anything extra or oddly written does not come back the same.
@@ -243,6 +263,9 @@ namespace WeirdWar.Core.Battle
 
         private static IBattleCommand ReadTargetGround(int id, string[] area) =>
             new TargetGroundCommand(id, new FixedVector2(Raw(area[0]), Raw(area[1])), Raw(area[2]));
+
+        private static IBattleCommand ReadOfficerTargetGround(int id, string[] area) =>
+            new OfficerTargetGroundCommand(id, new FixedVector2(Raw(area[0]), Raw(area[1])), Raw(area[2]));
 
         private static FixedVector2 ReadPair(string text)
         {

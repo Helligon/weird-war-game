@@ -7,7 +7,7 @@ public class BattleReplayTests
 {
     // Pinned (MUL-017): Linux CI and a Mac must both reach it. A deliberate change to the rules, the hashed text or
     // section-types.json moves it; anything else that does is a divergence.
-    private const string PinnedHash = "cb4286850e7e74ab253b7dde550c647bbed2346230a996e256f666f769859003";
+    private const string PinnedHash = "6149d770429b89df981a9744752b10f9e7b2e63d9c8d6a7eaa6c0f1eb2535852";
 
     private const int EndStep = 120;
 
@@ -24,7 +24,7 @@ public class BattleReplayTests
         "\"P-CMD-07\":{\"rifle\":17,\"mg\":43,\"gun\":11,\"pistol\":13},\"P-CMD-08\":29," +
         "\"P-CMD-11\":{\"rifle\":1,\"mg\":2,\"gun\":1,\"pistol\":1},\"P-CMD-12\":70," +
         "\"P-CMD-13\":{\"rifle\":1,\"mg\":1,\"gun\":3,\"pistol\":1},\"P-CMD-14\":170,\"P-CMD-15\":600,\"P-DAI-02\":6,\"P-DAI-03\":2,\"P-DAI-05\":30,\"P-DAI-06\":200," +
-        "\"P-HIE-05\":20,\"P-MOR-05\":{\"well-supplied\":10,\"overextended\":-10,\"casualty\":-1,\"casualty-health-percent\":2,\"friendly-destroyed\":-10,\"friendly-routed\":-5,\"enemy-destroyed\":5,\"officer-death\":-10,\"nearby\":20,\"cover-recovery-factor\":2},\"P-MOR-06\":1,\"P-MOR-09\":5,\"P-PCH-01\":20,\"P-ROS-02\":{\"health-per-minute\":60,\"reach\":10},\"P-HIE-02\":{\"officer\":30}}";
+        "\"P-HIE-05\":20,\"P-DEP-03\":120,\"P-DEP-05\":60,\"P-MOR-05\":{\"well-supplied\":10,\"overextended\":-10,\"casualty\":-1,\"casualty-health-percent\":2,\"friendly-destroyed\":-10,\"friendly-routed\":-5,\"enemy-destroyed\":5,\"officer-death\":-10,\"nearby\":20,\"cover-recovery-factor\":2},\"P-MOR-06\":1,\"P-MOR-09\":5,\"P-MOR-10\":3,\"P-PCH-01\":20,\"P-ROS-02\":{\"health-per-minute\":60,\"reach\":10},\"P-HIE-02\":{\"officer\":30}}";
 
     private static BattleSettings Settings(string json = Json) => BattleSettings.Parse(json);
 
@@ -66,6 +66,8 @@ public class BattleReplayTests
     {
         (0, new ChooseOfficerCommand(0)),
         (0, new PlaceSectionCommand(2, At(-65, 2))),
+        (0, new FinishDeployingCommand(0)),
+        (0, new FinishDeployingCommand(1)),
         (0, new MoveCommand(0, At(-11, -7), At(-3, -1))),
         (0, new MoveCommand(3, true, At(12, -3))),
         (0, new TargetCommand(1, 4)),
@@ -90,6 +92,12 @@ public class BattleReplayTests
         (102, new OfficerHoldCommand(1)),
         (105, new OfficerClearWaypointsCommand(1)),
         (106, new OfficerFallBackCommand(1)),
+        (107, new OfficerTargetCommand(1, 4)),
+        (108, new OfficerTargetGroundCommand(1, At(0, 30), Fixed.FromInt(2))),
+        (109, new OfficerProtectCommand(1, 0)),
+        // The player's Officer is given to the AI and taken back (CMD-004).
+        (110, new OfficerHandOverCommand(2)),
+        (115, new OfficerTakeBackCommand(2)),
     };
 
     private static BattleState Run()

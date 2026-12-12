@@ -1,7 +1,7 @@
 {
   "status": "RB3 greybox skirmish (BMP-010): map size, cover, forces and seed are placeholders to tune. Distances are in metres, facings in degrees anticlockwise from east. The first side's player picks one of its Officers (PCH-002). P-CMD-02 is decided: most Sections a side",
   "seed": "1",
-  "P-CMD-02": 10,
+  "P-CMD-02": 12,
   "ai": { "side": 1, "attacking": false },
   "map": {
     "min": [-60, -40],
