@@ -38,6 +38,8 @@ namespace WeirdWar.Unity
         public const string WaypointName = "waypoint";
         public const string TargetName = "target-line";
         public const string HelpName = "order-help";
+        public const string TracerName = "shot-tracer";
+        public const string HitMarkerName = "hit-marker";
 
         public const string BackdropObjectName = "backdrop";
         public const string BackdropLabelName = "backdrop-name";
@@ -78,6 +80,13 @@ namespace WeirdWar.Unity
         private const float RouteWidth = 0.5f;
         private const int TargetLine = 0xff1010;
         private const float WaypointSize = 2;
+        // CMD-028: a thin pale line from the weapon, and a larger orange square where a shot struck.
+        private const int TracerColour = 0xfff4b0;
+        private const int HitColour = 0xff8a1c;
+        private const float TracerWidth = 0.3f;
+        private const float HitMarkerSize = 3;
+        private readonly List<Transform> tracers = new List<Transform>();
+        private readonly List<Transform> hitMarkers = new List<Transform>();
 
         private readonly Dictionary<string, Label> labels = new Dictionary<string, Label>();
         private readonly List<GameObject> figures = new List<GameObject>();
@@ -428,6 +437,7 @@ namespace WeirdWar.Unity
             DrawTime(size.TextPixels);
             DrawRoute();
             DrawTarget();
+            DrawShots();
 
             if (session.Result is string result && overlay.Q(ResultName) == null)
             {
@@ -677,6 +687,43 @@ namespace WeirdWar.Unity
             targetLine.gameObject.SetActive(line != null);
             if (!(line is var (start, end))) return;
             Stretch(targetLine, new Vector3(start.X, 0.1f, start.Y), new Vector3(end.X, 0.1f, end.Y));
+        }
+
+        // CMD-028: a tracer from each shooter's weapon along its shot, and a marker where one struck. What is shown, and
+        // for how long, is ShotTracers'; the tactical view shows them too, as they are in the world.
+        private void DrawShots()
+        {
+            session.Tracers.Observe(session.State);
+            var shots = session.Tracers.Shown(session.State);
+            var lines = shots.Where(t => t.LineShown).ToList();
+            var marks = shots.Where(t => t.MarkerShown).ToList();
+            Show(tracers, lines.Count, TracerName, TracerColour, 1);
+            Show(hitMarkers, marks.Count, HitMarkerName, HitColour, 2);
+            for (var i = 0; i < lines.Count; i++)
+            {
+                var height = (lines[i].OfficerShot ? BattleView.OfficerHeight : BattleView.UnitHeight) * 0.7f;
+                var from = new Vector3(lines[i].FromX, height, lines[i].FromY);
+                var to = new Vector3(lines[i].ToX, height, lines[i].ToY);
+                tracers[i].localPosition = (from + to) / 2;
+                if (to != from) tracers[i].localRotation = Quaternion.LookRotation(to - from);
+                tracers[i].localScale = new Vector3(TracerWidth, TracerWidth, Vector3.Distance(from, to));
+            }
+            for (var i = 0; i < marks.Count; i++)
+            {
+                hitMarkers[i].localPosition = new Vector3(marks[i].ToX, BattleView.UnitHeight * 0.7f, marks[i].ToY);
+                hitMarkers[i].localScale = Vector3.one * HitMarkerSize;
+            }
+        }
+
+        private void Show(List<Transform> pool, int count, string name, int colour, int over)
+        {
+            while (pool.Count < count)
+            {
+                var mark = Shape(world, name, "Cube.fbx");
+                mark.GetComponent<MeshRenderer>().sharedMaterial = Material(colour, true, 0, over);
+                pool.Add(mark);
+            }
+            for (var i = 0; i < pool.Count; i++) pool[i].gameObject.SetActive(i < count);
         }
 
         private static void Stretch(Transform line, Vector3 from, Vector3 to)

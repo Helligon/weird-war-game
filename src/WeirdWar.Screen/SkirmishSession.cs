@@ -79,7 +79,11 @@ namespace WeirdWar.Screen
         /// <summary>A screenshot position with the battle decided: the player's side has charged and lost.</summary>
         public const string Over = "over";
 
+        /// <summary>A screenshot position the step a shot has struck a Unit or an Officer, with its tracer and marker to show (CMD-028).</summary>
+        public const string Shooting = "shooting";
+
         private const int AdvanceSeconds = 20;
+        private const int ShootingLimitSeconds = 300;
         private const int OverLimitSeconds = 600;
         private const int OverOrderSeconds = 4;
 
@@ -133,7 +137,7 @@ namespace WeirdWar.Screen
         /// <summary>The shipped skirmish, with its seed, run on to the named position by the clock and real commands.</summary>
         public static SkirmishSession Load(string situation)
         {
-            if (situation != Start && situation != Advance && situation != Over)
+            if (situation != Start && situation != Advance && situation != Over && situation != Shooting)
                 throw new ArgumentException("No skirmish situation called " + situation);
             var parameters = ParameterTable.LoadShipped();
             var types = SectionTypeTable.LoadShipped();
@@ -147,7 +151,20 @@ namespace WeirdWar.Screen
             if (situation == Advance)
                 for (var i = 0; i < AdvanceSeconds; i++) session.Runner.Elapse(1_000_000);
             if (situation == Over) session.Charge();
+            if (situation == Shooting) session.PlayToAHit();
             return session;
+        }
+
+        // One step at a time, so that no step's shots are missed, until one has struck a Unit or an Officer.
+        private void PlayToAHit()
+        {
+            var step = 1_000_000 / State.Settings.StepsPerSecond;
+            for (var i = 0; i < ShootingLimitSeconds * State.Settings.StepsPerSecond; i++)
+            {
+                Elapse(step / 1_000_000.0);
+                if (State.Shots.Any(s => s.Kind == ShotHitKind.Unit || s.Kind == ShotHitKind.Officer)) return;
+            }
+            throw new InvalidOperationException("No shot struck anything.");
         }
 
         /// <summary>
@@ -226,7 +243,22 @@ namespace WeirdWar.Screen
             : null;
 
         /// <summary>Passes real time to the battle. Once it has a result it takes no more steps (VIC-006).</summary>
-        public void Elapse(double seconds) => Runner.Elapse((long)(seconds * 1_000_000));
+        public void Elapse(double seconds)
+        {
+            // As the runner did: time cannot go backwards, and NaN is no time at all.
+            if (!(seconds >= 0)) throw new ArgumentOutOfRangeException(nameof(seconds));
+            // In pieces of at most one step, so that each step's shots are seen before the next clears them (CMD-028).
+            var piece = Math.Max(1, 1_000_000 / State.Settings.StepsPerSecond);
+            Tracers.Observe(State);
+            for (var left = (long)(seconds * 1_000_000); left > 0; left -= piece)
+            {
+                Runner.Elapse(Math.Min(left, piece));
+                Tracers.Observe(State);
+            }
+        }
+
+        /// <summary>The shots to draw (CMD-028).</summary>
+        public ShotTracers Tracers { get; } = new ShotTracers();
 
         public static float Metres(Fixed value) => (float)value.Raw / Fixed.One.Raw;
 

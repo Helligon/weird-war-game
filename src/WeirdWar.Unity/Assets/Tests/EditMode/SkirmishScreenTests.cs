@@ -421,5 +421,23 @@ namespace WeirdWar.Unity.Tests
             Assert.Less(Vector3.Distance(new Vector3(pose.X, pose.Height, pose.Y), camera.transform.position), 0.01f);
             Assert.AreEqual(1, Drawn(SkirmishScreen.AimName));
         }
+
+        [Test]
+        public void CMD_028_a_shot_draws_a_tracer_and_a_hit_marker_once_each_even_when_drawn_twice()
+        {
+            var session = Show(SkirmishSession.Shooting);
+            var screen = host.GetComponent<SkirmishScreen>();
+            var shown = session.Tracers.Shown(session.State);
+            var lines = shown.Count(t => t.LineShown);
+            var marks = shown.Count(t => t.MarkerShown);
+            Assert.Greater(marks, 0);
+
+            screen.Draw();
+            screen.Draw();
+
+            var active = host.GetComponentsInChildren<Transform>().Where(t => t.gameObject.activeSelf);
+            Assert.AreEqual(lines, active.Count(t => t.name == SkirmishScreen.TracerName));
+            Assert.AreEqual(marks, active.Count(t => t.name == SkirmishScreen.HitMarkerName));
+        }
     }
 }
