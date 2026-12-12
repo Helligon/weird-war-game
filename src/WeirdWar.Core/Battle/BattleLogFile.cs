@@ -55,6 +55,7 @@ namespace WeirdWar.Core.Battle
                 ["sides"] = state.Setup.Sides.Select(side => new Dictionary<string, object?>
                 {
                     ["faction"] = side.FactionId,
+                    ["playerChooses"] = side.PlayerChooses,
                     ["brigades"] = side.Brigades.Select(brigade => new Dictionary<string, object?>
                     {
                         ["moraleBonus"] = brigade.DefenderBonus.MoralePoints,
@@ -172,7 +173,7 @@ namespace WeirdWar.Core.Battle
                         Flag(officer, "player")),
                     new DefenderBonus(Int(Field(brigade, "moraleBonus")), Int(Field(brigade, "defenceBonus"))),
                     Field(brigade, "baseMorale") is object morale ? Int(morale) : (int?)null, ReadSupply(Text(brigade, "supply")));
-            }));
+            }), Flag(side, "playerChooses"));
 
         private static SupplyState ReadSupply(string text) => text switch
         {
@@ -204,10 +205,15 @@ namespace WeirdWar.Core.Battle
                 "targetground" => ReadTargetGround(id, words[2].Split(',')),
                 "protect" => new ProtectCommand(id, Number(words[2])),
                 "fallback" => new FallBackCommand(id),
+                "chooseofficer" => new ChooseOfficerCommand(id),
                 "officermove" => new OfficerMoveCommand(id, ReadAngle(words[2]), words.Length > 3),
                 "officerstop" => new OfficerStopCommand(id),
                 "officeraim" => new OfficerAimCommand(id, ReadAngle(words[2])),
                 "officerfire" => new OfficerFireCommand(id),
+                "officerwaypoints" => ReadOfficerWaypoints(id, words),
+                "officerhold" => new OfficerHoldCommand(id),
+                "officerclearwaypoints" => new OfficerClearWaypointsCommand(id),
+                "officerfallback" => new OfficerFallBackCommand(id),
                 _ => throw new FormatException("Unknown command \"" + text + "\"."),
             };
             // Anything extra or oddly written does not come back the same.
@@ -216,8 +222,20 @@ namespace WeirdWar.Core.Battle
 
         private static IBattleCommand ReadMove(int id, string[] words)
         {
+            var (sprint, points) = ReadWaypoints(words);
+            return new MoveCommand(id, sprint, points);
+        }
+
+        private static IBattleCommand ReadOfficerWaypoints(int id, string[] words)
+        {
+            var (sprint, points) = ReadWaypoints(words);
+            return new OfficerWaypointsCommand(id, sprint, points);
+        }
+
+        private static (bool Sprint, FixedVector2[] Points) ReadWaypoints(string[] words)
+        {
             var sprint = words.Length > 2 && words[2] == "sprint";
-            return new MoveCommand(id, sprint, words.Skip(sprint ? 3 : 2).Select(ReadPair).ToArray());
+            return (sprint, words.Skip(sprint ? 3 : 2).Select(ReadPair).ToArray());
         }
 
         private static IBattleCommand ReadTargetGround(int id, string[] area) =>

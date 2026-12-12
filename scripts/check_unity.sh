@@ -144,6 +144,19 @@ LAYOUT=result "$root/scripts/screenshot.sh" "$out/result.png" contact "${battle[
 "$root/scripts/screenshot.sh" "$out/fill-selected.png" start -window 2880x1864 -click 3,7
 "$root/scripts/screenshot.sh" "$out/fill-zoomed.png" start -window 2880x1864 -zoom -click 3,7
 "$root/scripts/screenshot.sh" "$out/fill-result.png" contact -window 3440x1440 -click 8,6 -press hex:10,4 -press fight -press reinforce-0 -press reinforce-0
+# The greybox skirmish: as set up, some way in, and decided.
+"$root/scripts/screenshot.sh" "$out/skirmish.png" start -skirmish -overview
+"$root/scripts/screenshot.sh" "$out/skirmish-advance.png" advance -skirmish -overview
+# The picker of the player's Officer, then, after a real click on the second, the battle from behind it.
+"$root/scripts/screenshot.sh" "$out/skirmish-picker.png" start -skirmish
+LAYOUT=officer "$root/scripts/screenshot.sh" "$out/skirmish-officer.png" start -skirmish -press choose-1
+# The tactical view, from straight above, with a Section selected.
+LAYOUT=battle "$root/scripts/screenshot.sh" "$out/skirmish-tactical.png" start -skirmish -press choose-1 -tactical
+# Orders: two waypoints drawn, Stop pressed with the mouse and a third waypoint refused.
+LAYOUT=battle "$root/scripts/screenshot.sh" "$out/skirmish-orders.png" start -skirmish -press choose-1 -tactical -orders
+# A targeted enemy with its red line, and Protect waiting for an ally.
+LAYOUT=battle "$root/scripts/screenshot.sh" "$out/skirmish-target.png" start -skirmish -press choose-1 -tactical -target
+LAYOUT=battle-over "$root/scripts/screenshot.sh" "$out/skirmish-over.png" over -skirmish -overview
 
 echo
-echo "All Unity checks passed. Screenshots: $out/start.png (east), $out/west.png (west), contact.png, spotted.png, revealed.png, selected.png, selected-five.png, zoomed.png, zoomed-selected.png, moved.png, targeting.png, gun-targeting.png, no-target.png, base.png, base-targeting.png, enemy-hq.png, form.png, rolled.png, forming.png, formed.png, resupply.png, resupplied.png, card-confirm.png, card-played.png, card-targeting.png, card-refused.png, recon.png, depot-targets.png, march-pick.png, march-to.png, march-halted.png, march-order.png, guns.png, guns-picked.png, guns-played.png, draw.png, draw-waiting.png, draw-confirmed.png, attack-marked.png, defend.png, retreat-picking.png, retreated.png, defender-reinforce.png, attacker-reinforce.png, fought.png, offered.png, answer.png, accepted.png, auto-resolved.png, summary-closed.png, result.png, result-done.png, won.png, restarted.png, few-turns.png, desertion.png, ended.png, discarded.png, fill-laptop.png, fill-wide.png, fill-hd.png, fill-selected.png, fill-zoomed.png, fill-result.png"
+echo "All Unity checks passed. Screenshots: $out/start.png (east), $out/west.png (west), contact.png, spotted.png, revealed.png, selected.png, selected-five.png, zoomed.png, zoomed-selected.png, moved.png, targeting.png, gun-targeting.png, no-target.png, base.png, base-targeting.png, enemy-hq.png, form.png, rolled.png, forming.png, formed.png, resupply.png, resupplied.png, card-confirm.png, card-played.png, card-targeting.png, card-refused.png, recon.png, depot-targets.png, march-pick.png, march-to.png, march-halted.png, march-order.png, guns.png, guns-picked.png, guns-played.png, draw.png, draw-waiting.png, draw-confirmed.png, attack-marked.png, defend.png, retreat-picking.png, retreated.png, defender-reinforce.png, attacker-reinforce.png, fought.png, offered.png, answer.png, accepted.png, auto-resolved.png, summary-closed.png, result.png, result-done.png, won.png, restarted.png, few-turns.png, desertion.png, ended.png, discarded.png, fill-laptop.png, fill-wide.png, fill-hd.png, fill-selected.png, fill-zoomed.png, fill-result.png, skirmish.png, skirmish-picker.png, skirmish-officer.png, skirmish-tactical.png, skirmish-orders.png, skirmish-target.png, skirmish-advance.png, skirmish-over.png"

@@ -41,6 +41,13 @@ namespace WeirdWar.Core.Battle
             Sides = BattleForces.Build(setup ?? throw new ArgumentNullException(nameof(setup)),
                 types ?? throw new ArgumentNullException(nameof(types)), settings, rules.DefaultMorale);
             _rout = rules.Rout();
+            // PCH-002: with one Officer there is nothing to choose.
+            for (var i = 0; i < Sides.Count; i++)
+                if (setup.Sides[i].PlayerChooses)
+                {
+                    if (Sides[i].Brigades.Count == 1) Sides[i].Brigades[0].Officer.IsPlayerControlled = true;
+                    else Sides[i].AwaitsOfficerChoice = Sides[i].Brigades.Count > 1;
+                }
             foreach (var section in Sections)
             {
                 section.Destroyed = OnDestroyed;
@@ -92,12 +99,12 @@ namespace WeirdWar.Core.Battle
 
         internal void Record(BattleShot shot) => _shots.Add(shot);
 
-        /// <summary>Takes one fixed step, in which Sections (CMD-005) and Officers walk, protectors keep up
+        /// <summary>Takes one fixed step, in which Sections (CMD-005) and Officers (CMD-018) walk, protectors keep up
         /// (CMD-010), Sections with no orders move (DAI-001), uncontrolled Officers keep up and fire (DAI-005) and
         /// Sections fire when they can (DAI-006). Nothing else moves the clock.</summary>
         public void Advance()
         {
-            if (Report != null) return;
+            if (Report != null || AwaitsOfficerChoice) return;
             Step = checked(Step + 1);
             _shots.Clear();
             foreach (var section in Sections)
@@ -124,6 +131,9 @@ namespace WeirdWar.Core.Battle
             // Once the whole step is done, so both sides can go in it (VIC-007).
             Judge();
         }
+
+        /// <summary>Whether a player has yet to pick an Officer, which holds the clock (PCH-002).</summary>
+        public bool AwaitsOfficerChoice => Sides.Any(side => side.AwaitsOfficerChoice);
 
         /// <summary>How the battle ended, or null while it goes on: there is no time limit (VIC-004).</summary>
         public BattleReport? Report { get; private set; }
@@ -249,14 +259,16 @@ namespace WeirdWar.Core.Battle
             {
                 if (entry.Step < state.Step || entry.Step > endStep)
                     throw new ReplayDivergenceException("Log entry out of order or after the end: step " + entry.Step);
-                while (state.Step < entry.Step && state.Report == null) state.Advance();
+                while (state.Step < entry.Step && state.Report == null && !state.AwaitsOfficerChoice) state.Advance();
+                if (state.Step < entry.Step && state.AwaitsOfficerChoice)
+                    throw new ReplayDivergenceException("A step was logged before an Officer was chosen.");
                 var result = state.ApplyCommand(entry.Command);
                 if (!result.Accepted)
                     throw new ReplayDivergenceException("Command at step " + entry.Step + " was rejected: " + result.Reason);
             }
-            while (state.Step < endStep && state.Report == null) state.Advance();
+            while (state.Step < endStep && state.Report == null && !state.AwaitsOfficerChoice) state.Advance();
             if (state.Step < endStep)
-                throw new ReplayDivergenceException("The battle ended at step " + state.Step + ", before the log did.");
+                throw new ReplayDivergenceException("The battle stopped at step " + state.Step + ", before the log did.");
             return state;
         }
 
@@ -287,7 +299,7 @@ namespace WeirdWar.Core.Battle
                     d.Min.X.Raw, d.Min.Y.Raw, d.Max.X.Raw, d.Max.Y.Raw));
             foreach (var side in Sides)
             {
-                text.Append("side=").Append(side.FactionId).Append('\n');
+                text.Append("side=").Append(side.FactionId).Append(" awaiting=").Append(side.AwaitsOfficerChoice ? 1 : 0).Append('\n');
                 foreach (var brigade in side.Brigades)
                 {
                     var officer = brigade.Officer;
@@ -299,6 +311,12 @@ namespace WeirdWar.Core.Battle
                         officer.IsSprinting ? 1 : 0, officer.StepDistance.Raw, officer.SprintDistance.Raw));
                     text.Append(string.Format(CultureInfo.InvariantCulture, "player={0} following={1}\n",
                         officer.IsPlayerControlled ? 1 : 0, officer.IsFollowing ? 1 : 0));
+                    text.Append(string.Format(CultureInfo.InvariantCulture, "order={0} stoppending={1}",
+                        officer.Order, officer.StopPending ? 1 : 0));
+                    for (var i = 0; i < officer.Waypoints.Count; i++)
+                        text.Append(string.Format(CultureInfo.InvariantCulture, " {0},{1},{2}",
+                            officer.Waypoints[i].X.Raw, officer.Waypoints[i].Y.Raw, officer.Sprints[i] ? 1 : 0));
+                    text.Append('\n');
                     text.Append(string.Format(CultureInfo.InvariantCulture,
                         "weapon={0} range={1} interval={2} spread={3} shots={4} damage={5} next={6}\n",
                         officer.Weapon.Id, officer.Weapon.Range, officer.FiringInterval, officer.Weapon.Spread,

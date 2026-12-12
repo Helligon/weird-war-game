@@ -295,6 +295,14 @@ namespace WeirdWar.Core.Battle
             return (int)number;
         }
 
+        /// <summary>
+        /// The radius of the area the player's Target ground order covers, in metres (CMD-009), from the shipped data.
+        /// Each command carries its own radius, so it is not a setting of the battle.
+        /// </summary>
+        public static int LoadShippedGroundAreaRadius() => Positive(
+            Json.Parse(File.ReadAllText(ParameterTable.ShippedPath("battle.json"))) as Dictionary<string, object?>
+                ?? throw new FormatException("Battle settings must be a JSON object."), "ground-area-radius", MaxRange);
+
         public static BattleSettings LoadShipped() => Parse(File.ReadAllText(ParameterTable.ShippedPath("battle.json")));
     }
 }
