@@ -388,7 +388,13 @@ namespace WeirdWar.Unity
             var size = ScreenLayout.Fit(UnityEngine.Screen.width, UnityEngine.Screen.height);
             PlaceCamera();
 
-            var now = session.Figures;
+            // PCH-015: from behind the Officer, tall cover hides enemies, asked afresh every frame as the camera moves. The
+            // tactical view, open or sweeping, and the overview show everything.
+            (float, float)? eye = overviewOnly || Tactical.Active || Controls.Officer == null ? null
+                : (view.transform.position.x, view.transform.position.z);
+            bool Seen(float x, float y, bool own) => FigureSight.Shown(session.State.Map, eye, x, y, own);
+
+            var now = session.Figures.Where(f => Seen(f.X, f.Y, f.Own)).ToList();
             var used = 0;
             foreach (var figure in now)
             {
@@ -418,7 +424,7 @@ namespace WeirdWar.Unity
                 var head = wanted.Officer ? BattleView.OfficerHeight : BattleView.UnitHeight;
                 var at = view.WorldToViewportPoint(new Vector3(wanted.X, head, wanted.Y) + view.transform.up * 0.8f);
                 // Behind the camera, a point would otherwise show mirrored in front.
-                label.style.display = at.z > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+                label.style.display = at.z > 0 && Seen(wanted.X, wanted.Y, wanted.Own) ? DisplayStyle.Flex : DisplayStyle.None;
                 label.style.left = Length.Percent(at.x * 100);
                 label.style.top = Length.Percent((1 - at.y) * 100);
                 label.style.translate = new Translate(Length.Percent(-50), Length.Percent(-100));
@@ -883,8 +889,8 @@ namespace WeirdWar.Unity
             return shape.transform;
         }
 
-        // FOW-011: nothing hides a Unit or an Officer, so they are drawn after the ground and cover, over them, the
-        // farthest first.
+        // FOW-011: no fog of war. Figures are drawn after the ground and cover, over them, the farthest first; tall cover
+        // hides an enemy by it not being drawn at all (PCH-015, FigureSight).
         // The Officer's marker and the aim line are not shaded, so they read from any side.
         private Material Material(int colour, bool onTop = false, float shade = 1, int over = 0)
         {

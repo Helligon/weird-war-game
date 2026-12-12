@@ -203,7 +203,7 @@ namespace WeirdWar.Core.Battle
         }
 
         /// <summary>How far along the line a block of cover is first met, or null if it is not.</summary>
-        private static Fixed? ToBlock(FixedVector2 origin, FixedVector2 along, CoverObject block)
+        internal static Fixed? ToBlock(FixedVector2 origin, FixedVector2 along, CoverObject block)
         {
             var enter = Fixed.Zero;
             var leave = Fixed.FromRaw(long.MaxValue);

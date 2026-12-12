@@ -197,6 +197,7 @@ Start with `open src/WeirdWar.Unity/Builds/WeirdWar.app --args -skirmish`. W, A,
 - [ ] Turning feels like a person, not a tank turret.
 - [ ] The mouse is captured and freed as expected, also after Cmd+Tab away and back.
 - [ ] The camera is behind and above the Officer, and the aim line shows where it points.
+- [ ] An enemy behind tall (dark, high) cover vanishes with its label as the cover comes between it and the camera, and shows again as you move clear; low cover never hides one; your own side is always shown; the tactical view (also while it sweeps) shows everyone (PCH-015).
 - [ ] Movement looks smooth enough (the battle runs 30 steps a second).
 
 ## 19. Choosing the Officer (PCH-002)
