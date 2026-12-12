@@ -79,6 +79,27 @@ namespace WeirdWar.Unity.Tests
         }
 
         [Test]
+        public void DEP_001_the_deploy_panel_says_the_battle_waits_and_to_press_finish_deploying()
+        {
+            var campaign = new CampaignSession(Situations.Build("contact"));
+            var attacker = campaign.State.Brigades.First(b => b.Faction == "east" && Reach.Of(campaign.State, "east", b.Id).Attacks.Count > 0);
+            Assert.IsTrue(campaign.Send(new MoveBrigadeCommand("east", attacker.Id, Reach.Of(campaign.State, "east", attacker.Id).Attacks[0].Path)));
+            Assert.IsTrue(campaign.Fight());
+            Assert.IsTrue(campaign.Reinforce(campaign.Battle.Reinforcements.Count - 1));
+            Assert.IsTrue(campaign.Reinforce(campaign.Battle.Reinforcements.Count - 1));
+            Assert.IsTrue(campaign.PlaySide(1));
+            var screen = host.AddComponent<SkirmishScreen>();
+
+            screen.Fight(campaign.Fighting, host.GetComponent<Camera>(), root, false, () => { });
+
+            var text = root.Q<Label>(SkirmishScreen.DeployTextName).text;
+            StringAssert.Contains("battle waits", text);
+            StringAssert.Contains("FINISH DEPLOYING", text);
+            var button = root.Q<Button>(SkirmishScreen.DeployFinishName);
+            Assert.Greater(button.style.fontSize.value.value, root.Q<Label>(SkirmishScreen.DeployTextName).style.fontSize.value.value);
+        }
+
+        [Test]
         public void FOW_011_the_scene_draws_every_Unit_and_Officer_of_both_sides()
         {
             var session = Show(SkirmishSession.Start);

@@ -236,6 +236,7 @@ In the campaign, attack an enemy Brigade and have the defender choose Fight; nam
 - [ ] Picking a side opens the deployment screen at once: the map from above, your zone as a strip along your own edge, and nothing moving or firing.
 - [ ] The zone is easy to tell from the ground, and cover inside it still shows.
 - [ ] Clicking one of your Sections marks it; clicking in the zone moves it there; clicking outside says why not; right click deselects.
+- [ ] The deploy panel says the battle waits and to press FINISH DEPLOYING, and the button is large and yellow, under the text.
 - [ ] FINISH DEPLOYING goes behind your Officer, the zone goes, and the other side fights back.
 - [ ] A battle where the sides come from north and south (a map longer than it is wide) is framed well, also in the tactical view (Tab).
 - [ ] A battle at an ST shows it beside the battlefield, named, and nobody can walk to it.
