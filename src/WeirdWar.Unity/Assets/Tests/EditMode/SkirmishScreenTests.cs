@@ -235,6 +235,9 @@ namespace WeirdWar.Unity.Tests
             screen.Choose(session.Choices[0].OfficerId);
             var camera = host.GetComponent<Camera>();
             var behind = camera.transform.position;
+            // CMD-029: the ready indicator is third person's only.
+            screen.Draw();
+            Assert.IsNotNull(root.Q(SkirmishScreen.ReadyName));
             var system = new InputTestFixture();
             system.Setup();
             try
@@ -251,6 +254,7 @@ namespace WeirdWar.Unity.Tests
                 // The own edge, west, is at the bottom.
                 Assert.Less(Vector3.Distance(Vector3.right, camera.transform.up), 0.01f);
                 Assert.AreEqual(0, Drawn(SkirmishScreen.AimName));
+                Assert.IsNull(root.Q(SkirmishScreen.ReadyName));
                 Assert.AreEqual(0, session.State.Step);
 
                 system.Press(keys.tabKey);
@@ -260,6 +264,7 @@ namespace WeirdWar.Unity.Tests
                 screen.Draw();
 
                 Assert.IsFalse(screen.Tactical.Active);
+                Assert.IsNotNull(root.Q(SkirmishScreen.ReadyName));
                 Assert.Less(Vector3.Distance(behind, camera.transform.position), 0.01f);
                 screen.Play(0.1);
                 Assert.Greater(session.State.Step, 0);
