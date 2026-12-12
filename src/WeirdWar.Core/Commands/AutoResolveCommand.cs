@@ -56,6 +56,7 @@ namespace WeirdWar.Core.Commands
 
             var summary = new List<AutoResolveSummaryBrigade>();
             var losses = new List<SectionLoss>();
+            var escaped = new List<(int, int)>();
             void Report(Brigade[] side, bool attacking, IReadOnlyList<int> health, IReadOnlyList<bool> routed)
             {
                 var at = 0;
@@ -68,6 +69,7 @@ namespace WeirdWar.Core.Commands
                         var lost = section.Health - health[at];
                         sections.Add(new AutoResolveSection(i, section.TypeId, lost, health[at] == 0, routed[at]));
                         if (lost > 0) losses.Add(new SectionLoss(brigade.Id, i, lost));
+                        if (routed[at] && health[at] > 0) escaped.Add((brigade.Id, i)); // a routed Section destroyed later did not escape
                     }
                     summary.Add(new AutoResolveSummaryBrigade(brigade.Id, brigade.Faction,
                         ScreenText.Label(brigade.Number, state.BrigadeTitles!.TitleOf(brigade)), attacking,
@@ -77,14 +79,7 @@ namespace WeirdWar.Core.Commands
             Report(attackers, true, result.FirstHealth, result.FirstRouted);
             Report(defenders, false, result.SecondHealth, result.SecondRouted);
 
-            new BattleResultCommand(Issuer, AttackerBrigadeId, outcome, losses).Apply(state);
-            // VIC-009: on top of the win or loss change (MOR-015). A routed Section destroyed later did not escape.
-            foreach (var reported in summary)
-            {
-                var brigade = state.Brigades.SingleOrDefault(b => b.Id == reported.BrigadeId);
-                var escaped = reported.Sections.Count(s => s.Routed && !s.Destroyed);
-                if (brigade != null) state.ChangeMorale(brigade, -escaped * inputs.RoutedMoraleLoss);
-            }
+            new BattleResultCommand(Issuer, AttackerBrigadeId, outcome, losses, escaped).Apply(state);
             // Set after the result, which ends the battle and so clears any earlier summary.
             state.LastAutoResolve = new AutoResolveSummary(AttackerBrigadeId, outcome, result.Rounds, summary);
         }

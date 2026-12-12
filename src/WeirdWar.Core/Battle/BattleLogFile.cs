@@ -49,6 +49,7 @@ namespace WeirdWar.Core.Battle
                     ["min"] = Point(map.Min),
                     ["max"] = Point(map.Max),
                     ["edges"] = map.SideEdges.Select(e => e.ToString()).ToList(),
+                    ["P-DEP-06"] = map.DeploymentPercent,
                     ["cover"] = map.Cover.Select(c => new object[] { Point(c.Min), Point(c.Max), c.Height.ToString() }).ToList(),
                     ["defences"] = map.Defences.Select(d => new object[] { Point(d.Min), Point(d.Max) }).ToList(),
                 },
@@ -159,7 +160,8 @@ namespace WeirdWar.Core.Battle
                 .Select(c => new CoverObject(ReadPoint(c[0]), ReadPoint(c[1]), ReadHeight(c[2]))).ToArray();
             var defences = List(Field(map, "defences")).Select(List)
                 .Select(d => new DefenceArea(ReadPoint(d[0]), ReadPoint(d[1]))).ToArray();
-            return new BattleMap(ReadPoint(Field(map, "min")), ReadPoint(Field(map, "max")), edges[0], edges[1], defences, cover);
+            return new BattleMap(ReadPoint(Field(map, "min")), ReadPoint(Field(map, "max")), edges[0], edges[1], Int(Field(map, "P-DEP-06")),
+                defences, cover);
         }
 
         private static SideSetup ReadSide(Dictionary<string, object?> side) =>
@@ -205,6 +207,7 @@ namespace WeirdWar.Core.Battle
                 "targetground" => ReadTargetGround(id, words[2].Split(',')),
                 "protect" => new ProtectCommand(id, Number(words[2])),
                 "fallback" => new FallBackCommand(id),
+                "place" => new PlaceSectionCommand(id, ReadPair(words[2])),
                 "chooseofficer" => new ChooseOfficerCommand(id),
                 "officermove" => new OfficerMoveCommand(id, ReadAngle(words[2]), words.Length > 3),
                 "officerstop" => new OfficerStopCommand(id),

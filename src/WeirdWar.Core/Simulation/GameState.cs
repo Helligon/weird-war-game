@@ -419,6 +419,7 @@ namespace WeirdWar.Core.Simulation
 
         private readonly ParameterTable? _parameters;
         private AutoResolveBattle? _autoResolve;
+        internal DefenderBonusRules DefenderBonusRules => new DefenderBonusRules(_parameters!);
         /// <summary>The auto-resolve values, read when first needed; a missing one is then an error (DLV-014). Needs a map.</summary>
         internal AutoResolveBattle AutoResolve => _autoResolve ??= new AutoResolveBattle(_parameters!, SectionTypes!);
 

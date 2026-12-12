@@ -135,6 +135,11 @@ namespace WeirdWar.Core.Battle
         /// <summary>Whether a player has yet to pick an Officer, which holds the clock (PCH-002).</summary>
         public bool AwaitsOfficerChoice => Sides.Any(side => side.AwaitsOfficerChoice);
 
+        // DEP-001: on a map with zones, sides may still be placing until the first step, so nothing is fired before it.
+        internal bool AwaitsDeployment => Step == 0 && Map.DeploymentPercent > 0;
+
+        internal const string NotStarted = "The battle has not started.";
+
         /// <summary>How the battle ended, or null while it goes on: there is no time limit (VIC-004).</summary>
         public BattleReport? Report { get; private set; }
 
@@ -291,6 +296,7 @@ namespace WeirdWar.Core.Battle
             text.Append("officerai=").Append(Settings.OfficerAiText()).Append('\n');
             // The rest of the report follows from the Sections and Officers below.
             text.Append("winner=").Append(Report?.Winner.ToString() ?? "-").Append('\n');
+            text.Append("deployment=").Append(Map.DeploymentPercent).Append('\n');
             foreach (var c in Map.Cover)
                 text.Append(string.Format(CultureInfo.InvariantCulture, "cover={0},{1} {2},{3} {4}\n",
                     c.Min.X.Raw, c.Min.Y.Raw, c.Max.X.Raw, c.Max.Y.Raw, c.Height));
