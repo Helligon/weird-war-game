@@ -40,6 +40,9 @@ namespace WeirdWar.Unity
         public const string HelpName = "order-help";
         public const string TracerName = "shot-tracer";
         public const string HitMarkerName = "hit-marker";
+        public const string ReadyName = "ready-indicator";
+        public const string ReadyTextName = "ready-text";
+        public const string ReadyBarName = "ready-bar";
 
         public const string BackdropObjectName = "backdrop";
         public const string BackdropLabelName = "backdrop-name";
@@ -84,6 +87,10 @@ namespace WeirdWar.Unity
         private const int TracerColour = 0xfff4b0;
         private const int HitColour = 0xff8a1c;
         private const float TracerWidth = 0.3f;
+        // CMD-029: the ready indicator's bar, for ready, waiting for the next shot, and not ready.
+        private const int ReadyColour = 0x60e060;
+        private const int WaitingColour = 0xf0b030;
+        private const int NotReadyColour = 0xd04040;
         private const float HitMarkerSize = 3;
         private readonly List<Transform> tracers = new List<Transform>();
         private readonly List<Transform> hitMarkers = new List<Transform>();
@@ -435,6 +442,7 @@ namespace WeirdWar.Unity
             DrawPicker(size.TextPixels);
             DrawOrders(size.TextPixels);
             DrawTime(size.TextPixels);
+            DrawReady(size.TextPixels);
             DrawRoute();
             DrawTarget();
             DrawShots();
@@ -614,6 +622,46 @@ namespace WeirdWar.Unity
             var refusal = panel.Q<Label>(RefusalName);
             refusal.text = Tactical.Refusal ?? "";
             refusal.style.display = Tactical.Refusal == null ? DisplayStyle.None : DisplayStyle.Flex;
+        }
+
+        // CMD-029: in third person only, whether the Officer's weapon is ready, or waiting for its next shot, at the foot.
+        private void DrawReady(int textPixels)
+        {
+            var panel = overlay.Q(ReadyName);
+            var officer = overviewOnly || Tactical.Active || session.Result != null ? null : Controls.Officer;
+            if (officer == null)
+            {
+                panel?.RemoveFromHierarchy();
+                return;
+            }
+            if (panel == null)
+            {
+                panel = new VisualElement { name = ReadyName, pickingMode = PickingMode.Ignore };
+                panel.style.position = Position.Absolute;
+                panel.style.left = Length.Percent(50);
+                panel.style.bottom = Length.Percent(3);
+                panel.style.width = Length.Percent(14);
+                panel.style.translate = new Translate(Length.Percent(-50), 0);
+                panel.style.backgroundColor = (Color)Colour(Background);
+                var text = Box(panel, ReadyTextName, Background);
+                text.style.position = Position.Relative;
+                text.style.unityTextAlign = TextAnchor.MiddleCenter;
+                var track = new VisualElement { pickingMode = PickingMode.Ignore };
+                track.style.height = Mathf.Max(6, textPixels);
+                var bar = new VisualElement { name = ReadyBarName, pickingMode = PickingMode.Ignore };
+                bar.style.height = Length.Percent(100);
+                track.Add(bar);
+                panel.Add(track);
+                overlay.Add(panel);
+            }
+            var ready = ReadyIndicator.Of(session.State, officer);
+            var label = panel.Q<Label>(ReadyTextName);
+            label.text = ready.Text;
+            label.style.fontSize = textPixels;
+            var fill = panel.Q(ReadyBarName);
+            fill.style.width = Length.Percent(ready.State == WeaponState.NotReady ? 100 : ready.Charged * 100);
+            fill.style.backgroundColor = (Color)Colour(ready.State == WeaponState.Ready ? ReadyColour
+                : ready.State == WeaponState.Waiting ? WaitingColour : NotReadyColour);
         }
 
         // CMD-002: whether time is running, and the button for it, at the right and clear of the map.

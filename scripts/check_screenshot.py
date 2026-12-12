@@ -106,8 +106,10 @@ def frame_problem(data, points=FRAME_POINTS):
 # The greybox battle scene's colours (SkirmishScreen.cs): the two sides' Units, then low and tall cover. The side edges
 # are darker shades, so they don't count as Units.
 BATTLE_COLOURS = {"own Units": 0x3c78d8, "enemy Units": 0xd0453a, "low cover": 0xc8b27c, "tall cover": 0x55453a}
-# From behind the player's Officer (PCH-001): the Officer's marker, its side, the aim line and the ground.
-OFFICER_COLOURS = {"Officer marker": 0xf4e070, "own Units": 0x3c78d8, "aim line": 0x40f0f0, "ground": 0x6b7a4a}
+# From behind the player's Officer (PCH-001): the Officer's marker, its side, the aim line and the ground, and the
+# ready indicator's bar (CMD-029), green as the Officer has not yet fired.
+OFFICER_COLOURS = {"Officer marker": 0xf4e070, "own Units": 0x3c78d8, "aim line": 0x40f0f0, "ground": 0x6b7a4a,
+                   "ready indicator": 0x60e060}
 # A shot just fired (CMD-028, SkirmishScreen.cs): its tracer, and the marker on what it struck. Both are small, so fewer
 # pixels are asked for.
 SHOT_COLOURS = {"shot tracer": 0xfff4b0, "hit marker": 0xff8a1c}
