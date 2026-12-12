@@ -10,12 +10,16 @@ public class DeploymentViewTests
 {
     private const float Aspect = 16f / 9;
 
-    private static BattleMap Map => BattleMapPieces.LoadShipped().Generate(TerrainType.Open, 7);
+    private static BattleMap Map => MapFrom(BattleEdge.West);
+
+    private static BattleMap MapFrom(BattleEdge attacker, TerrainType terrain = TerrainType.Open) =>
+        BattleMapPieces.LoadShipped().Generate(terrain, 7, attackerEdge: attacker);
 
     private static (SkirmishSession Session, OfficerControls Controls, TacticalView View) Open(
-        SupplyState supply = SupplyState.Supplied, int player = 0)
+        SupplyState supply = SupplyState.Supplied, int player = 0, BattleEdge attacker = BattleEdge.West,
+        TerrainType terrain = TerrainType.Open)
     {
-        var map = Map;
+        var map = MapFrom(attacker, terrain);
         SideSetup Side(int side, string faction)
         {
             var places = map.DefaultDeployment(side, 2);
@@ -151,5 +155,68 @@ public class DeploymentViewTests
 
         Assert.Equal("That is outside the deployment zone.", view.Refusal);
         Assert.Equal(from, Own(session).Position);
+    }
+
+    [Theory]
+    [InlineData(BattleEdge.North, 0)]
+    [InlineData(BattleEdge.South, 1)]
+    [InlineData(BattleEdge.East, 0)]
+    [InlineData(BattleEdge.West, 1)]
+    public void DEP_007_the_view_from_above_frames_the_whole_108_by_80_map_with_the_players_edge_at_the_bottom(
+        BattleEdge attacker, int player)
+    {
+        var (session, _, view) = Open(player: player, attacker: attacker);
+        var map = session.State.Map;
+        var camera = view.Camera(Aspect)!.Value;
+        var half = camera.Height * Math.Tan(new ThirdPersonSettings().FieldOfView * Math.PI / 360);
+        var yaw = camera.Yaw * Math.PI / 180;
+
+        Assert.Equal((Fixed.FromInt(108), Fixed.FromInt(80)), (map.Max.X - map.Min.X, map.Max.Y - map.Min.Y));
+        var ups = new List<double>();
+        foreach (var x in new[] { map.Min.X, map.Max.X })
+            foreach (var y in new[] { map.Min.Y, map.Max.Y })
+            {
+                var (east, north) = (SkirmishSession.Metres(x) - camera.X, SkirmishSession.Metres(y) - camera.Y);
+                var up = east * Math.Cos(yaw) + north * Math.Sin(yaw);
+                var right = east * Math.Sin(yaw) - north * Math.Cos(yaw);
+                Assert.InRange(right / (2 * half * Aspect) + 0.5, 0, 1);
+                Assert.InRange(up / (2 * half) + 0.5, 0, 1);
+                ups.Add(up);
+            }
+        // Upwards on screen is towards the far side, so the player's own edge is the lowest.
+        var own = SkirmishSession.Metres(map.SideEdges[player] is BattleEdge.West or BattleEdge.East
+            ? (map.SideEdges[player] == BattleEdge.West ? map.Min.X : map.Max.X)
+            : (map.SideEdges[player] == BattleEdge.South ? map.Min.Y : map.Max.Y));
+        var ownUp = map.SideEdges[player] is BattleEdge.West or BattleEdge.East
+            ? (own - camera.X) * Math.Cos(yaw) : (own - camera.Y) * Math.Sin(yaw);
+        Assert.Equal(ups.Min(), ownUp, 3);
+    }
+
+    [Theory]
+    [InlineData(BattleEdge.North, 0, TerrainType.Open)]
+    [InlineData(BattleEdge.North, 1, TerrainType.River)]
+    [InlineData(BattleEdge.South, 0, TerrainType.River)]
+    [InlineData(BattleEdge.South, 1, TerrainType.Open)]
+    [InlineData(BattleEdge.East, 0, TerrainType.Open)]
+    [InlineData(BattleEdge.West, 1, TerrainType.River)]
+    public void DEP_007_Charge_advances_from_the_sides_own_edge_towards_the_far_one_on_the_unturned_map(
+        BattleEdge attacker, int player, TerrainType terrain)
+    {
+        var (session, _, _) = Open(player: player, attacker: attacker, terrain: terrain);
+        var map = session.State.Map;
+        Assert.True(session.State.ApplyCommand(new FinishDeployingCommand(player)).Accepted);
+
+        session.Charge();
+
+        Assert.NotNull(session.State.Report);
+        var move = session.State.Log.Select(e => e.Command).OfType<OfficerMoveCommand>().First();
+        // From the middle of the player's zone to the middle of the other's.
+        FixedVector2 Middle(int side) { var z = map.DeploymentZone(side)!; return (z.Min + z.Max) * Fixed.FromRaw(Fixed.One.Raw / 2); }
+        var far = Middle(1 - player) - Middle(player);
+        double Metres(Fixed f) => f.Raw / 65536.0;
+        var (dx, dy) = (Metres(far.X), Metres(far.Y));
+        var length = Math.Sqrt(dx * dx + dy * dy);
+        var along = (Metres(move.Heading.Cos()) * dx + Metres(move.Heading.Sin()) * dy) / length;
+        Assert.True(along > 0.99, "the Officer is sent " + along + " of the way towards the far side");
     }
 }

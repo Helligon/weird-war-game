@@ -167,6 +167,34 @@ public class CampaignFightTests
     }
 
     [Fact]
+    public void BMP_007_a_battle_at_a_FOB_has_the_FOB_just_off_the_battlefield_and_not_in_it()
+    {
+        // The same battle with no FOB or ST on the defender's hex: no defence bonus.
+        var plain = Attacked(Situations.Build("contact"));
+        Assert.True(plain.Fight());
+        Reinforcements(plain);
+        Assert.True(plain.PlaySide(1));
+        Assert.Equal(0, plain.Fighting!.State.Sides[1].Brigades[0].DefenderBonus.DefencePoints);
+
+        var s = Attacked(Situations.Build("contact"));
+        var defender = s.State.Brigades.First(b => b.Id == s.State.Battles[0].DefenderId);
+        var fob = s.State.Locations.First(l => l.Type == LocationType.Supply);
+        fob.Upgraded = true; // made a FOB for the test (MAP-012)
+        defender.Position = fob.Position;
+        Assert.True(s.Fight());
+        Reinforcements(s);
+
+        Assert.True(s.PlaySide(1));
+
+        Assert.Equal("FOB", s.Fighting!.Backdrop);
+        // The battle is still built from the FOB's hex, so the defence comes from the FOB (the plain battle above has none) (MAP-030, P-MAP-08)...
+        Assert.True(s.Fighting.State.Sides[1].Brigades[0].DefenderBonus.DefencePoints > 0);
+        // ...and the map is the same 108 by 80 as with no FOB (DEP-007).
+        var ground = GroundRect.Between(s.Fighting.State.Map.Min, s.Fighting.State.Map.Max);
+        Assert.Equal(108 * 80, ground.Width * ground.Depth, 1);
+    }
+
+    [Fact]
     public void BMP_007_a_battle_away_from_any_ST_has_no_backdrop()
     {
         var s = Chosen();
@@ -180,10 +208,9 @@ public class CampaignFightTests
     [InlineData(BattleEdge.South, BattleEdge.North)]
     public void BMP_007_the_backdrop_is_off_the_map_clear_of_both_edges_and_in_the_whole_map_views(BattleEdge a, BattleEdge b)
     {
-        var half = Fixed.FromInt(40);
-        var long_ = Fixed.FromInt(54);
+        // The map is 108 by 80 whichever way the attack comes (DEP-007).
         var sideways = a == BattleEdge.West;
-        var max = new FixedVector2(sideways ? long_ : half, sideways ? half : long_);
+        var max = new FixedVector2(Fixed.FromInt(54), Fixed.FromInt(40));
         var map = new BattleMap(new FixedVector2(-max.X, -max.Y), max, a, b);
         var ground = GroundRect.Between(map.Min, map.Max);
 

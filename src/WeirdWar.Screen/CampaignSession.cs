@@ -199,14 +199,13 @@ namespace WeirdWar.Screen
             _campaignBattle = CampaignBattle.From(State, query.AttackerBrigadeId, faction, BattleMapPieces.LoadShipped());
             var pending = State.Battles[0];
             var hex = State.Brigades.First(b => b.Id == pending.DefenderId).Position;
-            // BMP-007: an ST on the defender's hex is shown beside the battlefield.
-            var station = State.Locations.FirstOrDefault(l => l.Position == hex
-                && l.Type != LocationType.Hq && l.Type != LocationType.Fob);
+            // BMP-007: an ST or FOB on the defender's hex is shown beside the battlefield, not in it. The HQ is deliberately left out: BMP-007 names only an ST or FOB (question P4 asked).
+            var station = State.Locations.FirstOrDefault(l => l.Position == hex && l.Type != LocationType.Hq);
             var battle = new BattleState(BattleSettings.LoadShipped(), _campaignBattle.Seed, _campaignBattle.Setup,
                 State.SectionTypes!, new HitRules(ParameterTable.LoadShipped()), State.BattleRules!);
             Fighting = new SkirmishSession(
                 new BattleRunner(battle, new BattleAi(_campaignBattle.AiSide, _campaignBattle.AiAttacking)),
-                1 - _campaignBattle.AiSide, station == null ? null : MapModel.ShortName(station.Type) + " ST");
+                1 - _campaignBattle.AiSide, station == null ? null : MapModel.ShortName(station.Type) + (station.Type == LocationType.Fob ? "" : " ST"));
             _refusal = null;
             Revision++;
             return true;
