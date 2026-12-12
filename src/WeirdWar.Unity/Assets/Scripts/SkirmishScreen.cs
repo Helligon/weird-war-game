@@ -303,6 +303,41 @@ namespace WeirdWar.Unity
             return Tactical.Refusal != null;
         }
 
+        /// <summary>Screenshot runs only: the battle takes the real mouse, as in play, instead of standing still.</summary>
+        public void TakeTheMouse() => running = true;
+
+        /// <summary>
+        /// Screenshot runs only: where on the screen, in pixels from the bottom left, the first own Section stands and a
+        /// place elsewhere in the zone is, so that a real click can be sent to each (DEP-001).
+        /// </summary>
+        public (Vector2 From, Vector2 To)? PlacingPixels()
+        {
+            if (!(Tactical.Zone is GroundRect strip)) return null;
+            var section = session.State.Sides[session.OwnSide].Brigades[0].Sections[0];
+            Vector2 Pixels(Vector2 metres, float height)
+            {
+                var at = view.WorldToScreenPoint(new Vector3(metres.x, height, metres.y));
+                return new Vector2(at.x, at.y);
+            }
+            var to = strip.Depth > strip.Width ? new Vector2(strip.X, strip.Y + strip.Depth * 0.4f)
+                : new Vector2(strip.X + strip.Width * 0.4f, strip.Y);
+            return (Pixels(new Vector2(SkirmishSession.Metres(section.Position.X), SkirmishSession.Metres(section.Position.Y)),
+                BattleView.UnitHeight / 2), Pixels(to, 0));
+        }
+
+        /// <summary>Screenshot runs only: the centre of the first own Section's name, in window pixels from the bottom left.</summary>
+        public Vector2? FirstLabelPixels()
+        {
+            var own = session.Labels.Where(l => l.Own && !l.Officer).Select(l => l.Key).ToList();
+            if (own.Count == 0 || !labels.TryGetValue(own[0], out var box)) return null;
+            var scale = UnityEngine.Screen.width / overlay.layout.width;
+            var c = box.worldBound.center;
+            return new Vector2(c.x * scale, UnityEngine.Screen.height - c.y * scale);
+        }
+
+        /// <summary>Where the first own Section is, for a check that a click moved it.</summary>
+        public FixedVector2 FirstSectionAt => session.State.Sides[session.OwnSide].Brigades[0].Sections[0].Position;
+
         private void ClickGround(Vector2 metres, float height = 0)
         {
             var at = view.WorldToViewportPoint(new Vector3(metres.x, height, metres.y));
@@ -356,7 +391,14 @@ namespace WeirdWar.Unity
                     (1 - (float)input.PointerY) * overlay.layout.height);
                 if (new[] { DeployName, OrdersName, TimeName }.Any(n => overlay.Q(n) is VisualElement panel && panel.worldBound.Contains(at)))
                     input.Click = false;
+                var deployClick = input.Click && Tactical.Deploying;
                 Tactical.Update(input, seconds, view.aspect);
+                // DEP-001: a click that places nothing is silent, so each one is logged for a bug report.
+                if (deployClick)
+                    Debug.Log("Deploy click: pointer " + input.PointerX.ToString("0.000") + "," + input.PointerY.ToString("0.000")
+                        + " of view " + view.pixelWidth + "x" + view.pixelHeight + ", window " + UnityEngine.Screen.width + "x"
+                        + UnityEngine.Screen.height + ", overlay " + overlay.layout.width + "x" + overlay.layout.height
+                        + ", selected " + Tactical.SelectedKey + ", refusal " + Tactical.Refusal);
             }
             session.Elapse(seconds);
         }
