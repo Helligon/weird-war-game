@@ -51,7 +51,181 @@ namespace WeirdWar.Core.Battle
         private readonly Fixed _unitSpacing;
         private readonly int _movingSpread;
 
+        private readonly int _casualtyMorale;
+        private readonly int _casualtyHealthPercent;
+        private readonly SortedSet<int> _firedOnBy = new SortedSet<int>();
+
         internal Weapon Weapon { get; }
+
+        /// <summary>All health lost in this battle, which healing does not take back (MOR-019).</summary>
+        internal Fixed HealthLost { get; private set; }
+
+        /// <summary>The Ids of the enemy Sections that have fired on this one in this battle (MOR-019).</summary>
+        internal IReadOnlyCollection<int> FiredOnBy => _firedOnBy;
+
+        internal void MarkFiredOnBy(int sectionId) => _firedOnBy.Add(sectionId);
+
+        private readonly int _takingFireSteps;
+        private readonly int _stepsPerSecond;
+
+        /// <summary>The morale the Section started with: its maximum for recovery (MOR-014).</summary>
+        internal int StartingMorale { get; }
+
+        /// <summary>The last clock step at which an enemy hit or fired at the Section, or -1.</summary>
+        internal int LastFiredOnStep { get; private set; } = -1;
+
+        /// <summary>Recovery towards the next point, in points times steps a second.</summary>
+        internal int RecoveryProgress { get; private set; }
+
+        // The last step each enemy hit or fired at the Section: a Section by its Id, an Officer by OfficerAttacker.
+        private readonly SortedDictionary<int, int> _attackers = new SortedDictionary<int, int>();
+
+        internal IReadOnlyDictionary<int, int> Attackers => _attackers;
+
+        // Officers are numbered below 0, so they never meet a Section's Id.
+        internal static int OfficerAttacker(int officerId) => -1 - officerId;
+
+        internal void TakeFire(int step, int? attacker = null)
+        {
+            LastFiredOnStep = step;
+            if (attacker is int by) _attackers[by] = step;
+        }
+
+        /// <summary>Whether that enemy is attacking it: "taking fire" (MOR-014), from that one (DAI-006).</summary>
+        internal bool IsAttackedBy(int attacker, int step) =>
+            _attackers.TryGetValue(attacker, out var last) && step - last <= _takingFireSteps;
+
+        /// <summary>With no orders and in defences, the Section holds its position (DAI-003).</summary>
+        public bool HoldsByDefault => HasNoOrders && _map.Defences.Any(d => d.Contains(Position));
+
+        // An order whose Section is gone is no order (DAI-002, DAI-006).
+        internal bool HasNoOrders => Order == SectionOrder.DefaultBehaviour && GroundTarget == null
+            && IsGone(Target) && IsGone(Protected);
+
+        private static bool IsGone(BattleSection? other) => other == null || other.IsDestroyed || other.HasEscaped;
+
+        /// <summary>
+        /// The one meaning of "taking fire" (MOR-014): an enemy shot hit the Section, or an enemy Section fired
+        /// at it, no more than P-MOR-09 seconds ago.
+        /// </summary>
+        internal bool IsTakingFire(int step) => LastFiredOnStep >= 0 && step - LastFiredOnStep <= _takingFireSteps;
+
+        /// <summary>One step's natural recovery at a rate in points a second (MOR-013, MOR-014).</summary>
+        internal void Recover(int step, int pointsPerSecond)
+        {
+            // A routing Section recovers only once it has stopped in cover (MOR-012).
+            if (IsDestroyed || (IsRouting && Cover == null) || HasEscaped || IsTakingFire(step) || Morale >= StartingMorale)
+            {
+                RecoveryProgress = 0;
+                return;
+            }
+            RecoveryProgress += pointsPerSecond;
+            var points = RecoveryProgress / _stepsPerSecond;
+            RecoveryProgress %= _stepsPerSecond;
+            ChangeMorale(points < StartingMorale - Morale ? points : StartingMorale - Morale);
+        }
+
+        /// <summary>Healing towards the next point of health, in points times steps a minute.</summary>
+        internal int HealingProgress { get; private set; }
+
+        /// <summary>One step's healing by a Medic, none while taking fire (ROS-009).</summary>
+        internal void Heal(int step, bool medicInReach, int healthPerMinute)
+        {
+            if (!medicInReach || IsDestroyed || HasEscaped || IsTakingFire(step) || Health >= MaxHealth)
+            {
+                HealingProgress = 0;
+                return;
+            }
+            HealingProgress += healthPerMinute;
+            var stepsPerMinute = 60 * _stepsPerSecond;
+            Restore(Fixed.FromInt(HealingProgress / stepsPerMinute));
+            HealingProgress %= stepsPerMinute;
+        }
+
+        /// <summary>Told once, when the Section is destroyed.</summary>
+        internal Action<BattleSection>? Destroyed { get; set; }
+
+        /// <summary>Told after each morale event on a Section still in the battle (MOR-010).</summary>
+        internal Action<BattleSection>? Shaken { get; set; }
+
+        /// <summary>A morale-changing event: the change, then the chance to rout (MOR-010).</summary>
+        internal void Shake(int points)
+        {
+            if (IsDestroyed || HasEscaped || points == 0) return;
+            ChangeMorale(points);
+            Shaken?.Invoke(this);
+        }
+
+        /// <summary>Whether the Section is running for its own side's edge (MOR-009, VIC-002).</summary>
+        public bool IsRouting { get; private set; }
+
+        /// <summary>Whether it routed and left the map: it survives, out of the battle (VIC-003).</summary>
+        public bool HasEscaped { get; private set; }
+
+        /// <summary>Drops every order and walks straight to the own side's edge (MOR-009, VIC-002).</summary>
+        internal void Rout()
+        {
+            FallBack();
+            IsRouting = true;
+        }
+
+        /// <summary>Leaves the battle if a routing Section has reached its edge, keeping at most P-VIC-01 of full health,
+        /// and at least 1 as in auto-resolve (VIC-003).</summary>
+        internal void TryEscape(Fixed routedHealth)
+        {
+            if (!IsRouting || _waypoints.Count > 0 || !IsOnOwnEdge(Position)) return;
+            Escape(routedHealth);
+        }
+
+        /// <summary>Out of the battle, wherever it is: on reaching the edge, or still routing at the end (VIC-001).</summary>
+        internal void Escape(Fixed routedHealth)
+        {
+            ClearWaypoints();
+            IsRouting = false;
+            HasEscaped = true;
+            _stop = false;
+            var most = MaxHealth * routedHealth;
+            if (most < Fixed.One) most = Fixed.One;
+            if (Health > most) Health = most;
+        }
+
+        private bool IsOnOwnEdge(FixedVector2 point) => _map.PointOnEdge(point, _ownEdge).Equals(point);
+
+        /// <summary>
+        /// A routing Section waits in cover it is in, or turns off for cover within <paramref name="detour"/> that is
+        /// roughly on its way: its nearest point is nearer the own edge (MOR-012, P-MOR-08). One that started at or
+        /// below the rout threshold could never rally, so it keeps running.
+        /// </summary>
+        internal void SeekCover(Fixed detour, int threshold)
+        {
+            if (IsDestroyed || !IsRouting || StartingMorale <= threshold || IsOnOwnEdge(Position)) return;
+            if (Cover != null)
+            {
+                ClearWaypoints();
+                return;
+            }
+            // Already turned off for cover.
+            if (_waypoints.Count == 0 || !IsOnOwnEdge(_waypoints[0])) return;
+            var toEdge = (_map.PointOnEdge(Position, _ownEdge) - Position).Length;
+            // Ordering keeps the map's order on a tie.
+            var near = _map.Cover.Select(c => c.NearestPoint(Position))
+                .Where(p => (p - Position).Length <= detour
+                    && (p.Equals(Position) || (_map.PointOnEdge(p, _ownEdge) - p).Length < toEdge))
+                .OrderBy(p => (p - Position).Length).Take(1).ToArray();
+            if (near.Length == 0) return;
+            ClearWaypoints();
+            Move(near, false);
+            Stop();
+        }
+
+        /// <summary>A routing Section whose morale is back above the threshold stops, with no orders (MOR-012).</summary>
+        internal void TryRally(int threshold)
+        {
+            if (IsDestroyed || !IsRouting || Morale <= threshold) return;
+            IsRouting = false;
+            ClearWaypoints();
+            _stop = false;
+        }
 
         /// <summary>The Section's type data: armour, anti-armour and defence (HIE-011, HIE-013).</summary>
         internal SectionType Type { get; }
@@ -66,7 +240,7 @@ namespace WeirdWar.Core.Battle
         internal bool FiresWhileMoving { get; }
 
         /// <summary>The first clock step at which the Section may fire again (CMD-022).</summary>
-        internal int NextFiringStep { get; private set; }
+        internal int NextFiringStep { get; set; }
 
         // A Stop was given: pending while there are waypoints, holding once there are none (CMD-006).
         private bool _stop;
@@ -74,7 +248,13 @@ namespace WeirdWar.Core.Battle
         // Whether the last step moved the Section to keep up with the one it protects (CMD-010).
         internal bool IsFollowing { get; private set; }
 
-        private bool IsMoving => Order == SectionOrder.Moving || IsFollowing;
+        // Whether the last step moved the Section by default behaviour (DAI-001).
+        internal bool IsAdvancing { get; private set; }
+
+        // The cover a default walk is making for, kept until it is reached or can no longer be taken (DAI-001).
+        internal CoverObject? HeadingFor { get; private set; }
+
+        private bool IsMoving => Order == SectionOrder.Moving || IsFollowing || IsAdvancing;
 
         /// <summary>The enemy Section to attack, or null (CMD-008).</summary>
         public BattleSection? Target { get; private set; }
@@ -94,8 +274,14 @@ namespace WeirdWar.Core.Battle
         internal Fixed SprintDistance { get; }
 
         internal BattleSection(int id, SectionSetup setup, SectionType type, BattleSettings settings, BattleMap map, BattleEdge ownEdge,
-            int defenceBonusPoints)
+            int defenceBonusPoints, int startingMorale)
         {
+            Morale = startingMorale;
+            StartingMorale = startingMorale;
+            _stepsPerSecond = settings.StepsPerSecond;
+            _takingFireSteps = checked(settings.TakingFireSeconds * settings.StepsPerSecond);
+            _casualtyMorale = settings.CasualtyMorale;
+            _casualtyHealthPercent = settings.CasualtyHealthPercent;
             Type = type;
             var defence = HitRules.ToFixed(type.Defence) + Fixed.FromRatio(defenceBonusPoints, 100);
             Defence = defence > Fixed.One ? Fixed.One : defence;
@@ -136,6 +322,15 @@ namespace WeirdWar.Core.Battle
 
         public bool IsDestroyed => Health == Fixed.Zero;
 
+        /// <summary>The Section's own morale, a percentage (MOR-001, MOR-003).</summary>
+        public int Morale { get; private set; }
+
+        /// <summary>Adds percentage points, keeping morale from 0 to 100 (MOR-001, MOR-016).</summary>
+        internal void ChangeMorale(int points) => Morale = ClampMorale((long)Morale + points);
+
+        internal static int ClampMorale(long morale) =>
+            morale < 0 ? 0 : morale > BattleRules.MaxMorale ? BattleRules.MaxMorale : (int)morale;
+
         /// <summary>
         /// Where each Unit stands (HIE-001): a line across the Section's facing, centred on its position,
         /// P-CMD-14 apart. It closes up as Units are lost (HIE-004).
@@ -145,7 +340,8 @@ namespace WeirdWar.Core.Battle
             get
             {
                 var across = new FixedVector2(-Facing.Sin(), Facing.Cos());
-                var positions = new FixedVector2[UnitCount];
+                // An escaped Section is not on the map: nothing can aim at it or hit it (VIC-003).
+                var positions = new FixedVector2[HasEscaped ? 0 : UnitCount];
                 for (var i = 0; i < positions.Length; i++)
                     positions[i] = Position + across * Fixed.FromRaw(_unitSpacing.Raw * (2 * i - (positions.Length - 1)) / 2);
                 return positions;
@@ -157,6 +353,7 @@ namespace WeirdWar.Core.Battle
         /// <summary>Why the Section may not fire at this step, or null (CMD-019, CMD-022, CMD-025).</summary>
         internal string? CannotFire(int step)
         {
+            if (IsRouting || HasEscaped) return "A routing Section does not fire.";
             if (IsSprinting) return "A sprinting Section does not fire.";
             if (IsMoving && !FiresWhileMoving) return "That Section does not fire while moving.";
             if (step < NextFiringStep) return "That Section is not ready to fire again.";
@@ -169,14 +366,25 @@ namespace WeirdWar.Core.Battle
             // Moving widens the spread and does nothing else (CMD-023).
             var spread = Weapon.Spread + (IsMoving ? _movingSpread : 0);
             var positions = UnitPositions;
+            // Aiming at an enemy Unit is firing on its Section, hit or miss (MOR-019).
+            var own = state.SideOf(this);
+            foreach (var enemy in state.Sections.Where(s => state.SideOf(s) != own))
+                if (enemy.UnitPositions.Any(p => (p - aim).Length <= state.Settings.TargetRadius))
+                {
+                    enemy.MarkFiredOnBy(Id);
+                    enemy.TakeFire(state.Step, Id);
+                }
             for (var unit = 0; unit < positions.Count; unit++)
                 for (var shot = 0; shot < Weapon.ShotsPerFiring; shot++)
                 {
                     var fired = Ballistics.Shoot(state, this, unit, positions[unit], aim, spread);
                     state.Record(fired);
                     // Each shot lands before the next is resolved, so a Unit it removes no longer stands in the way.
-                    fired.Section?.Hit(state.Hits, fired.Damage, Type.Weapon);
-                    fired.Officer?.Damage(fired.Damage);
+                    // So is hitting it, whatever was aimed at.
+                    fired.Section?.MarkFiredOnBy(Id);
+                    fired.Section?.TakeFire(state.Step, Id);
+                    fired.Section?.Hit(state.Hits, fired.Damage, Type.Weapon, fired.LowCoverDefence);
+                    fired.Officer?.Hit(fired.Damage, fired.LowCoverDefence);
                 }
             NextFiringStep = checked(state.Step + FiringInterval);
         }
@@ -242,7 +450,7 @@ namespace WeirdWar.Core.Battle
         /// </summary>
         internal void Follow(Fixed distance)
         {
-            if (IsDestroyed || Order != SectionOrder.DefaultBehaviour || Protected == null || Protected.IsDestroyed) return;
+            if (IsDestroyed || Order != SectionOrder.DefaultBehaviour || Protected == null || Protected.IsDestroyed || Protected.HasEscaped) return;
             var delta = Protected.Position - Position;
             var length = delta.Length;
             if (length <= distance) return;
@@ -252,10 +460,29 @@ namespace WeirdWar.Core.Battle
             IsFollowing = true;
         }
 
+        /// <summary>Takes cover the Section is already standing on (DAI-001).</summary>
+        internal void TakeCover(CoverObject cover) => Cover = cover;
+
+        /// <summary>One step's default walk towards a point, taking <paramref name="cover"/> on arriving (DAI-001).</summary>
+        internal void Advance(FixedVector2 point, CoverObject? cover)
+        {
+            var delta = point - Position;
+            var length = delta.Length;
+            var arrives = length <= StepDistance;
+            Position = arrives ? point
+                : Position + new FixedVector2(Part(delta.X, length, StepDistance), Part(delta.Y, length, StepDistance));
+            Cover = arrives ? cover : null;
+            HeadingFor = arrives ? null : cover;
+            IsAdvancing = true;
+        }
+
         /// <summary>One step's walk or sprint towards the next waypoint. Distance left over on arrival is not carried on.</summary>
         internal bool Walk()
         {
             IsFollowing = false;
+            // Any step that was not a default walk forgets the cover being made for (DAI-002).
+            if (!IsAdvancing) HeadingFor = null;
+            IsAdvancing = false;
             if (IsDestroyed || _waypoints.Count == 0) return false;
             var target = _waypoints[0];
             var delta = target - Position;
@@ -279,26 +506,47 @@ namespace WeirdWar.Core.Battle
 
         // Rounded away from zero: rounding down can stop a follow 1 raw unit short for good, as both parts of so
         // small a gap come to 0. A walk to a waypoint needs no such thing: it moves straight onto it at the end.
-        private static Fixed PartUp(Fixed component, Fixed length, Fixed step)
+        internal static Fixed PartUp(Fixed component, Fixed length, Fixed step)
         {
             var away = component.Raw < 0 ? 1 - length.Raw : length.Raw - 1;
             return Fixed.FromRaw(checked(component.Raw * step.Raw + away) / length.Raw);
         }
 
         /// <summary>
-        /// A hit on any Unit comes off the shared health (HIE-015), after armour (HIE-013) and defence (HIE-014).
+        /// A hit on any Unit comes off the shared health (HIE-015), after armour (HIE-013) and defence (HIE-014),
+        /// to which low cover may add (HIE-017).
         /// </summary>
-        internal void Hit(HitRules hits, Fixed damage, WeaponKind weapon)
+        internal void Hit(HitRules hits, Fixed damage, WeaponKind weapon, Fixed coverDefence = default)
         {
             if (weapon == WeaponKind.Ordinary && Type.Target == TargetKind.Armoured) damage *= hits.ArmourShare;
-            Damage(damage * (Fixed.One - Defence));
+            Damage(AfterDefence(damage, Defence + coverDefence));
         }
+
+        // Defence takes its share off, at most all (HIE-014).
+        internal static Fixed AfterDefence(Fixed damage, Fixed defence) =>
+            defence >= Fixed.One ? Fixed.Zero : damage * (Fixed.One - defence);
 
         internal void Damage(Fixed amount)
         {
             if (amount < Fixed.Zero) throw new ArgumentOutOfRangeException(nameof(amount));
-            Health = amount >= Health ? Fixed.Zero : Health - amount;
+            if (IsDestroyed || HasEscaped) return;
+            var lost = amount >= Health ? Health : amount;
+            var before = CasualtyShares();
+            Health -= lost;
+            HealthLost += lost;
+            // Counted on the total, so small losses add up (MOR-019).
+            var change = checked((int)(CasualtyShares() - before) * _casualtyMorale);
+            if (IsDestroyed)
+            {
+                IsRouting = false;
+                ChangeMorale(change);
+                Destroyed?.Invoke(this);
+            }
+            else Shake(change);
         }
+
+        // How many whole shares of full health, each of P-MOR-05's percent, have been lost.
+        private long CasualtyShares() => checked(HealthLost.Raw * 100) / (MaxHealth.Raw * _casualtyHealthPercent);
 
         /// <summary>Returns Units up to the full size; a destroyed Section stays destroyed.</summary>
         internal void Restore(Fixed amount)
@@ -328,11 +576,26 @@ namespace WeirdWar.Core.Battle
             Weapon = settings.Weapon(BattleSettings.OfficerKey);
             FiringInterval = Weapon.FiringInterval(settings.StepsPerSecond);
             _movingSpread = settings.MovingSpread;
+            IsPlayerControlled = setup.PlayerControlled;
+            _aiSpread = settings.OfficerAiSpread;
+            // The longer of P-DAI-03 and the weapon's interval stretched by P-DAI-06, so never faster than the weapon.
+            var stretched = checked((int)(((long)FiringInterval * settings.OfficerAiIntervalPercent + 99) / 100));
+            var least = checked(settings.OfficerAiFiringSeconds * settings.StepsPerSecond);
+            _aiFiringInterval = least > stretched ? least : stretched;
             StepDistance = BattleSettings.StepDistance(settings.WalkSpeed(BattleSettings.OfficerKey), settings.StepsPerSecond);
             SprintDistance = BattleSettings.StepDistance(settings.SprintSpeed(BattleSettings.OfficerKey), settings.StepsPerSecond);
         }
 
         private readonly int _movingSpread;
+        private readonly int _aiSpread;
+        private readonly int _aiFiringInterval;
+
+        /// <summary>Whether a player controls this Officer; the AI runs every other one (DAI-005). It passes on when
+        /// the Officer dies (PCH-003).</summary>
+        public bool IsPlayerControlled { get; internal set; }
+
+        // Whether this step moved the Officer to keep up with a Section (DAI-005).
+        internal bool IsFollowing { get; private set; }
 
         /// <summary>The Officer's number in this battle, from 0 in setup order.</summary>
         public int Id { get; }
@@ -372,9 +635,21 @@ namespace WeirdWar.Core.Battle
         /// <summary>One step's walk or sprint, stopping at the map's edge.</summary>
         internal void Walk()
         {
+            IsFollowing = false;
             if (IsDead || !(Heading is FixedAngle heading)) return;
             var moved = Position + new FixedVector2(heading.Cos(), heading.Sin()) * (IsSprinting ? SprintDistance : StepDistance);
             Position = new FixedVector2(Within(moved.X, _map.Min.X, _map.Max.X), Within(moved.Y, _map.Min.Y, _map.Max.Y));
+        }
+
+        /// <summary>One step's walk towards a Section, no nearer than <paramref name="distance"/> (DAI-005, CMD-010).</summary>
+        internal void Follow(FixedVector2 ward, Fixed distance)
+        {
+            var delta = ward - Position;
+            var length = delta.Length;
+            if (length <= distance) return;
+            var step = length - distance < StepDistance ? length - distance : StepDistance;
+            Position += new FixedVector2(BattleSection.PartUp(delta.X, length, step), BattleSection.PartUp(delta.Y, length, step));
+            IsFollowing = true;
         }
 
         private static Fixed Within(Fixed value, Fixed low, Fixed high) => value < low ? low : value > high ? high : value;
@@ -390,36 +665,56 @@ namespace WeirdWar.Core.Battle
         /// <summary>Fires along the aim, with the same shot model as a Section's Units (HIE-012, HIE-016).</summary>
         internal void Fire(BattleState state)
         {
-            // Moving widens the spread (CMD-023).
-            var spread = Weapon.Spread + (Heading != null ? _movingSpread : 0);
+            // Moving widens the spread (CMD-023), and so does AI control (DAI-007, PCH-014).
+            var spread = Weapon.Spread + (Heading != null || IsFollowing ? _movingSpread : 0)
+                + (IsPlayerControlled ? 0 : _aiSpread);
             for (var shot = 0; shot < Weapon.ShotsPerFiring; shot++)
             {
                 var fired = Ballistics.Shoot(state, this, Facing, spread);
                 state.Record(fired);
-                fired.Section?.Hit(state.Hits, fired.Damage, WeaponKind.Ordinary);
-                fired.Officer?.Damage(fired.Damage);
+                fired.Section?.TakeFire(state.Step, BattleSection.OfficerAttacker(Id));
+                fired.Section?.Hit(state.Hits, fired.Damage, WeaponKind.Ordinary, fired.LowCoverDefence);
+                fired.Officer?.Hit(fired.Damage, fired.LowCoverDefence);
             }
-            NextFiringStep = checked(state.Step + FiringInterval);
+            NextFiringStep = checked(state.Step + (IsPlayerControlled ? FiringInterval : _aiFiringInterval));
         }
+
+        /// <summary>A hit by a shot: only low cover takes anything off it (HIE-017).</summary>
+        internal void Hit(Fixed damage, Fixed coverDefence) => Damage(BattleSection.AfterDefence(damage, coverDefence));
 
         /// <summary>An Officer has no defence value: HIE-011 and P-HIE-04 give them to Sections only.</summary>
         internal void Damage(Fixed amount)
         {
             if (amount < Fixed.Zero) throw new ArgumentOutOfRangeException(nameof(amount));
+            if (IsDead) return;
             Health = amount >= Health ? Fixed.Zero : Health - amount;
+            if (IsDead) Died?.Invoke(this);
         }
+
+        /// <summary>Told once, when the Officer dies.</summary>
+        internal Action<BattleOfficer>? Died { get; set; }
     }
 
     internal static class BattleForces
     {
-        public static IReadOnlyList<BattleSide> Build(BattleSetup setup, SectionTypeTable types, BattleSettings settings)
+        private static int StartingMorale(BrigadeSetup brigade, BattleSettings settings, int defaultMorale)
+        {
+            var supply = brigade.Supply == SupplyState.WellSupplied ? settings.WellSuppliedMorale
+                : brigade.Supply == SupplyState.Overextended ? settings.OverextendedMorale : 0;
+            return BattleSection.ClampMorale((brigade.BaseMorale ?? defaultMorale) + supply);
+        }
+
+        public static IReadOnlyList<BattleSide> Build(BattleSetup setup, SectionTypeTable types, BattleSettings settings,
+            int defaultMorale)
         {
             var nextId = 0;
             var nextOfficer = 0;
             return Array.AsReadOnly(setup.Sides.Select((side, sideIndex) => new BattleSide(side.FactionId,
                 Array.AsReadOnly(side.Brigades.Select(brigade => new BattleBrigade(
                     Array.AsReadOnly(brigade.Sections.Select(s => new BattleSection(nextId++, s, types.Get(s.TypeId), settings,
-                        setup.Map, setup.Map.SideEdges[sideIndex], brigade.DefenderBonus.DefencePoints)).ToArray()),
+                        setup.Map, setup.Map.SideEdges[sideIndex], brigade.DefenderBonus.DefencePoints,
+                        // Each Section starts at its Brigade's base, changed by supply (MOR-004, MOR-019).
+                        StartingMorale(brigade, settings, defaultMorale))).ToArray()),
                     new BattleOfficer(nextOfficer++, brigade.Officer, settings, setup.Map), brigade.DefenderBonus)).ToArray()))).ToArray());
         }
     }

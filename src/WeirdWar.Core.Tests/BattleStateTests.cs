@@ -9,10 +9,14 @@ public class BattleStateTests
     private static BattleSettings Settings() => BattleSettings.Parse(SettingsJson(30));
 
     private static string SettingsJson(int stepsPerSecond) =>
-        "{" + TestWeapons.Json("riflemen") + "\"stepsPerSecond\":" + stepsPerSecond + ",\"P-CMD-01\":2,\"P-CMD-04\":3,\"P-CMD-09\":{\"riflemen\":300,\"officer\":300},\"P-CMD-10\":{\"riflemen\":150,\"officer\":150}}";
+        "{" + TestWeapons.Json("riflemen") + "\"stepsPerSecond\":" + stepsPerSecond + ",\"P-CMD-01\":2,\"P-CMD-04\":3,\"P-DAI-01\":25,\"P-CMD-09\":{\"riflemen\":300,\"officer\":300},\"P-CMD-10\":{\"riflemen\":150,\"officer\":150}}";
 
-    private static BattleSetup NoForces() =>
-        new(new SideSetup("red", Array.Empty<BrigadeSetup>()), new SideSetup("blue", Array.Empty<BrigadeSetup>()),
+    // One Officer a side and no Sections: with no Units at all a battle is over at once (VIC-001).
+    private static SideSetup Side(string faction) => new(faction, new[]
+        { new BrigadeSetup(Array.Empty<SectionSetup>(), new BattleOfficerSetup("generic", default, default, playerControlled: true)) });
+
+    private static BattleSetup OfficersOnly() =>
+        new(Side("red"), Side("blue"),
             new BattleMap(new(Fixed.FromInt(-16384), Fixed.FromInt(-16384)), new(Fixed.FromInt(16384), Fixed.FromInt(16384)), BattleEdge.West, BattleEdge.East));
 
     private static SectionTypeTable Types() => SectionTypeTable.LoadShipped();
@@ -40,7 +44,7 @@ public class BattleStateTests
     [Fact]
     public void MUL_015_the_clock_reads_the_number_of_steps_taken_and_nothing_else_advances_it()
     {
-        var state = new BattleState(Settings(), 1, NoForces(), Types(), TestHits.Shipped);
+        var state = new BattleState(Settings(), 1, OfficersOnly(), Types(), TestHits.Shipped, TestHits.Rules);
         Assert.Equal(0, state.Step);
 
         for (var i = 0; i < 90; i++) state.Advance();
@@ -53,7 +57,7 @@ public class BattleStateTests
     [Fact]
     public void MUL_015_an_accepted_command_is_logged_with_its_step()
     {
-        var state = new BattleState(Settings(), 1, NoForces(), Types(), TestHits.Shipped);
+        var state = new BattleState(Settings(), 1, OfficersOnly(), Types(), TestHits.Shipped, TestHits.Rules);
         var first = new DrawCommand();
         var second = new DrawCommand(2);
         StepTo(state, 7);
@@ -66,7 +70,7 @@ public class BattleStateTests
 
     private static BattleState Play(ulong seed, out DrawCommand a, out DrawCommand b)
     {
-        var state = new BattleState(Settings(), seed, NoForces(), Types(), TestHits.Shipped);
+        var state = new BattleState(Settings(), seed, OfficersOnly(), Types(), TestHits.Shipped, TestHits.Rules);
         a = new DrawCommand(3);
         b = new DrawCommand(2);
         StepTo(state, 4);
@@ -85,7 +89,7 @@ public class BattleStateTests
         a.Drawn.Clear();
         b.Drawn.Clear();
 
-        var replayed = BattleState.Replay(Settings(), 42, NoForces(), Types(), TestHits.Shipped, played.Log, played.Step);
+        var replayed = BattleState.Replay(Settings(), 42, OfficersOnly(), Types(), TestHits.Shipped, TestHits.Rules, played.Log, played.Step);
 
         Assert.Equal(played.ComputeHash(), replayed.ComputeHash());
         Assert.Equal(drawn, a.Drawn.Concat(b.Drawn));
@@ -106,7 +110,7 @@ public class BattleStateTests
     {
         string Hash(int stepsPerSecond, int commandStep, int end)
         {
-            var state = new BattleState(BattleSettings.Parse(SettingsJson(stepsPerSecond)), 1, NoForces(), Types(), TestHits.Shipped);
+            var state = new BattleState(BattleSettings.Parse(SettingsJson(stepsPerSecond)), 1, OfficersOnly(), Types(), TestHits.Shipped, TestHits.Rules);
             StepTo(state, commandStep);
             state.ApplyCommand(new DrawCommand());
             StepTo(state, end);
@@ -126,15 +130,15 @@ public class BattleStateTests
         var backwards = new[] { new BattleLogEntry(5, new DrawCommand()), new BattleLogEntry(4, new DrawCommand()) };
         var beyondEnd = new[] { new BattleLogEntry(11, new DrawCommand()) };
 
-        Assert.Throws<ReplayDivergenceException>(() => BattleState.Replay(Settings(), 1, NoForces(), Types(), TestHits.Shipped, rejected, 10));
-        Assert.Throws<ReplayDivergenceException>(() => BattleState.Replay(Settings(), 1, NoForces(), Types(), TestHits.Shipped, backwards, 10));
-        Assert.Throws<ReplayDivergenceException>(() => BattleState.Replay(Settings(), 1, NoForces(), Types(), TestHits.Shipped, beyondEnd, 10));
+        Assert.Throws<ReplayDivergenceException>(() => BattleState.Replay(Settings(), 1, OfficersOnly(), Types(), TestHits.Shipped, TestHits.Rules, rejected, 10));
+        Assert.Throws<ReplayDivergenceException>(() => BattleState.Replay(Settings(), 1, OfficersOnly(), Types(), TestHits.Shipped, TestHits.Rules, backwards, 10));
+        Assert.Throws<ReplayDivergenceException>(() => BattleState.Replay(Settings(), 1, OfficersOnly(), Types(), TestHits.Shipped, TestHits.Rules, beyondEnd, 10));
     }
 
     [Fact]
     public void TEC_021_a_rejected_command_changes_nothing_and_is_not_logged()
     {
-        var state = new BattleState(Settings(), 1, NoForces(), Types(), TestHits.Shipped);
+        var state = new BattleState(Settings(), 1, OfficersOnly(), Types(), TestHits.Shipped, TestHits.Rules);
         state.Advance();
         var before = state.ComputeHash();
 

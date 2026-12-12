@@ -3,7 +3,7 @@ using System.Linq;
 
 namespace WeirdWar.Core.Battle
 {
-    /// <summary>A third-person action of an Officer (PCH-009). The Officer must exist and be alive.</summary>
+    /// <summary>A third-person action of an Officer (PCH-009). The Officer must exist, be a player's (DAI-005) and be alive.</summary>
     public abstract class OfficerCommand : IBattleCommand
     {
         private protected OfficerCommand(int officerId) { OfficerId = officerId; }
@@ -17,6 +17,7 @@ namespace WeirdWar.Core.Battle
         {
             var officer = state.Officers.FirstOrDefault(o => o.Id == OfficerId);
             if (officer == null) return "There is no Officer " + OfficerId.ToString(CultureInfo.InvariantCulture) + ".";
+            if (!officer.IsPlayerControlled) return "The player does not control that Officer.";
             if (officer.IsDead) return "That Officer is dead.";
             return Validate(state, officer);
         }
