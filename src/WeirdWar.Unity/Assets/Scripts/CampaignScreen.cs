@@ -1241,9 +1241,15 @@ namespace WeirdWar.Unity
                     fight.TakeTheMouse();
                     var at = fight.FirstLabelPixels();
                     var mouse = scripted ??= ScriptedMouse();
-                    if (at is Vector2 label) yield return ClickPixels(mouse, label);
-                    Debug.Log("LABEL click at " + at + " selected=" + fight.Tactical.SelectedKey);
-                    if (fight.Tactical.SelectedKey == null) { Debug.LogError("Clicking a Section's name selected nothing"); Application.Quit(1); yield break; }
+                    if (at is (Vector2 label, string _)) yield return ClickPixels(mouse, label);
+                    var wantedKey = at?.Key;
+                    Debug.Log("Name click at " + at?.At + " selected=" + fight.Tactical.SelectedKey + ", expected " + wantedKey);
+                    if (wantedKey == null || fight.Tactical.SelectedKey != wantedKey)
+                    {
+                        Debug.LogError("Clicking a Section's name selected " + fight.Tactical.SelectedKey + ", not " + wantedKey);
+                        Application.Quit(1);
+                        yield break;
+                    }
                     continue;
                 }
                 // DEP-001: the same, but with clicks sent through the Input System mouse, the path a person's click takes.

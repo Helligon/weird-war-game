@@ -326,13 +326,13 @@ namespace WeirdWar.Unity
         }
 
         /// <summary>Screenshot runs only: the centre of the first own Section's name, in window pixels from the bottom left.</summary>
-        public Vector2? FirstLabelPixels()
+        public (Vector2 At, string Key)? FirstLabelPixels()
         {
             var own = session.Labels.Where(l => l.Own && !l.Officer).Select(l => l.Key).ToList();
             if (own.Count == 0 || !labels.TryGetValue(own[0], out var box)) return null;
             var scale = UnityEngine.Screen.width / overlay.layout.width;
             var c = box.worldBound.center;
-            return new Vector2(c.x * scale, UnityEngine.Screen.height - c.y * scale);
+            return (new Vector2(c.x * scale, UnityEngine.Screen.height - c.y * scale), own[0]);
         }
 
         /// <summary>Where the first own Section is, for a check that a click moved it.</summary>
@@ -389,9 +389,18 @@ namespace WeirdWar.Unity
                 // A click on the order or time buttons is theirs, not one on the ground behind them.
                 var at = new Vector2((float)input.PointerX * overlay.layout.width,
                     (1 - (float)input.PointerY) * overlay.layout.height);
-                if (new[] { DeployName, OrdersName, TimeName }.Any(n => overlay.Q(n) is VisualElement panel && panel.worldBound.Contains(at)))
-                    input.Click = false;
                 var deployClick = input.Click && Tactical.Deploying;
+                var swallowedBy = new[] { DeployName, OrdersName, TimeName }
+                    .FirstOrDefault(n => overlay.Q(n) is VisualElement panel && panel.worldBound.Contains(at));
+                if (swallowedBy != null)
+                {
+                    input.Click = false;
+                    // DEP-001: a click eaten by a panel must not be silent in the log.
+                    if (deployClick)
+                        Debug.Log("Deploy click swallowed by " + swallowedBy + ": pointer " + at + " in overlay "
+                            + overlay.layout.width + "x" + overlay.layout.height + ", panel " + overlay.Q(swallowedBy).worldBound);
+                    deployClick = false;
+                }
                 Tactical.Update(input, seconds, view.aspect);
                 // DEP-001: a click that places nothing is silent, so each one is logged for a bug report.
                 if (deployClick)
