@@ -229,6 +229,7 @@ In the tactical view, Space (or the button at the right) resumes and pauses time
 - [ ] While time runs, your Officer moves and fires on its own; Tab gives it back to you.
 - [ ] Pressing the time button does not also add a waypoint.
 - [ ] If both your Officers die (hard to force), the tactical view opens, paused, Tab does nothing, and Sections can still be ordered with time running or paused.
+- [ ] (CMD-028) Every shot, by either side's Sections and Officers and by yours, shows a short pale tracer from the shooter, also in the tactical view; a shot that strikes a Unit or an Officer shows an orange marker there a little longer, and a miss shows none.
 
 ## 21. Fighting a campaign battle (BIN-029, SCR-007, BMP-007)
 In the campaign, attack an enemy Brigade and have the defender choose Fight; name any reinforcements or none.
