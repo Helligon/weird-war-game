@@ -468,6 +468,34 @@ public class TacticalViewTests
     }
 
     [Fact]
+    public void CMD_017_Unstack_returns_for_200000_random_layouts_and_leaves_no_overlap()
+    {
+        var random = new Random(685);
+        var worst = Task.Run(() =>
+        {
+            for (var n = 0; n < 200_000; n++)
+            {
+                var units = Enumerable.Range(0, random.Next(0, 13)).Select(_ => new ScreenBox(
+                    (float)(random.NextDouble() * 1200), (float)(random.NextDouble() * 700),
+                    (float)(8 + random.NextDouble() * 20), (float)(8 + random.NextDouble() * 20))).ToArray();
+                var labels = Enumerable.Range(0, random.Next(1, 9)).Select(_ => new ScreenBox(
+                    (float)(random.NextDouble() * 1200), (float)(random.NextDouble() * 700),
+                    (float)(40 + random.NextDouble() * 60), (float)(18 + random.NextDouble() * 6))).ToArray();
+                var placed = BattleView.Unstack(labels, units, 360);
+                for (var i = 0; i < placed.Count; i++)
+                {
+                    if (units.Any(placed[i].Overlaps)) return n;
+                    for (var j = i + 1; j < placed.Count; j++)
+                        if (placed[i].Overlaps(placed[j])) return n;
+                }
+            }
+            return -1;
+        });
+        Assert.True(worst.Wait(TimeSpan.FromSeconds(60)), "Unstack did not return in time");
+        Assert.Equal(-1, worst.Result);
+    }
+
+    [Fact]
     public void CMD_001_a_screenshot_run_can_be_launched_in_the_tactical_view_with_orders()
     {
         Assert.True(LaunchOptions.Parse(new[] { "-skirmish", "-tactical", "-orders" }).Orders);
