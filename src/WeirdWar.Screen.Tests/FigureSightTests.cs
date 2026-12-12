@@ -77,4 +77,20 @@ public class FigureSightTests
         foreach (var f in session.Figures) FigureSight.Shown(session.State.Map, (-66f, 14f), f.X, f.Y, f.Own);
         Assert.Equal(before, session.State.ComputeHash());
     }
+
+    [Fact]
+    public void PCH_015_a_camera_against_a_tall_wall_still_sees_enemies_beyond_it()
+    {
+        var map = Map(CoverHeight.Tall);
+        Assert.True(FigureSight.Shown(map, (-5f, 0f), 30, 0, own: false));
+        Assert.False(FigureSight.Shown(map, (-6f, 0f), 30, 0, own: false));
+    }
+
+    [Fact]
+    public void PCH_015_an_enemy_on_the_edge_of_tall_cover_is_shown()
+    {
+        var map = Map(CoverHeight.Tall);
+        Assert.True(FigureSight.Shown(map, Camera, -5, 0, own: false));
+        Assert.False(FigureSight.Shown(map, Camera, -4, 0, own: false));
+    }
 }

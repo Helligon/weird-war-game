@@ -390,7 +390,7 @@ namespace WeirdWar.Unity
 
             // PCH-015: from behind the Officer, tall cover hides enemies, asked afresh every frame as the camera moves. The
             // tactical view, open or sweeping, and the overview show everything.
-            (float, float)? eye = overviewOnly || Tactical.Active || Controls.Officer == null ? null
+            (float, float)? eye = overviewOnly || Tactical.Active || session.Result != null || Controls.Officer == null ? null
                 : (view.transform.position.x, view.transform.position.z);
             bool Seen(float x, float y, bool own) => FigureSight.Shown(session.State.Map, eye, x, y, own);
 
@@ -430,7 +430,7 @@ namespace WeirdWar.Unity
                 label.style.translate = new Translate(Length.Percent(-50), Length.Percent(-100));
             }
 
-            if (!overviewOnly && Tactical.Arrived) Unstack(shown, now);
+            if (!overviewOnly && Tactical.Arrived) Unstack(shown.Where(l => labels[l.Key].style.display != DisplayStyle.None).ToList(), now);
 
             if (backdrop != null)
             {

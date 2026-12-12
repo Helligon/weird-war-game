@@ -9,13 +9,19 @@ namespace WeirdWar.Core.Battle
     /// </summary>
     public static class CoverSight
     {
-        /// <summary>True if tall cover stands between the two points, or either point is inside it.</summary>
+        /// <summary>
+        /// True if tall cover stands strictly between the two points. A block the first point is in or on (the viewer
+        /// against a wall) is ignored, and a second point exactly on a block's edge is not behind it.
+        /// </summary>
         public static bool TallCoverBetween(BattleMap map, FixedVector2 from, FixedVector2 to)
         {
             // A ray from one point along (to - from) reaches the other at 1, whatever the distance.
             var along = to - from;
-            return map.Cover.Where(c => c.Height == CoverHeight.Tall)
-                .Any(c => Ballistics.ToBlock(from, along, c) is Fixed reached && reached <= Fixed.One);
+            return map.Cover.Where(c => c.Height == CoverHeight.Tall && !Holds(c, from))
+                .Any(c => Ballistics.ToBlock(from, along, c) is Fixed reached && reached < Fixed.One);
         }
+
+        private static bool Holds(CoverObject c, FixedVector2 p) =>
+            p.X >= c.Min.X && p.X <= c.Max.X && p.Y >= c.Min.Y && p.Y <= c.Max.Y;
     }
 }

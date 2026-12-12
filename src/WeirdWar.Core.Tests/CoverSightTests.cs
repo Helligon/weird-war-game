@@ -33,4 +33,23 @@ public class CoverSightTests
         Assert.True(CoverSight.TallCoverBetween(map, At(-15, -20), At(15, 20)));
         Assert.False(CoverSight.TallCoverBetween(map, At(-15, -40), At(15, -20)));
     }
+
+    [Fact]
+    public void PCH_015_a_block_the_viewer_stands_in_or_against_does_not_hide_everything()
+    {
+        var map = Map(CoverHeight.Tall);
+        // Inside the block and on its west face, looking east at an enemy beyond it: not hidden by that block.
+        Assert.False(CoverSight.TallCoverBetween(map, At(0, 0), At(30, 0)));
+        Assert.False(CoverSight.TallCoverBetween(map, At(-5, 0), At(30, 0)));
+        // Counterpart: from outside the same line is hidden.
+        Assert.True(CoverSight.TallCoverBetween(map, At(-6, 0), At(30, 0)));
+    }
+
+    [Fact]
+    public void PCH_015_an_enemy_exactly_on_a_blocks_edge_is_shown_but_one_inside_it_is_hidden()
+    {
+        var map = Map(CoverHeight.Tall);
+        Assert.False(CoverSight.TallCoverBetween(map, At(-30, 0), At(-5, 0)));
+        Assert.True(CoverSight.TallCoverBetween(map, At(-30, 0), At(-4, 0)));
+    }
 }
