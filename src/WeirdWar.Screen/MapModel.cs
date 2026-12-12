@@ -9,13 +9,14 @@ namespace WeirdWar.Screen
     /// <summary>One hex as the map shows it.</summary>
     public sealed class MapHex
     {
-        public MapHex(int column, int row, TerrainType terrain, bool bridge, bool fogged)
+        public MapHex(int column, int row, TerrainType terrain, bool bridge, bool fogged, bool trenches = false)
         {
             Column = column;
             Row = row;
             Terrain = terrain;
             Bridge = bridge;
             Fogged = fogged;
+            Trenches = trenches;
         }
 
         public int Column { get; }
@@ -23,6 +24,8 @@ namespace WeirdWar.Screen
         public TerrainType Terrain { get; }
         public bool Bridge { get; }
         public bool Fogged { get; }
+        /// <summary>Trenches the side sees or remembers (SCR-026, CRD-028).</summary>
+        public bool Trenches { get; }
     }
 
     /// <summary>The flag of an HQ, FOB or Strategic Territory (SCR-018).</summary>
@@ -125,7 +128,7 @@ namespace WeirdWar.Screen
                         ? Titled(at, enemy.Faction, enemy.Number!.Value, enemy.Title!.Value, true, !seen.Contains(at))
                         : Brigade(at, enemy.Faction, enemy.Label.ToUpperInvariant(), false, !seen.Contains(at)));
 
-            return Build(view.Terrain, view.Bridges.Select(b => b.Position), seen.Contains, view.Locations, brigades);
+            return Build(view.Terrain, view.Bridges.Select(b => b.Position), view.Trenches, seen.Contains, view.Locations, brigades);
         }
 
         // The reveal data is for drawing the revealed view and nothing else.
@@ -133,7 +136,7 @@ namespace WeirdWar.Screen
         {
             var all = state.FogOfWar!.UnfoggedViewOf(state);
             var brigades = all.Brigades.Select(b => Titled(b.Position, b.Faction, b.Number, b.Title)).ToList();
-            return Build(all.Terrain, all.Bridges, _ => true, all.Locations, brigades);
+            return Build(all.Terrain, all.Bridges, all.Trenches, _ => true, all.Locations, brigades);
         }
 
         // A Brigade with no Sections has no title to spell out (BRG-030).
@@ -152,14 +155,17 @@ namespace WeirdWar.Screen
             return new MapBrigade(column, row, faction, name, enemyMark, remembered, fullName);
         }
 
-        private static MapModel Build(IReadOnlyList<ViewHex> terrain, IEnumerable<HexCoord> bridgeHexes, Func<HexCoord, bool> visible,
+        private static MapModel Build(IReadOnlyList<ViewHex> terrain, IEnumerable<HexCoord> bridgeHexes,
+            IEnumerable<HexCoord> trenchHexes, Func<HexCoord, bool> visible,
             IReadOnlyList<ViewLocation> locations, IReadOnlyList<MapBrigade> brigades)
         {
             var bridges = new HashSet<HexCoord>(bridgeHexes);
+            var trenches = new HashSet<HexCoord>(trenchHexes);
             var hexes = terrain.Select(h =>
             {
                 var (column, row) = h.Position.ToOffset();
-                return new MapHex(column, row, h.Terrain, bridges.Contains(h.Position), !visible(h.Position));
+                return new MapHex(column, row, h.Terrain, bridges.Contains(h.Position), !visible(h.Position),
+                    trenches.Contains(h.Position));
             }).ToList();
             var flags = locations.Select(l =>
             {

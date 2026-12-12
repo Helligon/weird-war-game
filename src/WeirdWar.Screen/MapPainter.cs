@@ -23,7 +23,7 @@ namespace WeirdWar.Screen
 
     /// <summary>
     /// Draws the map from code in 2-pixel blocks (SCR-001, SCR-018): hexes, terrain symbols, bridges, fog (SCR-015)
-    /// flags and Brigade figures (SCR-019, SCR-021). Names are text, so the screen writes them. Colours and shapes are the mockup's.
+    /// trenches (SCR-026), flags and Brigade figures (SCR-019, SCR-021). Names are text, so the screen writes them. Colours and shapes are the mockup's.
     /// </summary>
     public static class MapPainter
     {
@@ -45,6 +45,8 @@ namespace WeirdWar.Screen
         public const int ReachGold = 0xe8cc64;
         public const int ReachEdge = 0x8c7a40;
         public const int TargetRed = 0xff4830;
+        public const int TrenchCut = 0x120c08;
+        public const int TrenchBags = 0xb09a6c;
         private const int TintColour = 0xe8e4c0;
         /// <summary>How much of the pale tint lies over a reachable hex, in hundredths.</summary>
         private const int ReachTint = 5;
@@ -143,6 +145,18 @@ namespace WeirdWar.Screen
             ".oooooooooo..oooooooooo.",
         };
 
+        // A zigzag trench from side to side: s sandbags, d the dug cut.
+        private static readonly string[] Trench =
+        {
+            "sssssssssss....ssssssssssss....sssssssssss",
+            "sddddddddds....sdddddddddds....sddddddddds",
+            "sddddddddds....sdddddddddds....sddddddddds",
+            "ssssssssddssssssddssssssddssssssddssssssss",
+            ".......sdddddddddds....sdddddddddds.......",
+            ".......sdddddddddds....sdddddddddds.......",
+            ".......ssssssssssss....ssssssssssss.......",
+        };
+
         // Crossed blades: g gold on a dark ground.
         private static readonly string[] EnemyMark =
         {
@@ -188,6 +202,10 @@ namespace WeirdWar.Screen
             foreach (var flag in map.Flags)
                 if (!map.Occupied(flag.Column, flag.Row)) PaintFlag(image, flag);
             foreach (var brigade in map.Brigades) PaintBrigade(image, brigade);
+            // Across a figure's legs, so that the Brigade stands in it, and over fog, so that a remembered one stays
+            // clear (SCR-026).
+            foreach (var hex in map.Hexes)
+                if (hex.Trenches) PaintTrench(image, hex.Column, hex.Row);
             // A flag with a Brigade on it is drawn small beside the figure's head, so that both can be seen.
             foreach (var flag in map.Flags)
                 if (map.Occupied(flag.Column, flag.Row)) PaintSmallFlag(image, flag);
@@ -361,6 +379,12 @@ namespace WeirdWar.Screen
             var (cx, cy) = HexLayout.Centre(flag.Column, flag.Row);
             Fill(image, cx, cy, 6, -19, 1, 9, Pole);
             Fill(image, cx, cy, 7, -19, 7, 5, FlagColour(flag.Owner));
+        }
+
+        private static void PaintTrench(PixelImage image, int column, int row)
+        {
+            var (cx, cy) = HexLayout.Centre(column, row);
+            Stamp(image, cx, cy, -21, -1, Trench, c => c == 'd' ? TrenchCut : TrenchBags, 100);
         }
 
         private static void PaintBrigade(PixelImage image, MapBrigade brigade)
