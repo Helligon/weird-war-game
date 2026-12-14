@@ -88,14 +88,27 @@ namespace WeirdWar.Screen
             {
                 var box = placed[i];
                 var down = box.Y + box.Height / 2 < middle;
-                // Each move clears one box for good, so this ends.
+                // Each move clears one box for good, so this ends. The nudge keeps rounding from leaving the label
+                // touching the box it moved past, which would send it round again for ever.
                 for (var hit = taken.FindIndex(box.Overlaps); hit >= 0; hit = taken.FindIndex(box.Overlaps))
-                    box = new ScreenBox(box.X, down ? taken[hit].Y + taken[hit].Height : taken[hit].Y - box.Height,
-                        box.Width, box.Height);
+                {
+                    var y = down ? taken[hit].Y + taken[hit].Height : taken[hit].Y - box.Height;
+                    if (!down)
+                        while (y + box.Height > taken[hit].Y) y = NextBelow(y);
+                    box = new ScreenBox(box.X, y, box.Width, box.Height);
+                }
                 taken.Add(box);
                 placed[i] = box;
             }
             return placed;
+        }
+
+        // The next float below a finite one (MathF.BitDecrement is not in netstandard2.1).
+        private static float NextBelow(float y)
+        {
+            if (y == 0) return -float.Epsilon;
+            var bits = BitConverter.SingleToInt32Bits(y);
+            return BitConverter.Int32BitsToSingle(y > 0 ? bits - 1 : bits + 1);
         }
 
         /// <summary>A strip just outside a side's own edge (BMP-004).</summary>
