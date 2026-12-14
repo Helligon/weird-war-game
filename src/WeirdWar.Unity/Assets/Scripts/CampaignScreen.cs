@@ -81,6 +81,9 @@ namespace WeirdWar.Unity
         /// <summary>A scripted run's press that decides the battle in play, in place of playing it.</summary>
         public const string ChargePress = "charge";
         private const string PlacePress = "deploy-place";
+        private const string ClickPlacePress = "deploy-click";
+        private const string TapPlacePress = "deploy-tap";
+        private const string LabelPress = "deploy-label";
         public const string ResultOutcomeName = "result-outcome";
         public const string ResultLessName = "result-less";
         public const string ResultMoreName = "result-more";
@@ -1131,6 +1134,21 @@ namespace WeirdWar.Unity
             for (var i = 0; i < 5; i++) yield return NextFrame();
         }
 
+        /// <summary>A left click at a point in window pixels from the bottom left.</summary>
+        private static IEnumerator ClickPixels(Mouse mouse, Vector2 position, bool tap = false)
+        {
+            InputSystem.QueueStateEvent(mouse, new MouseState { position = position });
+            yield return NextFrame();
+            InputSystem.QueueStateEvent(mouse, new MouseState { position = position }.WithButton(UnityEngine.InputSystem.LowLevel.MouseButton.Left));
+            if (!tap)
+            {
+                yield return NextFrame();
+                yield return NextFrame();
+            }
+            InputSystem.QueueStateEvent(mouse, new MouseState { position = position });
+            for (var i = 0; i < 5; i++) yield return NextFrame();
+        }
+
         private Mouse scripted;
 
         /// <summary>
@@ -1216,6 +1234,45 @@ namespace WeirdWar.Unity
                     session.Fighting.Charge();
                     // The result and its Continue button are drawn and laid out.
                     for (var i = 0; i < 10; i++) yield return NextFrame();
+                    continue;
+                }
+                if (name == LabelPress && session.Fighting != null)
+                {
+                    fight.TakeTheMouse();
+                    var at = fight.FirstLabelPixels();
+                    var mouse = scripted ??= ScriptedMouse();
+                    if (at is (Vector2 label, string _)) yield return ClickPixels(mouse, label);
+                    var wantedKey = at?.Key;
+                    Debug.Log("Name click at " + at?.At + " selected=" + fight.Tactical.SelectedKey + ", expected " + wantedKey);
+                    if (wantedKey == null || fight.Tactical.SelectedKey != wantedKey)
+                    {
+                        Debug.LogError("Clicking a Section's name selected " + fight.Tactical.SelectedKey + ", not " + wantedKey);
+                        Application.Quit(1);
+                        yield break;
+                    }
+                    continue;
+                }
+                // DEP-001: the same, but with clicks sent through the Input System mouse, the path a person's click takes.
+                // "deploy-tap" presses and releases within one frame, as a quick click on a slow frame does.
+                if ((name == ClickPlacePress || name == TapPlacePress) && session.Fighting != null)
+                {
+                    fight.TakeTheMouse();
+                    var points = fight.PlacingPixels();
+                    var placedFrom = fight.FirstSectionAt;
+                    if (points is (Vector2 from, Vector2 to))
+                    {
+                        var mouse = scripted ??= ScriptedMouse();
+                        var tap = name == TapPlacePress;
+                        yield return ClickPixels(mouse, from, tap);
+                        yield return ClickPixels(mouse, to, tap);
+                    }
+                    if (points == null || fight.FirstSectionAt.Equals(placedFrom))
+                    {
+                        Debug.LogError("A real click did not place the Section: " + fight.Tactical.Refusal
+                            + ", window " + UnityEngine.Screen.width + "x" + UnityEngine.Screen.height + ", points " + points);
+                        Application.Quit(1);
+                        yield break;
+                    }
                     continue;
                 }
                 // The deployment screen is clicked on the battlefield, not on a button.
