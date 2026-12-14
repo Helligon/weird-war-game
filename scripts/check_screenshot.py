@@ -106,8 +106,14 @@ def frame_problem(data, points=FRAME_POINTS):
 # The greybox battle scene's colours (SkirmishScreen.cs): the two sides' Units, then low and tall cover. The side edges
 # are darker shades, so they don't count as Units.
 BATTLE_COLOURS = {"own Units": 0x3c78d8, "enemy Units": 0xd0453a, "low cover": 0xc8b27c, "tall cover": 0x55453a}
-# From behind the player's Officer (PCH-001): the Officer's marker, its side, the aim line and the ground.
-OFFICER_COLOURS = {"Officer marker": 0xf4e070, "own Units": 0x3c78d8, "aim line": 0x40f0f0, "ground": 0x6b7a4a}
+# From behind the player's Officer (PCH-001): the Officer's marker, its side, the aim line and the ground, and the
+# ready indicator's bar (CMD-029), green as the Officer has not yet fired.
+OFFICER_COLOURS = {"Officer marker": 0xf4e070, "own Units": 0x3c78d8, "aim line": 0x40f0f0, "ground": 0x6b7a4a,
+                   "ready indicator": 0x60e060}
+# A shot just fired (CMD-028, SkirmishScreen.cs): its tracer, and the marker on what it struck. Both are small, so fewer
+# pixels are asked for.
+SHOT_COLOURS = {"shot tracer": 0xfff4b0, "hit marker": 0xff8a1c}
+SHOT_PIXELS = 30
 BATTLE_PIXELS = 100  # at 1280x720; each shows far more than this
 
 
@@ -125,6 +131,18 @@ def battle_problem(data, names=tuple(BATTLE_COLOURS)):
     return None
 
 
+def shots_problem(data):
+    """Why the picture of a shot just fired shows no tracer or no hit marker, or None (CMD-028)."""
+    every = [(x, y) for y in range(HEIGHT) for x in range(WIDTH)]
+    sampled = read_pixels(data, every)[3]
+    for name, colour in SHOT_COLOURS.items():
+        wanted = colour.to_bytes(3, "big")
+        seen = sum(all(abs(a - b) <= 12 for a, b in zip(pixel, wanted)) for pixel in sampled.values())
+        if seen < SHOT_PIXELS:
+            return f"too little of the {name} colour #{wanted.hex()}: {seen} pixels"
+    return None
+
+
 def main(argv):
     with open(argv[1], "rb") as file:
         data = file.read()
@@ -132,6 +150,8 @@ def main(argv):
         error = problem(data) or battle_problem(data)
     elif "--officer" in argv[2:]:
         error = problem(data) or battle_problem(data, tuple(OFFICER_COLOURS))
+    elif "--shots" in argv[2:]:
+        error = problem(data) or battle_problem(data) or shots_problem(data)
     elif "--battle-over" in argv[2:]:
         error = problem(data) or battle_problem(data, ("low cover", "tall cover"))
     else:

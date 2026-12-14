@@ -55,6 +55,16 @@ class ScreenshotCheckTests(unittest.TestCase):
         without = tuple(c for n, c in wanted.items() if n != "aim line")
         self.assertIn("aim line", check_screenshot.battle_problem(png(1280, 720, bands=without), tuple(wanted)))
 
+    def test_CMD_029_rejects_a_third_person_picture_without_the_ready_indicator(self):
+        wanted = check_screenshot.OFFICER_COLOURS
+        without = tuple(c for n, c in wanted.items() if n != "ready indicator")
+        self.assertIn("ready indicator", check_screenshot.battle_problem(png(1280, 720, bands=without), tuple(wanted)))
+
+    def test_CMD_028_rejects_a_shot_picture_without_the_tracer_or_the_hit_marker(self):
+        both = tuple(check_screenshot.SHOT_COLOURS.values())
+        self.assertIsNone(check_screenshot.shots_problem(png(1280, 720, bands=both)))
+        self.assertIn("hit marker", check_screenshot.shots_problem(png(1280, 720, bands=both[:1])))
+
 
 if __name__ == "__main__":
     unittest.main()

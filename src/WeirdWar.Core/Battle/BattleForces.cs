@@ -840,8 +840,11 @@ namespace WeirdWar.Core.Battle
         private bool _headingSprint;
 
         internal Weapon Weapon { get; }
-        internal int FiringInterval { get; }
-        internal int NextFiringStep { get; private set; }
+        /// <summary>Steps from one firing to the next at the weapon's rate of fire (CMD-022, P-CMD-06). Read-only, for the screen (CMD-029).</summary>
+        public int FiringInterval { get; }
+
+        /// <summary>The first step the Officer may fire again (CMD-022). Read-only, for the screen (CMD-029).</summary>
+        public int NextFiringStep { get; private set; }
         internal Fixed StepDistance { get; }
         internal Fixed SprintDistance { get; }
 
