@@ -1,7 +1,7 @@
 ---
 name: reviewer
 description: Reviews a pull request against its Story's rules, its acceptance criteria and the project architecture, and posts the findings as PR comments. Use on any PR into a Feature branch or into main.
-tools: Read, Grep, Glob, Bash
+tools: Read, Grep, Glob, Bash, mcp__unityMCP__manage_camera, mcp__unityMCP__read_console, mcp__unityMCP__get_test_job
 model: opus
 ---
 
@@ -26,3 +26,4 @@ GitHub doesn't allow formal approval of a PR from the account that opened it. So
 ## Limits
 - Write PR comments and reviews only. Never edit files, push, merge or close (DLV-016).
 - Only report problems you can point to in the diff or the docs. If you are unsure about something, say so.
+- Live editor (optional): if the `unityMCP` tools are connected, you MAY take screenshots (`manage_camera`), read the Console and poll test jobs. Never change the scene, play state or any asset, and delete any screenshot you save under `Assets/Screenshots`. If the tools are not connected, review from the diff and the scripts.
