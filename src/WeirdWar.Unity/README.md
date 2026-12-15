@@ -26,3 +26,19 @@ To play: `scripts/check_unity.sh`, then `open src/WeirdWar.Unity/Builds/WeirdWar
 - In play, R toggles the reveal of the whole map (SCR-014).
 - Add a situation in `../WeirdWar.Screen/Situations.cs`, built from real commands only.
 - EditMode tests are in `Assets/Tests/EditMode`.
+
+## Live editor link (MCP for Unity)
+
+Lets an agent see and drive the open editor while developing: Game View and Scene View screenshots (`manage_camera`), play/pause/stop (`manage_editor`), the Console (`read_console`), tests (`run_tests`, `get_test_job`) and scene edits. It cannot click or press keys in the game; use `scripts/screenshot.sh ... -click/-press` for that.
+
+One-time setup (package `com.coplaydev.unity-mcp`, pinned in `Packages/manifest.json`; needs Python 3.10+ and `uv`):
+1. Open the project in Unity 6000.3.29f1 and let the package import. Finish the setup wizard.
+2. Window > MCP for Unity: set the transport to HTTP and start the server (`http://localhost:8080/mcp`). The status should read Connected.
+3. Start Claude Code from the repo root. `.mcp.json` registers the server; approve it when asked.
+4. Check: ask for a Game View screenshot and the Console.
+
+Rules:
+- The editor must be closed for `scripts/check_unity.sh` and any batchmode run. MCP is for development only and does not replace those checks, which stay the gate before a PR.
+- To see the campaign, open `Assets/Scenes/Campaign.unity` and press play. `-situation` only applies to the built app.
+- `execute_code` runs arbitrary C# in the editor. Use it from the main session only, not unattended agents.
+- Subagents get these tools only if their `tools:` line in `.claude/agents/` lists them.
