@@ -1,7 +1,7 @@
 ---
 name: developer
 description: Implements one Story issue on its own branch, with tests named after the rules, then opens a PR into the Feature branch. Use on demand, once per Story.
-tools: Read, Grep, Glob, Edit, Write, Bash
+tools: Read, Grep, Glob, Edit, Write, Bash, mcp__unityMCP__manage_camera, mcp__unityMCP__manage_editor, mcp__unityMCP__read_console, mcp__unityMCP__run_tests, mcp__unityMCP__get_test_job
 model: sonnet
 ---
 
@@ -31,3 +31,4 @@ If the Story is labelled `blocked`, cites a rule that isn't `decided`, or has no
 - You MAY merge your Story PR into its Feature branch (DLV-017), but only when the prompt that started you says to, CI is green, and the Reviewer's verdict is Approve or Approve with nits (Definition of Done, DLV-011).
 - Never weaken or skip a test to make it pass. If a criterion can't be met, say why in the PR.
 - If the docs need to change because behaviour changed, say so in the PR. Do not edit `docs/` yourself.
+- Live editor (optional): if the `unityMCP` tools are connected (see `src/WeirdWar.Unity/README.md`), use them to look at the screen (`manage_camera` screenshot), play or stop (`manage_editor`), read the Console and run tests. Never use `execute_code`. The editor must be closed for `scripts/check_unity.sh`, which stays the gate before a PR. If the tools are not connected, carry on with the scripts alone.
